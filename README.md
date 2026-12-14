@@ -6,6 +6,8 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML and CSS: no fra
 | --- | --- |
 | `docs/index.html` | Homepage (`/`) |
 | `docs/home.html` | Sends `/home` to the homepage |
+| `docs/games.html` | `/games`, the list of games |
+| `docs/kippenschuur.html` | `/kippenschuur`, the game De Kippenschuur |
 | `docs/about.html` | `/about` |
 | `docs/avatar.html` | `/avatar`, unfinished and not in the menu |
 | `docs/404.html` | Shown for every unknown URL |
@@ -15,6 +17,22 @@ Styling is in `docs/css/`, images are in `docs/assets/`. `docs/CNAME` holds the 
 ## Add a page
 
 Make `docs/something.html` (copy an existing page) and it is available at `/something`. Keep the file name lowercase: `404.html` sends visitors of `/Something` to `/something`. The menu is in every page, so add the link there too.
+
+## Add a game
+
+Put the game in `docs/` as one HTML file, for example `docs/mygame.html`. Then copy a card in `docs/games.html` and change the link, the texts and the image. Images of 16:9 fit best and go in `docs/assets/Featured/`.
+
+## De Kippenschuur
+
+The whole game is in `docs/kippenschuur.html`. It loads three.js and two fonts from the internet. These can be added to the URL:
+
+| URL | What it does |
+| --- | --- |
+| `/kippenschuur?seed=GEHAKT` | Fills in a seed. The same seed gives the same run: maze, items, mutators and events. |
+| `/kippenschuur?debug` | Turns on the debug menu (🐞 button or F3) |
+| `/kippenschuur#en` or `#nl` | Sets the language |
+
+A change to the maze, items or mutators also changes the runs of seeds that people already shared.
 
 ## View it locally
 

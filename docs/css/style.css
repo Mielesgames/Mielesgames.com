@@ -172,6 +172,22 @@ a.creator:hover span {
     font-size: 14px;
 }
 
+.card p {
+    margin: 8px 0 0;
+    line-height: 1.4;
+}
+
+.card-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+}
+
+.card .card-links a {
+    padding: 8px 0;
+    text-decoration: underline;
+}
+
 .creator img {
     width: 36px;
     height: 36px;
