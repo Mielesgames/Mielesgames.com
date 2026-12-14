@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/assets/Icons/mielesgames.png">
 <title>De kippenschuur</title>
 <link rel="icon" href="/favicon.ico">
 <meta name="description" content="Een enge 3D-horrorgame in de eerste persoon: je sluipt met een zaklamp door een donkere doolhofschuur en zoekt acht gouden eieren, terwijl een reusachtige kip met zonnebril en rode ogen op je jaagt. Rennen maakt lawaai, met ruimtelijk geluid en een schrikmoment als hij je pakt.">
@@ -91,9 +93,40 @@ canvas{transition:filter .5s}
 .touch #joy,.touch #run{display:block}
 .backGames{color:#bbb;margin-top:18px;min-height:44px;display:inline-flex;align-items:center}
 #start.cute .backGames{position:fixed;left:12px;top:8px;margin:0;padding:0 16px;border-radius:999px;background:#ffffffd0;color:#4a2a6a;font:800 15px 'Baloo 2',system-ui;text-decoration:none}
-.touch #phoneB{right:14px!important;bottom:auto!important;top:40px}
-@media (max-width:1000px){#start.cute{padding-top:60px}}
-@media (max-width:480px){.touch #chz{right:120px;bottom:130px}.touch #grabB{bottom:230px}.touch #trade{bottom:330px}}
+@media (max-width:1000px){#start.cute{padding-top:calc(60px + var(--t))}}
+/* ---------- telefoon en tablet (body.touch) ---------- */
+:root{--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+.ov{padding-left:max(24px,var(--l));padding-right:max(24px,var(--r))}
+button,summary,a,input{touch-action:manipulation}canvas,.tc{touch-action:none}
+#pauseB,#rotH,#setFullRow{display:none}
+.touch{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.touch #joy{left:calc(24px + var(--l));bottom:calc(24px + var(--b))}
+.touch #run{right:calc(24px + var(--r));bottom:calc(30px + var(--b))}
+.touch #thr{right:calc(120px + var(--r));bottom:calc(30px + var(--b))}
+.touch #chz{right:calc(216px + var(--r));bottom:calc(30px + var(--b))}
+.touch #fire{right:calc(24px + var(--r));bottom:calc(130px + var(--b))}
+.touch #beerB{right:calc(24px + var(--r));bottom:calc(230px + var(--b))}
+.touch #grabB{right:calc(120px + var(--r));bottom:calc(130px + var(--b))}
+.touch #trade{bottom:calc(30px + var(--b))}
+.touch .tc.hit{filter:brightness(1.8);transform:scale(.94)}.touch .tc.leeg{opacity:.35}.touch #beerB.leeg{display:none}
+.touch #run.on{background:#7bff8a55;border-color:#7bff8a}
+.touch #pauseB,.touch #phoneB{display:block;right:calc(14px + var(--r))!important;top:calc(10px + var(--t));bottom:auto!important}.touch #phoneB{right:calc(66px + var(--r))!important}
+@media (max-width:1100px) and (orientation:landscape){#stCap{left:calc(50vw - min(120px,20vw) - 6px)!important;max-width:min(560px,100vw - min(240px,40vw) - 48px)!important}}
+.touch:not(.play):not(.secret) :is(#hud,#taskH,#msg){visibility:hidden}.touch.secret #trade{bottom:calc(50px + var(--b))!important}
+.touch:not(.play) :is(.tc,#joy,#pauseB,#phoneB),.touch:not(.play):not(.secret) #trade{display:none!important}
+.touch #hud{left:calc(14px + var(--l));top:calc(10px + var(--t));right:calc(124px + var(--r));font-size:18px;line-height:1.5}.touch #hud>span{margin-left:0!important;margin-right:10px;white-space:nowrap}.touch #hud .w{display:none}.touch #stam{margin-top:4px}
+.touch #toasts{top:calc(62px + var(--t))!important;right:calc(14px + var(--r))!important;width:max-content!important;max-width:min(250px,60vw);justify-items:end;gap:5px!important}.touch #toasts .t{padding:5px 10px;font-size:12px;border-width:1px}.touch #toasts .t b{font-size:13px}.touch #toasts .t:nth-last-child(n+4){display:none}.touch #layerH{top:calc(34px + var(--t))!important;right:calc(124px + var(--r))!important}
+.touch #ring{top:calc(62px + var(--t))!important;width:max-content;max-width:94vw}.touch #taskH{left:calc(14px + var(--l))!important;top:calc(64px + var(--t))!important}
+.touch #kk{width:max-content;max-width:88vw;gap:8px!important;padding:6px 14px!important;font-size:19px!important}.touch #kkA{font-size:36px!important}.touch #kkR{font-size:13px!important}.touch #msg{bottom:calc(124px + var(--b))}.touch .msgl{max-width:min(560px,92vw);font-size:18px}.touch #ccBox{bottom:calc(200px + var(--b))}
+@media (orientation:portrait){.touch #taskH{top:calc(94px + var(--t))!important}.touch #runCard{top:calc(94px + var(--t))!important}
+ .touch #trade{bottom:calc(330px + var(--b))}.touch #msg{bottom:calc(400px + var(--b))}.touch #ccBox{bottom:calc(480px + var(--b))}
+ .touch.draai #rotH{display:block}
+ .touch #stChat{top:auto!important;left:calc(12px + var(--l));width:auto!important;height:24vh;bottom:calc(60px + var(--b))!important}.touch #stCap{bottom:calc(24vh + 76px + var(--b))!important;width:max-content}.touch #adSkip{bottom:calc(60px + var(--b))!important}
+ .touch #peep{background:radial-gradient(circle,#0000 43vw,#000 47vw)!important}.touch #peep>div:first-child{background:none!important}}
+@media (orientation:portrait) and (max-width:560px){.touch #chz{right:calc(120px + var(--r));bottom:calc(130px + var(--b))}.touch #grabB{bottom:calc(230px + var(--b))}}
+@media (max-height:500px){.ov{padding-top:12px;padding-bottom:12px}.ov h1{font-size:38px;margin-bottom:6px}.ov p{margin:2px 0}.ov button{margin-top:10px}.seedBox,.backGames{margin-top:8px}.ov small{margin-top:8px}
+ #start.cute{padding-top:calc(10px + var(--t))}#start.cute h1{font-size:46px}#start.cute .sub{font-size:15px;margin-bottom:0}#start.cute .seedRow{margin-top:12px}
+ #start.cute>p,#start.cute>details,#start.cute>small{order:2}#start.cute>.setOpen,#start.cute>.achOpen{order:1}}
 .seedBox{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;margin-top:16px;color:#bbb}.seedBox b{color:#ffd23f;letter-spacing:1px;user-select:text;-webkit-user-select:text}
 .ov .seedBox button{margin:0;min-height:44px;padding:8px 14px;border-color:#666;background:#111;font-size:15px}
 #start.cute .seedRow{margin-top:16px;display:flex;align-items:center;gap:8px;background:#ffffffc0;border-radius:999px;padding:4px 6px 4px 16px;color:#4a2a6a;font:800 15px 'Baloo 2',system-ui}
@@ -102,7 +135,7 @@ canvas{transition:filter .5s}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Creepster&family=Baloo+2:wght@600;800&display=swap">
 <div id="load">De schuur wordt geladen…</div>
-<div id="hud"><span class="egg">🥚 <span id="ec">0</span>/8</span> <span style="color:#c98a5a;margin-left:14px">🟤 <span id="gc">1</span> gehakt</span> <span style="color:#ffe27a;margin-left:14px">🧀 <span id="kc">1</span> kaas</span> <span style="color:#7bff8a;margin-left:14px">💰 <span id="mc">0</span></span> <span id="potH" style="color:#e0c080;margin-left:14px;display:none">🥔 <span id="pc">0</span></span> <span style="color:#ddd;margin-left:14px;font-size:15px">🐔 <span id="kkH">0</span></span> <span style="color:#f0b040;margin-left:14px">🍺 <span id="bc">0</span></span><span id="gravH" style="color:#ff8a30;margin-left:14px;display:none">🧲 G</span><div id="stam"><i id="si"></i></div></div>
+<div id="hud"><span class="egg">🥚 <span id="ec">0</span>/8</span> <span style="color:#c98a5a;margin-left:14px">🟤 <span id="gc">1</span> <span class="w">gehakt</span></span> <span style="color:#ffe27a;margin-left:14px">🧀 <span id="kc">1</span> <span class="w">kaas</span></span> <span style="color:#7bff8a;margin-left:14px">💰 <span id="mc">0</span></span> <span id="potH" style="color:#e0c080;margin-left:14px;display:none">🥔 <span id="pc">0</span></span> <span style="color:#ddd;margin-left:14px;font-size:15px">🐔 <span id="kkH">0</span></span> <span style="color:#f0b040;margin-left:14px">🍺 <span id="bc">0</span></span><span id="gravH" style="color:#ff8a30;margin-left:14px;display:none">🧲 G</span><div id="stam"><i id="si"></i></div></div>
 <canvas id="static" width="160" height="90" style="position:fixed;inset:0;width:100%;height:100%;z-index:15;image-rendering:pixelated;opacity:.55;display:none;pointer-events:none"></canvas>
 <div id="msg"></div><div id="bezels" style="position:fixed;inset:0;z-index:4;pointer-events:none"></div><div id="bsod" class="hide" style="position:fixed;inset:0;z-index:44;background:#1d3fbf;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:8vh 10vw;font:20px/1.5 ui-monospace,Menlo,monospace">
  <div style="font:700 clamp(40px,8vw,80px)/1 system-ui">🐔💥</div><div id="bsodT" style="font:700 clamp(22px,3.4vw,34px)/1.3 system-ui;margin:20px 0 14px">KIP-OS is gecrasht.</div>
@@ -116,7 +149,8 @@ canvas{transition:filter .5s}
   <label><b>Volume</b> <span id="setVolV"></span><input id="setVol" type="range" min="0" max="100" step="5" style="width:100%"></label>
   <div><b>Ondertitels voor geluiden</b><div id="setCC" class="seg"><button data-c="auto">Auto (bij geluid uit)</button><button data-c="aan">Aan</button><button data-c="uit">Uit</button></div></div>
   <label><b>Muisgevoeligheid</b> <span id="setSensV"></span><input id="setSens" type="range" min="10" max="100" step="5" style="width:100%"></label>
-  <div><b>Besturing</b><div class="keys" id="keysPC"><div class="kr"><kbd>WASD / pijltjes</kbd><span>Lopen</span></div><div class="kr"><kbd>Muis</kbd><span>Rondkijken</span></div><div class="kr"><kbd>Shift</kbd><span>Rennen</span></div><div class="kr"><kbd>Klik / spatie</kbd><span>Aardappel schieten</span></div><div class="kr"><kbd>F / rechtermuisknop</kbd><span>Gehaktbal gooien</span></div><div class="kr"><kbd>Q</kbd><span>Sprinkelkaas strooien</span></div><div class="kr"><kbd>G</kbd><span>Rat grijpen en gooien</span></div><div class="kr"><kbd>E</kbd><span>Handelen, aanzetten, kijken, doortrekken</span></div><div class="kr"><kbd>B</kbd><span>Bier drinken</span></div><div class="kr"><kbd>T</kbd><span>Telefoon</span></div><div class="kr"><kbd>J / N</kbd><span>Karen opnemen / wegdrukken</span></div><div class="kr"><kbd>Esc</kbd><span>Pauze</span></div></div><div class="keys" id="keysTouch" style="display:none"><div class="kr"><kbd>Links slepen</kbd><span>Lopen</span></div><div class="kr"><kbd>Rechts slepen</kbd><span>Rondkijken</span></div><div class="kr"><kbd>Ren</kbd><span>Rennen</span></div><div class="kr"><kbd>Schiet</kbd><span>Aardappel schieten</span></div><div class="kr"><kbd>Gooi</kbd><span>Gehaktbal gooien</span></div><div class="kr"><kbd>Kaas</kbd><span>Sprinkelkaas strooien</span></div><div class="kr"><kbd>Grijp</kbd><span>Rat grijpen en gooien</span></div><div class="kr"><kbd>Handel</kbd><span>Handelen, aanzetten, kijken, doortrekken</span></div><div class="kr"><kbd>Bier</kbd><span>Bier drinken</span></div><div class="kr"><kbd>📱</kbd><span>Telefoon</span></div></div></div>
+  <div id="setFullRow"><b>Volledig scherm tijdens het spelen</b><div id="setFull" class="seg"><button data-f="1">Aan</button><button data-f="">Uit</button></div></div>
+  <div><b>Besturing</b><div class="keys" id="keysPC"><div class="kr"><kbd>WASD / pijltjes</kbd><span>Lopen</span></div><div class="kr"><kbd>Muis</kbd><span>Rondkijken</span></div><div class="kr"><kbd>Shift</kbd><span>Rennen</span></div><div class="kr"><kbd>Klik / spatie</kbd><span>Aardappel schieten</span></div><div class="kr"><kbd>F / rechtermuisknop</kbd><span>Gehaktbal gooien</span></div><div class="kr"><kbd>Q</kbd><span>Sprinkelkaas strooien</span></div><div class="kr"><kbd>G</kbd><span>Rat grijpen en gooien</span></div><div class="kr"><kbd>E</kbd><span>Handelen, aanzetten, kijken, doortrekken</span></div><div class="kr"><kbd>B</kbd><span>Bier drinken</span></div><div class="kr"><kbd>T</kbd><span>Telefoon</span></div><div class="kr"><kbd>J / N</kbd><span>Karen opnemen / wegdrukken</span></div><div class="kr"><kbd>Esc</kbd><span>Pauze</span></div></div><div class="keys" id="keysTouch" style="display:none"><div class="kr"><kbd>Links slepen</kbd><span>Lopen</span></div><div class="kr"><kbd>Rechts slepen</kbd><span>Rondkijken</span></div><div class="kr"><kbd>Ren</kbd><span>Tik: rennen aan of uit · vasthouden: zolang je drukt</span></div><div class="kr"><kbd>Schiet</kbd><span>Aardappel schieten</span></div><div class="kr"><kbd>Gooi</kbd><span>Gehaktbal gooien</span></div><div class="kr"><kbd>Kaas</kbd><span>Sprinkelkaas strooien</span></div><div class="kr"><kbd>Grijp</kbd><span>Rat grijpen en gooien</span></div><div class="kr"><kbd>Handel</kbd><span>Handelen, aanzetten, kijken, doortrekken</span></div><div class="kr"><kbd>Bier</kbd><span>Bier drinken</span></div><div class="kr"><kbd>📱</kbd><span>Telefoon</span></div><div class="kr"><kbd>❚❚</kbd><span>Pauze</span></div></div></div>
  </div><button id="setX">Terug</button></div>
 <div id="taskH" style="position:fixed;left:16px;top:70px;z-index:5;display:none;background:#b0103acc;color:#fff;font:700 15px Georgia;padding:6px 12px;border-radius:8px;pointer-events:none"></div>
 <div id="ring" style="position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:42;display:none;align-items:center;gap:10px;background:#111e;border:2px solid #ff70b0;border-radius:40px;padding:8px 10px 8px 18px;color:#fff;font:15px system-ui">
@@ -128,7 +162,7 @@ canvas{transition:filter .5s}
 <div id="stream" class="hide" style="position:fixed;inset:0;z-index:28;pointer-events:none;font:14px/1.35 system-ui,sans-serif">
  <div style="position:absolute;left:12px;top:12px;display:flex;gap:8px;align-items:center"><b style="background:#e01;color:#fff;padding:3px 8px;border-radius:4px">● LIVE</b><b style="background:#000a;color:#fff;padding:3px 8px;border-radius:4px">GehaktDief_Official</b><span id="stView" style="background:#000a;color:#fff;padding:3px 8px;border-radius:4px">👁 1.204</span></div>
  <div id="stChat" style="position:absolute;right:12px;top:12px;bottom:90px;width:min(240px,40vw);background:#000b;border-radius:8px;padding:8px;color:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px"></div>
- <div id="stCap" style="position:absolute;left:50%;bottom:70px;transform:translateX(-50%);max-width:min(560px,90vw);text-align:center;background:#000c;color:#fff;font:700 20px Georgia;padding:8px 14px;border-radius:8px"></div>
+ <div id="stCap" style="position:absolute;left:50%;bottom:70px;transform:translateX(-50%);width:max-content;max-width:min(560px,90vw);text-align:center;background:#000c;color:#fff;font:700 20px Georgia;padding:8px 14px;border-radius:8px"></div>
  <div id="stBuf" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0008;color:#fff;font:700 26px system-ui">⏳ Buffering…</div>
  <div id="stSplat" style="position:absolute;inset:0;display:none;background:radial-gradient(circle at 45% 50%,#5a3218ee 0 9%,#6a3a18aa 12%,transparent 22%),radial-gradient(circle at 60% 40%,#5a3218cc 0 4%,transparent 7%),radial-gradient(circle at 38% 62%,#5a3218cc 0 3%,transparent 6%)"></div>
  <div id="adBox" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#000d;pointer-events:auto">
@@ -149,6 +183,7 @@ canvas{transition:filter .5s}
 <div id="toasts" style="position:fixed;right:14px;top:14px;z-index:40;display:grid;gap:8px;pointer-events:none;width:min(320px,80vw)"></div>
 <button id="dbgB" title="Debug" style="position:fixed;right:14px;bottom:14px;z-index:26;width:44px;height:44px;border-radius:10px;border:1px solid #fff3;background:#0008;color:#fff;font-size:20px;cursor:pointer">🐞</button>
 <button id="phoneB" title="Telefoon (T)" style="position:fixed;right:66px;bottom:14px;z-index:26;width:44px;height:44px;border-radius:10px;border:1px solid #fff3;background:#0008;color:#fff;font-size:20px;cursor:pointer">📱</button>
+<button id="pauseB" aria-label="Pauze" title="Pauze" style="position:fixed;z-index:26;width:44px;height:44px;padding:0;border-radius:10px;border:1px solid #fff3;background:#0008;color:#fff;font:700 18px system-ui">❚❚</button>
 <canvas id="mini" width="180" height="180" style="position:fixed;right:14px;top:70px;z-index:8;border:2px solid #fff4;background:#000a;display:none;width:180px;height:180px"></canvas>
 <div id="dbg" class="hide" style="position:fixed;left:14px;top:60px;z-index:45;width:min(320px,92vw);max-height:80vh;overflow:auto;background:#0b1020ee;border:1px solid #4af;border-radius:10px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace;color:#cfe">
  <b style="color:#4af">🐞 DEBUG</b> <span style="float:right;cursor:pointer" id="dbgX">✕</span>
@@ -160,14 +195,14 @@ canvas{transition:filter .5s}
   <div style="display:flex;justify-content:space-between;padding:8px 16px;font-size:12px;color:#aaa"><span id="phClock">23:59</span><span>📶 🔋 12%</span></div>
   <div id="phHead" style="padding:8px 12px;border-bottom:1px solid #333;display:flex;align-items:center;gap:8px"><button id="phBack" style="background:none;border:0;color:#4af;font-size:22px;cursor:pointer;min-height:36px">‹</button><b id="phTitle">Berichten</b><button id="phCall" style="margin-left:auto;background:#1a3;border:0;border-radius:18px;color:#fff;padding:6px 12px;cursor:pointer;display:none">📞 Bel</button></div>
   <div id="phBody" style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px"></div>
-  <div id="phQuick" style="display:flex;gap:6px;overflow-x:auto;padding:6px 10px"></div>
+  <div id="phQuick" style="display:flex;flex:none;flex-wrap:wrap;gap:6px;max-height:30%;overflow-y:auto;padding:6px 10px"></div>
   <form id="phForm" style="display:flex;gap:6px;padding:8px 10px 14px;border-top:1px solid #333"><input id="phIn" autocomplete="off" placeholder="Typ een bericht…" style="flex:1;font-size:16px;padding:10px 12px;border-radius:20px;border:1px solid #444;background:#222;color:#fff"><button style="border:0;border-radius:20px;background:#4af;color:#000;font-weight:700;padding:0 14px;cursor:pointer">➤</button></form>
   <button id="phClose" style="border:0;background:#222;color:#aaa;padding:10px;cursor:pointer">Telefoon wegleggen</button>
  </div>
 </div>
 <div class="ov hide" id="achv" style="z-index:35;overflow-y:auto;justify-content:flex-start;padding-top:30px"><h1 style="color:#ffd700">Prestaties</h1><p id="achCount"></p><div id="achList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;width:min(720px,100%);text-align:left"></div><button id="achX">Terug</button></div>
 <div id="klag" style="position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9;width:min(440px,90vw);text-align:center;display:none;pointer-events:none"><div id="kltxt" style="font:700 22px Georgia;color:#fff;background:#b0103a;padding:10px 14px;border-radius:14px;border:3px solid #fff">Ik wil de MANAGER spreken!</div><div style="margin-top:10px;font:700 16px Georgia;color:#ffd0e0;text-shadow:0 2px 4px #000">AAIEN! Beweeg je muis keihard heen en weer!</div><div style="height:16px;background:#0008;border:2px solid #fff;border-radius:8px;margin-top:6px;overflow:hidden"><i id="klbar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4080,#7bff8a)"></i></div></div><div id="vig"></div>
-<div id="joy"><b id="kn"></b></div><button id="run">Ren</button><button id="thr">Gooi</button><button id="chz">Kaas</button><button id="trade">Handel</button><button id="fire">Schiet</button><button id="beerB">Bier</button><button id="grabB">Grijp</button>
+<div id="joy"><b id="kn"></b></div><button id="run" class="tc">Ren</button><button id="thr" class="tc">Gooi</button><button id="chz" class="tc">Kaas</button><button id="trade">Handel</button><button id="fire" class="tc">Schiet</button><button id="beerB" class="tc">Bier</button><button id="grabB" class="tc">Grijp</button>
 <div class="ov cute" id="start"><div class="decor"><div class="fl" style="left:-2%;top:2%;--d:9s;--r:2deg;opacity:.9"><svg width="260" viewBox="0 0 200 110"><g fill="none" stroke-width="12"><path d="M10 105 A90 90 0 0 1 190 105" stroke="#ff4f6a"/><path d="M22 105 A78 78 0 0 1 178 105" stroke="#ff9a3c"/><path d="M34 105 A66 66 0 0 1 166 105" stroke="#ffd23f"/><path d="M46 105 A54 54 0 0 1 154 105" stroke="#4fd18b"/><path d="M58 105 A42 42 0 0 1 142 105" stroke="#3cb4ff"/><path d="M70 105 A30 30 0 0 1 130 105" stroke="#9a6bff"/></g></svg></div><div class="fl" style="right:-3%;top:58%;--d:10s;--r:-2deg;opacity:.85"><svg width="200" viewBox="0 0 200 110"><g fill="none" stroke-width="12"><path d="M10 105 A90 90 0 0 1 190 105" stroke="#ff4f6a"/><path d="M22 105 A78 78 0 0 1 178 105" stroke="#ff9a3c"/><path d="M34 105 A66 66 0 0 1 166 105" stroke="#ffd23f"/><path d="M46 105 A54 54 0 0 1 154 105" stroke="#4fd18b"/><path d="M58 105 A42 42 0 0 1 142 105" stroke="#3cb4ff"/><path d="M70 105 A30 30 0 0 1 130 105" stroke="#9a6bff"/></g></svg></div><div class="fl" style="left:4%;top:38%;--d:7.0s;--dl:0s;--r:-8deg"><svg width="70" viewBox="0 0 80 140"><path d="M40 138 L26 70 L54 70 Z" fill="#f4d9a8" stroke="#d9b070" stroke-width="2"/><path d="M30 76 L50 76 M33 92 L47 92 M36 108 L44 108" stroke="#e8c088" stroke-width="2"/><g fill="#ff9ad5"><circle cx="40" cy="40" r="26"/><circle cx="20" cy="52" r="18"/><circle cx="60" cy="52" r="18"/><circle cx="28" cy="24" r="16"/><circle cx="54" cy="22" r="16"/><circle cx="40" cy="62" r="16"/></g><g fill="#fff" opacity=".5"><circle cx="30" cy="30" r="7"/><circle cx="50" cy="24" r="5"/></g></svg></div><div class="fl" style="left:88%;top:10%;--d:7.2s;--dl:1s;--r:-8deg"><svg width="80" viewBox="0 0 80 140"><path d="M40 138 L26 70 L54 70 Z" fill="#f4d9a8" stroke="#d9b070" stroke-width="2"/><path d="M30 76 L50 76 M33 92 L47 92 M36 108 L44 108" stroke="#e8c088" stroke-width="2"/><g fill="#9ad8ff"><circle cx="40" cy="40" r="26"/><circle cx="20" cy="52" r="18"/><circle cx="60" cy="52" r="18"/><circle cx="28" cy="24" r="16"/><circle cx="54" cy="22" r="16"/><circle cx="40" cy="62" r="16"/></g><g fill="#fff" opacity=".5"><circle cx="30" cy="30" r="7"/><circle cx="50" cy="24" r="5"/></g></svg></div><div class="fl" style="left:10%;top:74%;--d:6.2s;--dl:2s;--r:-8deg"><svg width="60" viewBox="0 0 80 140"><path d="M40 138 L26 70 L54 70 Z" fill="#f4d9a8" stroke="#d9b070" stroke-width="2"/><path d="M30 76 L50 76 M33 92 L47 92 M36 108 L44 108" stroke="#e8c088" stroke-width="2"/><g fill="#c8a8ff"><circle cx="40" cy="40" r="26"/><circle cx="20" cy="52" r="18"/><circle cx="60" cy="52" r="18"/><circle cx="28" cy="24" r="16"/><circle cx="54" cy="22" r="16"/><circle cx="40" cy="62" r="16"/></g><g fill="#fff" opacity=".5"><circle cx="30" cy="30" r="7"/><circle cx="50" cy="24" r="5"/></g></svg></div><div class="fl" style="left:80%;top:76%;--d:7.1s;--dl:.5s;--r:-8deg"><svg width="66" viewBox="0 0 80 140"><path d="M40 138 L26 70 L54 70 Z" fill="#f4d9a8" stroke="#d9b070" stroke-width="2"/><path d="M30 76 L50 76 M33 92 L47 92 M36 108 L44 108" stroke="#e8c088" stroke-width="2"/><g fill="#ffb8d9"><circle cx="40" cy="40" r="26"/><circle cx="20" cy="52" r="18"/><circle cx="60" cy="52" r="18"/><circle cx="28" cy="24" r="16"/><circle cx="54" cy="22" r="16"/><circle cx="40" cy="62" r="16"/></g><g fill="#fff" opacity=".5"><circle cx="30" cy="30" r="7"/><circle cx="50" cy="24" r="5"/></g></svg></div><div class="fl" style="left:68%;top:28%;--d:8.7s;--dl:1.5s;--r:-8deg"><svg width="50" viewBox="0 0 80 140"><path d="M40 138 L26 70 L54 70 Z" fill="#f4d9a8" stroke="#d9b070" stroke-width="2"/><path d="M30 76 L50 76 M33 92 L47 92 M36 108 L44 108" stroke="#e8c088" stroke-width="2"/><g fill="#b8f0c8"><circle cx="40" cy="40" r="26"/><circle cx="20" cy="52" r="18"/><circle cx="60" cy="52" r="18"/><circle cx="28" cy="24" r="16"/><circle cx="54" cy="22" r="16"/><circle cx="40" cy="62" r="16"/></g><g fill="#fff" opacity=".5"><circle cx="30" cy="30" r="7"/><circle cx="50" cy="24" r="5"/></g></svg></div><div class="fl" style="left:22%;top:86%;--d:5.1s;--r:12deg"><svg width="40" viewBox="0 0 60 130"><rect x="27" y="50" width="6" height="78" rx="3" fill="#fff"/><circle cx="30" cy="30" r="28" fill="#fff"/><path d="M30 30 m-24 0 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" fill="none" stroke="#ff4f9a" stroke-width="7" stroke-dasharray="12 8"/><circle cx="30" cy="30" r="10" fill="#ff4f9a"/></svg></div><div class="fl" style="left:92%;top:40%;--d:6.3s;--r:12deg"><svg width="44" viewBox="0 0 60 130"><rect x="27" y="50" width="6" height="78" rx="3" fill="#fff"/><circle cx="30" cy="30" r="28" fill="#fff"/><path d="M30 30 m-24 0 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" fill="none" stroke="#3cb4ff" stroke-width="7" stroke-dasharray="12 8"/><circle cx="30" cy="30" r="10" fill="#3cb4ff"/></svg></div><div class="fl" style="left:2%;top:56%;--d:5.2s;--r:12deg"><svg width="36" viewBox="0 0 60 130"><rect x="27" y="50" width="6" height="78" rx="3" fill="#fff"/><circle cx="30" cy="30" r="28" fill="#fff"/><path d="M30 30 m-24 0 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0" fill="none" stroke="#9a6bff" stroke-width="7" stroke-dasharray="12 8"/><circle cx="30" cy="30" r="10" fill="#9a6bff"/></svg></div><div class="fl" style="left:30%;top:4%;--d:8.4s;opacity:.85"><svg width="150" viewBox="0 0 160 80"><g fill="#fff"><circle cx="50" cy="50" r="28"/><circle cx="85" cy="36" r="34"/><circle cx="120" cy="50" r="26"/><rect x="40" y="50" width="90" height="28" rx="14"/></g></svg></div><div class="fl" style="left:60%;top:2%;--d:9.7s;opacity:.85"><svg width="120" viewBox="0 0 160 80"><g fill="#fff"><circle cx="50" cy="50" r="28"/><circle cx="85" cy="36" r="34"/><circle cx="120" cy="50" r="26"/><rect x="40" y="50" width="90" height="28" rx="14"/></g></svg></div><div class="fl" style="left:42%;top:64%;--d:11.3s;opacity:.85"><svg width="110" viewBox="0 0 160 80"><g fill="#fff"><circle cx="50" cy="50" r="28"/><circle cx="85" cy="36" r="34"/><circle cx="120" cy="50" r="26"/><rect x="40" y="50" width="90" height="28" rx="14"/></g></svg></div><div class="fl" style="left:-4%;top:20%;--d:8.5s;opacity:.85"><svg width="130" viewBox="0 0 160 80"><g fill="#fff"><circle cx="50" cy="50" r="28"/><circle cx="85" cy="36" r="34"/><circle cx="120" cy="50" r="26"/><rect x="40" y="50" width="90" height="28" rx="14"/></g></svg></div><span class="sp" style="left:21%;top:58%;--dl:1.9s">✿</span><span class="sp" style="left:56%;top:5%;--dl:0.4s">✿</span><span class="sp" style="left:82%;top:27%;--dl:0.3s">✦</span><span class="sp" style="left:55%;top:52%;--dl:1.4s">✦</span><span class="sp" style="left:56%;top:59%;--dl:0.7s">✿</span><span class="sp" style="left:68%;top:52%;--dl:1.2s">♥</span><span class="sp" style="left:65%;top:39%;--dl:0.6s">✿</span><span class="sp" style="left:89%;top:33%;--dl:0.5s">✧</span><span class="sp" style="left:67%;top:22%;--dl:1.1s">✿</span><span class="sp" style="left:48%;top:32%;--dl:0.9s">✿</span><span class="sp" style="left:94%;top:11%;--dl:0.8s">★</span><span class="sp" style="left:15%;top:45%;--dl:0.1s">✦</span><span class="sp" style="left:73%;top:53%;--dl:1.8s">★</span><span class="sp" style="left:33%;top:32%;--dl:1.0s">♥</span><span class="sp" style="left:7%;top:9%;--dl:0.5s">✦</span><span class="sp" style="left:6%;top:65%;--dl:1.3s">♥</span><span class="sp" style="left:27%;top:35%;--dl:1.3s">✦</span><span class="sp" style="left:90%;top:33%;--dl:1.2s">♥</span><svg class="barn" viewBox="0 0 260 240"><defs><linearGradient id="bw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a9a"/><stop offset="1" stop-color="#ff5a80"/></linearGradient></defs>
 <ellipse cx="130" cy="228" rx="125" ry="12" fill="#7ad06a"/>
 <path d="M30 110 L130 40 L230 110 L230 225 L30 225 Z" fill="url(#bw)"/>
@@ -206,6 +241,7 @@ canvas{transition:filter .5s}
  </details>
  <small id="ctl">🎧 Zet een koptelefoon op · de besturing staat bij ⚙️ Instellingen</small>
  <button id="go">Spelen! 🐣</button>
+ <small id="rotH">📱 Draai je telefoon: liggend zie je meer van de schuur</small>
  <label class="seedRow">🎲 <span>Seed</span> <input id="seedIn" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="leeg = willekeurig"></label>
  <button class="setOpen" style="border-color:#888;font-size:15px;min-height:40px;margin-top:10px">⚙️ Instellingen</button>
  <button class="achOpen" style="border-color:#ffd700;font-size:15px;min-height:40px;margin-top:10px">🏆 Prestaties</button>
@@ -224,7 +260,7 @@ const ENH0={"🎧 Zet een koptelefoon op · de besturing staat bij ⚙️ Instel
 Object.assign(EN,{"hoezo zit jij nu in de schuur?": "why are you in the barn right now?", "wie zit er in de schuur": "who is in the barn", "ik": "me", "waarom": "why", "koptelefoon 👍": "headphones 👍", "ik zit in de schuur": "i'm in the barn", "wie heeft gehakt": "who has meatballs", "help": "help", "kip": "chicken", "gehakt": "meatballs", "geen idee": "no idea", "ja": "yes", "oké": "okay", "logisch": "makes sense", "waarom koptelefoon": "why headphones", "en de kip?": "and the chicken?", "kan ik ook komen": "can i come too", "ik ga slapen": "i'm going to sleep", "wat": "what", "bro": "bro", "ok maar waarom": "ok but why", "ik vraag niet verder": "i won't ask further", "klinkt goed": "sounds good", "ik zie je straks in vc": "see you in vc later", "ik snap het niet maar oké": "i don't get it but okay", "zit je daar nog lang": "are you there much longer", "neem gehakt mee": "bring meatballs", "welke kip": "which chicken", "die met de zonnebril?": "the one with the sunglasses?", "ah oké, sterkte": "ah okay, good luck", "neem mee": "bring some", "ik wil ook": "i want some too", "sharen is caring": "sharing is caring", "wie heeft de wc bezet": "who's hogging the toilet", "waarom staat er een trekker in de gang": "why is there a tractor in the hallway", "is het normaal dat de kip een zonnebril op heeft": "is it normal that the chicken wears sunglasses", "ik zit in de frituurpan, kan niet praten": "i'm in the deep fryer, can't talk", "brb kip": "brb chicken", "wie ruikt die kaas": "who smells that cheese", "iemand gehakt gezien?": "anyone seen meatballs?", "nee": "no", "er belde net een Karen": "a Karen just called", "niet opnemen": "don't pick up", "te laat": "too late", "waarom heb ik 30 miljoen min kipkrediet": "why do i have minus 30 million chicken credit", "doorgespoeld?": "flushed?", "…ja": "…yes", "die boom is jarig??": "that tree has a birthday??", "gefeliciteerd boom": "happy birthday tree", "wat is er": "what's up", "sterkte": "good luck", "ik niet": "not me", "de dief?": "the thief?", "check de stream": "check the stream", "ik ook": "me too", "Schuurmaatjes": "Barn buddies", "Schuurmaatjes (5)": "Barn buddies (5)"});
 Object.assign(EN,{"Een gevecht in de stromende regen. De kip heeft duidelijk gewonnen.": "A fight in the pouring rain. The chicken clearly won.", "Reuzenkip": "Giant Chicken", "stromende regen": "pouring rain"});
 Object.assign(ENH,ENH0,{"← Alle games":"← All games","Kopieer link":"Copy link","Zelfde seed opnieuw":"Same seed again","leeg = willekeurig":"empty = random"});
-Object.assign(EN,ENH0);
+Object.assign(EN,ENH0,{'Beloning: ':'Reward: ','rust':'some peace'});
 Object.assign(EN,{"De kamer is leeg. Alleen een koude bries.": "The room is empty. Just a cold breeze.", "Een grijze kamer. Er zweeft iets…": "A grey room. Something is floating…", "Je kijkt om. De grijze deur is verdwenen.": "You look back. The grey door is gone.", "👻 De spook-kip is verdwenen… Je hebt de geheime Spookkip-outfit vrijgespeeld!": "👻 The ghost chicken vanished… You unlocked the secret Ghost Chicken outfit!", "👻 De spook-kip is verdwenen… alweer.": "👻 The ghost chicken vanished… again.", "Een grijze deur… die was hier net nog niet. (Handel-knop)": "A grey door… that wasn't here before. (Trade button)", "Een grijze deur… die was hier net nog niet. (E om naar binnen te gaan)": "A grey door… that wasn't here before. (E to go inside)", "Aanraken": "Touch", "Naar binnen": "Go inside", "👻 Spookkip": "👻 Ghost chicken", "Geheim": "Secret", "Ergens in de schuur…": "Somewhere in the barn…", "Iets heel zeldzaams gevonden achter een grijze deur.": "Found something very rare behind a grey door.", "zacht gefluister": "soft whispering", "Grijze deur spawnen": "Spawn grey door"});
 Object.assign(EN,{"UITGANG": "EXIT", "BOEM! Je ziet… gras? Een grasveld! Onder de maan!": "BOOM! You see… grass? A grass field! Under the moon!", "Wat een mooi grasveld… Wacht. Is dat een MOTOR?": "What a lovely field… Wait. Is that an ENGINE?", "Karen: \"PARDON! Je gaat NIET weg voordat je mijn klacht hebt aangehoord!\"": "Karen: \"EXCUSE ME! You are NOT leaving before you hear my complaint!\"", "je bent ECHT ontsnapt. Onvergeeflijk.": "you REALLY escaped. Unforgivable.", "Je bent door het hek gerend. De grasmaaier stopt. Karen schrijft een recensie. Je bent ECHT ontsnapt… voor nu.": "You ran through the gate. The lawnmower stops. Karen writes a review. You REALLY escaped… for now.", "Dacht je echt dat ontsnappen zo makkelijk was?": "You thought escaping would be this easy?", "(Grasmaaier-skin voor de kip vrijgespeeld!)": "(Lawnmower skin for the chicken unlocked!)", "🚜 Grasmaaier": "🚜 Lawnmower", "Word gemaaid door de grasmaaier buiten de schuur.": "Get mowed down by the lawnmower outside the barn.", "Het gras is groener": "The grass is greener", "Ontsnap echt via het grasveld. Langs de maaier. En Karen.": "Truly escape through the field. Past the mower. And Karen.", "grasmaaier brult": "lawnmower roaring", "Buitenmuur opblazen": "Blow up outer wall"});
 Object.assign(EN,{"Mis! Hij duikt onder je arm door.": "Missed! He ducks under your arm.", "Hij glipt weg. Glibberige dief.": "He slips away. Slippery thief.", "\"Hehe, te traag!\"": "\"Hehe, too slow!\""});
@@ -243,13 +279,19 @@ Object.assign(EN,{"Stream voorbij. De dief rent weg met je gehakt.": "Stream ove
 Object.assign(EN,{"Drie keer pech": "Triple bad luck", "Krijg een run met drie mutators tegelijk.": "Get a run with three mutators at once.", "Elke run is anders": "Every run is different", "Speel 10 runs.": "Play 10 runs.", "Chaos!": "Chaos!", "Maak een willekeurig event mee.": "Experience a random event.", "Chaosmagneet": "Chaos magnet", "Maak 25 willekeurige events mee. Totaal.": "Experience 25 random events. Total.", "Goud waard": "Worth its weight in gold", "Vang het gouden kuiken.": "Catch the golden chick.", "Nieuwe mutators": "New mutators", "Random event": "Random event", "Hij wacht op je.": "He's waiting for you."});
 Object.assign(EN,{"Gewoon een fijne dag": "Just a nice day", "Ontsnap uit een vredige schuur zonder dat er iets engs gebeurt.": "Escape from a peaceful barn without anything scary happening.", "Te mooi om waar te zijn": "Too good to be true", "Zie een schattig kuiken veranderen in de reuzenkip.": "See a cute chick transform into the giant chicken.", "Vredige run (lief)": "Peaceful run (nice)", "Vredige run (eng)": "Peaceful run (scary)"});
 Object.assign(EN,{"Spookjager": "Ghost hunter", "Geheime prestatie. Blijf spelen…": "Secret achievement. Keep playing…", "geheim": "secret"});
-const T=x=>LANG==='en'&&EN[x]!==undefined?EN[x]:x;
+const T=x=>{const y=LANG==='en'&&EN[x]!==undefined?EN[x]:x;return touch&&typeof y==='string'?y.replace(' (G)',''):y};
+const touch=matchMedia('(pointer:coarse)').matches;
+// Op een touchscreen: geen teksten over toetsen of een muis. [tekst, nl op touch, en op touch]
+if(touch){const TT={'Muisgevoeligheid':['Kijkgevoeligheid','Look sensitivity'],'J = opnemen · N = wegdrukken ·':['Neem op of druk haar weg ·','Answer or decline ·'],'Klik of druk op E om weg te kijken':['Tik om weg te kijken','Tap to look away'],
+  'AAIEN! Beweeg je muis keihard heen en weer!':['AAIEN! Veeg keihard heen en weer!','PET! Swipe back and forth like crazy!']};
+ if(navigator.share)TT['Kopieer link']=['Deel link','Share link'];
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode,k=n.nodeValue.trim();if(TT[k]&&n.parentNode.tagName!=='SCRIPT'){n.nodeValue=n.nodeValue.replace(k,TT[k][0]);ENH[TT[k][0]]=TT[k][1]}}}
+Object.assign(ENH,{'📱 Draai je telefoon: liggend zie je meer van de schuur':'📱 Turn your phone sideways to see more of the barn','Volledig scherm tijdens het spelen':'Full screen while playing','Tik: rennen aan of uit · vasthouden: zolang je drukt':'Tap: running on or off · hold: as long as you press'});
 if(LANG==='en'){document.documentElement.lang='en';const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const ns=[];while(tw.nextNode())ns.push(tw.currentNode);ns.forEach(n=>{if(n.parentNode&&n.parentNode.tagName==='SCRIPT')return;const t=n.nodeValue.trim();if(t&&ENH[t]!==undefined)n.nodeValue=n.nodeValue.replace(t,ENH[t])});
  document.querySelectorAll('[placeholder],[title]').forEach(el=>{['placeholder','title'].forEach(a=>{const v=el.getAttribute(a);if(v&&ENH[v]!==undefined)el.setAttribute(a,ENH[v])})});document.title='The Chicken Barn'}
 if(!window.THREE){$('load').textContent=T('De game kon niet laden. Probeer de pagina opnieuw te openen.');}
 else{
 $('load').remove();
-const touch=matchMedia('(pointer:coarse)').matches;
 if(touch){document.body.classList.add('touch');$('ctl').textContent=T('🎧 Zet een koptelefoon op · de besturing staat bij ⚙️ Instellingen')}
 
 /* ---------- maze ---------- */
@@ -270,7 +312,10 @@ function bfs(a,b){const k=(x,z)=>z*N+x,prev=new Map([[k(a[0],a[1]),-1]]),q=[a];
 function los(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const t=i/n;if(solid(ax+(bx-ax)*t,az+(bz-az)*t))return false}return true}
 
 /* ---------- textures ---------- */
-const tex=(w,h,f,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);return t};
+// Tekst die niet op zijn plaatje past wordt vanzelf kleiner, zodat er nooit letters afvallen
+function fitText(g,w){const draw=g.fillText.bind(g);g.fillText=(t,x,y)=>{const m=g.getTransform(),X=m.a*x+m.c*y+m.e,room=(g.textAlign==='center'?2*Math.min(X,w-X):g.textAlign==='right'?X:w-X)-w*(g.textAlign==='center'?.1:.05),k=Math.abs(m.b)>Math.abs(m.a)?1:room/(g.measureText(t).width*Math.hypot(m.a,m.b));
+ if(k>=1)return draw(t,x,y);const font=g.font,px=parseFloat(font.match(/([\d.]+)px/)[1]);g.font=font.replace(/[\d.]+px/,px*k+'px');draw(t,x,y-px*(1-k)*.35);g.font=font};return g}
+const tex=(w,h,f,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(fitText(c.getContext('2d'),w),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);return t};
 // Alles wat bij een run hoort (doolhof, spullen, mutators, timers) komt uit de seed. Tijdens het spelen is R gewoon willekeurig.
 let SEED='',rnd=Math.random;const R=()=>rnd();
 const rng=s=>{let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}
@@ -285,28 +330,37 @@ const woodT=tex(256,256,(g,w,h)=>{g.fillStyle='#3a281a';g.fillRect(0,0,w,h);for(
 const floorT=tex(256,256,(g,w,h)=>{g.fillStyle='#231c10';g.fillRect(0,0,w,h);for(let k=0;k<900;k++){g.strokeStyle=`hsla(${40+R()*10},${40+R()*30}%,${18+R()*25}%,.8)`;g.lineWidth=1+R();g.beginPath();const x=R()*w,y=R()*h,a=R()*6.3,l=6+R()*18;g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}},[N,N]);
 const ceilT=tex(128,128,(g,w,h)=>{g.fillStyle='#0d0905';g.fillRect(0,0,w,h);g.fillStyle='#1c130b';g.fillRect(0,50,w,28)},[N,N]);
 const featherT=tex(64,128,(g)=>{g.translate(32,64);g.strokeStyle='#ddd';g.lineWidth=2;g.beginPath();g.moveTo(0,55);g.lineTo(0,-55);g.stroke();g.fillStyle='#e8e0d0';for(let y=-50;y<40;y+=4){g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(14,y-6,18-(Math.abs(y)/5),y-14);g.lineTo(0,y+3);g.fill();g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(-14,y-6,-18+(Math.abs(y)/5),y-14);g.lineTo(0,y+3);g.fill()}});
-const scrawl=t=>tex(256,128,(g,w,h)=>{g.font='bold 54px Georgia';g.fillStyle='#6a0d0d';g.textAlign='center';g.translate(w/2,h/2+18);g.rotate(R()*.3-.15);g.fillText(t,0,0);g.globalAlpha=.6;for(let i=0;i<5;i++)g.fillRect(-90+R()*180,4,3,20+R()*40)});
+// Krabbels op de muur: over zoveel regels verdeeld dat de letters zo groot mogelijk worden
+function scrawlLines(g,t,w,h){const words=t.split(' ');let best=null;for(let cut=0;cut<1<<(words.length-1);cut++){const lines=[words[0]];words.slice(1).forEach((x,i)=>{if(cut>>i&1)lines.push(x);else lines[lines.length-1]+=' '+x});
+  g.font='bold 54px Georgia';const px=Math.min(54,54*w/Math.max(...lines.map(l=>g.measureText(l).width)),h/lines.length);if(!best||px>best.px)best={px,lines}}return best}
+const scrawl=t=>tex(256,128,(g,w,h)=>{const {px,lines}=scrawlLines(g,t,w*.86,h*.84);g.font=`bold ${px}px Georgia`;g.fillStyle='#6a0d0d';g.textAlign='center';g.translate(w/2,h/2);g.rotate((R()*.3-.15)/lines.length);lines.forEach((l,i)=>g.fillText(l,0,(i-(lines.length-1)/2)*px+px*.35));g.globalAlpha=.6;for(let i=0;i<5;i++)g.fillRect(-90+R()*180,4,3,20+R()*40)});
 const clawT=tex(128,128,(g)=>{g.strokeStyle='#d8c8a8';g.lineWidth=3;for(let i=0;i<3;i++){g.beginPath();g.moveTo(30+i*22,15);g.quadraticCurveTo(45+i*22,64,35+i*22,115);g.stroke()}});
 const meatT=tex(128,64,(g,w,h)=>{g.fillStyle='#5a3218';g.fillRect(0,0,w,h);for(let k=0;k<500;k++){g.fillStyle=`hsl(${15+R()*15},${40+R()*25}%,${12+R()*22}%)`;g.beginPath();g.arc(R()*w,R()*h,1+R()*3,0,7);g.fill()}});
 const cheeseT=tex(64,64,(g,w,h)=>{for(let k=0;k<70;k++){g.strokeStyle=`hsl(${45+R()*8},95%,${55+R()*20}%)`;g.lineWidth=2;g.beginPath();const x=8+R()*48,y=8+R()*48,a=R()*6.3;g.moveTo(x,y);g.lineTo(x+Math.cos(a)*9,y+Math.sin(a)*9);g.stroke()}});
-const WORDS=['BOK',T('BOK BOK'),T('HIJ ZIET JE'),T('RENNEN HELPT NIET'),T('TOK TOK'),T('NIET OMKIJKEN'),'ZONNEBRIL',T('8 EIEREN?')];
+const WORDS=['BOK',T('BOK BOK'),T('HIJ ZIET JE'),T('RENNEN HELPT NIET'),T('TOK TOK'),T('NIET OMKIJKEN'),'ZONNEBRIL',T('8 EIEREN?'),...[['KIP WAS HIER','CHICKEN WAS HERE'],['NIET LINKS!','NOT LEFT!'],['LINKS IS PRIMA','LEFT IS FINE'],['WAAR IS DE WC','WHERE IS THE LOO'],['SORRY VAN DE MUUR','SORRY ABOUT THE WALL'],['MAMA?','MOM?'],['IK HEB HONGER','I AM HUNGRY'],['DIT IS EEN MUUR','THIS IS A WALL']].map(a=>a[LANG==='en'?1:0])];
 
 /* ---------- three ---------- */
 const ren=new THREE.WebGLRenderer({antialias:false});
 ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0);scene.fog=new THREE.FogExp2(0x000000,.085);
 const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,80);scene.add(cam);
+// Rechtop is het scherm smal: kijk dan verder omhoog en omlaag, zodat je opzij genoeg blijft zien
+const wideCam=c=>{const u=c.updateProjectionMatrix;c.updateProjectionMatrix=function(){const f=this.fov;this.fov=2*Math.atan(Math.tan(f*Math.PI/360)*Math.max(1,.757/this.aspect))*180/Math.PI;u.call(this);this.fov=f};c.updateProjectionMatrix();return c};wideCam(cam);
+// Haalt een telefoon de 40 beelden per seconde niet, dan gaat de scherpte in stapjes omlaag
+let pr=Math.min(devicePixelRatio,1.5),slowN=0,slowT=0;
+function adapt(ms){if(state!=='play'||ms>400){slowN=slowT=0;return}slowN++;slowT+=ms;if(slowN<60)return;if(slowT/slowN>25&&pr>.6){pr=Math.max(.6,pr*.8);ren.setPixelRatio(pr)}slowN=slowT=0}
 const amb=new THREE.AmbientLight(0x22304a,.35);scene.add(amb);
 // Lichtbronnen in de wereld zijn een Glow, geen echte lamp. Verandert het aantal echte lampen, dan compileert three.js alle shaders
-// opnieuw en hapert het spel. Daarom zijn er altijd precies 10 lampen, die elk frame naar de dichtstbijzijnde Glows verhuizen.
+// opnieuw en hapert het spel. Daarom zijn er altijd precies 10 lampen (6 op een telefoon), die elk frame naar de dichtstbijzijnde Glows verhuizen.
 let glows=[];
 class Glow extends THREE.Object3D{constructor(color,intensity,distance){super();this.color=new THREE.Color(color);this.intensity=intensity;this.distance=distance;this.wp=new THREE.Vector3();glows.push(this)}}
-const lamps=Array.from({length:10},()=>{const l=new THREE.PointLight(0,0,1);scene.add(l);return l});
+const lamps=Array.from({length:touch?6:10},()=>{const l=new THREE.PointLight(0,0,1);scene.add(l);return l});
 const inScene=o=>{for(;o.parent;o=o.parent)if(!o.visible)return false;return o===scene};
 function updGlows(c){const near=[];for(const g of glows)if(g.intensity>0&&inScene(g)){g.getWorldPosition(g.wp);g.d=g.wp.distanceTo(c.position)-g.distance;near.push(g)}
  near.sort((a,b)=>a.d-b.d);lamps.forEach((l,i)=>{const g=near[i];l.intensity=g?g.intensity:0;if(g){l.position.copy(g.wp);l.color.copy(g.color);l.distance=g.distance}})}
 const flash=new THREE.SpotLight(0xfff0d0,2.2,24,.5,.55,1.4);flash.position.set(.15,-.15,0);cam.add(flash);cam.add(flash.target);flash.target.position.set(0,-.2,-4);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+if(touch)addEventListener('orientationchange',()=>setTimeout(()=>dispatchEvent(new Event('resize')),300)); // Safari geeft de nieuwe maat pas later door
 const world=new THREE.Group();scene.add(world);
 const M=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
 
@@ -575,7 +629,7 @@ function updTractor(dt,p,now){
 /* ---------- straalmotoren, explosies, aardappelkanon ---------- */
 let jets=[],nearJet=null,parts=[],shakeT=0,stunT=0,tracHits=0,hasGun=false,pots=0,shots=[],gunPick=null,sacks=[],recoil=0;
 const boomL=new Glow(0xff8a30,0,22);scene.add(boomL);
-const warnT=tex(256,64,(g,w,h)=>{g.fillStyle='#ffd400';g.fillRect(0,0,w,h);g.fillStyle='#000';for(let i=-2;i<12;i++){g.beginPath();g.moveTo(i*28,0);g.lineTo(i*28+14,0);g.lineTo(i*28-6,h);g.lineTo(i*28-20,h);g.fill()}g.fillStyle='#ffd400';g.fillRect(20,14,w-40,36);g.fillStyle='#000';g.font='bold 24px Georgia';g.textAlign='center';g.fillText(T('NIET AANZETTEN'),w/2,41)});
+const warnT=tex(256,64,(g,w,h)=>{g.fillStyle='#ffd400';g.fillRect(0,0,w,h);g.fillStyle='#000';for(let i=-2;i<12;i++){g.beginPath();g.moveTo(i*28,0);g.lineTo(i*28+14,0);g.lineTo(i*28-6,h);g.lineTo(i*28-20,h);g.fill()}g.fillStyle='#ffd400';g.fillRect(20,14,w-40,36);g.fillStyle='#000';g.font='bold 21px Georgia';g.textAlign='center';g.fillText(T('NIET AANZETTEN'),w/2,41)});
 function makeJet(){const g=new THREE.Group(),r=new THREE.Group();r.rotation.x=Math.PI/2;r.position.y=1.1;g.add(r);
  const metal=new THREE.MeshPhongMaterial({color:0x9aa0a8,shininess:80,specular:0xffffff,side:THREE.DoubleSide});
  const nac=new THREE.Mesh(new THREE.CylinderGeometry(.6,.48,1.8,20,1,true),metal);r.add(nac);
@@ -630,7 +684,7 @@ function boom(x,z,big){
  if(big){const [cx,cz]=cellOf(x,z);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])destroyWall(cx+a,cz+b)}
 }
 function knock(pos,x,z,dist){const dx=pos.x-x,dz=pos.z-z,l=Math.hypot(dx,dz)||1;for(let k=dist;k>0;k-=.25){const nx=pos.x+dx/l*k,nz=pos.z+dz/l*k;if(!solid(nx,nz)){pos.x=nx;pos.z=nz;break}}path=[]}
-function destroyWall(x,z){if(x<0||z<0||x>=N||z>=N||G[z][x]!==1||(x===0&&z===1))return;const edge=x===0||z===0||x===N-1||z===N-1;if(edge)setTimeout(()=>buildField(x,z,x===0?-1:x===N-1?1:0,z===0?-1:z===N-1?1:0),50);G[z][x]=0;const i=WI[x+','+z];if(i===undefined)return;const o=new THREE.Object3D();o.scale.set(0,0,0);o.updateMatrix();WM.setMatrixAt(i,o.matrix);WM.instanceMatrix.needsUpdate=true;
+function destroyWall(x,z){if(x<0||z<0||x>=N||z>=N||G[z][x]!==1||(x===0&&z===1))return;const edge=x===0||z===0||x===N-1||z===N-1;if(edge)setTimeout(()=>buildField(x,z,x===0?-1:x===N-1?1:0,z===0?-1:z===N-1?1:0),50);G[z][x]=0;const i=WI[x+','+z];if(i===undefined)return;for(const p of [...posters,...quotes])if(p.userData.muur===x+','+z){p.rotation.set(-Math.PI/2,0,R()*6.3);p.position.y=.06;p.userData.seen=1}const o=new THREE.Object3D();o.scale.set(0,0,0);o.updateMatrix();WM.setMatrixAt(i,o.matrix);WM.instanceMatrix.needsUpdate=true;
  for(let k=0;k<10;k++){const m=new THREE.Mesh(new THREE.BoxGeometry(.4,.1,.15),M(0x3a281a,{map:woodT}));m.position.set(x*S+(R()-.5)*2,.05,z*S+(R()-.5)*2);m.rotation.y=R()*3;scene.add(m)}}
 function startJet(j){const u=j.userData;if(u.on)return;ach('jet');u.on=1;u.t=0;say(T('Hij gaat aan… WEG HIER!'),2500);
  if(ac){const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),pn=ac.createPanner();pn.panningModel='HRTF';pn.refDistance=2;pn.positionX?(pn.positionX.value=j.position.x,pn.positionY.value=1,pn.positionZ.value=j.position.z):pn.setPosition(j.position.x,1,j.position.z);
@@ -648,7 +702,7 @@ function updStuff(dt,p,now){
    if(u.t>3){boom(j.position.x,j.position.z,true);scene.remove(j);jets.splice(jets.indexOf(j),1);break}}
   else u.spin=Math.max(.3,u.spin-dt);u.fan.rotation.y+=u.spin*dt}
  // pickups
- if(gunPick&&gunPick.parent){gunPick.rotation.y+=dt;gunPick.position.y=.7+Math.sin(now/300)*.1;if(Math.hypot(gunPick.position.x-p.x,gunPick.position.z-p.z)<1){scene.remove(gunPick);if(!hasGun){getGun();say(T('Een AARDAPPELKANON! Met Duitse Kartoffeln. Klik om te schieten.'),3200)}else{pots+=10;$('pc').textContent=pots}}}
+ if(gunPick&&gunPick.parent){gunPick.rotation.y+=dt;gunPick.position.y=.7+Math.sin(now/300)*.1;if(Math.hypot(gunPick.position.x-p.x,gunPick.position.z-p.z)<1){scene.remove(gunPick);if(!hasGun){getGun();say(touch?L(['Een AARDAPPELKANON! Met Duitse Kartoffeln. (Schiet-knop)','A POTATO CANNON! With German Kartoffeln. (Shoot button)']):T('Een AARDAPPELKANON! Met Duitse Kartoffeln. Klik om te schieten.'),3200)}else{pots+=10;$('pc').textContent=pots}}}
  for(let i=sacks.length-1;i>=0;i--){const s=sacks[i];if(Math.hypot(s.position.x-p.x,s.position.z-p.z)<.9){scene.remove(s);sacks.splice(i,1);pots+=8;$('pc').textContent=pots;say(hasGun?T('Kartoffeln! +8. Wunderbar.'):T('Een zak aardappels… nu nog een kanon.'),2200)}}
  // shots
  for(let i=shots.length-1;i>=0;i--){const q=shots[i],m=q.m;q.v.y-=4*dt;q.life-=dt;const nx=m.position.x+q.v.x*dt,nz=m.position.z+q.v.z*dt;m.position.y+=q.v.y*dt;m.rotation.y+=dt*12;
@@ -817,7 +871,7 @@ function mweh(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),v=a
  f.type='bandpass';f.frequency.value=1100;f.Q.value=4;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.04);g.gain.setValueAtTime(.3,t+.35);g.gain.exponentialRampToValueAtTime(.001,t+.5);
  o.connect(f).connect(g).connect(master);o.start(t);v.start(t);o.stop(t+.5);v.stop(t+.5)}
 let klSwing=0,klRevT=0;
-function calmAdd(dx,dy){if(klState!=='complain')return;const ax=Math.min(Math.abs(dx),30);klSwing+=ax;calm+=Math.min(ax+Math.abs(dy)*.3,30)*.00025;const sg=Math.sign(dx),nw=performance.now();
+function calmAdd(dx,dy,k=1){if(klState!=='complain')return;const ax=Math.min(Math.abs(dx),30);klSwing+=ax;calm+=Math.min(ax+Math.abs(dy)*.3,30)*.00025*k;const sg=Math.sign(dx),nw=performance.now();
  if(sg&&sg!==klLast&&Math.abs(dx)>1){if(klSwing>=40&&nw-klRevT>70){calm+=.045;klRevT=nw}klSwing=0;klLast=sg}if(calm>=1){calm=1;klDone=true}}
 function removeKlager(){klL.intensity=0;if(kl)scene.remove(kl);kl=null;klState=null;$('klag').style.display='none'}
 function updKlager(dt,p,now){
@@ -1535,20 +1589,150 @@ function makeTree(jarig){const g=new THREE.Group();const tr=new THREE.Mesh(new T
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.3),new THREE.MeshBasicMaterial({map:bdayT}));sg.position.set(0,1.35,.3);g.add(sg)}
  g.userData={jarig};return g}
 function partyTune(){if(!ac)return;const t=ac.currentTime,n=[392,392,440,392,523,494];n.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.1,t+i*.22);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+.2);o.connect(g).connect(master);o.start(t+i*.22);o.stop(t+i*.22+.21)})}
-function wallFaces(){const f=[];for(let z=1;z<N-1;z++)for(let x=1;x<N-1;x++)if(G[z][x])for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(G[z+dz]&&G[z+dz][x+dx]===0&&!(x+dx===1&&z+dz===1))f.push([x,z,dx,dz]);return shuffle(f)}
+// Plekken aan de muur die nog vrij zijn. Wat er hangt onthoudt zijn muur, want die kan ontploffen
+let bezet=new Set();const hang=(m,x,z,dx,dz)=>{bezet.add([x,z,dx,dz].join());m.userData.muur=x+','+z};
+function wallFaces(){const f=[];for(let z=1;z<N-1;z++)for(let x=1;x<N-1;x++)if(G[z][x])for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(G[z+dz]&&G[z+dz][x+dx]===0&&!(x+dx===1&&z+dz===1)&&!bezet.has([x,z,dx,dz].join()))f.push([x,z,dx,dz]);return shuffle(f)}
 // gezocht-posters
 const WANTED=[
  {n:T('de Reuzenkip'),t:[T('Laatst gezien met zonnebril.'),T('Danst salsa bij gehakt.')],b:T('1 gehaktbal'),draw:(g)=>{g.fillStyle='#eee';g.beginPath();g.arc(64,70,38,0,7);g.fill();g.fillStyle='#6a0d18';for(let i=0;i<3;i++){g.beginPath();g.arc(48+i*14,30,10,0,7);g.fill()}g.fillStyle='#111';g.fillRect(30,58,68,16);g.fillStyle='#f0a020';g.beginPath();g.moveTo(58,80);g.lineTo(70,80);g.lineTo(64,96);g.fill();g.fillStyle='#c22';g.beginPath();g.ellipse(64,104,8,12,0,0,7);g.fill()}},
  {n:T('de Gehaktdief'),t:[T('Jat gehaktballen.'),T('Streamt het daarna ook nog.')],b:T('je gehakt terug'),draw:(g)=>{g.fillStyle='#e8b890';g.beginPath();g.arc(64,72,34,0,7);g.fill();g.fillStyle='#222244';g.beginPath();g.arc(64,64,36,Math.PI,0);g.fill();g.fillStyle='#111';g.fillRect(30,64,68,12);g.fillStyle='#fff';g.beginPath();g.arc(52,70,5,0,7);g.arc(76,70,5,0,7);g.fill();for(let i=0;i<4;i++){g.fillStyle=i%2?'#111':'#eee';g.fillRect(30,104+i*6,68,6)}}},
- {n:T('Rat Rob'),t:[T('Klein. Snel. Knaagt.'),T('Ontsnapt aan de frituurpan.')],b:T('een kaasblokje'),draw:(g)=>{g.fillStyle='#5a5560';g.beginPath();g.ellipse(64,80,40,26,0,0,7);g.fill();g.beginPath();g.arc(40,50,12,0,7);g.arc(88,50,12,0,7);g.fill();g.fillStyle='#d08a90';g.beginPath();g.arc(40,50,6,0,7);g.arc(88,50,6,0,7);g.arc(64,92,5,0,7);g.fill();g.fillStyle='#f22';g.beginPath();g.arc(52,74,4,0,7);g.arc(76,74,4,0,7);g.fill()}},
+ {n:T('Rat Rob'),t:[T('Klein. Snel. Knaagt.'),T('Ontsnapt aan de frituurpan.')],b:T('een kaasblokje'),draw:(g)=>{g.fillStyle='#5a5560';g.beginPath();g.ellipse(64,80,40,26,0,0,7);g.fill();g.beginPath();g.arc(40,50,12,0,7);g.arc(88,50,12,0,7);g.fill();rond(g,'#d08a90',40,50,6);rond(g,'#d08a90',88,50,6);rond(g,'#d08a90',64,92,6);rond(g,'#f22',52,74,4);rond(g,'#f22',76,74,4)}},
  {n:T('de Piratenkat'),t:[T('Bezet de wc al 3 dagen.'),T('Zegt alleen "vlucht, dwaas".')],b:T('een vrije wc'),draw:(g)=>{g.fillStyle='#e08a3a';g.beginPath();g.arc(64,76,36,0,7);g.fill();g.beginPath();g.moveTo(32,56);g.lineTo(40,28);g.lineTo(54,48);g.moveTo(96,56);g.lineTo(88,28);g.lineTo(74,48);g.fill();g.fillStyle='#111';g.beginPath();g.arc(50,72,9,0,7);g.fill();g.fillRect(28,66,72,3);g.fillStyle='#b8c040';g.beginPath();g.arc(78,72,6,0,7);g.fill()}},
  {n:T('de Spooktrekker'),t:[T('Rijdt zonder chauffeur.'),T('Nou ja, met een kip.')],b:T('drie aardappels'),draw:(g)=>{g.fillStyle='#8a1a10';g.fillRect(30,50,60,40);g.fillRect(76,64,24,26);g.fillStyle='#111';g.beginPath();g.arc(44,96,18,0,7);g.fill();g.beginPath();g.arc(92,100,10,0,7);g.fill();g.fillStyle='#f31';g.beginPath();g.arc(98,72,4,0,7);g.fill()}},
- {n:T('de Manager'),t:[T('Karen wil hem spreken.'),T('Al heel lang.'),T('Heel, heel lang.')],b:'rust',draw:(g)=>{g.fillStyle='#ccc';g.font='bold 80px Georgia';g.textAlign='center';g.fillText('?',64,108)}}];
-function wantedTex(w){return tex(256,360,(g,W,H)=>{g.fillStyle='#c0157a';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.fillRect(12,12,W-24,70);g.fillRect(12,92,W-24,H-104);
- g.fillStyle='#c0157a';g.font='bold 52px Impact,Georgia';g.textAlign='center';g.fillText(T('Gezocht!'),W/2,66);g.font='bold 20px Impact,Georgia';g.fillText(w.n,W/2,122);
+ {n:T('de Manager'),t:[T('Karen wil hem spreken.'),T('Al heel lang.'),T('Heel, heel lang.')],b:T('rust'),draw:(g)=>{g.fillStyle='#ccc';g.font='bold 80px Georgia';g.textAlign='center';g.fillText('?',64,108)}}];
+function wantedArt(g,W,H,w){g.fillStyle='#c0157a';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.fillRect(12,12,W-24,70);g.fillRect(12,92,W-24,H-104);
+ g.fillStyle='#c0157a';g.font='bold 52px Impact,Georgia';g.textAlign='center';g.fillText(T('Gezocht!'),W/2,66);g.font='22px Impact,Georgia';g.fillText(w.n,W/2,122);
  g.save();g.translate(64,132);g.fillStyle='#f0e8f0';g.fillRect(0,0,128,128);g.save();w.draw(g);g.restore();g.strokeStyle='#c0157a';g.lineWidth=3;g.strokeRect(0,0,128,128);g.restore();
- g.fillStyle='#222';g.font='15px Georgia';w.t.forEach((l,i)=>g.fillText(l,W/2,286+i*18));g.fillStyle='#c0157a';g.font='bold 18px Impact,Georgia';g.fillText('Beloning: '+w.b,W/2,H-22)})}
-const WTEX=WANTED.map(wantedTex);
+ g.fillStyle='#222';g.font='15px Georgia';w.t.forEach((l,i)=>g.fillText(l,W/2,282+i*17));g.fillStyle='#c0157a';g.font='19px Impact,Georgia';g.fillText(T('Beloning: ')+w.b,W/2,H-22)}
+// ---- Posters: 14 soorten, plus de spreuken verderop. Alle teksten staan als ['Nederlands','English'].
+// Nieuwe tekst voor een soort: zet een regel in de lijst `t` van die soort. Teksten krimpen en breken vanzelf af zodat ze passen.
+const P=a=>a[LANG==='en'?1:0],PEN="'Comic Sans MS','Marker Felt','Comic Neue',cursive",BLOK='Impact,Haettenschweiler,"Arial Narrow",Georgia';
+const regels=(g,t,w)=>{const out=[];let l='';for(const x of t.split(' ')){if(l&&g.measureText(l+' '+x).width>w){out.push(l);l=x}else l=l?l+' '+x:x}out.push(l);return out};
+// Zet tekst in een vak (midden x, boven, onder, breedte), zo groot als past en niet groter dan px
+function vak(g,t,x,top,bot,w,px,font,lh=1.15){let r;for(;;px--){g.font=font.replace('#',px+'px');r=regels(g,t,w);if(px<8||(r.length*px*lh<=bot-top&&r.every(l=>g.measureText(l).width<=w)))break}
+ g.textAlign='center';r.forEach((l,i)=>g.fillText(l,x,(top+bot)/2+(i-(r.length-1)/2)*px*lh+px*.35))}
+// Tekeningen van 128 bij 128, te gebruiken op elke poster
+const rond=(g,c,x,y,rx,ry=rx)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()},vorm=(g,c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()};
+const TEK={kip:WANTED[0].draw,dief:WANTED[1].draw,rat:WANTED[2].draw,kat:WANTED[3].draw,
+ bal:g=>{rond(g,'#6a3a18',64,66,42);[[46,48],[78,44],[60,70],[88,72],[42,80],[70,94]].forEach(([x,y])=>rond(g,'#8a5028',x,y,7,5));rond(g,'#fff',50,60,9);rond(g,'#fff',78,60,9);rond(g,'#111',52,62,4);rond(g,'#111',80,62,4);g.strokeStyle='#2a1206';g.lineWidth=4;g.beginPath();g.arc(64,76,13,.3,2.8);g.stroke()},
+ ei:g=>{rond(g,'#e8b020',64,70,32,42);rond(g,'#ffe27a',54,52,9,14);g.strokeStyle='#7a5200';g.lineWidth=3;g.beginPath();[[34,66],[46,76],[56,64],[68,78],[80,66],[94,74]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()},
+ sok:g=>{vorm(g,'#3f7fd0',[46,18],[82,18],[82,72],[108,92],[100,112],[70,108],[46,84]);g.fillStyle='#f4e04a';g.fillRect(46,18,36,12);[42,58].forEach(y=>g.fillRect(46,y,36,7));rond(g,'#f0f0f0',98,100,11);rond(g,'#222',64,78,5)},
+ koelkast:g=>{g.fillStyle='#dfe8ee';g.fillRect(36,10,56,110);g.fillStyle='#9fb0bc';g.fillRect(36,46,56,3);g.fillRect(42,24,4,16);g.fillRect(42,56,4,30);rond(g,'#111',58,30,5);rond(g,'#111',78,30,5);g.fillStyle='#111';g.fillRect(50,24,36,9);g.fillStyle='#d03050';g.fillRect(66,66,14,18)},
+ fles:g=>{g.fillStyle='#7a3f1c';g.fillRect(40,44,48,74);g.fillRect(52,26,24,20);g.fillStyle='#e04a6a';g.fillRect(48,12,32,16);g.fillStyle='#fff3d0';g.fillRect(44,62,40,38);rond(g,'#6a3a18',64,81,13);rond(g,'#ffffffb0',92,34,9);rond(g,'#ffffffb0',104,18,6);rond(g,'#ffffffb0',30,30,7)},
+ trap:g=>{g.setLineDash([5,5]);g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();g.moveTo(18,112);for(let i=0;i<5;i++){g.lineTo(18+i*19,94-i*18);g.lineTo(37+i*19,94-i*18)}g.lineTo(113,112);g.closePath();g.stroke();g.setLineDash([])},
+ plas:g=>{rond(g,'#5aa0d8',64,104,50,12);rond(g,'#111',46,28,11);g.strokeStyle='#111';g.lineWidth=10;g.lineCap='round';g.beginPath();g.moveTo(52,42);g.lineTo(70,66);g.lineTo(98,58);g.moveTo(70,66);g.lineTo(50,86);g.moveTo(58,50);g.lineTo(84,38);g.moveTo(54,48);g.lineTo(28,58);g.stroke();g.lineCap='butt'},
+ karen:g=>{g.fillStyle='#e8c860';g.beginPath();g.arc(64,58,42,Math.PI,0);g.lineTo(108,96);g.lineTo(84,84);g.lineTo(84,50);g.lineTo(40,56);g.lineTo(40,92);g.lineTo(24,92);g.fill();rond(g,'#f0c8a4',64,70,27,32);vorm(g,'#e8c860',[34,62],[92,42],[90,28],[40,30]);g.strokeStyle='#4a2a10';g.lineWidth=4;g.beginPath();g.moveTo(46,58);g.lineTo(58,64);g.moveTo(84,56);g.lineTo(70,64);g.stroke();rond(g,'#111',53,70,3.5);rond(g,'#111',76,70,3.5);rond(g,'#b02030',65,90,10,6)},
+ vraag:WANTED[5].draw,uitroep:g=>{vorm(g,'#111',[54,30],[74,30],[69,82],[59,82]);rond(g,'#111',64,98,9)}};
+const teken=(g,n,x,y,m)=>{g.save();g.translate(x,y);g.scale(m/128,m/128);TEK[n](g);g.restore()};
+WANTED.push(
+ {n:P(['Henk de Gehaktbal','Hank the Meatball']),t:[P(['Rolde weg tijdens het eten.','Rolled away during dinner.']),P(['Gevaarlijk lekker.','Dangerously tasty.'])],b:P(['een bakje jus','a cup of gravy']),draw:TEK.bal},
+ {n:P(['het Achtste Ei','the Eighth Egg']),t:[P(['Altijd de laatste.','Always the last one.']),P(['Doet het erom.','Does it on purpose.'])],b:P(['de andere zeven','the other seven']),draw:TEK.ei},
+ {n:P(['de Linkersok','the Left Sock']),t:[P(['Werkt alleen.','Works alone.']),P(['Ruikt naar misdaad.','Smells like crime.'])],b:P(['de rechtersok','the right sock']),draw:TEK.sok},
+ {n:'Karen',t:[P(['Zoekt zelf ook iemand:','Is looking for someone too:']),P(['de manager.','the manager.'])],b:P(['10% korting','10% off']),draw:TEK.karen},
+ {n:P(['de Koelkast','the Fridge']),t:[P(['Zegt niks. Zoemt alleen.','Says nothing. Only hums.']),P(['Verdacht koel.','Suspiciously cool.'])],b:P(['een ijsje','an ice cream']),draw:TEK.koelkast});
+const POSTERS={
+ gezocht:{t:WANTED,f:(g,w,h,o)=>wantedArt(g,w,h,o)},
+ vermist:{t:[
+  {p:'sok',n:['MIJN LINKERSOK','MY LEFT SOCK'],s:['Luistert naar "Sok". Luistert slecht.','Answers to "Sock". Does not listen.'],b:['Bel Rechtersok','Call Right Sock']},
+  {p:'bal',n:['GEHAKTBAL (4)','MEATBALL (4)'],s:['Rond. Bruin. Was hier net nog. Ik heb hem echt niet opgegeten.','Round. Brown. Was here a minute ago. I really did not eat it.'],b:['Bel Mama','Call Mom']},
+  {p:'vraag',n:['DE UITGANG','THE EXIT'],s:['Gisteren was hij er nog.','It was still here yesterday.'],b:['HELP','HELP']},
+  {p:'vraag',n:['MIJN WAARDIGHEID','MY DIGNITY'],s:['Laatst gezien vlak voor het salsadansen.','Last seen right before the salsa dancing.'],b:['Laat maar','Never mind']}],
+  f(g,w,h,o){g.fillStyle='#f2efe6';g.fillRect(0,0,w,h);g.fillStyle='#c01818';vak(g,P(['VERMIST','MISSING']),w/2,12,66,w-30,56,'# '+BLOK);g.fillStyle='#d9d4c6';g.fillRect(64,74,128,128);teken(g,o.p,64,74,128);g.strokeStyle='#222';g.lineWidth=2;g.strokeRect(64,74,128,128);
+   g.fillStyle='#111';vak(g,P(o.n),w/2,208,238,w-24,24,'bold # Georgia');vak(g,P(o.s),w/2,238,288,w-36,16,'# Georgia');
+   g.strokeStyle='#999';g.lineWidth=1.5;for(let i=0;i<7;i++){const x=i*w/7;if(i===2||i===5){g.fillStyle='#3a2a18';g.fillRect(x,294,w/7,h-294);continue}g.strokeRect(x,294,w/7,h-290);g.save();g.translate(x+w/14,(294+h)/2);g.rotate(-Math.PI/2);g.fillStyle='#111';vak(g,P(o.b),0,-17,17,58,13,'bold # Georgia',1);g.restore()}}},
+ film:{t:[
+  {p:'kip',c:['#7a0f0f','#140202'],n:['KIP HARD','FRY HARD'],s:['Nu met nog meer kip.','Now with even more chicken.'],b:['"Te veel kip." – De Kip','"Too much chicken." – The Chicken']},
+  {p:'ei',c:['#3a5a2a','#050a04'],n:['DE EI-ZORCIST','THE EGGS-ORCIST'],s:['Het zit in de dop.','It lives in the shell.'],b:['"Ik durf niet meer te ontbijten."','"I am scared of breakfast now."']},
+  {p:'bal',c:['#c8641a','#2a0f04'],n:['GEHAKT 2: NOG GEHAKTER','MEATBALL 2: EVEN ROUNDER'],s:['Deze keer rolt hij terug.','This time it rolls back.'],b:['"Ik moest huilen. Van de uien."','"I cried. It was the onions."']},
+  {p:'dief',c:['#2a4a8a','#04081a'],n:['TOK GUN','CLUCK GUN'],s:['Hij kan niet eens vliegen.','He cannot even fly.'],b:['"Er zat geen vliegtuig in."','"There was no plane in it."']},
+  {p:'koelkast',c:['#4a8aa8','#04141c'],n:['FROZEN EI','FROZEN EGG'],s:['Deur dicht, dan is hij af.','Close the door and it is done.'],b:['"Koud." – Iedereen','"Cold." – Everyone']}],
+  f(g,w,h,o){const a=g.createRadialGradient(w/2,130,20,w/2,150,230);a.addColorStop(0,o.c[0]);a.addColorStop(1,o.c[1]);g.fillStyle=a;g.fillRect(0,0,w,h);g.fillStyle='#ffffffcc';vak(g,P(['VANAF VRIJDAG IN DE SCHUUR','IN THE BARN FROM FRIDAY']),w/2,10,28,w-30,13,'# Georgia');teken(g,o.p,38,30,180);
+   g.fillStyle='#f0c040';vak(g,P(o.n),w/2,212,274,w-24,48,'# '+BLOK,1.02);g.fillStyle='#fff';vak(g,P(o.s),w/2,274,298,w-24,15,'italic # Georgia');g.fillStyle='#f0c040';vak(g,'★★☆☆☆  '+P(o.b),w/2,298,322,w-20,13,'# Georgia');
+   g.fillStyle='#bbb';vak(g,P(['Met: Kip, nog een Kip, en Rat Rob als de trap. Muziek: tok.','With: Chicken, another Chicken, and Rat Rob as the stairs. Music: cluck.']),w/2,324,352,w-40,10,'# Georgia')}},
+ reclame:{t:[
+  {p:'fles',c:['#ffd23a','#d81e5b'],n:['GEHAKTSHAMPOO','MEATBALL SHAMPOO'],s:['Voor vet haar. Heel vet haar.','For greasy hair. Very greasy hair.'],b:['MET JUS!','WITH GRAVY!']},
+  {p:'ei',c:['#c9f0ff','#1a5fb4'],n:['EI-PHONE 12','EGG-PHONE 12'],s:['Per doosje. Belt niet. Breekt wel.','By the dozen. Cannot call. Can crack.'],b:['12 STUKS','12 PACK']},
+  {p:'kip',c:['#b8f0b0','#1c6b34'],n:['KIPVERZEKERING','CHICKEN INSURANCE'],s:['Dekt alles. Behalve kip.','Covers everything. Except chicken.'],b:['€ 9 PER TOK','$9 A CLUCK']},
+  {p:'fles',c:['#ffc9a0','#7a2ea0'],n:['DROOG WATER','DRY WATER'],s:['Gewoon water toevoegen!','Just add water!'],b:['3 VOOR 4','3 FOR 4']},
+  {p:'trap',c:['#6a5acd','#1d1336'],n:['ONZICHTBARE TRAP','INVISIBLE STAIRS'],s:['1 ster. "Ik viel."','1 star. "I fell."'],b:['ZIE JE?','SEE?'],l:1}],
+  f(g,w,h,o){g.fillStyle=o.c[0];g.fillRect(0,0,w,h);g.fillStyle='#ffffff55';for(let i=0;i<9;i++){g.beginPath();g.moveTo(w/2,160);g.arc(w/2,160,300,i*.7,i*.7+.35);g.fill()}
+   g.fillStyle=o.l?'#fff':o.c[1];vak(g,P(o.n),w/2,14,86,w-28,46,'# '+BLOK,1.02);teken(g,o.p,52,96,152);
+   g.save();g.translate(200,120);g.rotate(.2);g.fillStyle='#e01818';g.beginPath();for(let i=0;i<24;i++){const r=i%2?33:44;g.lineTo(Math.cos(i*.2618)*r,Math.sin(i*.2618)*r)}g.fill();g.fillStyle='#fff';vak(g,P(o.b),0,-24,24,54,19,'# '+BLOK,1);g.restore();
+   g.fillStyle=o.c[1];g.fillRect(0,266,w,h-266);g.fillStyle='#fff';vak(g,P(o.s),w/2,272,332,w-32,23,'bold # Georgia');vak(g,P(['Niet goed? Jammer.','Not satisfied? Too bad.']),w/2,334,354,w-30,12,'italic # Georgia')}},
+ concert:{t:[
+  {p:'kip',c:['#ff2e93','#1a0030'],n:['DJ TOK TOK','DJ CLUCK CLUCK'],s:['Draait alleen eieren','Only spins eggs'],b:['Vannacht 03:00, vlak achter je','Tonight 3 AM, right behind you']},
+  {p:'bal',c:['#ff8a1a','#2a0a00'],n:['DE ROLLENDE GEHAKTBALLEN','THE ROLLING MEATBALLS'],s:['Afscheidstour nummer 14','Farewell tour number 14'],b:['Voorprogramma: een koelkast','Support act: a fridge']},
+  {p:'rat',c:['#31d0aa','#04201c'],n:['RAT ROB SOLO','RAT ROB SOLO'],s:['De band is opgegeten','The band got eaten'],b:['Entree: 1 blokje kaas','Entry: 1 cheese cube']},
+  {p:'karen',c:['#f2d13a','#3a1a00'],n:['KAREN LIVE','KAREN LIVE'],s:['2 uur klagen zonder pauze','2 hours of complaining, no break'],b:['Geld terug? Vraag de manager','Refund? Ask the manager']}],
+  f(g,w,h,o){g.fillStyle=o.c[1];g.fillRect(0,0,w,h);g.fillStyle=o.c[0];for(let i=0;i<12;i++){g.globalAlpha=i%2?.75:.35;g.beginPath();g.moveTo(w/2,150);g.arc(w/2,150,320,i*.5236,i*.5236+.26);g.fill()}g.globalAlpha=1;g.fillStyle=o.c[1];g.fillRect(0,0,w,70);rond(g,o.c[1],w/2,160,84);teken(g,o.p,56,88,144);
+   g.fillStyle='#fff';vak(g,P(o.n),w/2,8,66,w-20,44,'# '+BLOK,1.02);g.fillStyle=o.c[1];g.fillRect(0,250,w,h-250);g.fillStyle=o.c[0];g.fillRect(0,250,w,5);vak(g,P(o.s),w/2,262,306,w-26,25,'# '+BLOK);g.fillStyle='#fff';vak(g,P(o.b),w/2,308,350,w-30,17,'# Georgia')}},
+ verkiezing:{t:[
+  {p:'kip',c:'#b3261e',n:['STEM KIP','VOTE CHICKEN'],s:['Ik weet waar je woont.','I know where you live.'],b:8},
+  {p:'rat',c:'#2c5aa0',n:['STEM RAT ROB','VOTE RAT ROB'],s:['Eerlijk. Meestal. Soms.','Honest. Mostly. Sometimes.'],b:3},
+  {p:'bal',c:'#2e7d32',n:['STEM GEHAKTBAL','VOTE MEATBALL'],s:['De enige kandidaat zonder hoekjes.','The only well-rounded candidate.'],b:1},
+  {p:'kat',c:'#6a2c91',n:['STEM KAT','VOTE CAT'],s:['Belooft niks. Doet ook niks.','Promises nothing. Does nothing.'],b:9}],
+  f(g,w,h,o){g.fillStyle='#f6f6f2';g.fillRect(0,0,w,h);g.fillStyle=o.c;g.fillRect(0,0,w,206);g.fillStyle='#ffffff2a';g.beginPath();g.moveTo(0,206);g.lineTo(w,70);g.lineTo(w,206);g.fill();teken(g,o.p,36,22,184);
+   g.fillStyle=o.c;vak(g,P(o.n),w/2,212,268,w-20,50,'# '+BLOK);g.fillStyle='#222';vak(g,P(o.s),w/2,268,312,w-30,18,'italic # Georgia');
+   g.fillStyle=o.c;g.fillRect(0,318,w,h-318);g.fillStyle='#fff';g.font='22px '+BLOK;g.textAlign='left';g.fillText(P(['LIJST ','LIST '])+o.b,18,347);rond(g,'#fff',222,339,13);g.strokeStyle='#d01818';g.lineWidth=5;g.beginPath();g.arc(222,339,7,0,5.6);g.stroke()}},
+ gevaar:{t:[
+  {p:'plas',n:['PAS OP','CAUTION'],s:['Natte vloer. Niemand weet waarvan.','Wet floor. Nobody knows from what.']},
+  {p:'kip',n:['GEVAAR','DANGER'],s:['Kip kan plotseling gaan dansen.','Chicken may suddenly start dancing.']},
+  {p:'uitroep',n:['VERBODEN','FORBIDDEN'],s:['om dingen te verbieden. Dit bord dus ook.','to forbid things. So this sign too.']},
+  {p:'uitroep',n:['NIET LEZEN','DO NOT READ'],s:['Te laat.','Too late.']},
+  {p:'bal',n:['LET OP','WARNING'],s:['Overstekende gehaktballen.','Meatballs crossing.']}],
+  f(g,w,h,o){g.fillStyle='#f5c400';g.fillRect(0,0,w,h);for(const y of [0,h-26]){g.save();g.beginPath();g.rect(0,y,w,26);g.clip();for(let i=-1;i<11;i++)vorm(g,'#111',[i*30,y],[i*30+15,y],[i*30+1,y+26],[i*30-14,y+26]);g.restore()}
+   g.lineJoin='round';g.strokeStyle='#111';g.lineWidth=12;g.fillStyle='#fff3b8';g.beginPath();g.moveTo(w/2,48);g.lineTo(w-28,212);g.lineTo(28,212);g.closePath();g.fill();g.stroke();teken(g,o.p,82,106,92);
+   g.fillStyle='#111';vak(g,P(o.n),w/2,220,270,w-24,48,'# '+BLOK);vak(g,P(o.s),w/2,270,328,w-34,21,'bold # Georgia')}},
+ tekoop:{t:[
+  {c:'#fff29a',n:['TE KOOP','FOR SALE'],s:['Trap. Maar 1 keer gebruikt. Alleen naar beneden.','Stairs. Only used once. Downwards.'],b:['Prijs: een ladder','Price: a ladder']},
+  {c:'#b8f0ff',n:['GRATIS','FREE'],s:['4000 veren. Vraag niet hoe ik eraan kom.','4000 feathers. Do not ask how I got them.'],b:['Snel ophalen. Heel snel.','Pick up fast. Very fast.']},
+  {c:'#ffc2dc',n:['RUILEN','SWAP'],s:['Mijn broertje voor een gehaktbal.','My little brother for a meatball.'],b:['Halve bal is ook goed','Half a meatball is fine']},
+  {c:'#c8f7b0',n:['GEVONDEN','FOUND'],s:['Deze poster. Hij hing hier al.','This poster. It was already here.'],b:['Niet bellen','Do not call']},
+  {c:'#ffd9a0',n:['OPPAS GEZOCHT','SITTER WANTED'],s:['Voor 8 eieren. Ze zijn heel rustig. De vader niet.','For 8 eggs. They are very quiet. Their dad is not.'],b:['Betaalt in veren','Pays in feathers']}],
+  f(g,w,h,o){g.fillStyle='#a87848';g.fillRect(0,0,w,h);for(let i=0;i<220;i++){g.fillStyle=i%2?'#8a5e34':'#c4935e';g.fillRect((i*73.7)%w,(i*41.3)%h,3,2)}g.save();g.translate(w/2,h/2+4);g.rotate(-.035);g.fillStyle='#00000040';g.fillRect(-104,-152,216,316);g.fillStyle=o.c;g.fillRect(-110,-158,216,316);g.strokeStyle='#00000018';g.lineWidth=1;for(let y=-88;y<120;y+=26){g.beginPath();g.moveTo(-110,y);g.lineTo(106,y);g.stroke()}
+   g.fillStyle='#16348a';vak(g,P(o.n),-2,-142,-88,190,42,'bold # '+PEN);vak(g,P(o.s),-2,-84,80,186,30,'# '+PEN,1.2);g.fillStyle='#c01818';vak(g,P(o.b),-2,88,148,190,24,'bold # '+PEN);g.restore();rond(g,'#0004',131,26,9);rond(g,'#d01818',128,22,9);rond(g,'#ff8a8a',125,19,3)}},
+ instructie:{t:[
+  {c:'#1c6b34',n:['BIJ KIP:','IN CASE OF CHICKEN:'],s:[['Blijf kalm','Stay calm'],['Nee, toch niet','Actually, do not'],['Gooi gehakt','Throw a meatball'],['Zeg sorry','Say sorry']]},
+  {c:'#c01818',n:['BIJ BRAND:','IN CASE OF FIRE:'],s:[['Pak gehakt','Get meatballs'],['Bak gehakt','Fry meatballs'],['Eet gehakt','Eat meatballs'],['Blus de brand','Put out the fire']]},
+  {c:'#1a5fb4',n:['HANDEN WASSEN:','WASHING YOUR HANDS:'],s:[['Zoek een kraan','Find a tap'],['Er is geen kraan','There is no tap'],['Huil','Cry'],['Was met tranen','Wash with the tears']]},
+  {c:'#7a2ea0',n:['VERDWAALD?','LOST?'],s:[['Ga naar links','Go left'],['Je andere links','Your other left'],['Hier was je al','You were here before'],['Je woont hier nu','You live here now']]}],
+  f(g,w,h,o){g.fillStyle='#fafafa';g.fillRect(0,0,w,h);g.fillStyle=o.c;g.fillRect(0,0,w,64);g.fillStyle='#fff';vak(g,P(o.n),w/2,8,58,w-22,38,'# '+BLOK);o.s.forEach((s,i)=>{const y=74+i*70;g.fillStyle=i%2?'#eef1f4':'#e2e7ec';g.fillRect(10,y,w-20,62);rond(g,o.c,42,y+31,23);g.fillStyle='#fff';g.font='30px '+BLOK;g.textAlign='center';g.fillText(i+1,42,y+42);g.fillStyle='#111';vak(g,P(s),156,y+4,y+58,160,24,'bold # Georgia')})}},
+ medewerker:{t:[
+  {p:'kip',n:['Kip','Chicken'],s:['Al 412 maanden op rij. Niemand durft er iets van te zeggen.','412 months in a row. Nobody dares to say anything.']},
+  {p:'koelkast',n:['De Koelkast','The Fridge'],s:['Blijft altijd cool.','Always stays cool.']},
+  {p:'bal',n:['Henk','Hank'],s:['Rolt vanzelf naar zijn werk.','Rolls to work all by himself.']},
+  {p:'rat',n:['Rat Rob','Rat Rob'],s:['Neemt zijn werk mee naar huis. Alles eigenlijk.','Takes his work home. Everything, actually.']},
+  {p:'vraag',n:['Jij','You'],s:['Grapje. Ren maar door.','Just kidding. Keep running.']}],
+  f(g,w,h,o){g.fillStyle='#8a5a10';g.fillRect(0,0,w,h);g.fillStyle='#e0b040';g.fillRect(7,7,w-14,h-14);g.fillStyle='#f8f1dc';g.fillRect(18,18,w-36,h-36);g.fillStyle='#7a4a08';vak(g,P(['MEDEWERKER VAN DE MAAND','EMPLOYEE OF THE MONTH']),w/2,24,74,w-56,24,'bold # Georgia',1.05);g.fillStyle='#4a7ea0';g.fillRect(54,80,148,148);teken(g,o.p,58,84,140);g.strokeStyle='#8a5a10';g.lineWidth=4;g.strokeRect(54,80,148,148);
+   g.fillStyle='#e0b040';g.fillRect(44,236,w-88,32);g.fillStyle='#3a2404';vak(g,P(o.n),w/2,238,266,w-100,24,'bold # Georgia');g.fillStyle='#222';vak(g,P(o.s),w/2,272,334,w-56,17,'italic # Georgia')}},
+ ogentest:{t:[
+  {s:['B|OK|TOK|KIJK|ACHTER|JE. NU METEEN.','B|OK|LOOK|RIGHT|BEHIND|YOU. RIGHT NOW.']},
+  {s:['G|EH|AKT|IS DE|BESTE|GROENTE DIE ER IS','M|EA|TBA|LLS ARE|THE BEST|VEGETABLE THERE IS']},
+  {s:['J|EN|EUS|ZIT AL|TEGEN DE|MUUR. GA EENS WAT DOEN.','Y|OU|RNO|SE IS|TOUCHING|THE WALL. GO DO SOMETHING.']}],
+  f(g,w,h,o){g.fillStyle='#fdfdfa';g.fillRect(0,0,w,h);g.strokeStyle='#111';g.lineWidth=3;g.strokeRect(8,8,w-16,h-16);g.fillStyle='#111';vak(g,P(['OGENTEST','EYE TEST']),w/2,14,34,w-40,14,'bold # Georgia');const px=[84,56,42,32,24,14];let y=34;P(o.s).split('|').forEach((l,i)=>{const b=y+px[i]*1.02;vak(g,l.replaceAll(' ',' '),w/2,y,b,w-34,px[i],'bold # Courier New,monospace',1);y=b+4});
+   g.fillStyle='#c01818';g.fillRect(20,y+2,w-40,3);g.fillStyle='#111';vak(g,P(['Kan je dit niet lezen? Dan is het donker.','Cannot read this? Then it is dark.']),w/2,y+8,h-14,w-44,11,'# Georgia')}},
+ menu:{t:[
+  {n:['MENU','MENU'],s:[[['Gehaktbal','Meatball'],'3,-'],[['Gehakt zonder bal','Meat, no ball'],'2,-'],[['Bal zonder gehakt','Ball, no meat'],'1,-'],[['Leeg bord','Empty plate'],'9,-']],b:['Het is een erg mooi bord.','It is a very nice plate.']},
+  {n:['SOEP VAN DE DAG','SOUP OF THE DAY'],s:[[['Soep','Soup'],'4,-'],[['Soep van gisteren','Soup of yesterday'],'2,-'],[['Soep met haar','Soup with hair'],'5,-'],[['Vork','Fork'],'1,-']],b:['De lepels zijn op.','We are out of spoons.']},
+  {n:['KINDERMENU','KIDS MENU'],s:[[['Frietjes','Fries'],'3,-'],[['1 frietje, groot','1 fry, large'],'3,-'],[['Appelmoes','Apple sauce'],'2,-'],[['Moes','Sauce'],'1,-']],b:['Wij verkopen geen kinderen.','We do not sell kids.']}],
+  f(g,w,h,o){g.fillStyle='#6a4220';g.fillRect(0,0,w,h);g.fillStyle='#1f2a26';g.fillRect(12,12,w-24,h-24);g.fillStyle='#ffffff0c';for(let i=0;i<7;i++)g.fillRect(20+i*26,20+(i*47)%90,50,180);g.fillStyle='#ffe27a';vak(g,P(o.n),w/2,20,72,w-48,36,'bold # '+PEN);g.strokeStyle='#ffffff90';g.lineWidth=2;g.beginPath();g.moveTo(34,78);g.lineTo(w-34,80);g.stroke();
+   o.s.forEach(([n,e],i)=>{const y=88+i*46,t=P(n);g.fillStyle='#fff';g.textAlign='left';g.font='19px '+PEN;g.font=Math.min(19,19*150/g.measureText(t).width)+'px '+PEN;g.fillText(t,28,y+26);g.textAlign='right';g.font='bold 19px '+PEN;g.fillStyle='#8af0c0';g.fillText(e,w-26,y+26)});g.fillStyle='#ffb0c8';vak(g,P(o.b),w/2,276,h-22,w-50,18,'italic # '+PEN)}},
+ weer:{t:[
+  {c:'#24407a',n:['HET WEER IN DE SCHUUR','BARN WEATHER'],s:[['Vandaag|Donker','Today|Dark'],['Morgen|Donker','Tomorrow|Dark'],['Vrijdag|Kip','Friday|Chicken']],b:['Kans op veren: 100%','Chance of feathers: 100%']},
+  {c:'#5a2a7a',n:['HOROSCOOP','HOROSCOPE'],s:[['Kip|Geluk','Chicken|Lucky'],['Ei|Breekt door','Egg|Big break'],['Jij|Oei','You|Oh no']],b:['Geluksgetal: 8. Nog niet dus.','Lucky number: 8. Not there yet.']},
+  {c:'#8a3a10',n:['UITSLAGEN','RESULTS'],s:[['Kip – Jij|7 – 0','Chicken – You|7 – 0'],['Rat – Kaas|1 – 0','Rat – Cheese|1 – 0'],['Muur – Jij|3 – 0','Wall – You|3 – 0']],b:['De muur speelde sterk.','The wall played really well.']}],
+  f(g,w,h,o){g.fillStyle=o.c;g.fillRect(0,0,w,h);g.fillStyle='#fff';vak(g,P(o.n),w/2,10,70,w-26,34,'# '+BLOK,1.05);o.s.forEach((s,i)=>{const [a,b]=P(s).split('|'),y=78+i*72;g.fillStyle=i%2?'#ffffff24':'#ffffff38';g.fillRect(12,y,w-24,64);g.fillStyle='#ffe27a';vak(g,a,w/2,y+4,y+26,w-40,16,'bold # Georgia');g.fillStyle='#fff';vak(g,b,w/2,y+25,y+62,w-40,30,'# '+BLOK)});g.fillStyle='#fff';vak(g,P(o.b),w/2,298,h-10,w-30,18,'italic # Georgia')}},
+ tekening:{t:[
+  {n:['MIJN PAPA','MY DAD'],s:['door Kuiken, 6 jaar','by Chick, age 6'],d:1},
+  {n:['DIT BEN JIJ','THIS IS YOU'],s:['door de Kip','by the Chicken'],d:2},
+  {n:['MIJN HUISDIER HENK','MY PET HANK'],s:['(hij is een gehaktbal)','(he is a meatball)'],d:3}],
+  f(g,w,h,o){g.fillStyle='#fffdf5';g.fillRect(0,0,w,h);let k=0;const gok=()=>{const x=Math.sin(++k*12.9898+o.d)*43758.5;return x-Math.floor(x)},kras=(c,b,...p)=>{g.strokeStyle=c;g.lineWidth=b;g.lineCap=g.lineJoin='round';for(let r=0;r<2;r++){g.beginPath();p.forEach(([x,y],i)=>{const a=x+(gok()-.5)*5,d=y+(gok()-.5)*5;i?g.lineTo(a,d):g.moveTo(a,d)});g.stroke()}},cirkel=(c,b,x,y,rx,ry=rx)=>kras(c,b,...Array.from({length:15},(_,i)=>[x+Math.cos(i*.45)*rx,y+Math.sin(i*.45)*ry])),vul=(c,x,y,rx,ry)=>{const p=[];for(let i=0;i<=16;i++){const a=-1+i/8,q=Math.sqrt(1-a*a)*rx*.92;p.push([x+(i%2?q:-q),y+a*ry*.92])}kras(c,4,...p)};
+   for(let x=6;x<w;x+=9)kras('#3aa83a',3,[x,296],[x+3,280-gok()*9]);cirkel('#f2c010',4,220,84,17);for(let i=0;i<8;i++)kras('#f2c010',3,[220+Math.cos(i*.785)*23,84+Math.sin(i*.785)*23],[220+Math.cos(i*.785)*31,84+Math.sin(i*.785)*31]);
+   const kip=(x,y,m)=>{const q=(a,b)=>[x+a*m,y+b*m];vul('#e8e0c8',x,y,44*m,38*m);cirkel('#333',4,x,y,44*m,38*m);vul('#fffdf5',...q(30,-54),24*m,24*m);cirkel('#333',4,...q(30,-54),24*m);kras('#d02020',5,q(14,-76),q(20,-92),q(28,-78),q(36,-94),q(44,-74));kras('#111',8*m+2,q(12,-60),q(54,-60));kras('#f08a10',5,q(52,-52),q(70,-46),q(52,-40));kras('#f08a10',4,q(-12,38),q(-14,66),q(-24,70));kras('#f08a10',4,q(14,38),q(14,66),q(4,70))};
+   const pop=(x,y)=>{cirkel('#1a5fb4',4,x,y,14);kras('#1a5fb4',4,[x,y+14],[x-4,y+54]);kras('#1a5fb4',4,[x-26,y+20],[x-2,y+30],[x+24,y+14]);kras('#1a5fb4',4,[x-24,y+82],[x-4,y+54],[x+22,y+76]);rond(g,'#1a5fb4',x-5,y-3,2);rond(g,'#1a5fb4',x+5,y-3,2);cirkel('#1a5fb4',2,x,y+6,4)};
+   if(o.d===1){kip(106,206,1.1);kras('#e03a8a',4,[20,110],[34,96],[48,112],[34,130],[20,110])}if(o.d===2){kip(70,220,.85);pop(204,190)}if(o.d===3){vul('#7a4420',100,232,52,46);cirkel('#4a240c',5,100,232,52,46);rond(g,'#111',84,220,5);rond(g,'#111',118,220,5);kras('#111',4,[82,242],[100,253],[120,240]);kras('#d02020',4,[150,220],[180,206],[200,190]);pop(212,176)}
+   g.fillStyle='#7a2ea0';vak(g,P(o.n),w/2,8,52,w-24,32,'bold # '+PEN);g.fillStyle='#333';vak(g,P(o.s),w/2,306,h-10,w-40,20,'# '+PEN)}}};
+const posterTex=(soort,i)=>tex(384,540,g=>{g.scale(1.5,1.5);POSTERS[soort].f(g,256,360,POSTERS[soort].t[i])});
 // deur met kijkgat + buitenwereld
 const OX=-260,OZ=RZ+24;
 const peepCam=new THREE.PerspectiveCamera(112,innerWidth/innerHeight,.05,60);scene.add(peepCam);addEventListener('resize',()=>{peepCam.aspect=innerWidth/innerHeight;peepCam.updateProjectionMatrix()});
@@ -1562,12 +1746,12 @@ let peepKip=null,peepFan=null;
  const car=new THREE.Mesh(new THREE.BoxGeometry(1.8,.9,3.6),M(0x223344));car.position.set(-4,.6,-5);g.add(car);
  const pl1=new Glow(0xfff0c0,1.4,12);pl1.position.set(-5,4.3,-6);g.add(pl1);const pl2=new Glow(0xc0d8ff,1,10);pl2.position.set(1,3,3);g.add(pl2);
 })();
-function placeExtras(){trees.forEach(t=>scene.remove(t));posters.forEach(p=>scene.remove(p));if(doorObj)scene.remove(doorObj);trees=[];posters=[];bdayTree=null;bdayNear=false;
+function placeExtras(){trees.forEach(t=>scene.remove(t));posters.forEach(p=>{scene.remove(p);p.material.map.dispose()});bezet.clear();if(doorObj)scene.remove(doorObj);trees=[];posters=[];bdayTree=null;bdayNear=false;
  const c=freeCells(3);
  c.slice(40,46).forEach(([x,z],i)=>{const open=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>G[z+b][x+a]);const w=open[0]||[1,0];const j=R()<.06;const t=makeTree(j);t.position.set(x*S+w[0]*1.15,0,z*S+w[1]*1.15);t.rotation.y=R()*6.3;scene.add(t);trees.push(t);if(j&&!bdayTree)bdayTree=t});
  const f=wallFaces();
- f.slice(0,9).forEach(([x,z,dx,dz],i)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.12),M(0xffffff,{map:WTEX[i%WTEX.length]}));p.position.set(x*S+dx*(S/2+.015),1.6,z*S+dz*(S/2+.015));p.rotation.y=Math.atan2(dx,dz);p.rotation.z=(R()-.5)*.08;scene.add(p);posters.push(p)});
- const [x,z,dx,dz]=f[10];const d=new THREE.Group();d.position.set(x*S+dx*(S/2+.03),0,z*S+dz*(S/2+.03));d.rotation.y=Math.atan2(dx,dz);
+ shuffle(Object.keys(POSTERS)).forEach((soort,i)=>{const [x,z,dx,dz]=f[i+1],p=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.265),M(0xffffff,{map:posterTex(soort,R()*POSTERS[soort].t.length|0)}));hang(p,x,z,dx,dz);p.position.set(x*S+dx*(S/2+.015),1.6,z*S+dz*(S/2+.015));p.rotation.y=Math.atan2(dx,dz);p.rotation.z=(R()-.5)*.08;scene.add(p);posters.push(p)});
+ const [x,z,dx,dz]=f[0];bezet.add(f[0].join());const d=new THREE.Group();d.position.set(x*S+dx*(S/2+.03),0,z*S+dz*(S/2+.03));d.rotation.y=Math.atan2(dx,dz);
  const pan=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.3,.08),M(0x6a3a1a,{map:woodT}));pan.position.y=1.15;d.add(pan);
  const fr=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.45,.06),M(0x2a1a0a));fr.position.set(0,1.2,-.02);d.add(fr);
  const knob=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),M(0xd4a020));knob.position.set(.45,1.1,.07);d.add(knob);
@@ -1692,32 +1876,36 @@ function updFakes(dt,p,now){
    ach('nepei');kk(15,T('je trapte erin. Haha.'));say(T('💥 HET WAS EEN NEP-EI! De kip weet precies waar je bent!'),3200)}}}
 
 /* ---------- quotes ---------- */
-const QUOTES=[T('Wees de kip die je in de wereld wilt zien.'),T('Een gehaktbal per dag houdt de kip op afstand.'),T('Niet elk ei is een ei.'),T('Je bent sterker dan sprinkelkaas.'),T('Soms moet je gewoon doortrekken.'),T('Dansen is gewoon rennen met gevoel.'),T('Ook een rat heeft dromen.'),T('De kip ziet alles. Ook dit.'),T('Wie gehakt jat, wordt gestreamd.'),T('Elke boom is ergens jarig.'),T('Drink water. Echt.'),T('Een zonnebril is geen persoonlijkheid. Behalve bij de kip.'),T('Achter elke Karen staat een manager die zich verstopt.'),T('Je hoeft niet snel te zijn. Alleen sneller dan de kip.'),T('Geluk zit in een bord frietjes.'),T('De kortste weg is soms door een opgeblazen muur.')];
+const QUOTES=[T('Wees de kip die je in de wereld wilt zien.'),T('Een gehaktbal per dag houdt de kip op afstand.'),T('Niet elk ei is een ei.'),T('Je bent sterker dan sprinkelkaas.'),T('Soms moet je gewoon doortrekken.'),T('Dansen is gewoon rennen met gevoel.'),T('Ook een rat heeft dromen.'),T('De kip ziet alles. Ook dit.'),T('Wie gehakt jat, wordt gestreamd.'),T('Elke boom is ergens jarig.'),T('Drink water. Echt.'),T('Een zonnebril is geen persoonlijkheid. Behalve bij de kip.'),T('Achter elke Karen staat een manager die zich verstopt.'),T('Je hoeft niet snel te zijn. Alleen sneller dan de kip.'),T('Geluk zit in een bord frietjes.'),T('De kortste weg is soms door een opgeblazen muur.'),
+ ...[['Struikelen is ook vooruitgaan.','Tripping is also moving forward.'],['Als jij het ei niet ziet, ziet het ei jou.','If you cannot see the egg, the egg can see you.'],['Morgen is er weer een dag. Waarschijnlijk met kip.','Tomorrow is another day. Probably with chicken.'],['Volg je hart. Niet dat lichtje daar.','Follow your heart. Not that light over there.'],['Een muur is gewoon een vloer die is opgestaan.','A wall is just a floor that stood up.'],['Je mist elke gehaktbal die je niet gooit.','You miss every meatball you do not throw.'],['In elk ei zit nog een ei. Denk ik.','Inside every egg is another egg. I think.'],['Lach, en de kip lacht achter je mee.','Smile, and the chicken smiles behind you.'],['Wie dit leest staat stil. Niet slim.','If you can read this, you are standing still. Not smart.'],['Alles komt goed. Of niet. Kan ook.','Everything will be fine. Or not. Also possible.'],['Vandaag is een mooie dag om te gillen.','Today is a lovely day to scream.'],['Verdwalen is gratis.','Getting lost is free.'],['Wees jezelf. Tenzij je een ei bent. Dan: pas op.','Be yourself. Unless you are an egg. Then: watch out.'],['Wie het laatst lacht, snapte de mop niet.','He who laughs last did not get the joke.']].map(P)];
 const QBG=[['#0a0a10','#3a1a08','#ff8a30'],['#2a3a10','#a8c040','#0a1008'],['#0a1a3a','#3a6aa0','#000818'],['#3a0a2a','#c04080','#100008'],['#101828','#405070','#000']];
 function quoteTex(q,i){const [a,b,c]=QBG[i%QBG.length];return tex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(w*.5,h*.35,10,w*.5,h*.5,w*.75);gr.addColorStop(0,b);gr.addColorStop(1,a);g.fillStyle=gr;g.fillRect(0,0,w,h);
  for(let k=0;k<60;k++){g.fillStyle=`rgba(255,255,255,${R()*.5})`;g.fillRect(R()*w,R()*h*.7,1,1)}
- g.fillStyle=c;if(i%2){g.beginPath();g.ellipse(70,190,46,22,0,0,7);g.fill();g.beginPath();g.moveTo(26,190);g.lineTo(8,174);g.lineTo(8,206);g.fill()}else{g.beginPath();g.arc(w/2,200,16,0,7);g.fill();g.fillRect(w/2-20,212,40,44)}
- g.fillStyle='#fff';g.font='italic bold 21px Georgia';g.textAlign='center';const words=q.split(' ');let line='',y=70,lines=[];words.forEach(wd=>{if(g.measureText(line+wd).width>210){lines.push(line);line=''}line+=wd+' '});lines.push(line);
+ [()=>{rond(g,c,w/2,200,16);g.fillRect(w/2-20,212,40,44)},()=>{rond(g,c,70,206,46,22);vorm(g,c,[30,206],[8,190],[8,222])},
+  ()=>{rond(g,c,120,226,40,26);rond(g,c,158,196,17);vorm(g,c,[172,190],[190,198],[172,204]);vorm(g,c,[88,216],[62,196],[84,236]);[148,158,168].forEach(x=>rond(g,c,x,180,5));g.fillRect(108,244,4,12);g.fillRect(128,244,4,12)},()=>{g.fillStyle=c;g.fillRect(w/2-6,214,12,42);rond(g,c,w/2,200,34,24);rond(g,c,w/2-24,212,20,14);rond(g,c,w/2+24,212,20,14)},
+  ()=>vorm(g,c,[0,256],[60,196],[96,228],[150,178],[256,256]),()=>rond(g,c,w/2,216,22,29),()=>{rond(g,c,128,238,38,18);rond(g,c,166,228,14,11);rond(g,c,160,214,7);g.fillRect(50,244,50,3)}][i%7]();
+ g.fillStyle='#fff';g.font='italic bold 21px Georgia';g.textAlign='center';const words=q.split(' ');let line='',y=58,lines=[];words.forEach(wd=>{if(g.measureText(line+wd).width>210){lines.push(line);line=''}line+=wd+' '});lines.push(line);
  lines.forEach((l,k)=>g.fillText(l.trim(),w/2,y+k*26))})}
 let quotes=[];
-function placeQuotes(){quotes.forEach(q=>scene.remove(q));quotes=[];const f=wallFaces().slice(12,19);
- f.forEach(([x,z,dx,dz],i)=>{const q=QUOTES[R()*QUOTES.length|0];const m=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),M(0xffffff,{map:quoteTex(q,i)}));m.position.set(x*S+dx*(S/2+.016),1.7,z*S+dz*(S/2+.016));m.rotation.y=Math.atan2(dx,dz);m.userData.q=q;scene.add(m);quotes.push(m)})}
+function placeQuotes(){quotes.forEach(q=>{scene.remove(q);q.material.map.dispose()});quotes=[];const f=wallFaces().slice(0,7),spreuken=shuffle(QUOTES.slice());
+ f.forEach(([x,z,dx,dz],i)=>{const q=spreuken[i];const m=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),M(0xffffff,{map:quoteTex(q,i)}));hang(m,x,z,dx,dz);m.position.set(x*S+dx*(S/2+.016),1.7,z*S+dz*(S/2+.016));m.rotation.y=Math.atan2(dx,dz);m.userData.q=q;scene.add(m);quotes.push(m)})}
 let qT=50;function updQuotes(dt,p){qT-=dt;if(qT<=0){qT=60+R()*60;say('💭 "'+QUOTES[R()*QUOTES.length|0]+'"',3200)}
  for(const q of quotes){if(!q.userData.seen&&Math.hypot(q.position.x-p.x,q.position.z-p.z)<2){q.userData.seen=1;ach('quote');say('💭 "'+q.userData.q+'"',3000)}}}
 
 /* ---------- instellingen + geluid-ondertitels ---------- */
-let SET={vol:80,sens:50,cc:'auto',lang:LANG};try{Object.assign(SET,JSON.parse(localStorage.getItem('kipset'))||{})}catch(e){}
+let SET={vol:80,sens:50,cc:'auto',lang:LANG,full:1};try{Object.assign(SET,JSON.parse(localStorage.getItem('kipset'))||{})}catch(e){}
 SET.lang=LANG;
 const saveSet=()=>{try{localStorage.setItem('kipset',JSON.stringify(SET))}catch(e){}};
 function applySet(){if(master)master.gain.value=.9*SET.vol/100;$('setVolV').textContent=SET.vol+'%';$('setSensV').textContent=SET.sens+'%';
- document.querySelectorAll('#setLang button').forEach(b=>b.classList.toggle('on',b.dataset.l===SET.lang));document.querySelectorAll('#setCC button').forEach(b=>b.classList.toggle('on',b.dataset.c===SET.cc))}
+ document.querySelectorAll('#setLang button').forEach(b=>b.classList.toggle('on',b.dataset.l===SET.lang));document.querySelectorAll('#setCC button').forEach(b=>b.classList.toggle('on',b.dataset.c===SET.cc));document.querySelectorAll('#setFull button').forEach(b=>b.classList.toggle('on',!!b.dataset.f===!!SET.full))}
 const ccOn=()=>SET.cc==='aan'||(SET.cc==='auto'&&SET.vol===0);
 function openSet(){$('settings').classList.remove('hide');$('keysPC').style.display=touch?'none':'grid';$('keysTouch').style.display=touch?'grid':'none';$('setVol').value=SET.vol;$('setSens').value=SET.sens;applySet()}
 $('setVol').oninput=e=>{SET.vol=+e.target.value;applySet();saveSet()};$('setSens').oninput=e=>{SET.sens=+e.target.value;applySet();saveSet()};
 document.querySelectorAll('#setCC button').forEach(b=>b.onclick=()=>{SET.cc=b.dataset.c;applySet();saveSet()});
 document.querySelectorAll('#setLang button').forEach(b=>b.onclick=()=>{if(b.dataset.l===LANG)return;SET.lang=b.dataset.l;saveSet();try{localStorage.setItem('kiplang',b.dataset.l)}catch(e){}location.hash=b.dataset.l;location.reload()});
 document.querySelectorAll('.setOpen').forEach(b=>b.onclick=openSet);$('setX').onclick=()=>$('settings').classList.add('hide');
-const sensK=()=>.0024*(.3+SET.sens/50*.7);
+document.querySelectorAll('#setFull button').forEach(b=>b.onclick=()=>{SET.full=b.dataset.f?1:0;applySet();saveSet();if(!SET.full&&document.fullscreenElement)document.exitFullscreen()});
+const sensK=()=>.0024*(.3+SET.sens/50*.7),sensT=()=>.0055*(.3+SET.sens/50*.7);
 // ondertitels: elk geluid krijgt een zichtbaar label met richting
 const ccLast={};
 function cc(txt,pos,key){if(!ccOn()||(state!=='play'&&state!=='stream'&&state!=='scare'))return;const k=key||txt,nw=performance.now();if(ccLast[k]&&nw-ccLast[k]<1400)return;ccLast[k]=nw;
@@ -2122,37 +2310,51 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{if(state==='secret'&&e.button===0&&document.pointerLockElement===cv){touchGhost();return}if(e.button===2){throwMeat();return}if(e.button===0&&hasGun&&document.pointerLockElement===cv&&state==='play'){firePot();return}drag=true;if(state==='play'&&!touch&&document.pointerLockElement!==cv){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}});
 addEventListener('mouseup',()=>drag=false);
 addEventListener('mousemove',e=>{if(state==='secret'&&(document.pointerLockElement===cv||drag)){yaw-=e.movementX*sensK();pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*sensK()));return}if(state!=='play')return;if(klState==='complain'){calmAdd(e.movementX,e.movementY);return}if(document.pointerLockElement===cv||drag){st.spin+=Math.abs(e.movementX*.0024);if(st.spin>125.7)ach('rondjes')}if(document.pointerLockElement===cv||drag){yaw-=e.movementX*sensK();pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*sensK()))}});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play'&&!touch){state='pause';st.pauses++;if(st.pauses>=5)ach('pauze');$('pause').classList.remove('hide')}});
-// touch
-let jid=null,lid=null,lx=0,ly=0;const jb=$('joy'),kn=$('kn');
-addEventListener('touchstart',e=>{for(const t of e.changedTouches){const r=jb.getBoundingClientRect();if(jid===null&&t.clientX<innerWidth*.45&&t.clientY>innerHeight*.4){jid=t.identifier;moveJ(t)}else if(lid===null&&t.target!==$('run')){lid=t.identifier;lx=t.clientX;ly=t.clientY}}},{passive:true});
-addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===jid)moveJ(t);else if(t.identifier===lid&&state==='play'&&klState==='complain'){calmAdd((t.clientX-lx)*2,(t.clientY-ly)*2);lx=t.clientX;ly=t.clientY}
- else if(t.identifier===lid&&state==='secret'){yaw-=(t.clientX-lx)*.005;pitch=Math.max(-1.3,Math.min(1.3,pitch-(t.clientY-ly)*.005));lx=t.clientX;ly=t.clientY}
- else if(t.identifier===lid&&state==='play'){yaw-=(t.clientX-lx)*.005;pitch=Math.max(-1.3,Math.min(1.3,pitch-(t.clientY-ly)*.005));lx=t.clientX;ly=t.clientY}}},{passive:true});
-addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier===jid){jid=null;joy={x:0,y:0};kn.style.transform=''}if(t.identifier===lid)lid=null}});
-function moveJ(t){const r=jb.getBoundingClientRect(),cx=r.left+65,cy=r.top+65;let dx=t.clientX-cx,dy=t.clientY-cy;const l=Math.hypot(dx,dy);if(l>50){dx*=50/l;dy*=50/l}joy={x:dx/50,y:dy/50};kn.style.transform=`translate(${dx}px,${dy}px)`}
-$('beerB').addEventListener('touchstart',e=>{e.preventDefault();drink()});$('grabB').addEventListener('touchstart',e=>{e.preventDefault();grabToggle()});
-$('fire').addEventListener('touchstart',e=>{e.preventDefault();firePot()});
-$('chz').addEventListener('touchstart',e=>{e.preventDefault();sprinkle()});
-$('thr').addEventListener('touchstart',e=>{e.preventDefault();throwMeat()});
-$('run').addEventListener('touchstart',e=>{e.preventDefault();runBtn=true});$('run').addEventListener('touchend',()=>runBtn=false);
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!touch)pauseGame()});
+// touch: de linkerduim loopt (de joystick komt waar je duim landt), de rechterduim kijkt. Een vinger op een knop kan ook kijken.
+let jid=null,lid=null,jx=0,jy=0;const jb=$('joy'),kn=$('kn'),tp=new Map();
+function moveJ(t){let dx=t.clientX-jx,dy=t.clientY-jy;const l=Math.hypot(dx,dy);if(l>50){dx*=50/l;dy*=50/l}joy={x:dx/50,y:dy/50};kn.style.transform=`translate(${dx}px,${dy}px)`}
+function endJ(){jid=null;joy={x:0,y:0};kn.style.transform='';jb.style.cssText='';if(!$('run').classList.contains('hit'))runOn(false)}
+function runOn(on){runBtn=on;$('run').classList.toggle('on',on)}
+addEventListener('touchstart',e=>{for(const t of e.changedTouches){const btn=t.target.closest&&t.target.closest('.tc');if(t.target!==cv&&!btn&&!jb.contains(t.target))continue;tp.set(t.identifier,[t.clientX,t.clientY]);
+ if(jid===null&&!btn&&t.clientX<innerWidth*.45&&t.clientY>innerHeight*.25){jid=t.identifier;jx=Math.max(70,t.clientX);jy=Math.min(innerHeight-70,t.clientY);jb.style.cssText=`left:${jx-65}px;top:${jy-65}px;bottom:auto`;moveJ(t)}
+ else if(t.identifier!==jid&&(lid===null||!btn))lid=t.identifier}},{passive:true});
+addEventListener('touchmove',e=>{for(const t of e.changedTouches){const o=tp.get(t.identifier);if(!o)continue;const dx=t.clientX-o[0],dy=t.clientY-o[1];o[0]=t.clientX;o[1]=t.clientY;
+ if(state==='play'&&klState==='complain')calmAdd(dx*2,dy*2,2.2);else if(t.identifier===jid)moveJ(t);
+ else if(t.identifier===lid&&(state==='play'||state==='secret')){yaw-=dx*sensT();pitch=Math.max(-1.3,Math.min(1.3,pitch-dy*sensT()));if(state==='play'){st.spin+=Math.abs(dx*sensT());if(st.spin>125.7)ach('rondjes')}}}},{passive:true});
+['touchend','touchcancel'].forEach(n=>addEventListener(n,e=>{for(const t of e.changedTouches){tp.delete(t.identifier);if(t.identifier===jid)endJ();if(t.identifier===lid)lid=null}if(ac&&ac.state!=='running'&&!document.hidden)ac.resume()}));
+// Geen onclick: zolang je andere duim op het scherm ligt, geeft een telefoon geen klik door
+function tap(id,fn){const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();b.classList.add('hit');fn()});['touchend','touchcancel'].forEach(n=>b.addEventListener(n,()=>b.classList.remove('hit')))}
+tap('beerB',drink);tap('grabB',grabToggle);tap('fire',firePot);tap('chz',sprinkle);tap('thr',throwMeat);tap('trade',interact);tap('phoneB',openPhone);tap('pauseB',pauseGame);
+{const b=$('run');let was=false,at=0;b.addEventListener('touchstart',e=>{e.preventDefault();was=runBtn;at=performance.now();b.classList.add('hit');runOn(true)});
+ ['touchend','touchcancel'].forEach(n=>b.addEventListener(n,()=>{b.classList.remove('hit');if(was||performance.now()-at>350)runOn(false)}))}
+function pauseGame(){if(state!=='play')return;state='pause';st.pauses++;if(st.pauses>=5)ach('pauze');$('pause').classList.remove('hide')}
+let uiS='';function touchUi(){if(state!==uiS){uiS=state;document.body.classList.toggle('play',state==='play');document.body.classList.toggle('secret',state==='secret')}
+ if(state==='play'){$('thr').classList.toggle('leeg',meat<1);$('chz').classList.toggle('leeg',cheese<1);$('fire').classList.toggle('leeg',pots<1);$('beerB').classList.toggle('leeg',beers<1)}}
+// Volledig scherm en liggend (kan niet op een iPhone, daar vraagt het startscherm om te draaien)
+const canFull=touch&&!!document.fullscreenEnabled;if(canFull)$('setFullRow').style.display='block';else if(touch)document.body.classList.add('draai');
+async function goFull(){if(!canFull||!SET.full||document.fullscreenElement)return;try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){}}
+if(touch){document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)pauseGame()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();if(ac)ac.suspend()}else if(ac)ac.resume()});document.addEventListener('gesturestart',e=>e.preventDefault())}
 
 function begin(seed){LAYER=1;updBezels();$('layerH').style.display='none';SEED=seed||newSeed();$('seedIn').blur();const hr=new Date().getHours();if(hr>=23||hr<5)setTimeout(()=>ach('nachtbrak'),4000);initAudio();if(ac)ac.resume();reset();['start','dead','win','pause'].forEach(i=>$(i).classList.add('hide'));state='play';
- if(!touch){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+ if(!touch){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}else goFull();
  say(T('Waar ben ik…?'));setTimeout(()=>state==='play'&&say(T('Ergens in de schuur hoor je iets bewegen.')),3500)}
 $('seedIn').value=cleanSeed(new URLSearchParams(location.search).get('seed'));
 $('go').onclick=()=>begin(cleanSeed($('seedIn').value));$('seedIn').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 document.querySelectorAll('.seedAgain').forEach(b=>b.onclick=()=>begin(SEED));
 document.querySelectorAll('.seedCopy').forEach(b=>b.onclick=async()=>{const url=location.origin+location.pathname+'?seed='+encodeURIComponent(SEED);
+ if(touch&&navigator.share){try{await navigator.share({title:document.title,url});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(url);b.textContent=L(['Gekopieerd!','Copied!']);setTimeout(()=>b.textContent=L(['Kopieer link','Copy link']),1800)}catch(e){prompt(L(['Kopieer deze link:','Copy this link:']),url)}});
 
 {const h=$('startH');setInterval(()=>{if($('start').classList.contains('hide')||RM)return;h.classList.add('glitch');const t=h.textContent;h.textContent=T('HIJ ZIET JE');setTimeout(()=>{h.classList.remove('glitch');h.textContent=t},140)},7000+Math.random()*3000)}$('again').onclick=()=>begin();$('again2').onclick=()=>begin();
-$('resume').onclick=()=>{if(state!=='pause'){$('pause').classList.add('hide');return}$('pause').classList.add('hide');state='play';if(ac)ac.resume();try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+$('resume').onclick=()=>{if(state!=='pause'){$('pause').classList.add('hide');return}$('pause').classList.add('hide');state='play';if(ac)ac.resume();if(touch){goFull();return}try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
 
 /* ---------- loop ---------- */
 let prev=performance.now(),bob=0;
 function tick(now){
  requestAnimationFrame(tick);
+ if(touch){adapt(now-prev);touchUi()}
  const dt=Math.min(.05,(now-prev)/1000);prev=now;
  if(state==='play')update(dt,now);else if(state==='stream')updStream(dt,now);else if(state==='peep')updPeep(dt,now);else if(state==='secret')updSecret(dt,now);else if(state==='zoom')updZoom(dt);else if(state==='transform')updTransform(dt,now);
  if(state!=='stream'&&!$('stream').classList.contains('hide')){$('stream').classList.add('hide');ringL.intensity=0;stL1.intensity=0;stL2.intensity=0}

@@ -16,7 +16,7 @@ Styling is in `docs/css/`, images are in `docs/assets/`. `docs/CNAME` holds the 
 
 ## Add a page
 
-Make `docs/something.html` (copy an existing page) and it is available at `/something`. Keep the file name lowercase: `404.html` sends visitors of `/Something` to `/something`. The menu is in every page, so add the link there too.
+Make `docs/something.html` (copy an existing page) and it is available at `/something`. Keep the file name lowercase: `404.html` sends visitors of `/Something` to `/something`. The menu (`<header class="header">`) is in every page, so add the link there too. It is one menu for desktop and phone: `style.css` turns it into a full-screen menu on small screens.
 
 ## Add a game
 
@@ -32,7 +32,9 @@ The whole game is in `docs/kippenschuur.html`. It loads three.js and two fonts f
 | `/kippenschuur?debug` | Turns on the debug menu (🐞 button or F3) |
 | `/kippenschuur#en` or `#nl` | Sets the language |
 
-A change to the maze, items or mutators also changes the runs of seeds that people already shared.
+Every run hangs up one poster of each kind. To add a text to a poster, find `const POSTERS` in the file and add a line to the list `t` of that kind, as `['Nederlands','English']`. Long texts shrink by themselves.
+
+A change to the maze, items, mutators or number of posters also changes the runs of seeds that people already shared.
 
 ## View it locally
 

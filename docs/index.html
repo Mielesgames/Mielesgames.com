@@ -9,11 +9,21 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <nav class="menu">
-    <a href="/" aria-current="page">Home</a>
-    <a href="/games">Games</a>
-    <a href="/about">About</a>
-  </nav>
+  <header class="header">
+    <a class="header-name" href="/"><img src="assets/Icons/mielesgames.png" alt="" width="200" height="200">Mielesgames</a>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"></button>
+    <nav class="menu" id="menu" aria-label="Main" popover>
+      <a href="/" aria-current="page">Home</a>
+      <a href="/games">Games</a>
+      <a href="/about">About</a>
+      <div class="menu-socials">
+        <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="Youtube"></a>
+        <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="Twitch"></a>
+        <a href="https://twitter.com/mielesgames"><img src="assets/Icons/twitter.png" alt="Twitter"></a>
+        <a href="https://www.roblox.com/users/529495773/profile"><img src="assets/Icons/roblox.png" alt="Roblox"></a>
+      </div>
+    </nav>
+  </header>
 
   <main class="home">
     <img class="home-logo" src="assets/Icons/mielesgames.png" alt="" width="200" height="200">
