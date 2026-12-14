@@ -1,4 +1,14 @@
 /* Shared */
+:root {
+    /* The colours come from the logo */
+    --purple: #372759;
+    --dark-purple: #2e1f51;
+    --gold: #ad7600;
+    --red: #400000;
+    --yellow: #c4cd26;
+    --pixel-font: "Pixelify Sans", monospace;
+}
+
 * {
     box-sizing: border-box;
 }
@@ -20,7 +30,13 @@ a:focus-visible {
     outline-offset: 3px;
 }
 
-/* Header and menu. The colours and the crown on top come from the logo */
+/* Every text is in the page in both languages, js/site.js puts the chosen one on <html> */
+:root[lang="nl"] [lang="en"],
+:root[lang="en"] [lang="nl"] {
+    display: none !important;
+}
+
+/* Header and menu. The crown on top comes from the logo */
 @font-face {
     font-family: "Pixelify Sans";
     font-weight: 400 700;
@@ -29,11 +45,6 @@ a:focus-visible {
 }
 
 .header {
-    --purple: #372759;
-    --dark-purple: #2e1f51;
-    --gold: #ad7600;
-    --red: #400000;
-    --yellow: #c4cd26;
     --header-height: 76px;
     display: flex;
     justify-content: space-between;
@@ -43,7 +54,7 @@ a:focus-visible {
         repeating-linear-gradient(90deg, var(--gold) 0 8px, var(--red) 8px 24px, var(--gold) 24px 32px) top / 100% 8px no-repeat,
         linear-gradient(var(--gold), var(--gold)) 0 8px / 100% 8px no-repeat,
         var(--purple);
-    font-family: "Pixelify Sans", monospace;
+    font-family: var(--pixel-font);
 }
 
 .header a {
@@ -53,7 +64,7 @@ a:focus-visible {
 }
 
 .header a:focus-visible,
-.menu-button:focus-visible {
+.header button:focus-visible {
     outline-color: white;
     outline-offset: -5px;
 }
@@ -106,8 +117,56 @@ a:focus-visible {
 }
 
 .menu-button,
-.menu-socials {
+.menu-socials,
+.language-button,
+.language {
     display: none;
+}
+
+/* Choosing a language. On a computer a button opens a window, on a phone the choice is in the menu itself.
+   Browsers without popover (from before 2024) get the language of the browser */
+@media (min-width: 701px) {
+    @supports selector(:popover-open) {
+        .language-button {
+            display: block;
+            padding: 0 calc(clamp(12px, 2vw, 26px) + 25px) 0 clamp(12px, 2vw, 26px);
+            border: 0;
+            background: url("../assets/Icons/arrow-down.svg") right clamp(12px, 2vw, 26px) center no-repeat var(--dark-purple);
+            color: white;
+            font: 20px var(--pixel-font);
+            cursor: pointer;
+        }
+
+        .language:popover-open {
+            display: block;
+            width: 440px;
+        }
+
+        .language-choice button {
+            display: block;
+            width: 100%;
+            min-height: 72px;
+            padding: 0 0 0 32px;
+            border: 0;
+            background: none;
+            color: white;
+            font: 36px var(--pixel-font);
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .language-choice button:hover,
+        .language-choice button[aria-pressed="true"] {
+            background: url("../assets/Icons/menu-pointer.svg") 0 50% no-repeat;
+            color: var(--yellow);
+        }
+
+        .language p {
+            margin: 16px 0 0;
+            color: #cfc6ee;
+            font: 16px/1.45 Helvetica Neue, Helvetica, Arial, sans-serif;
+        }
+    }
 }
 
 @media (max-width: 700px) {
@@ -166,8 +225,8 @@ a:focus-visible {
         .menu::before {
             content: "";
             flex: none;
-            width: 128px;
-            height: 128px;
+            width: 80px;
+            height: 80px;
             margin: auto 0 20px;
             background: url("../assets/Icons/mielesgames.png") center / contain;
             image-rendering: pixelated;
@@ -185,6 +244,41 @@ a:focus-visible {
         .menu > a[aria-current] {
             background: url("../assets/Icons/menu-pointer.svg") 0 50% no-repeat;
             color: var(--yellow);
+        }
+
+        .menu .language {
+            --notch: 4px;
+            position: static;
+            display: block;
+            flex: none;
+            width: auto;
+            margin: 20px 0;
+            padding: 4px;
+            background: #1d1336;
+        }
+
+        .menu .language .window-title,
+        .menu .language p {
+            display: none;
+        }
+
+        .menu .language-choice {
+            display: flex;
+        }
+
+        .menu .language-choice button {
+            min-height: 52px;
+            padding: 0 16px;
+            border: 0;
+            background: none;
+            color: white;
+            font: 20px var(--pixel-font);
+            cursor: pointer;
+        }
+
+        .menu .language-choice button[aria-pressed="true"] {
+            background: var(--yellow);
+            color: black;
         }
 
         .menu-socials {
@@ -213,8 +307,8 @@ a:focus-visible {
     }
 }
 
-/* Too low for the big logo: a phone on its side */
-@media (max-width: 700px) and (max-height: 560px) {
+/* Too low for the logo: a small phone, or a phone on its side */
+@media (max-width: 700px) and (max-height: 640px) {
     @supports selector(:popover-open) {
         .menu::before {
             height: 0;
@@ -225,6 +319,131 @@ a:focus-visible {
             min-height: 52px;
             font-size: 32px;
         }
+
+        .menu .language {
+            margin: 12px 0;
+        }
+    }
+}
+
+@media (max-width: 700px) and (max-height: 420px) {
+    @supports selector(:popover-open) {
+        .menu:popover-open {
+            padding: 12px 0;
+        }
+
+        .menu-socials {
+            display: none;
+        }
+    }
+}
+
+/* Windows and buttons in pixel style. --notch is the size of the steps in the corners */
+.window,
+.pixel-button,
+.machine-screen img,
+.slide-previous,
+.slide-next {
+    clip-path: polygon(0 var(--notch), var(--notch) var(--notch), var(--notch) 0,
+            calc(100% - var(--notch)) 0, calc(100% - var(--notch)) var(--notch), 100% var(--notch),
+            100% calc(100% - var(--notch)), calc(100% - var(--notch)) calc(100% - var(--notch)), calc(100% - var(--notch)) 100%,
+            var(--notch) 100%, var(--notch) calc(100% - var(--notch)), 0 calc(100% - var(--notch)));
+}
+
+.window {
+    --notch: 8px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 24px 28px 28px;
+    border: 0;
+    background:
+        repeating-linear-gradient(90deg, var(--gold) 0 16px, var(--red) 16px 48px, var(--gold) 48px 64px) top / 100% 16px no-repeat,
+        linear-gradient(var(--gold), var(--gold)) 0 16px / 100% 8px no-repeat,
+        var(--purple);
+    color: white;
+    overscroll-behavior: contain;
+}
+
+.window::backdrop {
+    background: rgba(18, 11, 36, 0.86);
+}
+
+.window button:focus-visible,
+.pixel-button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: -5px;
+}
+
+.window-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.window-title h2 {
+    margin: 0;
+    font: 600 30px/1.1 var(--pixel-font);
+}
+
+.window-close {
+    width: 64px;
+    height: 64px;
+    margin-right: -28px;
+    padding: 0;
+    border: 0;
+    background: url("../assets/Icons/menu-close.svg") center no-repeat;
+    /* The text is only for screen readers, the cross is the background */
+    font-size: 0;
+    cursor: pointer;
+}
+
+.pixel-button {
+    --notch: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 80px;
+    padding: 8px 12px 18px;
+    border: 0;
+    background: var(--yellow);
+    box-shadow: inset 0 -10px #8d9410;
+    color: black;
+    font: 600 30px/1.05 var(--pixel-font);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pixel-button.gold {
+    background: #e0a020;
+    box-shadow: inset 0 -10px #8a5c00;
+}
+
+.pixel-button:hover {
+    filter: brightness(1.1);
+}
+
+.pixel-button:active {
+    padding-block: 14px 12px;
+    box-shadow: inset 0 -4px #0005;
+}
+
+.pixel-button:focus-visible {
+    outline-color: black;
+}
+
+@media (max-width: 700px) {
+    .window {
+        padding: 24px 16px 18px;
+    }
+
+    .window-title h2 {
+        font-size: 24px;
+    }
+
+    .window-close {
+        margin-right: -16px;
     }
 }
 
@@ -360,22 +579,6 @@ a.creator:hover span {
     gap: 8px;
     margin-top: 10px;
     font-size: 14px;
-}
-
-.card p {
-    margin: 8px 0 0;
-    line-height: 1.4;
-}
-
-.card-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-}
-
-.card .card-links a {
-    padding: 8px 0;
-    text-decoration: underline;
 }
 
 .creator img {

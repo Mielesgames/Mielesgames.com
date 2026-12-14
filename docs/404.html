@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Page not found - Mielesgames</title>
+  <title data-en="Page not found - Mielesgames" data-nl="Pagina niet gevonden - Mielesgames">Page not found - Mielesgames</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- GitHub Pages shows this page for every unknown URL, also /a/b/c, so all paths here start with a / -->
   <link rel="icon" href="/favicon.ico">
+  <script src="/js/site.js"></script>
   <link rel="stylesheet" href="/css/style.css">
   <script>
     // Page names are lowercase and GitHub Pages is case-sensitive: send /About to /about
@@ -22,7 +23,19 @@
     <nav class="menu" id="menu" aria-label="Main" popover>
       <a href="/">Home</a>
       <a href="/games">Games</a>
-      <a href="/about">About</a>
+      <a href="/about"><span lang="en">About</span><span lang="nl">Over</span></a>
+      <button class="language-button" popovertarget="language" aria-label="Language / Taal"><span lang="en">EN</span><span lang="nl">NL</span></button>
+      <div class="window language" id="language" aria-labelledby="language-title" popover>
+        <div class="window-title">
+          <h2 id="language-title"><span lang="en">Language</span><span lang="nl">Taal</span></h2>
+          <button class="window-close" popovertarget="language" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+        </div>
+        <div class="language-choice">
+          <button data-language="nl" popovertarget="language" popovertargetaction="hide">Nederlands</button>
+          <button data-language="en" popovertarget="language" popovertargetaction="hide">English</button>
+        </div>
+        <p><span lang="en">For the whole site and all games.</span><span lang="nl">Voor de hele site en alle games.</span></p>
+      </div>
       <div class="menu-socials">
         <a href="https://www.youtube.com/mielesplayz"><img src="/assets/Icons/youtube.png" alt="Youtube"></a>
         <a href="https://www.twitch.tv/mielesgames"><img src="/assets/Icons/twitch.png" alt="Twitch"></a>
@@ -33,9 +46,9 @@
   </header>
 
   <main class="not-found">
-    <h1>Oh noes, something went wrong</h1>
+    <h1><span lang="en">Oh noes, something went wrong</span><span lang="nl">O nee, er ging iets mis</span></h1>
     <img src="/assets/404Page.png" alt="404 page not found" width="2560" height="200">
-    <a class="button" href="/">Back to the homepage</a>
+    <a class="button" href="/"><span lang="en">Back to the homepage</span><span lang="nl">Terug naar de homepage</span></a>
   </main>
 </body>
 </html>

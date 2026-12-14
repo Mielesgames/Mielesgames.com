@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="The website of Mielesgames: videos, streams and Roblox games.">
   <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,7 +16,19 @@
     <nav class="menu" id="menu" aria-label="Main" popover>
       <a href="/" aria-current="page">Home</a>
       <a href="/games">Games</a>
-      <a href="/about">About</a>
+      <a href="/about"><span lang="en">About</span><span lang="nl">Over</span></a>
+      <button class="language-button" popovertarget="language" aria-label="Language / Taal"><span lang="en">EN</span><span lang="nl">NL</span></button>
+      <div class="window language" id="language" aria-labelledby="language-title" popover>
+        <div class="window-title">
+          <h2 id="language-title"><span lang="en">Language</span><span lang="nl">Taal</span></h2>
+          <button class="window-close" popovertarget="language" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+        </div>
+        <div class="language-choice">
+          <button data-language="nl" popovertarget="language" popovertargetaction="hide">Nederlands</button>
+          <button data-language="en" popovertarget="language" popovertargetaction="hide">English</button>
+        </div>
+        <p><span lang="en">For the whole site and all games.</span><span lang="nl">Voor de hele site en alle games.</span></p>
+      </div>
       <div class="menu-socials">
         <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="Youtube"></a>
         <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="Twitch"></a>
@@ -28,8 +41,8 @@
   <main class="home">
     <img class="home-logo" src="assets/Icons/mielesgames.png" alt="" width="200" height="200">
     <h1>Mielesgames</h1>
-    <p>Videos, streams and Roblox games.</p>
-    <a class="button" href="/about">About me</a>
+    <p><span lang="en">Videos, streams and Roblox games.</span><span lang="nl">Video's, streams en Roblox-games.</span></p>
+    <a class="button" href="/about"><span lang="en">About me</span><span lang="nl">Over mij</span></a>
     <div class="socials">
       <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="">Youtube</a>
       <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="">Twitch</a>
