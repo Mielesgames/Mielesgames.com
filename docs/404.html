@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Page not found - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- GitHub Pages shows this page for every unknown URL, also /a/b/c, so all paths here start with a / -->
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+    // Page names are lowercase and GitHub Pages is case-sensitive: send /About to /about
+    const lowercase = location.pathname.toLowerCase();
+    if (location.pathname !== lowercase) {
+      location.replace(lowercase + location.search + location.hash);
+    }
+  </script>
+</head>
+<body>
+  <nav class="menu">
+    <a href="/">Home</a>
+    <a href="/about">About</a>
+  </nav>
+
+  <main class="not-found">
+    <h1>Oh noes, something went wrong</h1>
+    <img src="/assets/404Page.png" alt="404 page not found" width="2560" height="200">
+    <a class="button" href="/">Back to the homepage</a>
+  </main>
+</body>
+</html>

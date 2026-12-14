@@ -1,0 +1,67 @@
+.avatar-editor {
+    width: 70%;
+    margin: auto;
+    background-color: rgba(0, 0, 255, 0.39);
+}
+
+.character-display {
+    width: 150px;
+    height: 250px;
+    border-radius: 30px;
+    background-color: white;
+}
+
+/* The body parts overlap each other: the margins put them in place, z-index decides which is in front */
+#Character {
+    width: 170px;
+    height: 340px;
+}
+
+#Head {
+    height: 25%;
+    z-index: 3;
+}
+
+#TorsoHolder,
+#Legs {
+    display: flex;
+    height: 35%;
+    margin-top: -25%;
+    margin-left: 4%;
+    z-index: 2;
+}
+
+#Torso,
+#LeftArm,
+#RightArm,
+#LeftLeg,
+#RightLeg {
+    height: 100%;
+}
+
+#RightArm {
+    margin-top: 5%;
+    margin-left: -26%;
+    z-index: 4;
+}
+
+#Torso {
+    margin-left: -61%;
+    z-index: 2;
+}
+
+#LeftArm {
+    margin-top: 5%;
+    margin-left: -60%;
+    z-index: 1;
+}
+
+#RightLeg {
+    margin-left: -18%;
+    z-index: 3;
+}
+
+#LeftLeg {
+    margin-left: -63%;
+    z-index: 1;
+}
