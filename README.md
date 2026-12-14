@@ -44,6 +44,12 @@ On a first visit the site follows the language of the browser. A choice in the m
 
 The window can have any number of screenshots: copy or remove a `<figure class="slide">`. With `/games#mygame` you link straight to a game.
 
+## The homepage
+
+The homepage is the arcade from the outside, and `/games` is the inside. To show another game behind the glass next to the door, change the link and the images of `<a class="case now-playing">` in `docs/index.html`.
+
+The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`. Sans sits on the bench and stands up when you click him (`docs/js/home.js`), his images are in `docs/assets/Sans/`.
+
 ## De Kippenschuur
 
 The whole game is in `docs/kippenschuur.html`. It loads three.js and two fonts from the internet. These can be added to the URL:

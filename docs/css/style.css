@@ -479,37 +479,6 @@ a:focus-visible {
     object-fit: contain;
 }
 
-/* Home */
-.home {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 8vh 5%;
-    text-align: center;
-}
-
-.home-logo {
-    width: 160px;
-    height: 160px;
-    border-radius: 30px;
-    image-rendering: pixelated;
-}
-
-.home h1 {
-    margin: 24px 0 0;
-    font-size: clamp(36px, 8vw, 72px);
-}
-
-.home p {
-    margin: 12px 0 28px;
-    font-size: 20px;
-}
-
-.home .socials {
-    justify-content: center;
-    margin-top: 40px;
-}
-
 /* About */
 .banner {
     display: block;

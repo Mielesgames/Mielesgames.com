@@ -4,10 +4,14 @@
   <meta charset="utf-8">
   <title>Mielesgames</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The site is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
   <meta name="description" content="The website of Mielesgames: videos, streams and Roblox games.">
   <link rel="icon" href="favicon.ico">
   <script src="js/site.js"></script>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/home.css">
+  <script src="js/home.js" defer></script>
 </head>
 <body>
   <header class="header">
@@ -39,16 +43,42 @@
   </header>
 
   <main class="home">
-    <img class="home-logo" src="assets/Icons/mielesgames.png" alt="" width="200" height="200">
-    <h1>Mielesgames</h1>
-    <p><span lang="en">Videos, streams and Roblox games.</span><span lang="nl">Video's, streams en Roblox-games.</span></p>
-    <a class="button" href="/about"><span lang="en">About me</span><span lang="nl">Over mij</span></a>
-    <div class="socials">
-      <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="">Youtube</a>
-      <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="">Twitch</a>
-      <a href="https://twitter.com/mielesgames"><img src="assets/Icons/twitter.png" alt="">Twitter</a>
-      <a href="https://www.roblox.com/users/529495773/profile"><img src="assets/Icons/roblox.png" alt="">Roblox</a>
+    <div class="building">
+      <div class="sign">
+        <h1>Mielesgames</h1>
+        <p><span lang="en">Videos, streams and games.</span><span lang="nl">Video's, streams en games.</span></p>
+      </div>
+
+      <ul class="windows">
+        <li><a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt=""><span>Youtube</span></a></li>
+        <li><a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt=""><span>Twitch</span></a></li>
+        <li><a href="https://twitter.com/mielesgames"><img src="assets/Icons/twitter.png" alt=""><span>Twitter</span></a></li>
+        <li><a href="https://www.roblox.com/users/529495773/profile"><img src="assets/Icons/roblox.png" alt=""><span>Roblox</span></a></li>
+      </ul>
+
+      <div class="ground-floor">
+        <a class="case now-playing" href="/kippenschuur">
+          <h2><span lang="en">Now playing</span><span lang="nl">Nu te spelen</span></h2>
+          <img lang="en" src="assets/Featured/kippenschuur-en.jpg" alt="The Chicken Barn" width="960" height="540">
+          <img lang="nl" src="assets/Featured/kippenschuur.jpg" alt="De Kippenschuur" width="960" height="540">
+        </a>
+        <a class="door" href="/games">
+          <h2>Games</h2>
+          <span class="doorway"></span>
+        </a>
+        <a class="case about-me" href="/about">
+          <h2><span lang="en">About me</span><span lang="nl">Over mij</span></h2>
+          <img src="assets/Featured/game-lobby.jpg" alt="" width="400" height="400">
+        </a>
+        <button class="sans" aria-label="Sans" aria-pressed="false">
+          <img class="sans-legs" src="assets/Sans/Legs.png" alt="">
+          <img class="sans-legs-sitting" src="assets/Sans/LegsSitting.png" alt="">
+          <img class="sans-body" src="assets/Sans/Body.png" alt="">
+          <img class="sans-head" src="assets/Sans/Head.png" alt="">
+        </button>
+      </div>
     </div>
+    <div class="street"></div>
   </main>
 </body>
 </html>

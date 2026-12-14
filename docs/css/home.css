@@ -1,0 +1,419 @@
+/* The arcade from the outside, in the evening. The door leads to the games page, which is the inside */
+.home {
+    --street-height: 72px;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 76px);
+    padding-top: 100px;
+    /* In front: the moon, the buildings far away, the stars and the sky */
+    background:
+        url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / 56px 56px no-repeat,
+        url("../assets/Home/skyline.png") 50% calc(100% - var(--street-height)) / 640px 144px repeat-x,
+        url("../assets/Home/stars.png") 50% 0 / 480px 240px,
+        linear-gradient(#120b24 30%, #181030 0 60%, #1d1336 0);
+    image-rendering: pixelated;
+    overflow: hidden;
+}
+
+.home a {
+    color: white;
+    text-decoration: none;
+}
+
+.home a:focus-visible,
+.sans:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 3px;
+}
+
+/* The building */
+.building {
+    position: relative;
+    width: min(1152px, 100% - 64px);
+    margin: auto auto 0;
+    padding: 48px 32px 0;
+    background: url("../assets/Home/bricks.png") 50% 0 / 128px 64px;
+}
+
+/* The edge of the roof, with the crown of the logo */
+.building::after {
+    content: "";
+    position: absolute;
+    inset: 0 -12px auto;
+    height: 24px;
+    background:
+        linear-gradient(90deg, var(--gold) 16px, var(--red) 0 48px, var(--gold) 0) 50% 0 / 64px 16px repeat-x,
+        var(--gold);
+}
+
+/* Looks over the edge of the roof */
+.building::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: calc(50% - 56px);
+    width: 112px;
+    height: 84px;
+    background: url("../assets/Icons/mielesgames.png") top / 112px no-repeat;
+}
+
+/* The sign with the light bulbs */
+.sign {
+    position: relative;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 28px 44px 26px;
+    border: 8px solid var(--gold);
+    background: #1d1336;
+    text-align: center;
+}
+
+.sign::before,
+.sign::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 24px solid transparent;
+    border-image: url("../assets/Home/bulbs-1.svg") 24 / 24px round;
+    pointer-events: none;
+}
+
+/* The other half of the bulbs, on and off */
+.sign::after {
+    border-image-source: url("../assets/Home/bulbs-2.svg");
+    animation: bulbs 1.6s steps(1) infinite;
+}
+
+@keyframes bulbs {
+    50% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sign::after {
+        animation: none;
+    }
+}
+
+.sign h1 {
+    margin: 0;
+    color: var(--yellow);
+    font: 600 80px/1 var(--pixel-font);
+    text-shadow: 0 4px #6c7213;
+}
+
+.sign p {
+    margin: 4px 0 0;
+    font-size: 18px;
+}
+
+/* The windows upstairs */
+.windows {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.windows a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    height: 68px;
+    border: 8px solid #1d1336;
+    border-bottom-color: var(--gold);
+    background: linear-gradient(#ffdf8a 50%, #f4c95d 0);
+    color: black;
+    font: 600 22px/1 var(--pixel-font);
+}
+
+.windows img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    image-rendering: auto;
+}
+
+.windows a:hover,
+.case:hover,
+.door:hover {
+    filter: brightness(1.15);
+}
+
+/* Downstairs */
+.ground-floor {
+    display: grid;
+    grid-template: "playing door about sans" / 1fr 232px 1fr 204px;
+    align-items: end;
+    gap: 32px;
+    margin-top: 24px;
+}
+
+/* Posters behind glass */
+.case {
+    display: block;
+    margin-bottom: 32px;
+    border: 8px solid #1d1336;
+    background: #1d1336;
+}
+
+.case h2 {
+    margin: 0;
+    padding: 8px 12px 12px;
+    background: #5b4790;
+    font: 600 26px/1 var(--pixel-font);
+}
+
+.case img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    image-rendering: auto;
+}
+
+.now-playing {
+    grid-area: playing;
+}
+
+.about-me {
+    grid-area: about;
+}
+
+/* The door, with an arcade machine inside */
+.door {
+    grid-area: door;
+    position: relative;
+    display: block;
+}
+
+.door h2 {
+    margin: 0 -12px;
+    padding: 6px 4px 10px;
+    border: 8px solid var(--gold);
+    background: var(--yellow);
+    color: #1d1336;
+    font: 600 44px/1 var(--pixel-font);
+    text-align: center;
+}
+
+.doorway {
+    display: block;
+    height: 192px;
+    border: solid #1d1336;
+    border-width: 0 8px;
+    background:
+        /* The doors, opened to both sides */
+        linear-gradient(#ffe27a, #ffe27a) 24px 112px / 4px 24px no-repeat,
+        linear-gradient(#ffe27a, #ffe27a) calc(100% - 24px) 112px / 4px 24px no-repeat,
+        linear-gradient(90deg, #5b4790 28px, #1d1336 0 36px, transparent 0 calc(100% - 36px), #1d1336 0 calc(100% - 28px), #5b4790 0),
+        url("../assets/Home/machine.png") 50% 100% / 120px 168px no-repeat,
+        url("../assets/Arcade/carpet.png") 50% 100% / 96px 48px repeat-x,
+        rgb(48, 47, 47);
+}
+
+/* The red carpet on the street */
+.door::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 24px;
+    right: 24px;
+    height: 56px;
+    background: linear-gradient(90deg, var(--gold) 8px, #7a1414 0 calc(100% - 8px), var(--gold) 0);
+}
+
+/* Sans on his bench. Click on him and he stands up, click again and he sits down */
+.sans {
+    --pixel: 3px;
+    grid-area: sans;
+    justify-self: center;
+    position: relative;
+    width: calc(60 * var(--pixel));
+    height: calc(73 * var(--pixel));
+    margin-bottom: -44px;
+    padding: 0;
+    border: 0;
+    background: url("../assets/Home/bench.png") 50% 100% / calc(64 * var(--pixel)) no-repeat;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.sans img {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    /* Sitting: everything 5 pixels lower */
+    translate: 0 calc(5 * var(--pixel));
+}
+
+.sans[aria-pressed="true"] img {
+    translate: none;
+}
+
+.sans-legs,
+.sans-legs-sitting {
+    top: calc(28 * var(--pixel));
+}
+
+.sans-legs-sitting {
+    top: calc(30 * var(--pixel));
+}
+
+.sans-body {
+    top: calc(10 * var(--pixel));
+}
+
+.sans-head {
+    top: calc(-12 * var(--pixel));
+}
+
+.sans[aria-pressed="true"] .sans-legs-sitting,
+.sans[aria-pressed="false"] .sans-legs {
+    display: none;
+}
+
+/* The lamp above him, and its light */
+.sans::before {
+    content: "";
+    position: absolute;
+    bottom: calc(100% + 16px);
+    left: calc(50% - 36px);
+    width: 72px;
+    height: 40px;
+    background: url("../assets/Home/lamp.png") 0 0 / 72px 40px no-repeat;
+}
+
+.sans::after {
+    content: "";
+    position: absolute;
+    inset: -16px -12px 0;
+    background: rgba(255, 226, 122, 0.13);
+    clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+    z-index: -1;
+}
+
+.street {
+    height: var(--street-height);
+    background: url("../assets/Home/pavement.png") 50% 0 / 192px 72px;
+}
+
+/* Two by two: the posters, and below them the door and Sans */
+@media (max-width: 1000px) {
+    .ground-floor {
+        grid-template: "playing about" "door sans" / minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .windows {
+        gap: 16px;
+    }
+
+    .windows a {
+        gap: 8px;
+        font-size: 18px;
+    }
+
+    .case {
+        margin-bottom: 0;
+    }
+
+    .door {
+        width: 232px;
+        justify-self: center;
+    }
+}
+
+@media (max-width: 700px) {
+    .home {
+        padding-top: 72px;
+    }
+
+    .building {
+        width: 100%;
+        padding: 40px 16px 0;
+    }
+
+    .building::after {
+        inset-inline: 0;
+    }
+
+    .building::before {
+        left: calc(50% - 40px);
+        width: 80px;
+        height: 60px;
+        background-size: 80px;
+    }
+
+    .sign {
+        padding: 28px 24px 26px;
+    }
+
+    .sign h1 {
+        font-size: clamp(34px, 11.4vw, 72px);
+    }
+
+    .sign p {
+        font-size: 16px;
+    }
+
+    .windows {
+        gap: 12px;
+        margin-top: 20px;
+    }
+
+    .windows a {
+        height: 64px;
+        border-width: 6px;
+        /* Only the icons, the names are for screen readers */
+        gap: 0;
+        font-size: 0;
+    }
+
+    .ground-floor {
+        gap: 20px 12px;
+        margin-top: 20px;
+    }
+
+    .case {
+        border-width: 6px;
+    }
+
+    .case h2 {
+        padding: 6px 8px 9px;
+        font-size: clamp(16px, 5vw, 26px);
+    }
+
+    .door {
+        width: 100%;
+        max-width: 232px;
+    }
+
+    .door h2 {
+        margin: 0;
+        font-size: 32px;
+    }
+
+    .doorway {
+        height: 156px;
+        background-size: 4px 20px, 4px 20px, auto, 90px 126px, 96px 48px, auto;
+        background-position: 10px 90px, calc(100% - 10px) 90px, 0 0, 50% 100%, 50% 100%, 0 0;
+        background-image:
+            linear-gradient(#ffe27a, #ffe27a),
+            linear-gradient(#ffe27a, #ffe27a),
+            linear-gradient(90deg, #5b4790 14px, #1d1336 0 20px, transparent 0 calc(100% - 20px), #1d1336 0 calc(100% - 14px), #5b4790 0),
+            url("../assets/Home/machine.png"),
+            url("../assets/Arcade/carpet.png"),
+            none;
+    }
+}
+
+@media (max-width: 380px) {
+    .sans {
+        --pixel: 2px;
+    }
+}
