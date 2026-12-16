@@ -18,6 +18,9 @@ canvas{display:block}
 .ov h1{font:400 clamp(40px,10vw,92px)/1 'Creepster',Georgia,serif;color:#c40000;margin:0 0 14px;letter-spacing:2px;text-shadow:0 0 24px #f003;animation:tr 3s infinite}
 @keyframes tr{0%,92%,100%{transform:none}94%{transform:translate(-3px,1px) skewX(-4deg)}96%{transform:translate(3px,-1px)}}
 .ov p{max-width:520px;margin:6px 0;color:#bbb}
+#deadMenu{width:220px;height:auto;margin:10px 0 4px;transform:rotate(-2deg)}
+#deadMenu[hidden]{display:none}
+@media (max-height:500px){#deadMenu{display:none!important}}
 .ov small{color:#888;margin-top:14px;display:block}
 .ov button{margin-top:22px;min-height:48px;padding:12px 28px;border:2px solid #c40000;background:#200;color:#fff;font:700 18px Georgia,serif;border-radius:4px;cursor:pointer}
 .ov button:focus-visible{outline:3px solid #fff}
@@ -250,9 +253,11 @@ button,summary,a,input{touch-action:manipulation}canvas,.tc{touch-action:none}
 </div>
 <div class="ov hide" id="shop"><h1>Word snel rijk!</h1><p id="rtalk">"Psst. Jij ziet er arm uit. Wil je iets kopen?"</p><p style="color:#7bff8a">Je hebt 💰 <b id="mc2">0</b></p><div id="items"></div><h2 style="color:#ff7ad0;margin:18px 0 0;font:700 20px Georgia">Kip-cosmetics</h2><p style="font-size:13px;margin:2px 0">Eenmaal gekocht blijft het van jou. Klik nog eens om het aan of uit te doen.</p><div id="cos" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;width:min(460px,100%);margin-top:8px"></div><button id="leave">Terug de schuur in</button></div>
 <div class="ov hide" id="pause"><h1>Pauze</h1><p>Hij wacht op je.</p><p id="pauseRun" style="font-size:14px;color:#ffd23f;max-width:520px"></p><div class="seedBox"><span>🎲 Seed <b class="seedV"></b></span><button class="seedCopy">Kopieer link</button></div><button id="resume">Verder</button><button class="setOpen" style="border-color:#888;font-size:15px;min-height:40px;margin-top:10px">⚙️ Instellingen</button><button class="achOpen" style="border-color:#ffd700;font-size:15px;min-height:40px;margin-top:10px">🏆 Prestaties</button><a class="backGames" href="/games">← Alle games</a></div>
-<div class="ov hide" id="dead"><h1>Gepakt</h1><p id="deadtxt">BOK.</p><div class="seedBox"><span>🎲 Seed <b class="seedV"></b></span><button class="seedCopy">Kopieer link</button></div><button id="again">Nog een keer</button><button class="achOpen" style="border-color:#ffd700;font-size:15px;min-height:40px;margin-top:10px">🏆 Prestaties</button></div>
+<div class="ov hide" id="dead"><h1>Gepakt</h1><p id="deadtxt">BOK.</p><canvas id="deadMenu" width="440" height="280" hidden></canvas><div class="seedBox"><span>🎲 Seed <b class="seedV"></b></span><button class="seedCopy">Kopieer link</button></div><button id="again">Nog een keer</button><button class="achOpen" style="border-color:#ffd700;font-size:15px;min-height:40px;margin-top:10px">🏆 Prestaties</button></div>
 <div class="ov hide" id="win" style="background:radial-gradient(circle,#0a1a00,#000 70%)"><h1 style="color:#ffcf3a">Ontsnapt!</h1><p id="wintxt"></p><div class="seedBox"><span>🎲 Seed <b class="seedV"></b></span><button class="seedCopy">Kopieer link</button></div><button id="again2">Nog een keer</button></div>
 
+<!-- Je avatar van /avatar: hij hangt op gezocht-posters, is de vogelverschrikker en staat op het menu van de kip -->
+<script src="js/avatar.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>{
 const $=id=>document.getElementById(id);
@@ -1609,6 +1614,17 @@ function wantedArt(g,W,H,w){g.fillStyle='#c0157a';g.fillRect(0,0,W,H);g.fillStyl
  g.fillStyle='#c0157a';g.font='bold 52px Impact,Georgia';g.textAlign='center';g.fillText(T('Gezocht!'),W/2,66);g.font='22px Impact,Georgia';g.fillText(w.n,W/2,122);
  g.save();g.translate(64,132);g.fillStyle='#f0e8f0';g.fillRect(0,0,128,128);g.save();w.draw(g);g.restore();g.strokeStyle='#c0157a';g.lineWidth=3;g.strokeRect(0,0,128,128);g.restore();
  g.fillStyle='#222';g.font='15px Georgia';w.t.forEach((l,i)=>g.fillText(l,W/2,282+i*17));g.fillStyle='#c0157a';g.font='19px Impact,Georgia';g.fillText(T('Beloning: ')+w.b,W/2,H-22)}
+// ---- Jouw avatar (gemaakt op /avatar, staat in localStorage). Plaatjes worden één keer getekend bij het laden.
+const AV={name:'',poster:null,scare:null,plate:null};
+if(window.Avatar){const a=Avatar.load();AV.name=a.name;const keep=k=>c=>{AV[k]=c};
+ Avatar.draw(a,{scale:1.4,margin:40,pose:{rightArm:160,leftArm:-160}}).then(keep('poster')).catch(()=>{});
+ Avatar.draw(a,{scale:1.2,margin:70,pose:{rightArm:88,leftArm:-88,head:10}}).then(keep('scare')).catch(()=>{});
+ Avatar.draw(a,{scale:1,margin:20,pose:{rightArm:35,leftArm:-35}}).then(keep('plate')).catch(()=>{})}
+const avName=()=>AV.name||(LANG==='en'?'You':'Jij');
+// De kip zoekt jou: handen omhoog op een gezocht-poster
+const youWanted=()=>({n:avName(),t:[LANG==='en'?'Escaped from the chicken barn.':'Ontsnapt uit de kippenschuur.',LANG==='en'?'Took the eggs. All of them.':'Nam de eieren mee. Allemaal.'],b:LANG==='en'?'a piece of cake':'een eitje',
+ draw:g=>{const c=AV.poster;if(!c){g.fillStyle='#ccc';g.font='bold 80px Georgia';g.textAlign='center';g.fillText('?',64,108);return}
+  const sx=c.width*.08,sw=c.width*.84,sh=c.height*.66,k=Math.min(124/sw,124/sh);g.drawImage(c,sx,0,sw,sh,64-sw*k/2,128-sh*k,sw*k,sh*k)}});
 // ---- Posters: 14 soorten, plus de spreuken verderop. Alle teksten staan als ['Nederlands','English'].
 // Nieuwe tekst voor een soort: zet een regel in de lijst `t` van die soort. Teksten krimpen en breken vanzelf af zodat ze passen.
 const P=a=>a[LANG==='en'?1:0],PEN="'Comic Sans MS','Marker Felt','Comic Neue',cursive",BLOK='Impact,Haettenschweiler,"Arial Narrow",Georgia';
@@ -1756,6 +1772,7 @@ function placeExtras(){trees.forEach(t=>scene.remove(t));posters.forEach(p=>{sce
  c.slice(40,46).forEach(([x,z],i)=>{const open=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>G[z+b][x+a]);const w=open[0]||[1,0];const j=R()<.06;const t=makeTree(j);t.position.set(x*S+w[0]*1.15,0,z*S+w[1]*1.15);t.rotation.y=R()*6.3;scene.add(t);trees.push(t);if(j&&!bdayTree)bdayTree=t});
  const f=wallFaces();
  shuffle(Object.keys(POSTERS)).forEach((soort,i)=>{const [x,z,dx,dz]=f[i+1],p=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.265),M(0xffffff,{map:posterTex(soort,R()*POSTERS[soort].t.length|0)}));hang(p,x,z,dx,dz);p.position.set(x*S+dx*(S/2+.015),1.6,z*S+dz*(S/2+.015));p.rotation.y=Math.atan2(dx,dz);p.rotation.z=(R()-.5)*.08;scene.add(p);posters.push(p)});
+ const nP=Object.keys(POSTERS).length;for(let i=0;i<3;i++){const fc=f[nP+1+i*7];if(!fc)break;const [x,z,dx,dz]=fc,p=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.265),M(0xffffff,{map:tex(384,540,g=>{g.scale(1.5,1.5);wantedArt(g,256,360,youWanted())})}));hang(p,x,z,dx,dz);p.position.set(x*S+dx*(S/2+.015),1.6,z*S+dz*(S/2+.015));p.rotation.y=Math.atan2(dx,dz);p.rotation.z=(Math.random()-.5)*.1;scene.add(p);posters.push(p)}
  const [x,z,dx,dz]=f[0];bezet.add(f[0].join());const d=new THREE.Group();d.position.set(x*S+dx*(S/2+.03),0,z*S+dz*(S/2+.03));d.rotation.y=Math.atan2(dx,dz);
  const pan=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.3,.08),M(0x6a3a1a,{map:woodT}));pan.position.y=1.15;d.add(pan);
  const fr=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.45,.06),M(0x2a1a0a));fr.position.set(0,1.2,-.02);d.add(fr);
@@ -1959,6 +1976,52 @@ let breach=null,fieldObs=[],fieldGroup=null,mower=null,mowOn=false,outside=false
 const FLD=40;
 const inField=(x,z)=>x>-S/2-FLD&&x<(N-.5)*S+FLD&&z>-S/2-FLD&&z<(N-.5)*S+FLD;
 const obsHit=(x,z,r)=>fieldObs.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+(r||0));
+// De grasmaaier zoekt een route om balen, hekken en auto's heen: een afstandskaart (BFS) vanaf de speler.
+// Zit hij toch vast, dan maait hij door een hooibaal of hek heen, en anders rijdt hij er even als spook doorheen.
+const MG=.5,MR=.9;let mowMap=null,mowPlanT=0,mowGhost=0,mowChk={x:0,z:0},mowChkT=0;
+const inMazeXZ=(x,z)=>{const i=Math.round(x/S),j=Math.round(z/S);return i>=0&&j>=0&&i<N&&j<N};
+const mowPen=(x,z)=>{let m=-1e9;for(const o of fieldObs){const v=o.r+MR-Math.hypot(o.x-x,o.z-z);if(v>m)m=v}return m};
+function mowPlan(p,q){
+ const x0=Math.min(p.x,q.x)-10,z0=Math.min(p.z,q.z)-10,w=Math.ceil((Math.abs(p.x-q.x)+20)/MG)+1,h=Math.ceil((Math.abs(p.z-q.z)+20)/MG)+1;
+ if(w*h>60000)return null;
+ const blk=new Uint8Array(w*h),dist=new Int32Array(w*h).fill(-1),Q=new Int32Array(w*h);let qh=0,qt=0;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i*MG,z=z0+j*MG;if(!inField(x,z)||inMazeXZ(x,z))blk[j*w+i]=1}
+ for(const o of fieldObs){const r=o.r+MR,i0=Math.max(0,Math.floor((o.x-r-x0)/MG)),i1=Math.min(w-1,Math.ceil((o.x+r-x0)/MG)),j0=Math.max(0,Math.floor((o.z-r-z0)/MG)),j1=Math.min(h-1,Math.ceil((o.z+r-z0)/MG));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(Math.hypot(x0+i*MG-o.x,z0+j*MG-o.z)<r)blk[j*w+i]=1}
+ const pi=Math.round((p.x-x0)/MG),pj=Math.round((p.z-z0)/MG);
+ for(let j=pj-3;j<=pj+3;j++)for(let i=pi-3;i<=pi+3;i++)if(i>=0&&j>=0&&i<w&&j<h&&(i-pi)**2+(j-pj)**2<=9&&!blk[j*w+i]){dist[j*w+i]=0;Q[qt++]=j*w+i}
+ while(qh<qt){const k=Q[qh++],i=k%w,j=(k/w)|0,dv=dist[k]+1;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const ni=i+a,nj=j+b;if((!a&&!b)||ni<0||nj<0||ni>=w||nj>=h)continue;const nk=nj*w+ni;
+   if(dist[nk]>=0||blk[nk]||(a&&b&&(blk[j*w+ni]||blk[nj*w+i])))continue;dist[nk]=dv;Q[qt++]=nk}}
+ const m={x0,z0,w,h,dist,blk,reach:false},qi=Math.round((q.x-x0)/MG),qj=Math.round((q.z-z0)/MG);
+ for(let j=qj-2;j<=qj+2;j++)for(let i=qi-2;i<=qi+2;i++)if(i>=0&&j>=0&&i<w&&j<h&&dist[j*w+i]>=0)m.reach=true;
+ return m}
+const angD=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+// volg het pad op de kaart en kies het verste punt dat in een rechte lijn te halen is
+function mowWay(m,q){const w=m.w,h=m.h,D=m.dist,B=m.blk,ci=Math.round((q.x-m.x0)/MG),cj=Math.round((q.z-m.z0)/MG);let k=-1,bv=1e9;
+ for(let j=cj-2;j<=cj+2;j++)for(let i=ci-2;i<=ci+2;i++){if(i<0||j<0||i>=w||j>=h||D[j*w+i]<0)continue;const v=D[j*w+i]+Math.hypot(i-ci,j-cj)*1.5;if(v<bv){bv=v;k=j*w+i}}
+ if(k<0)return null;
+ const see=c=>{const tx=m.x0+(c%w)*MG,tz=m.z0+((c/w)|0)*MG,L=Math.hypot(tx-q.x,tz-q.z),n=Math.ceil(L/.25);
+  for(let s=1;s<=n;s++){if(s*L/n<.4)continue;const i=Math.round((q.x+(tx-q.x)*s/n-m.x0)/MG),j=Math.round((q.z+(tz-q.z)*s/n-m.z0)/MG);if(i<0||j<0||i>=w||j>=h||B[j*w+i])return false}return true};
+ let way=k;
+ for(let n=0;n<14&&D[k]>0;n++){const i=k%w,j=(k/w)|0;let nk=-1;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=w||nj>=h)continue;const c=nj*w+ni;if(D[c]>=0&&D[c]<D[k]&&(nk<0||D[c]<D[nk]))nk=c}
+  if(nk<0)break;k=nk;if(see(k))way=k}
+ return {x:m.x0+(way%w)*MG,z:m.z0+((way/w)|0)*MG,end:D[way]===0}}
+function mowSteer(q,a,step){
+ const ghost=mowGhost>0,cur=ghost?0:mowPen(q.x,q.z);let des=a,best=null,bs=1e9;
+ if(!ghost&&mowMap&&mowMap.reach){const wp=mowWay(mowMap,q);if(wp&&!wp.end)des=Math.atan2(wp.x-q.x,wp.z-q.z)}
+ for(let k=0;k<16;k++){const aa=des+k*Math.PI/8,nx=q.x+Math.sin(aa)*step,nz=q.z+Math.cos(aa)*step;
+  if(!inField(nx,nz)||inMazeXZ(nx,nz))continue;
+  if(!ghost){const pen=mowPen(nx,nz);if(pen>0&&pen>=cur)continue}
+  const s=angD(aa,des)+angD(aa,mower.rotation.y)*.15;if(s<bs){bs=s;best=aa}}
+ return best}
+function mowPlow(q){let hit=null,hd=.6;
+ for(const o of fieldObs)if(o.m&&o.m.userData.plow){const dd=Math.hypot(o.x-q.x,o.z-q.z)-o.r-MR;if(dd<hd){hd=dd;hit=o.m}}
+ if(!hit)return false;
+ fieldObs=fieldObs.filter(o=>o.m!==hit);hit.visible=false;bonk();mowPlanT=0;
+ for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.09,.03,.09),new THREE.MeshBasicMaterial({color:hit.userData.plow}));m.position.set(hit.position.x+(R()-.5)*1.2,.7,hit.position.z+(R()-.5)*1.2);scene.add(m);parts.push({m,v:new THREE.Vector3((R()-.5)*6,3+R()*4,(R()-.5)*6),life:1+R()*.6})}
+ return true}
 const grassT=tex(128,128,(c,w,h)=>{c.fillStyle='#2f7a2a';c.fillRect(0,0,w,h);for(let i=0;i<1200;i++){c.strokeStyle=`hsl(${95+R()*30},${45+R()*25}%,${22+R()*25}%)`;c.beginPath();const x=R()*w,y=R()*h;c.moveTo(x,y);c.lineTo(x+(R()-.5)*3,y-4-R()*5);c.stroke()}},[60,60]);
 const grassPlane=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshLambertMaterial({map:grassT,emissive:0x0a1a08}));grassPlane.rotation.x=-Math.PI/2;grassPlane.position.set((N-1)*S/2,-.02,(N-1)*S/2);scene.add(grassPlane);
 const moon=new THREE.DirectionalLight(0xbcd0ff,0);moon.position.set(40,60,-30);scene.add(moon);scene.add(moon.target);
@@ -1976,15 +2039,15 @@ function makeMower(){const g=new THREE.Group(),red=M(0xd02020),blk=M(0x151515),g
  const drv=makeMonster();drv.scale.setScalar(.3);drv.position.set(0,.85,-.35);g.add(drv);
  const l=new Glow(0xfff2a0,0,10);l.position.set(0,1,1.6);g.add(l);g.userData={wheels,l,drv,blade,kind:'maaier'};g.visible=false;return g}
 mower=makeMower();scene.add(mower);
-function clearField(){fieldLife=[];fireflies=null;if(fieldGroup)scene.remove(fieldGroup);fieldGroup=null;fieldObs=[];breach=null;mowOn=false;outside=false;karenField=false;mower.visible=false;mower.userData.l.intensity=0;moon.intensity=0;stars.visible=false;moonDisc.visible=false;mowSound(false);gate=null}
+function clearField(){mowMap=null;mowGhost=0;fieldLife=[];fireflies=null;if(fieldGroup)scene.remove(fieldGroup);fieldGroup=null;fieldObs=[];breach=null;mowOn=false;outside=false;karenField=false;mower.visible=false;mower.userData.l.intensity=0;moon.intensity=0;stars.visible=false;moonDisc.visible=false;mowSound(false);gate=null}
 function buildField(bx,bz,dx,dz){if(breach)return;breach={x:bx*S,z:bz*S,dx,dz};const g=new THREE.Group();scene.add(g);fieldGroup=g;moon.intensity=.9;stars.visible=true;moonDisc.visible=true;
  const ox=bx*S+dx*S*.5,oz=bz*S+dz*S*.5,px=-dz,pz=dx;moonDisc.position.set(ox+dx*90+px*20,55,oz+dz*90+pz*20);
- const add=(m,x,z,r)=>{m.position.x=x;m.position.z=z;g.add(m);if(r)fieldObs.push({x,z,r})};
+ const add=(m,x,z,r)=>{m.position.x=x;m.position.z=z;g.add(m);if(r)fieldObs.push({x,z,r,m})};
  const hayM=M(0xe0b84a),stoneM=M(0x7a7a80),woodM=M(0x6a4a2a),carM=[M(0x4a6a8a),M(0x8a3a2a),M(0x5a7a4a)];
  for(let i=0;i<70;i++){const f=4+R()*30,l=(R()-.5)*26,x=ox+dx*f+px*l,z=oz+dz*f+pz*l;if(Math.hypot(x-ox,z-oz)<4)continue;const k=R();
-  if(k<.3){const h=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,1.2,14),hayM);h.rotation.z=Math.PI/2;h.rotation.y=R()*3;h.position.y=.7;add(h,x,z,.85)}
+  if(k<.3){const h=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,1.2,14),hayM);h.rotation.z=Math.PI/2;h.rotation.y=R()*3;h.position.y=.7;h.userData.plow=0xe0b84a;add(h,x,z,.85)}
   else if(k<.5){const r=.4+R()*.6,s=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),stoneM);s.position.y=r*.6;s.rotation.set(R(),R(),R());add(s,x,z,r*.9)}
-  else if(k<.68){const fg=new THREE.Group();for(let p=0;p<4;p++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1,.12),woodM);post.position.set(p*.9-1.35,.5,0);fg.add(post)}for(const y of [.4,.8]){const rail=new THREE.Mesh(new THREE.BoxGeometry(2.9,.1,.06),woodM);rail.position.y=y;fg.add(rail)}const a=R()*3;fg.rotation.y=a;add(fg,x,z);for(let p=-1;p<=1;p++)fieldObs.push({x:x+Math.cos(a)*p*1.1,z:z-Math.sin(a)*p*1.1,r:.6})}
+  else if(k<.68){const fg=new THREE.Group();for(let p=0;p<4;p++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1,.12),woodM);post.position.set(p*.9-1.35,.5,0);fg.add(post)}for(const y of [.4,.8]){const rail=new THREE.Mesh(new THREE.BoxGeometry(2.9,.1,.06),woodM);rail.position.y=y;fg.add(rail)}const a=R()*3;fg.rotation.y=a;fg.userData.plow=0x6a4a2a;add(fg,x,z);for(let p=-1;p<=1;p++)fieldObs.push({x:x+Math.cos(a)*p*1.1,z:z-Math.sin(a)*p*1.1,r:.6,m:fg})}
   else if(k<.82){const t=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.26,2,8),woodM);tr.position.y=1;t.add(tr);for(let q=0;q<5;q++){const b=new THREE.Mesh(new THREE.SphereGeometry(.8+R()*.3,10,8),M(0x2a6a2a));b.position.set((R()-.5)*1.2,2.4+R()*.8,(R()-.5)*1.2);t.add(b)}add(t,x,z,.5)}
   else{const c=new THREE.Group(),cm=carM[R()*3|0];const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,3.6),cm);b.position.y=.6;c.add(b);const tp=new THREE.Mesh(new THREE.BoxGeometry(1.6,.6,1.8),cm);tp.position.set(0,1.3,-.3);c.add(tp);c.rotation.y=R()*3;add(c,x,z);fieldObs.push({x,z,r:1.6})}}
  // hek / uitgang
@@ -2000,14 +2063,17 @@ function mowSound(on){if(!ac)return;if(on&&!mowSnd){const o=ac.createOscillator(
 function updField(dt,p,now){if(!breach)return;updFieldLife(dt,now);
  const i=Math.round(p.x/S),j=Math.round(p.z/S),out=i<0||j<0||i>=N||j>=N;
  if(out&&!outside){outside=true;scene.fog.density=.035;
-  if(!mowOn){mowOn=true;const dx=breach.dx,dz=breach.dz;mower.position.set(p.x+dx*22-dz*8,0,p.z+dz*22+dx*8);mower.visible=true;mower.userData.l.intensity=1.6;mowT=0;mowSound(true);
+  if(!mowOn){mowOn=true;const dx=breach.dx,dz=breach.dz;mower.position.set(p.x+dx*22-dz*8,0,p.z+dz*22+dx*8);mower.visible=true;mower.userData.l.intensity=1.6;mowT=0;mowSound(true);mowMap=null;mowPlanT=0;mowGhost=0;mowChkT=0;mowChk={x:mower.position.x,z:mower.position.z};
    say('Wat een mooi grasveld… Wacht. Is dat een MOTOR?',2600);setTimeout(()=>{if(outside&&!kl&&state==='play'){karenField=true;const k=makeKlager();k.position.set(p.x+breach.dx*14+breach.dz*6,0,p.z+breach.dz*14-breach.dx*6);scene.add(k);kl=k;klState='walk';calm=0;klPath=[];mweh();say('Karen: "PARDON! Je gaat NIET weg voordat je mijn klacht hebt aangehoord!"',3400)}},3500)}}
  if(!out&&outside){outside=false;scene.fog.density=DBG.bright?.012:.085}
  if(mowOn){const q=mower.position,dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);mowT+=dt;
   if(mowSnd)mowSnd.g.gain.value=Math.max(0,.35-d*.012)*(SET.vol/100);
-  const sp=Math.min(5.1,3.2+mowT*.12);let a=Math.atan2(dx,dz),moved=false;
-  for(const off of [0,.7,-.7,1.3,-1.3,2,-2]){const aa=a+off,nx=q.x+Math.sin(aa)*sp*dt,nz=q.z+Math.cos(aa)*sp*dt,ii=Math.round(nx/S),jj=Math.round(nz/S),inMaze=ii>=0&&jj>=0&&ii<N&&jj<N;
-   if(!obsHit(nx,nz,.9)&&!inMaze&&inField(nx,nz)){q.x=nx;q.z=nz;mower.rotation.y+=Math.atan2(Math.sin(aa-mower.rotation.y),Math.cos(aa-mower.rotation.y))*Math.min(1,dt*5);moved=true;break}}
+  const sp=Math.min(5.1,3.2+mowT*.12),a=Math.atan2(dx,dz);let moved=false;
+  mowPlanT-=dt;if(mowPlanT<=0){mowPlanT=.3;mowMap=mowPlan(p,q)}if(mowGhost>0)mowGhost-=dt;
+  const aa=mowSteer(q,a,sp*dt);
+  if(aa!==null){q.x+=Math.sin(aa)*sp*dt;q.z+=Math.cos(aa)*sp*dt;mower.rotation.y+=Math.atan2(Math.sin(aa-mower.rotation.y),Math.cos(aa-mower.rotation.y))*Math.min(1,dt*5);moved=true}
+  // vastgelopen? (in 1,5 s nog geen 0,8 m opgeschoten) → door hooi/hek heen maaien, anders even als spook doorrijden
+  mowChkT+=dt;if(mowChkT>=1.5){if(outside&&d>1.8&&Math.hypot(q.x-mowChk.x,q.z-mowChk.z)<.8&&!mowPlow(q))mowGhost=1.5;mowChk={x:q.x,z:q.z};mowChkT=0}
   mower.userData.blade.rotation.y+=dt*40;mower.userData.wheels.forEach(w=>w.rotation.x+=dt*(moved?sp*2.5:0));mower.position.y=Math.abs(Math.sin(now/60))*.03;
   const du=mower.userData.drv.userData;du.head.rotation.z=Math.sin(now/120)*.3;
   if(moved&&R()<.4)parts.push({m:(()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.02,.05),new THREE.MeshBasicMaterial({color:0x4fa84a}));m.position.set(q.x,.2,q.z);scene.add(m);return m})(),v:new THREE.Vector3((R()-.5)*3,2+R()*2,(R()-.5)*3),life:.8});
@@ -2052,6 +2118,7 @@ function decorateField(g,ox,oz,dx,dz){const px=-dz,pz=dx,cx=(N-1)*S/2,cz=cx,RAD=
  {const [x,z]=[ox+dx*16+px*7,oz+dz*16+pz*7];const s=new THREE.Group();const po=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2.4,6),M(0x6a4a2a));po.position.y=1.2;s.add(po);const ar=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.8,6),M(0x6a4a2a));ar.rotation.z=Math.PI/2;ar.position.y=1.8;s.add(ar);
   const sh=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.3),M(0x3a5a9a));sh.position.y=1.6;s.add(sh);const hd=new THREE.Mesh(new THREE.SphereGeometry(.26,10,8),M(0xe08a20));hd.position.y=2.35;s.add(hd);
   const ht=new THREE.Mesh(new THREE.ConeGeometry(.45,.35,12),M(0xd8b860));ht.position.y=2.6;s.add(ht);for(const e of [-1,1]){const ey=new THREE.Mesh(new THREE.SphereGeometry(.04,6,4),new THREE.MeshBasicMaterial({color:0x000}));ey.position.set(e*.09,2.4,.23);s.add(ey)}
+  if(AV.scare){s.children.slice(2).forEach(o=>o.visible=false);const c=AV.scare,av=new THREE.Mesh(new THREE.PlaneGeometry(2.4*c.width/c.height,2.4),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c),alphaTest:.5,side:THREE.DoubleSide}));av.position.set(0,1.55,.08);s.add(av)}
   s.position.set(x,0,z);s.rotation.y=Math.atan2(-dx,-dz);g.add(s);fieldObs.push({x,z,r:.5})}
  // windmolentje
  {const [x,z]=[ox+dx*24-px*10,oz+dz*24-pz*10];const w=new THREE.Group();const tw=new THREE.Mesh(new THREE.CylinderGeometry(.15,.5,6,6),M(0xb0b0b8));tw.position.y=3;w.add(tw);const hub=new THREE.Group();hub.position.set(0,6,.3);w.add(hub);
@@ -2452,6 +2519,14 @@ const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const stc=$('static'),sx=stc.getContext('2d'),sid=sx.createImageData(160,90);
 function drawStatic(){const d=sid.data;for(let i=0;i<d.length;i+=4){const v=40+R()*120|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}sx.putImageData(sid,0,0)}
 function staticNoise(on){if(!ac)return;if(on){const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=window.NB;s.loop=true;f.type='highpass';f.frequency.value=1200;g.gain.value=.22;s.connect(f).connect(g).connect(master);s.start(t);staticSnd=s}else if(staticSnd){staticSnd.stop();staticSnd=null}}
+// Gepakt door de kip: jij bent de dagschotel
+function deadMenu(show){const cv=$('deadMenu');cv.hidden=!show||!AV.plate;if(cv.hidden)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height,en=LANG==='en';
+ g.clearRect(0,0,W,H);g.fillStyle='#f4ecd8';g.fillRect(0,0,W,H);g.strokeStyle='#7a2a10';g.lineWidth=6;g.strokeRect(10,10,W-20,H-20);
+ g.fillStyle='#7a2a10';g.textAlign='center';g.font='bold 30px Georgia';g.fillText(en?"THE CHICKEN'S MENU":'MENU VAN DE KIP',W/2,50);
+ g.fillStyle='#fff';g.strokeStyle='#bbb';g.lineWidth=3;g.beginPath();g.ellipse(W/2,142,150,52,0,0,7);g.fill();g.stroke();g.beginPath();g.ellipse(W/2,142,118,38,0,0,7);g.stroke();
+ const c=AV.plate,k=245/c.height;g.save();g.translate(W/2,138);g.rotate(-Math.PI/2);g.drawImage(c,-c.width*k/2,-c.height*k/2,c.width*k,c.height*k);g.restore();
+ g.fillStyle='#3a8a2a';for(const [x,y] of [[W/2-112,128],[W/2-100,152],[W/2+108,132],[W/2+96,156]]){g.beginPath();g.arc(x,y,7,0,7);g.fill()}
+ g.fillStyle='#333';g.font='italic 21px Georgia';g.fillText((en?'Dish of the day: ':'Dagschotel: ')+avName()+(en?' with gravy':' met jus'),W/2,H-34)}
 function caught(obj){calmSong(false);$('ring').style.display='none';ringing=0;if(DBG.god){obj=obj||monster;if(obj===monster)ragdoll((monster.position.x-cam.position.x)*8,(monster.position.z-cam.position.z)*8,1);else despawnTractor(T('God mode: trekker weg.'));return}
  ach('gepakt');kk(100,T('je bent opgegeten. Netjes.'));AC._d=(AC._d||0)+1;achSave();if(AC._d>=10)ach('dood10');if(obj&&obj!==monster)ach('trekker');$('klag').style.display='none';salsa=false;stopSalsa();obj=obj||monster;scareObj=obj;scareBy=obj===monster?'kip':(obj.userData.kind||'trekker');
  state='scare';scareT=0;staticOn=false;document.exitPointerLock&&document.exitPointerLock();
@@ -2480,6 +2555,7 @@ function updScare(dt){scareT+=dt;const p=cam.position,a=scareFrom,o=scareObj,sa=
   if(o===monster){monster.userData.eyes.forEach(e=>e.scale.setScalar(1));o.rotation.set(0,o.rotation.y,0)}else{o.userData.drv.userData.eyes.forEach(e=>e.scale.setScalar(1))}
   cam.fov=72;cam.updateProjectionMatrix();flash.angle=mega?.72:.5;
   if(LAYER>1){stc.style.display='none';staticNoise(false);o.visible=true;if(o===trac)o.visible=false;cam.fov=72;cam.updateProjectionMatrix();if(o===monster){monster.userData.eyes.forEach(e=>e.scale.setScalar(1));o.rotation.set(0,o.rotation.y,0)}kickOut();return}
+  deadMenu(scareBy==='kip');
   if(scareBy==='maaier'){mowSound(false);const first=!COS.own.maaier;COS.own.maaier=1;saveCos();ach('gemaaid');$('deadtxt').textContent=T('Dacht je echt dat ontsnappen zo makkelijk was?')+(first?' '+T('(Grasmaaier-skin voor de kip vrijgespeeld!)'):'');$('dead').classList.remove('hide');return}
   $('deadtxt').textContent=scareBy==='trekker'?T('Overreden door de spooktrekker. De kip achter het stuur toeterde nog.'):got?(LANG==='en'?`You had ${got} of the 8 eggs. He wants them back.`:`Je had ${got} van de 8 eieren. Hij wil ze terug.`):T('Je had nog geen enkel ei. Hij is niet onder de indruk.');$('dead').classList.remove('hide')}}
 function win(){calmSong(false);if(RUN.calm&&!RUN.turned)ach('vredig');ach('ontsnapt');kk(-999999,T('je bent ontsnapt. Teleurstellend.'));if((performance.now()-t0)/1000<240)ach('snel');if(!st.used)ach('nul');ren.domElement.style.filter='';state='won';salsa=false;stopSalsa();engineOff();document.exitPointerLock&&document.exitPointerLock();chime();const s=Math.round((performance.now()-t0)/1000);

@@ -9,7 +9,7 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/games.html` | `/games`, the arcade where you pick a game |
 | `docs/kippenschuur.html` | `/kippenschuur`, the game De Kippenschuur |
 | `docs/about.html` | `/about` |
-| `docs/avatar.html` | `/avatar`, unfinished and not in the menu |
+| `docs/avatar.html` | `/avatar`, the fitting room where you build your avatar |
 | `docs/404.html` | Shown for every unknown URL |
 
 Styling is in `docs/css/`, scripts are in `docs/js/`, images are in `docs/assets/`. `docs/CNAME` holds the domain name for GitHub Pages.
@@ -50,6 +50,31 @@ The homepage is the arcade from the outside, and `/games` is the inside. To show
 
 The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`. Sans sits on the bench and stands up when you click him (`docs/js/home.js`), his images are in `docs/assets/Sans/`.
 
+## Avatars
+
+On `/avatar` visitors build an avatar from 6 parts: head, torso, right arm, left arm, right leg and left leg. It is saved in the browser (`localStorage`, key `avatar`) and can be exported and imported as a `.json` file.
+
+`docs/js/avatar.js` knows all parts and draws an avatar. The page itself is `docs/avatar.html`, `docs/js/avatar-editor.js` and `docs/css/avatar.css`.
+
+**Use it in a game.** Load the script and draw the saved avatar on a canvas:
+
+```html
+<script src="js/avatar.js"></script>
+<script>
+  Avatar.draw(Avatar.load(), {scale: 2, pose: {rightArm: 150}}).then((canvas) => { /* use the canvas */ });
+</script>
+```
+
+`pose` turns body parts around their joints, in degrees (`head`, `rightArm`, `leftArm`, `rightLeg`, `leftLeg`, and `body` for the whole avatar). Give `margin` when arms go up, otherwise they fall off the canvas. `Avatar.saved()` tells if the visitor made an avatar, `Avatar.load().name` is their name. In three.js the canvas becomes a texture with `new THREE.CanvasTexture(canvas)`. Other websites can load the same script from `https://mielesgames.nl/js/avatar.js`.
+
+De Kippenschuur uses the avatar in three places: wanted posters of you in the barn, the scarecrow in the grass field, and the chicken's menu when it catches you.
+
+**Add a part.**
+
+1. Draw a PNG in the same frame as the Template part: heads are 200 by 200 pixels with the neck at the bottom, the rest is 300 by 300. Open the Template PNG of that body part to see where the arm or leg starts. Arms and legs have their own folder for left and right, so a part can look different on each side.
+2. Put it in the folder of that body part in `docs/assets/AvatarItems/`.
+3. Add a line to `ITEMS` in `docs/js/avatar.js`. `set` puts it in a set, for example `Sans` or `Kip`: a set with all 6 parts gets a "Whole set" button. With `color: '#rrggbb'` visitors can change that colour in your PNG, with `skin: '#rrggbb'` that colour follows the skin colour.
+
 ## De Kippenschuur
 
 The whole game is in `docs/kippenschuur.html`. It loads three.js and two fonts from the internet. These can be added to the URL:
@@ -78,8 +103,5 @@ This needs one setting on GitHub: Settings > Pages > Deploy from a branch > `mai
 
 ## Wishlist
 
-- [ ] **Avatar creator** on `/avatar`: build your own avatar, a bit like a Mii, and export and import it as JSON.
-  - The page now only shows the template character.
-  - An avatar has 6 parts: head, torso, left arm, right arm, left leg and right leg. The images are in `docs/assets/AvatarItems/`, one folder per part.
-  - Every part could belong to a collection, for example "SANS" or "Mii". The old Angular version had a start of this list in `client/src/app/Models/characterParts.interface.ts` (commit `885b493`).
-- [ ] **Avatar renderer for other websites**: one `.js` file that anyone can import on their own website to show an avatar, using the JSON from the avatar creator.
+- [x] **Avatar creator** on `/avatar`: build your own avatar, a bit like a Mii, and export and import it as JSON. See [Avatars](#avatars).
+- [x] **Avatar renderer for other websites**: `docs/js/avatar.js`.
