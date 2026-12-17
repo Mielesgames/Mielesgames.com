@@ -8,6 +8,10 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/home.html` | Sends `/home` to the homepage |
 | `docs/games.html` | `/games`, the arcade where you pick a game |
 | `docs/kippenschuur.html` | `/kippenschuur`, the game De Kippenschuur |
+| `docs/komeetlus.html` | `/komeetlus`, the game Komeetlus (Comet Loop) |
+| `docs/bungelbrigade.html` | `/bungelbrigade`, the game De Bungelbrigade (The Dangle Brigade) |
+| `docs/gerepareerd.html` | `/gerepareerd`, the game Gerepareerd! (Fixed It!) |
+| `docs/tantekijktniet.html` | `/tantekijktniet`, the game Tante Kijkt Niet (Auntie's Not Looking) |
 | `docs/about.html` | `/about` |
 | `docs/avatar.html` | `/avatar`, the fitting room where you build your avatar |
 | `docs/404.html` | Shown for every unknown URL |
@@ -28,12 +32,12 @@ The site is in Dutch and English. Every text is in the HTML twice, and `style.cs
 
 This also works for images. The title of the browser tab goes in `<title data-en="…" data-nl="…">`.
 
-On a first visit the site follows the language of the browser. A choice in the menu is saved in the browser (`localStorage`, key `language`), so it is not in the URL. `docs/js/site.js` does this, and De Kippenschuur uses the same key.
+On a first visit the site follows the language of the browser. A choice in the menu is saved in the browser (`localStorage`, key `language`), so it is not in the URL. `docs/js/site.js` does this, and the games use the same key.
 
 ## Add a game
 
 1. Put the game in `docs/` as one HTML file, for example `docs/mygame.html`. To use the language of the site, read `localStorage.getItem('language')`, which is `nl`, `en` or empty.
-2. Put an image of 16:9 in `docs/assets/Featured/`, and a few screenshots of 16:9 in `docs/assets/Screenshots/`.
+2. Put an image of 16:9 in `docs/assets/Featured/`, and a few screenshots of 16:9 in `docs/assets/Screenshots/`. Is there text in them? Then make one for each language, and use `<img lang="nl">` and `<img lang="en">`.
 3. Copy these three parts in `docs/games.html`, and change the texts, the images and the links. The name `mygame` has to be the same everywhere:
 
 | Part | Change |
@@ -67,7 +71,24 @@ On `/avatar` visitors build an avatar from 6 parts: head, torso, right arm, left
 
 `pose` turns body parts around their joints, in degrees (`head`, `rightArm`, `leftArm`, `rightLeg`, `leftLeg`, and `body` for the whole avatar). Give `margin` when arms go up, otherwise they fall off the canvas. `Avatar.saved()` tells if the visitor made an avatar, `Avatar.load().name` is their name. In three.js the canvas becomes a texture with `new THREE.CanvasTexture(canvas)`. Other websites can load the same script from `https://mielesgames.nl/js/avatar.js`.
 
-De Kippenschuur uses the avatar in three places: wanted posters of you in the barn, the scarecrow in the grass field, and the chicken's menu when it catches you.
+A game that moves the avatar every frame loads the parts once and paints them itself, in a box of 130 by 260:
+
+```js
+const parts = await Avatar.layers(Avatar.load());
+Avatar.paint(ctx, parts, {leftLeg: 20, rightLeg: -20});
+```
+
+`Avatar.outline(parts, '#ffffff', 6)` gives the parts an edge, so a small avatar stands out from the background.
+
+Every game uses the avatar in its own way:
+
+| Game | Your avatar is |
+| --- | --- |
+| De Kippenschuur | On wanted posters, the scarecrow in the grass field, and on the chicken's menu when it catches you |
+| Komeetlus | A constellation on the end screen |
+| De Bungelbrigade | A VIP on a roof, worth three times the points |
+| Gerepareerd! | The hero. When it crashes, *your name*.exe has stopped working |
+| Tante Kijkt Niet | The photo on the wall, which Auntie turns around when she catches you |
 
 **Add a part.**
 

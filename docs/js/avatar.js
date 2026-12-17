@@ -233,6 +233,29 @@
     ctx.restore();
   }
 
+  // The parts from layers() with an edge around each of them, so a small avatar stands out from the background.
+  // width: the thickness in avatar units.
+  function outline(parts, color = '#ffffff', width = 6) {
+    return parts.map((layer) => {
+      const scale = layer.picture.width / layer.size;
+      const edge = Math.ceil(width * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = layer.picture.width + edge * 2;
+      canvas.height = layer.picture.height + edge * 2;
+      const ctx = canvas.getContext('2d');
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        ctx.drawImage(layer.picture, edge + Math.cos(angle) * edge, edge + Math.sin(angle) * edge);
+      }
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(layer.picture, edge, edge);
+      return { ...layer, picture: canvas, x: layer.x - edge / scale, y: layer.y - edge / scale, size: layer.size + (2 * edge) / scale };
+    });
+  }
+
   // Draws the avatar on a canvas and returns that canvas.
   // scale: pixels per avatar unit (1 = 130 x 260 pixels).
   // pose: see paint().
@@ -253,5 +276,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, COLORS, SKINS, WIDTH, HEIGHT, KEY, clean, load, save, saved, random, layers, paint, draw, find };
+  window.Avatar = { PARTS, ORDER, ITEMS, COLORS, SKINS, WIDTH, HEIGHT, KEY, clean, load, save, saved, random, layers, outline, paint, draw, find };
 })();

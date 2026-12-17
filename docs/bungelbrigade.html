@@ -338,22 +338,13 @@ function pairCollide(a, b) {
 // ======================= YOUR AVATAR (from mielesgames.nl/avatar) =======================
 // Now and then your avatar waits on a roof: a VIP, worth three times the points.
 let AVL = null, AVN = '', vipT = 10;
-// Each part gets a dark edge, like the wobblers have
-function outlined(l) {
- const pic = l.picture, s = pic.width / l.size, pad = Math.ceil(6 * s), cv = document.createElement('canvas');
- cv.width = pic.width + pad * 2; cv.height = pic.height + pad * 2; const g = cv.getContext('2d');
- for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.drawImage(pic, pad + Math.cos(a) * pad, pad + Math.sin(a) * pad); }
- g.globalCompositeOperation = 'source-in'; g.fillStyle = INK; g.fillRect(0, 0, cv.width, cv.height);
- g.globalCompositeOperation = 'source-over'; g.drawImage(pic, pad, pad);
- return { ...l, picture: cv, x: l.x - pad / s, y: l.y - pad / s, size: l.size + 2 * pad / s };
-}
 if (window.Avatar) {
  try {
   const a = Avatar.load(); AVN = a.name;
   Avatar.layers(a).then(l => {
    // arms first, head last: the raised arms must not cover the face
    const order = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg', 'torso', 'head'];
-   AVL = order.map(part => outlined(l.find(x => x.part === part)));
+   AVL = Avatar.outline(order.map(part => l.find(x => x.part === part)), INK); // a dark edge, like the wobblers have
    if (state !== 'title') return;
    // on the title screen: on a roof you can see next to the card, or else in the chain
    const half = W / S / 2 - 50, seen = wobblers.filter(o => o.state === 'wait' && Math.abs(o.x - cam.x) < half);

@@ -552,10 +552,12 @@ function dust(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-0.5)*H.w
 // drawHero: x = centre, y = feet (tile units); size = body height; st = {dir,walk,moving,flip,sq,blink,strain,eyesOnly}
 // ================= YOUR AVATAR (from mielesgames.nl/avatar) =================
 // The hero is your avatar. VOLUME still makes it bigger and smaller. Without avatar.js the old hero stays.
+// It gets a light edge, otherwise you cannot see a dark avatar on a phone.
 let AVL=null,AVN='';
-if(window.Avatar){try{const a=Avatar.load();AVN=a.name;Avatar.layers(a).then(l=>{AVL=l}).catch(()=>{})}catch(e){}}
+if(window.Avatar){try{const a=Avatar.load();AVN=a.name;Avatar.layers(a).then(l=>{AVL=Avatar.outline(l,'#f3eaff',7)}).catch(()=>{})}catch(e){}}
 function drawAvatarHero(c,x,y,size,st){
- const k=size*(c===ctx?1.1:1.6)/236;c.save(); // bigger on the title and result screensc.translate(x,y);if(st.flip)c.scale(1,-1);
+ // bigger on the title and result screens
+ const k=size*(c===ctx?1.25:1.6)/236;c.save();c.translate(x,y);if(st.flip)c.scale(1,-1);
  const sq=st.sq||0;c.scale((st.dir<0?-1:1)*(1+sq),1-sq);if(st.strain)c.translate(Math.sin(st.t*70)*size*0.04,0);
  if(st.eyesOnly){c.globalAlpha*=0.45;c.shadowColor='#3ef0e0';c.shadowBlur=10} // in the dark you only see a glow
  c.scale(k,k);c.translate(-65,-248);
