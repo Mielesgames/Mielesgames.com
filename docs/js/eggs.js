@@ -1,0 +1,279 @@
+// Easter eggs for the whole site: achievements, the Konami code, a greeting in the browser console, and holidays.
+//
+// Achievements are saved in the browser (localStorage, key 'prestaties') and /prestaties shows them.
+// A page gets one with Eggs.unlock('id'), or with <body data-prestatie="id"> when it is opened.
+// On a holiday (see DAYS) this file loads js/feest.js and css/feest.css, which do the rest.
+// Try a holiday on any day, in the console of the browser: mieles.feest('kerst'). See README.md.
+
+(function () {
+  const KEY = 'prestaties';
+  const NEW = 'prestaties-nieuw'; // got in a game, where this file is not loaded: shown on the next page
+  const PREVIEW = 'mieles-feest'; // a holiday tried with mieles.feest(), for this tab only
+
+  const language = () => (typeof getLanguage === 'function' ? getLanguage() : 'en');
+  const t = (pair) => (language() === 'nl' ? pair[0] : pair[1]);
+  const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // Both languages in the page, like the rest of the site: style.css hides the one that is not chosen
+  const both = (pair) => `<span lang="nl">${escape(pair[0])}</span><span lang="en">${escape(pair[1])}</span>`;
+
+  // [Dutch, English]. hint is shown on /prestaties while it is still locked.
+  const ACHIEVEMENTS = [
+    { id: 'verdwaald', icon: '🧭', name: ['Verdwaald', 'Lost'], text: ['Je vond een pagina die niet bestaat.', 'You found a page that does not exist.'], hint: ['Ga eens ergens heen waar niks is.', 'Go somewhere where there is nothing.'] },
+    { id: 'kip', icon: '🐔', name: ['Kippenvanger', 'Chicken catcher'], text: ['Je ving de ontsnapte kip.', 'You caught the escaped chicken.'], hint: ['Er is iets ontsnapt. Het kakelt.', 'Something escaped. It clucks.'] },
+    { id: 'konami', icon: '🎮', name: ['Oude gewoonte', 'Old habits'], text: ['Je deed de Konami-code. Natuurlijk deed je dat.', 'You did the Konami code. Of course you did.'], hint: ['Sommige codes ken je als gamer uit je hoofd.', 'Some codes every gamer knows by heart.'] },
+    { id: 'tweetalig', icon: '🗣️', name: ['Tweetalig', 'Bilingual'], text: ['Je koos allebei de talen.', 'You chose both languages.'], hint: ['Spreek je ook de andere taal?', 'Do you speak the other language too?'] },
+    { id: 'eigenwijs', icon: '🙅', name: ['Eigenwijs', 'Stubborn'], text: ['Je klikte op de knop waar je niet op mocht klikken.', 'You clicked the button you were not supposed to click.'], hint: ['Ergens staat een knop waar je niet op mag klikken.', 'Somewhere there is a button you must not click.'] },
+    { id: 'pong', icon: '🏓', name: ['Even wachten', 'Just a moment'], text: ['Je scoorde tegen een laadbalk.', 'You scored against a loading bar.'], hint: ['Wachten hoeft niet saai te zijn.', 'Waiting does not have to be boring.'] },
+    { id: 'theepot', icon: '🫖', name: ['Theepot', 'Teapot'], text: ['Je vond de theepot. Hij zet geen koffie.', 'You found the teapot. It does not make coffee.'], hint: ['In de broncode van de homepage staat een raadsel.', 'The source code of the homepage has a riddle.'] },
+    { id: 'console', icon: '🛠️', name: ['Onder de motorkap', 'Under the hood'], text: ['Je gebruikte de console. Developer gespot.', 'You used the console. Developer spotted.'], hint: ['Developers kijken altijd even in de console.', 'Developers always take a peek at the console.'] },
+    { id: 'avontuur', icon: '🗺️', name: ['Avonturier', 'Adventurer'], text: ['Je speelde het avontuur in de console uit.', 'You finished the adventure in the console.'], hint: ['Het avontuur begint in de console.', 'The adventure starts in the console.'] },
+    { id: 'nachtuil', icon: '🦉', name: ['Nachtuil', 'Night owl'], text: ['Je was hier tussen middernacht en vijf uur.', 'You were here between midnight and five.'], hint: ['Sommige dingen zie je alleen als je eigenlijk zou moeten slapen.', 'Some things you only see when you should be asleep.'] },
+    { id: 'rondleiding', icon: '🕹️', name: ['Rondleiding', 'Grand tour'], text: ['Je bekeek elke kast in de arcade.', 'You looked at every machine in the arcade.'], hint: ['Loop de hele arcade eens door.', 'Walk through the whole arcade.'] },
+    { id: 'feestdag', icon: '🎉', name: ['Feestneus', 'Party animal'], text: ['Je kwam langs op een feestdag.', 'You came by on a holiday.'], hint: ['Kom eens langs op een feestdag.', 'Come by on a holiday.'] },
+    { id: 'gear', icon: '⚙️', name: ['Tandje erbij', 'Next gear'], text: ['Je was hier op een dag dat de site een tandje bijzet.', 'You were here on a day the site shifts up a gear.'], hint: ['Op vier dagen per jaar zet de site een tandje bij.', 'On four days a year the site shifts up a gear.'] },
+    { id: 'eieren', icon: '🥚', name: ['Eierzoeker', 'Egg hunter'], text: ['Je vond alle zeven paaseieren.', 'You found all seven Easter eggs.'], hint: ['Met Pasen liggen er eieren verstopt.', 'At Easter there are eggs hidden.'] },
+    { id: 'alles', icon: '🏆', name: ['Alles gehaald', 'Completionist'], text: ['Je hebt alles. Je mag nu weer aan het werk.', 'You got everything. You may now go back to work.'], hint: ['Haal ze allemaal.', 'Get them all.'] },
+  ];
+
+  // ---------- storage ----------
+  function read(key, fallback) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      return value ?? fallback;
+    } catch {
+      return fallback; // no storage in private mode, or a broken value
+    }
+  }
+
+  function write(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Not saved: it only counts for this page
+    }
+  }
+
+  function session(key, value) {
+    try {
+      if (value === undefined) return sessionStorage.getItem(key);
+      if (value === null) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, value);
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  const preview = session(PREVIEW);
+  const unlocked = () => read(KEY, {});
+  const has = (id) => Boolean(unlocked()[id]);
+
+  // Returns true when it is new. A holiday that is only tried out (mieles.feest) gives nothing.
+  function unlock(id) {
+    const achievement = ACHIEVEMENTS.find((a) => a.id === id);
+    if (!achievement || preview || has(id)) return false;
+    write(KEY, { ...unlocked(), [id]: new Date().toISOString() });
+    announce(achievement);
+    const rest = ACHIEVEMENTS.filter((a) => a.id !== 'alles');
+    if (rest.every((a) => has(a.id))) unlock('alles');
+    return true;
+  }
+
+  function reset() {
+    write(KEY, {});
+    write('talen', []);
+    write('kasten', []);
+  }
+
+  // ---------- pop-ups ----------
+  let box;
+  function toast(icon, title, text, href) {
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'eggs-toasts';
+      box.setAttribute('role', 'status');
+      document.body.append(box);
+    }
+    const item = document.createElement(href ? 'a' : 'div');
+    item.className = 'eggs-toast';
+    if (href) item.href = href;
+    item.innerHTML = `<span class="eggs-toast-icon" aria-hidden="true">${icon}</span><span><b>${title}</b>${text}</span>`;
+    box.append(item);
+    setTimeout(() => item.classList.add('eggs-gone'), 6000);
+    setTimeout(() => item.remove(), 6600);
+    return item;
+  }
+
+  function announce(achievement) {
+    toast(achievement.icon, both(['Prestatie gehaald!', 'Achievement unlocked!']), both(achievement.name), '/prestaties');
+  }
+
+  // ---------- the eggs ----------
+  const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  let typed = [];
+  document.addEventListener('keydown', (event) => {
+    if (event.target.closest?.('input, textarea, [contenteditable]')) return;
+    typed = [...typed, event.key.length === 1 ? event.key.toLowerCase() : event.key].slice(-KONAMI.length);
+    if (typed.join() !== KONAMI.join()) return;
+    typed = [];
+    document.documentElement.classList.add('eggs-konami');
+    setTimeout(() => document.documentElement.classList.remove('eggs-konami'), 1300);
+    toast('🎮', both(['Cheatcode geaccepteerd', 'Cheat code accepted']), both(['+30 levens. Deze site heeft geen levens.', '+30 lives. This site has no lives.']));
+    unlock('konami');
+  });
+
+  // Both languages chosen in the menu
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-language]');
+    if (button) {
+      const chosen = new Set([...read('talen', []), button.dataset.language]);
+      write('talen', [...chosen]);
+      if (chosen.has('nl') && chosen.has('en')) unlock('tweetalig');
+    }
+
+    // Count the games people start, for the year overview at New Year
+    const link = event.target.closest('a[href]');
+    const game = link && (link.closest('.machine')?.id || (link.matches('.now-playing') && link.pathname.slice(1)));
+    if (game) {
+      const year = new Date().getFullYear();
+      const played = read('gespeeld', {});
+      const name = link.closest('.machine')?.querySelector('h2')?.innerText.trim() || game;
+      played[year] = played[year] || {};
+      played[year][game] = { name, times: (played[year][game]?.times || 0) + 1 };
+      write('gespeeld', played);
+    }
+  });
+
+  // Every machine in the arcade looked at: games.js marks the one in the middle with aria-current
+  function watchArcade() {
+    const machines = [...document.querySelectorAll('.machine[id]')];
+    if (!machines.length) return;
+    const seen = () => {
+      const all = new Set([...read('kasten', []), ...machines.filter((m) => m.hasAttribute('aria-current')).map((m) => m.id)]);
+      write('kasten', [...all]);
+      if (machines.every((m) => all.has(m.id))) unlock('rondleiding');
+    };
+    new MutationObserver(seen).observe(document.querySelector('.machines'), { subtree: true, attributeFilter: ['aria-current'] });
+    seen();
+  }
+
+  // ---------- the console ----------
+  const STYLE = 'font: 600 15px monospace; color: #c4cd26; background: #372759; padding: 6px 10px;';
+  function greet() {
+    console.log(
+      `%c Mielesgames %c\n${t(['Hé, developer. Wat doe jij hier?', 'Hey, developer. What are you doing here?'])}\n${t(['Je zoekt vast easter eggs. Typ:', 'Looking for Easter eggs, I bet. Type:'])} mieles.help()`,
+      STYLE, 'font: 13px monospace; color: inherit;',
+    );
+  }
+
+  function load(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+  }
+
+  const mieles = {
+    help() {
+      unlock('console');
+      console.log(t([
+        'mieles.start()      een avontuur, hier in de console\nmieles.prestaties() wat je al gehaald hebt\nmieles.feesten()    de feestdagen van de site\nmieles.feest(\'kerst\') kijk hoe de site er op een feestdag uitziet (mieles.feest() zet hem terug)',
+        'mieles.start()      an adventure, right here in the console\nmieles.prestaties() what you have unlocked\nmieles.feesten()    the holidays of the site\nmieles.feest(\'kerst\') see the site as it looks on a holiday (mieles.feest() turns it back)',
+      ]));
+      return '🥚';
+    },
+    start() {
+      unlock('console');
+      load('/js/avontuur.js').then(() => window.Avontuur.start(unlock, t));
+      return t(['Even laden...', 'Loading...']);
+    },
+    prestaties() {
+      unlock('console');
+      const got = unlocked();
+      console.table(ACHIEVEMENTS.map((a) => ({ [t(['prestatie', 'achievement'])]: got[a.id] ? `${a.icon} ${t(a.name)}` : '???', [t(['gehaald', 'unlocked'])]: got[a.id] ? new Date(got[a.id]).toLocaleDateString() : '' })));
+      return `${Object.keys(got).length} / ${ACHIEVEMENTS.length}`;
+    },
+    feesten() {
+      unlock('console');
+      console.table(DAYS.map((d) => ({ id: d.id, [t(['wanneer', 'when'])]: t(d.when) })));
+      return t(['Probeer er een: mieles.feest(\'gear5\')', 'Try one: mieles.feest(\'gear5\')']);
+    },
+    feest(id) {
+      if (id && !DAYS.some((d) => d.id === id)) return t(['Die feestdag ken ik niet. Zie mieles.feesten()', 'I do not know that holiday. See mieles.feesten()']);
+      session(PREVIEW, id || null);
+      location.reload();
+      return '🎉';
+    },
+    cheat() {
+      return t(['Nee.', 'No.']);
+    },
+  };
+
+  // ---------- holidays ----------
+  function easter(year) { // Easter Sunday, with the Gregorian rule
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(year, month - 1, day);
+  }
+
+  const on = (date, month, day) => date.getMonth() === month - 1 && date.getDate() === day;
+  const dayOfYear = (date) => Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - new Date(date.getFullYear(), 0, 0)) / 86400000);
+
+  // when: [Dutch, English] for mieles.feesten(). The effects are in js/feest.js, under the same id.
+  // The Gear days are the days these forms first aired in the One Piece anime.
+  const DAYS = [
+    { id: 'kerst', when: ['24 tot en met 26 december', '24 to 26 December'], test: (d) => d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26 },
+    { id: 'oudennieuw', when: ['31 december en 1 januari', '31 December and 1 January'], test: (d) => on(d, 12, 31) || on(d, 1, 1) },
+    { id: 'aprilfools', when: ['1 april', '1 April'], test: (d) => on(d, 4, 1) },
+    { id: 'pasen', when: ['Eerste en Tweede Paasdag', 'Easter Sunday and Monday'], test: (d) => { const e = easter(d.getFullYear()); return on(d, e.getMonth() + 1, e.getDate()) || on(d, e.getMonth() + 1, e.getDate() + 1) || on(new Date(d.getTime() - 86400000), e.getMonth() + 1, e.getDate()); } },
+    { id: 'koningsdag', when: ['27 april (26 april als dat een zondag is)', '27 April (26 April when that is a Sunday)'], test: (d) => { const sunday = new Date(d.getFullYear(), 3, 27).getDay() === 0; return on(d, 4, sunday ? 26 : 27); } },
+    { id: 'sinterklaas', when: ['5 december', '5 December'], test: (d) => on(d, 12, 5) },
+    { id: 'programmeur', when: ['de 256e dag van het jaar (13 september, of 12 in een schrikkeljaar)', 'the 256th day of the year (13 September, or 12 in a leap year)'], test: (d) => dayOfYear(d) === 256 },
+    { id: 'gear2', when: ['23 juli (Gear Second, 2006)', '23 July (Gear Second, 2006)'], test: (d) => on(d, 7, 23) },
+    { id: 'gear3', when: ['8 april (Gear Third, 2007)', '8 April (Gear Third, 2007)'], test: (d) => on(d, 4, 8) },
+    { id: 'gear4', when: ['17 januari (Gear Fourth, 2016)', '17 January (Gear Fourth, 2016)'], test: (d) => on(d, 1, 17) },
+    { id: 'gear5', when: ['6 augustus (Gear Fifth, 2023)', '6 August (Gear Fifth, 2023)'], test: (d) => on(d, 8, 6) },
+  ];
+
+  const today = new Date();
+  const holidays = preview ? [preview] : DAYS.filter((d) => d.test(today)).map((d) => d.id);
+
+  function celebrate() {
+    if (!holidays.length) return;
+    for (const id of holidays) document.documentElement.classList.add(`feest-${id}`);
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = '/css/feest.css';
+    document.head.append(style);
+    load('/js/feest.js').catch(() => {});
+    unlock('feestdag');
+    if (holidays.some((id) => id.startsWith('gear'))) unlock('gear');
+  }
+
+  // ---------- start ----------
+  window.Eggs = { ACHIEVEMENTS, DAYS, holidays, preview, unlock, has, unlocked, reset, toast, both, t, read, write, easter };
+  window.mieles = mieles;
+
+  function start() {
+    greet();
+    // Achievements from a game, where this file was not there to show them
+    for (const id of read(NEW, [])) {
+      const achievement = ACHIEVEMENTS.find((a) => a.id === id);
+      if (achievement) announce(achievement);
+    }
+    write(NEW, []);
+    if (document.body.dataset.prestatie) unlock(document.body.dataset.prestatie);
+    if (today.getHours() < 5) unlock('nachtuil');
+    watchArcade();
+    celebrate();
+    if (preview) toast('🧪', both(['Voorproefje', 'Preview']), both([`Zo ziet de site eruit op ${preview}. mieles.feest() zet hem terug.`, `This is the site on ${preview}. mieles.feest() turns it back.`]));
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
