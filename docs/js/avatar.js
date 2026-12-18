@@ -50,24 +50,30 @@
     { part: 'head', item: 'Kip', file: 'KipHead.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
     { part: 'head', item: 'Gehaktbal', file: 'GehaktbalHead.png', set: 'Extra', name: ['Gehaktbal', 'Meatball'] },
     { part: 'head', item: 'Doos', file: 'DoosHead.png', set: 'Extra', skin: SKIN, name: ['Doos', 'Box'] },
+    { part: 'head', item: 'Doos', file: 'SuperGeritHead.png', set: 'Super Gerit', skin: SKIN, name: ['Super Gerit', 'Super Gerit'] },
 
     { part: 'torso', item: 'Template', file: 'TemplateTorso.png', set: 'Template', color: '#343434' },
     { part: 'torso', item: 'Sans', file: 'SansTorso.png', set: 'Sans' },
     { part: 'torso', item: 'Kip', file: 'KipTorso.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
+    { part: 'torso', item: 'Kip', file: 'SuperGeritTorso.png', set: 'SuperGerit', name: ['Super Gerit', 'Super Gerit'] },
 
     { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'rightArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
+    { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'leftArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'leftArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
+    { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
 
     { part: 'rightLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'rightLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'rightLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
+    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGerit.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'leftLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'leftLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
+    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGerit.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
   ];
 
   // Colours to choose from in the editor. Other colours are allowed too.
