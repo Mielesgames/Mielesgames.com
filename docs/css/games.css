@@ -1,7 +1,8 @@
-/* The arcade: a wall with a carpet in front, and one arcade machine per game */
+/* The arcade: a wall with a carpet in front, and a row of arcade machines that you scroll through.
+   games.js sets --walk, so the carpet moves along with the machines */
 .arcade {
     --wall: rgb(48, 47, 47);
-    --carpet: url("../assets/Arcade/carpet.png") 50% 0 / 192px;
+    --carpet: url("../assets/Arcade/carpet.png") var(--walk, 0px) 0 / 192px;
     --carpet-height: 180px;
     min-height: calc(100vh - 76px);
     background: var(--carpet);
@@ -9,9 +10,10 @@
 }
 
 .arcade-room {
+    container-type: inline-size;
     display: grid;
-    grid-template: "title machine covered" auto "list machine covered" 1fr / 300px 592px minmax(0, 1fr);
-    gap: 32px 40px;
+    grid-template: "title machines" auto "list machines" 1fr / 330px minmax(0, 1fr);
+    gap: 24px 40px;
     padding: 36px 0 56px 5%;
     /* The wall, with a dark edge where it meets the carpet */
     background: linear-gradient(var(--wall) calc(100% - 8px), #1d1336 0) top / 100% calc(100% - var(--carpet-height)) no-repeat;
@@ -23,21 +25,19 @@
     font: 600 56px/1 var(--pixel-font);
 }
 
-/* The list of games */
+/* The list of games. The pointer is between two names while you scroll from one machine to the next */
 .game-list {
     grid-area: list;
+    position: relative;
     margin: 0;
     padding: 0;
     list-style: none;
-    font: 32px/1 var(--pixel-font);
+    font: 28px/1 var(--pixel-font);
     color: #a9a5b3;
 }
 
 .game-list li {
-    display: flex;
-    align-items: center;
-    min-height: 64px;
-    padding-left: 30px;
+    padding: 10px 0 10px 30px;
 }
 
 .game-list li:has(a) {
@@ -45,37 +45,131 @@
 }
 
 .game-list a {
-    display: flex;
-    align-items: center;
-    min-height: 64px;
-    padding-left: 30px;
+    display: block;
+    padding: 10px 0 10px 30px;
     color: white;
     text-decoration: none;
 }
 
 .game-list a:hover,
 .game-list a[aria-current] {
-    background: url("../assets/Icons/menu-pointer.svg") 0 50% no-repeat;
     color: var(--yellow);
 }
 
-/* The arcade machine */
-.machines {
-    grid-area: machine;
+.game-list::before {
+    content: "";
+    position: absolute;
+    top: var(--pointer, 24px);
+    width: 30px;
+    height: 24px;
+    margin-top: -12px;
+    background: url("../assets/Icons/menu-pointer.svg") 0 50% no-repeat;
 }
 
+/* The row of machines. The one in the middle is big, the others stand further back */
+.machines {
+    --view: calc(100cqw - 370px);
+    --width: min(592px, var(--view) - 180px);
+    --small: 0.7;
+    --gap: 40px;
+    --back: 56px;
+    --step: calc(var(--width) * var(--small) + var(--gap));
+    --push: calc(var(--width) * (1 - var(--small)) / 2);
+    grid-area: machines;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, auto) 1fr;
+    justify-content: start;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    cursor: grab;
+    user-select: none;
+    /* The machines disappear in the dark before they get to the list */
+    mask-image: linear-gradient(90deg, #0003 12px, #0006 0 24px, #0009 0 36px, #000c 0 48px, #000 0);
+}
+
+.machines::-webkit-scrollbar {
+    display: none;
+}
+
+/* The place in the row. It is as wide as a small machine, and does not move or grow itself.
+   games.js sets --distance: 0 in the middle, 1 for the next machine, -1 for the previous one */
 .machine {
     --side: 14px;
     --edge: 20px;
     --inner: 44px;
-    display: flex;
-    flex-direction: column;
-    max-width: 592px;
-    margin: 0 auto;
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template: subgrid / var(--width);
+    justify-content: center;
+    width: var(--step);
+    scroll-margin-top: 240px;
+    scroll-snap-align: center;
 }
 
-.machine[hidden] {
-    display: none;
+.cabinet {
+    --away: min(1, max(var(--distance, 1), -1 * var(--distance, 1)));
+    --light: 0.7;
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    transform:
+        translate(calc(clamp(-1, var(--distance, 1), 1) * var(--push)), calc(var(--away) * -1 * var(--back)))
+        scale(calc(1 - var(--away) * (1 - var(--small))));
+    transform-origin: 50% 100%;
+    filter: brightness(calc(1 - var(--away) * (1 - var(--light))));
+    transition: translate 0.15s;
+}
+
+.machine:not([aria-current]) .cabinet {
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .machine:not([aria-current]) .cabinet:hover {
+        --light: 0.95;
+        translate: 0 -10px;
+    }
+}
+
+.machines.dragging,
+.machines.dragging * {
+    cursor: grabbing;
+}
+
+/* The machine that comes to the front switches on, and its joystick goes along */
+@media (prefers-reduced-motion: no-preference) {
+    .machine[aria-current] .machine-screen img {
+        animation: switch-on 0.45s;
+    }
+
+    .machines[data-direction] .machine[aria-current] .machine-controls img {
+        transform-origin: 50% 100%;
+        animation: lean 0.6s;
+    }
+}
+
+.machines[data-direction="left"] {
+    --lean: 24deg;
+}
+
+.machines[data-direction="right"] {
+    --lean: -24deg;
+}
+
+@keyframes switch-on {
+    0% { filter: brightness(0.3); }
+    25% { filter: brightness(2.2) contrast(0.7); }
+    45% { filter: brightness(0.8); }
+    65% { filter: brightness(1.35); }
+}
+
+@keyframes lean {
+    30% { transform: skewX(var(--lean)); }
+    60% { transform: skewX(calc(var(--lean) * -0.4)); }
+    80% { transform: skewX(calc(var(--lean) * 0.15)); }
 }
 
 .machine h2 {
@@ -88,7 +182,7 @@
     border: 8px solid var(--gold);
     background: var(--yellow);
     color: #1d1336;
-    font: 600 52px/1 var(--pixel-font);
+    font: 600 48px/1 var(--pixel-font);
     text-align: center;
 }
 
@@ -152,13 +246,23 @@
     line-height: 1.45;
 }
 
-/* Machines for games that are not finished: a row that runs off the screen */
+/* Machines for games that are not finished, before the first and after the last game.
+   They fill exactly the space that is left when that game is in the middle */
 .covered {
-    grid-area: covered;
+    --pixel: 5;
+    grid-row: 1 / -1;
     align-self: end;
-    height: 450px;
-    margin-bottom: 56px;
-    background: url("../assets/Arcade/covered.png") 0 0 / 260px 450px repeat-x;
+    width: calc((var(--view) - var(--step)) / 2);
+    height: calc(var(--pixel) * 90px);
+    margin-bottom: var(--back);
+    padding-left: var(--push);
+    background: url("../assets/Arcade/covered.png") 0 0 / calc(var(--pixel) * 52px) 100% repeat-x content-box;
+    filter: brightness(0.6);
+}
+
+.covered:first-child {
+    padding: 0 var(--push) 0 0;
+    background-position-x: 100%;
 }
 
 /* "What is this?" */
@@ -255,7 +359,7 @@
 }
 
 /* Too narrow for the list next to the machine: the list goes below it */
-@media (max-width: 1000px) {
+@media (max-width: 1150px) {
     .arcade {
         --carpet-height: 96px;
         background: none;
@@ -273,7 +377,12 @@
     }
 
     .machines {
-        padding: 0 20px 36px;
+        --view: 100cqw;
+        --width: min(592px, 100cqw - 56px);
+        --gap: clamp(10px, 3cqw, 32px);
+        --back: 24px;
+        padding-bottom: 36px;
+        mask-image: none;
         background:
             linear-gradient(var(--wall) calc(100% - 8px), #1d1336 0) top / 100% calc(100% - var(--carpet-height)) no-repeat,
             var(--carpet);
@@ -281,20 +390,14 @@
 
     .game-list {
         margin: 20px 20px 0;
-        font-size: 30px;
-    }
-
-    .game-list li,
-    .game-list a {
-        min-height: 56px;
-    }
-
-    .covered {
-        display: none;
     }
 }
 
 @media (max-width: 700px) {
+    .covered {
+        --pixel: 4;
+    }
+
     .machine {
         --side: 8px;
         --edge: 12px;

@@ -42,11 +42,13 @@ On a first visit the site follows the language of the browser. A choice in the m
 
 | Part | Change |
 | --- | --- |
-| `<li><a href="#kippenschuur">` in the list | `#mygame`. Put it in the place of a `???` |
+| `<li><a href="#kippenschuur">` in the list | `#mygame`. Put it in the place of a `???`, in the same order as the machines |
 | `<article class="machine" id="kippenschuur">` | `id="mygame"`, and `popovertarget="mygame-info"` on the gold button |
 | `<div class="window game-info" id="kippenschuur-info">` | `id="mygame-info"`, also in `aria-labelledby`, the title and the close button |
 
 The window can have any number of screenshots: copy or remove a `<figure class="slide">`. With `/games#mygame` you link straight to a game.
+
+The machines stand in a row that you scroll through (`docs/js/games.js`). The covered machines with a `?` before the first and after the last game fill the rest of the screen by themselves.
 
 ## The homepage
 
