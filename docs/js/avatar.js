@@ -50,12 +50,12 @@
     { part: 'head', item: 'Kip', file: 'KipHead.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
     { part: 'head', item: 'Gehaktbal', file: 'GehaktbalHead.png', set: 'Extra', name: ['Gehaktbal', 'Meatball'] },
     { part: 'head', item: 'Doos', file: 'DoosHead.png', set: 'Extra', skin: SKIN, name: ['Doos', 'Box'] },
-    { part: 'head', item: 'Doos', file: 'SuperGeritHead.png', set: 'Super Gerit', skin: SKIN, name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'head', item: 'Super Gerit', file: 'SuperGeritHead.png', set: 'Super Gerit', skin: SKIN, name: ['Super Gerit', 'Super Gerit'] },
 
     { part: 'torso', item: 'Template', file: 'TemplateTorso.png', set: 'Template', color: '#343434' },
     { part: 'torso', item: 'Sans', file: 'SansTorso.png', set: 'Sans' },
     { part: 'torso', item: 'Kip', file: 'KipTorso.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
-    { part: 'torso', item: 'Kip', file: 'SuperGeritTorso.png', set: 'SuperGerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'torso', item: 'Super Gerit', file: 'SuperGeritTorso.png', set: 'SuperGerit', name: ['Super Gerit', 'Super Gerit'] },
 
     { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
