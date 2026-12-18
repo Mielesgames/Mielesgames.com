@@ -69,11 +69,11 @@
     { part: 'rightLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'rightLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'rightLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
-    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGerit.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'leftLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'leftLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
-    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGerit.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
   ];
 
   // Colours to choose from in the editor. Other colours are allowed too.
