@@ -30,6 +30,7 @@
   <script src="js/eggs.js" defer></script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/home.css">
+  <script src="js/avatar.js" defer></script>
   <script src="js/home.js" defer></script>
 </head>
 <body>
@@ -79,9 +80,56 @@
       <div class="ground-floor">
         <a class="case now-playing" href="/kippenschuur">
           <h2><span lang="en">Now playing</span><span lang="nl">Nu te spelen</span></h2>
-          <img lang="en" src="assets/Featured/kippenschuur-en.jpg" alt="The Chicken Barn" width="960" height="540">
-          <img lang="nl" src="assets/Featured/kippenschuur.jpg" alt="De Kippenschuur" width="960" height="540">
+          <noscript>
+            <img lang="en" src="assets/Featured/kippenschuur-en.jpg" alt="The Chicken Barn" width="960" height="540">
+            <img lang="nl" src="assets/Featured/kippenschuur.jpg" alt="De Kippenschuur" width="960" height="540">
+          </noscript>
         </a>
+        <!-- Here and not in js/home.js, so you never see the poster change -->
+        <script>
+          {
+            // Every visit another game behind the glass: [page, Dutch name, English name]
+            const games = [
+              ['kippenschuur', 'De Kippenschuur', 'The Chicken Barn'],
+              ['komeetlus', 'Komeetlus', 'Comet Loop'],
+              ['bungelbrigade', 'De Bungelbrigade', 'The Dangle Brigade'],
+              ['gerepareerd', 'Gerepareerd!', 'Fixed It!'],
+              ['tantekijktniet', 'Tante Kijkt Niet', "Auntie's Not Looking"],
+              ['wormpjesjournaal', 'Het Wormpjesjournaal', 'The Little Worm News'],
+            ];
+            // And now and then another text on the sign: [Dutch, English]. The first visit always has the normal one
+            const texts = [
+              ['Ook open als je eigenlijk moet werken.', 'Also open when you should be working.'],
+              ['Nu met minder bugs dan gisteren. Denken we.', 'Now with fewer bugs than yesterday. We think.'],
+              ['Vandaag is er geen kip ontsnapt.', 'No chicken has escaped today.'],
+              ['Muntjes zijn niet nodig. Er is geen gleuf.', 'No coins needed. There is no slot.'],
+              ['Al 0 dagen zonder rare ideeën.', '0 days without a weird idea.'],
+              ['De koffie is op. De theepot leeft nog.', 'We are out of coffee. The teapot is fine.'],
+            ];
+            let last;
+            try {
+              last = localStorage.getItem('etalage');
+            } catch {
+              // Private mode: then it can be the same game twice
+            }
+            const choices = games.filter(([page]) => page !== last);
+            const [page, nl, en] = choices[Math.floor(Math.random() * choices.length)];
+            const poster = document.querySelector('.now-playing');
+            poster.href = `/${page}`;
+            poster.insertAdjacentHTML('beforeend', `
+              <img lang="en" src="assets/Featured/${page}-en.jpg" alt="${en}" width="960" height="540" loading="lazy">
+              <img lang="nl" src="assets/Featured/${page}.jpg" alt="${nl}" width="960" height="540" loading="lazy">`);
+            if (last && Math.random() < 0.5) {
+              const text = texts[Math.floor(Math.random() * texts.length)];
+              document.querySelector('.sign p').innerHTML = `<span lang="en">${text[1]}</span><span lang="nl">${text[0]}</span>`;
+            }
+            try {
+              localStorage.setItem('etalage', page);
+            } catch {
+              // Not saved
+            }
+          }
+        </script>
         <a class="door" href="/games">
           <h2>Games</h2>
           <span class="doorway"></span>

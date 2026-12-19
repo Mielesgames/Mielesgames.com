@@ -1,3 +1,5 @@
+// The homepage: Sans on his bench, and the people who walk past. The game behind the glass is chosen in index.html.
+
 // Sans sits or stands, and changes when you click him
 const sans = document.querySelector('.sans');
 
@@ -5,3 +7,211 @@ sans.addEventListener('click', () => {
   const isStanding = sans.ariaPressed === 'true';
   sans.ariaPressed = isStanding ? 'false' : 'true';
 });
+
+// ---------- people who walk past ----------
+// They are the avatars of the visitor (js/avatar.js), the whole sets from the fitting room, and random ones.
+// Click on one and it says something.
+(async function () {
+  const home = document.querySelector('.home');
+  const door = document.querySelector('.door');
+  const STREET = 72; // height of the pavement, --street-height in css/home.css
+  const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const both = ([nl, en]) => `<span lang="nl">${nl}</span><span lang="en">${en}</span>`;
+  const between = (a, b) => a + Math.random() * (b - a);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
+
+  // What they say: [Dutch, English]
+  const LINES = [
+    ['Ik loop hier gewoon.', 'I just walk here.'],
+    ['Mooi gebouw. Veel bakstenen.', 'Nice building. Lots of bricks.'],
+    ['Is dit de rij?', 'Is this the queue?'],
+    ['Druk vandaag. Drie mensen.', 'Busy today. Three people.'],
+    ['Die op het bankje knippert nooit.', 'The one on the bench never blinks.'],
+    ['Ik ga zo naar links. Of rechts.', 'I am about to go left. Or right.'],
+    ['Heb jij ook geen knieën?', 'Do you have no knees either?'],
+    ['Het is hier altijd avond. Handig.', 'It is always evening here. Handy.'],
+    ['Niet klikken, ik ben aan het lopen.', 'Do not click, I am walking.'],
+    ['Ik heb geen haast. Ik heb ook geen doel.', 'I am in no hurry. I also have no goal.'],
+  ];
+  const OWN_LINES = [
+    ['Hé, jij hebt mij gemaakt!', 'Hey, you made me!'],
+    ['Ik woon in je browser. Gezellig hoor.', 'I live in your browser. It is cosy.'],
+    ['Niet je cookies wissen, alsjeblieft.', 'Please do not clear your browser data.'],
+    ['Krijg ik ook eens andere schoenen?', 'Could I get other shoes some day?'],
+  ];
+  const SET_LINES = {
+    Kip: [['Tok.', 'Bawk.'], ['Tok tok. Tok? Tok!', 'Bawk bawk. Bawk? Bawk!'], ['Ik ben niet ontsnapt. Tok.', 'I did not escape. Bawk.']],
+    'Super Gerit': [['Super.', 'Super.'], ['Ik ben Gerit. Die van super.', 'I am Gerit. The super one.']],
+  };
+
+  // Everybody who can come by. Your own avatars are the first ones
+  const own = Avatar.saved() ? Avatar.loadAll().list.map((avatar) => ({ avatar, name: avatar.name, lines: [...OWN_LINES, ...LINES] })) : [];
+  const PARTS = Object.keys(Avatar.PARTS);
+  // Sans already sits on the bench, and the Template set is only there to start with
+  const sets = [...new Set(Avatar.ITEMS.map((item) => item.set))].filter((set) => !['Sans', 'Template'].includes(set) && PARTS.every((part) => Avatar.ITEMS.some((item) => item.set === set && item.part === part)));
+  const residents = sets.map((set) => {
+    const parts = Object.fromEntries(PARTS.map((part) => [part, { item: Avatar.ITEMS.find((item) => item.set === set && item.part === part).item }]));
+    // The skin colour of the drawing itself
+    const skin = Avatar.ITEMS.find((item) => item.set === set && item.part === 'head').skin;
+    return { avatar: { skin, parts }, lines: SET_LINES[set] || LINES };
+  });
+  let queue = shuffle(own);
+  function nextPerson() {
+    if (!queue.length) queue = shuffle([...own, ...residents, ...Array.from({ length: 4 }, () => ({ avatar: Avatar.random(), lines: LINES }))]);
+    return queue.shift();
+  }
+
+  const road = document.createElement('div');
+  road.className = 'walkers';
+  road.setAttribute('aria-hidden', 'true'); // only decoration
+  home.append(road);
+
+  // Room around the avatar for swinging arms and legs, in avatar units
+  const SIDE = 70;
+  const TOP = 40;
+  const size = () => (home.clientWidth > 700 ? 0.62 : 0.5); // pixels per avatar unit
+  const doorX = () => door.offsetLeft + door.offsetWidth / 2 + door.offsetParent.offsetLeft;
+  const walkers = [];
+
+  // from: 'left', 'right', 'door' or a place on the street in pixels
+  async function add(person, from) {
+    const parts = await Avatar.layers(person.avatar);
+    const el = document.createElement('div');
+    el.className = 'walker';
+    el.innerHTML = '<canvas></canvas><i></i>';
+    const canvas = el.firstChild;
+    const scale = size();
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const width = (Avatar.WIDTH + SIDE * 2) * scale;
+    const height = (Avatar.HEIGHT + TOP) * scale;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    if (person.name) {
+      const name = document.createElement('b');
+      name.textContent = person.name;
+      el.append(name);
+    }
+    const w = {
+      el, parts, person, height, ctx: canvas.getContext('2d'), zoom: scale * dpr,
+      x: from === 'left' ? -80 : from === 'right' ? home.clientWidth + 80 : from === 'door' ? doorX() : from,
+      dir: from === 'left' ? 1 : from === 'right' ? -1 : pick([-1, 1]),
+      lane: between(6, 30), // how far from the edge of the page
+      deep: from === 'door' ? 1 : 0, // 1: inside the arcade, 0: on the street
+      going: from === 'door' ? 'out' : 'walk',
+      visits: from !== 'door' && Math.random() < 0.3, // goes into the arcade on the way
+      speed: between(46, 84) * (scale / 0.62), step: Math.random() * 6, wait: 0, wave: 0, talk: 0,
+    };
+    el.style.zIndex = 100 - Math.round(w.lane);
+    el.querySelector('i').addEventListener('click', () => speak(w));
+    walkers.push(w);
+    show(w, 0);
+    road.append(el);
+  }
+
+  function speak(w) {
+    if (w.going !== 'walk') return;
+    w.el.querySelector('p')?.remove();
+    const bubble = document.createElement('p');
+    let line = pick(w.person.lines);
+    while (line === w.line && w.person.lines.length > 1) line = pick(w.person.lines);
+    w.line = line;
+    bubble.innerHTML = both(line);
+    w.el.append(bubble);
+    // Not over the edge of the screen
+    const half = bubble.offsetWidth / 2 + 8;
+    bubble.style.translate = `calc(-50% + ${Math.round(Math.max(half - w.x, 0) + Math.min(home.clientWidth - half - w.x, 0))}px) 0`;
+    w.wait = 2.6;
+    w.talk = 2.6;
+    w.wave = isCalm ? 0 : 1.1;
+  }
+
+  function move(w, dt) {
+    w.talk -= dt;
+    w.wave = Math.max(0, w.wave - dt);
+    if (w.talk <= 0) w.el.querySelector('p')?.remove();
+    if (w.wait > 0) {
+      w.wait -= dt;
+      return;
+    }
+    w.step += dt * w.speed * 0.115;
+    if (w.going === 'walk') {
+      const before = Math.sign(doorX() - w.x);
+      w.x += w.dir * w.speed * dt;
+      if (w.visits && Math.sign(doorX() - w.x) !== before) {
+        w.going = 'in';
+        w.wait = 0.5;
+      }
+    } else {
+      w.deep += (w.going === 'in' ? 1 : -1) * dt * 0.8;
+      if (w.going === 'out' && w.deep <= 0) {
+        w.deep = 0;
+        w.going = 'walk';
+      }
+    }
+  }
+
+  function show(w, time) {
+    const isWalking = w.wait <= 0;
+    const swing = isWalking && !isCalm ? Math.sin(w.step) * (w.going === 'walk' ? 25 : 12) : 0;
+    const pose = { rightLeg: swing, leftLeg: -swing, rightArm: 4 - swing * 0.8, leftArm: -4 - swing * 0.8, head: isCalm ? 0 : Math.sin(isWalking ? w.step * 2 : time * 2) * 2.5 };
+    if (w.wave > 0) pose.rightArm = 140 + Math.sin(time * 16) * 16;
+    const { ctx } = w;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.scale(w.zoom, w.zoom);
+    ctx.translate(SIDE + Avatar.WIDTH / 2, TOP);
+    ctx.scale(w.going === 'walk' ? w.dir : 1, 1);
+    ctx.translate(-Avatar.WIDTH / 2, 8);
+    Avatar.paint(ctx, w.parts, pose);
+    const deep = Math.min(1, Math.max(0, w.deep));
+    const up = w.lane + (STREET - w.lane) * deep;
+    w.el.style.transform = `translate(${w.x.toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${1 - deep * 0.14})`;
+    w.el.style.opacity = Math.min(1, (1 - deep) * 2.5);
+  }
+
+  const most = () => (home.clientWidth > 700 ? 3 : 2);
+  const free = () => between(home.clientWidth * 0.1, home.clientWidth * 0.6);
+
+  try {
+    // Somebody is there already when you arrive
+    await add(nextPerson(), free());
+    if (isCalm) return; // and stays there: no walking for people who do not want things to move
+  } catch {
+    return; // no images, nobody on the street
+  }
+
+  let isVisible = true;
+  let isBusy = false;
+  let next = 2.5;
+  let last = 0;
+  new IntersectionObserver(([entry]) => {
+    isVisible = entry.isIntersecting;
+    if (isVisible) requestAnimationFrame(frame);
+  }, { rootMargin: '200px' }).observe(document.querySelector('.street'));
+
+  function frame(now) {
+    if (!isVisible || now === last) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    for (let i = walkers.length - 1; i >= 0; i--) {
+      const w = walkers[i];
+      move(w, dt);
+      if (w.x < -100 || w.x > home.clientWidth + 100 || (w.going === 'in' && w.deep >= 1)) {
+        w.el.remove();
+        walkers.splice(i, 1);
+      } else {
+        show(w, now / 1000);
+      }
+    }
+    next -= dt;
+    if (next < 0 && walkers.length < most() && !isBusy) {
+      next = between(3, 8);
+      isBusy = true;
+      add(nextPerson(), pick(['left', 'right', 'left', 'right', 'door'])).catch(() => {}).finally(() => { isBusy = false; });
+    }
+    requestAnimationFrame(frame);
+  }
+})();

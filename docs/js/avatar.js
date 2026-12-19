@@ -51,7 +51,7 @@
     { part: 'head', item: 'Kip', file: 'KipHead.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
     { part: 'head', item: 'Gehaktbal', file: 'GehaktbalHead.png', set: 'Extra', name: ['Gehaktbal', 'Meatball'] },
     { part: 'head', item: 'Doos', file: 'DoosHead.png', set: 'Extra', skin: SKIN, name: ['Doos', 'Box'] },
-    { part: 'head', item: 'Super Gerit', file: 'SuperGeritHead.png', set: 'Super Gerit', skin: SKIN, name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'head', item: 'Super Gerit', file: 'SuperGeritHead.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'head', item: 'Toaf', file: 'ToafHead.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
 
     { part: 'torso', item: 'Template', file: 'TemplateTorso.png', set: 'Template', color: '#343434' },
@@ -63,23 +63,23 @@
     { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'rightArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
-    { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'rightArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [30, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'leftArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'leftArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'leftArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
-    { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [98, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
 
     { part: 'rightLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'rightLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'rightLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
-    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'rightLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [50, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'leftLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'leftLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'leftLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
-    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [77, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
   ];
 
@@ -88,6 +88,8 @@
   const SKINS = ['#f6d7b0', '#eecf98', '#d8a777', '#b57a4a', '#8a5530', '#5c3a21', '#f5e663', '#9be07a', '#b9c6ff'];
 
   const KEY = 'avatar';
+  const KEY_ALL = 'avatars';
+  const MAX = 12; // avatars per visitor
   const WIDTH = 130;
   const HEIGHT = 260;
 
@@ -138,6 +140,30 @@
     } catch {
       return false;
     }
+  }
+
+  // A visitor can have more than one avatar. The list is under the key "avatars", as {active, list}. The active one is
+  // also under the key "avatar", and that is the only one the games need to know: see load().
+  function loadAll() {
+    let all = {};
+    try {
+      all = JSON.parse(localStorage.getItem(KEY_ALL)) || {};
+    } catch {
+      // No storage or a broken save: only the active one is left
+    }
+    const list = Array.isArray(all.list) ? all.list.slice(0, MAX).map(clean) : [];
+    const active = Number.isInteger(all.active) && all.active >= 0 && all.active < list.length ? all.active : 0;
+    list[active] = load(); // the active avatar always wins, also when it comes from before there was a list
+    return { active, list };
+  }
+
+  function saveAll({ active, list }) {
+    try {
+      localStorage.setItem(KEY_ALL, JSON.stringify({ active, list: list.map(clean) }));
+    } catch {
+      return false;
+    }
+    return save(list[active]);
   }
 
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -292,5 +318,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, COLORS, SKINS, WIDTH, HEIGHT, KEY, clean, load, save, saved, random, layers, outline, paint, draw, find };
+  window.Avatar = { PARTS, ORDER, ITEMS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find };
 })();

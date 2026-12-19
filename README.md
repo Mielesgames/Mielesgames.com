@@ -56,13 +56,19 @@ The machines stand in a row that you scroll through (`docs/js/games.js`). The co
 
 ## The homepage
 
-The homepage is the arcade from the outside, and `/games` is the inside. To show another game behind the glass next to the door, change the link and the images of `<a class="case now-playing">` in `docs/index.html`.
+The homepage is the arcade from the outside, and `/games` is the inside. A few things are different on every visit:
+
+- **The game behind the glass** next to the door. Is there a new game? Add it to the list `games` in `docs/index.html`. It uses the images `mygame.jpg` and `mygame-en.jpg` in `docs/assets/Featured/`.
+- **The text on the sign.** The first visit has the normal text, after that it is sometimes one from the list `texts` in `docs/index.html`.
+- **The people who walk past** (`docs/js/home.js`): first the avatars of the visitor, then the whole sets from the fitting room and random ones. Click on one and it says something. Their texts are in `LINES`, `OWN_LINES` and `SET_LINES`. Somebody who turned off animations in their system sees one person who stands still.
 
 The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`. Sans sits on the bench and stands up when you click him (`docs/js/home.js`), his images are in `docs/assets/Sans/`.
 
 ## Avatars
 
-On `/avatar` visitors build an avatar from 6 parts: head, torso, right arm, left arm, right leg and left leg. It is saved in the browser (`localStorage`, key `avatar`) and can be exported and imported as a `.json` file.
+On `/avatar` visitors build an avatar from 6 parts: head, torso, right arm, left arm, right leg and left leg. It is saved in the browser and can be exported and imported as a `.json` file.
+
+A visitor can have 12 avatars (`localStorage`, key `avatars`). The one they are wearing is also under the key `avatar`, and that is the only one a game needs: `Avatar.load()` gives it. `Avatar.loadAll()` gives them all, as `{active, list}`.
 
 `docs/js/avatar.js` knows all parts and draws an avatar. The page itself is `docs/avatar.html`, `docs/js/avatar-editor.js` and `docs/css/avatar.css`.
 

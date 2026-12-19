@@ -1,5 +1,6 @@
 // The fitting room on /avatar. js/avatar.js knows the parts and draws the avatar, this file is the buttons around it.
-// Every change is saved in this browser right away (localStorage key "avatar"), so the games can use it.
+// Every change is saved in this browser right away, so the games can use it. You can have more than one avatar,
+// and the one you picked last is the one in the games (see loadAll() in js/avatar.js).
 
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -11,14 +12,17 @@
   const SETS = [...new Set(Avatar.ITEMS.map((i) => i.set))]
     .filter((set) => PART_ORDER.every((p) => Avatar.ITEMS.some((i) => i.part === p && i.set === set)));
 
-  let avatar = Avatar.load();
+  let all = Avatar.loadAll(); // {active, list}
+  let avatar = all.list[all.active];
   let part = 'head';
   const canvas = $('avatar-canvas');
   const SCALE = canvas.width / Avatar.WIDTH;
+  const MARGIN = 26; // room for arms that go up, in avatar units. .stage-avatar in avatar.css counts on it
 
   // ---------- saving ----------
   function store() {
-    if (!Avatar.save(avatar)) {
+    all.list[all.active] = avatar;
+    if (!Avatar.saveAll(all)) {
       say(both('Kon je avatar niet bewaren in deze browser (privémodus?). Exporteer hem om hem te houden.',
         'Could not save your avatar in this browser (private mode?). Export it to keep it.'), true);
     }
@@ -55,7 +59,7 @@
     last = time;
     busy = true;
     try {
-      await Avatar.draw(avatar, { scale: SCALE, pose: pose(time), canvas });
+      await Avatar.draw(avatar, { scale: SCALE, margin: MARGIN, pose: pose(time), canvas });
     } finally {
       busy = false;
     }
@@ -69,12 +73,82 @@
     store();
     showName();
     showPart();
+    showAll();
   }
 
   function showName() {
     $('name-plate').innerHTML = avatar.name ? escape(avatar.name) : both('Naamloos', 'Nameless');
     if (document.activeElement !== $('avatar-name')) $('avatar-name').value = avatar.name;
   }
+
+  // ---------- your avatars ----------
+  // Puts on one of your avatars. Give an avatar to add a new one.
+  function wear(index, fresh) {
+    if (fresh) all.list.push(fresh);
+    all.active = index;
+    avatar = all.list[index];
+    changed();
+  }
+
+  // The visitor never changed anything: then a new avatar takes the place of the standard one
+  const isUntouched = () => all.list.length === 1 && !Avatar.saved();
+  const isFull = () => all.list.length >= Avatar.MAX;
+
+  let showingAll = 0;
+  async function showAll() {
+    const ticket = ++showingAll;
+    const pictures = await Promise.all(all.list.map((a) => Avatar.draw(a, { scale: 0.6 })));
+    if (ticket !== showingAll) return; // something changed meanwhile
+
+    const box = $('my-avatars');
+    const focused = box.contains(document.activeElement);
+    box.replaceChildren();
+    all.list.forEach((a, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', i === all.active);
+      const label = document.createElement('span');
+      label.innerHTML = a.name ? escape(a.name) : both('Naamloos', 'Nameless');
+      button.append(pictures[i], label);
+      button.addEventListener('click', () => {
+        wear(i);
+        say('');
+      });
+      box.append(button);
+      if (focused && i === all.active) button.focus({ preventScroll: true });
+    });
+    if (!isFull()) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'new-avatar';
+      add.innerHTML = `<b aria-hidden="true">+</b><span>${both('Nieuw', 'New')}</span>`;
+      add.addEventListener('click', () => {
+        wear(all.list.length, Avatar.clean(null));
+        say(both('Nieuwe avatar. De andere blijven gewoon bewaard.', 'New avatar. The others are still there.'));
+      });
+      box.append(add);
+    }
+    calmDown();
+  }
+
+  // Two clicks, so nobody loses an avatar by accident
+  let sure = false;
+  function calmDown() {
+    sure = false;
+    $('throw-away').hidden = all.list.length < 2;
+    $('throw-away').innerHTML = both('Deze avatar weggooien', 'Throw this avatar away');
+  }
+  $('throw-away').addEventListener('blur', calmDown);
+  $('throw-away').addEventListener('click', () => {
+    if (!sure) {
+      sure = true;
+      $('throw-away').innerHTML = both('Echt weggooien? Klik nog een keer', 'Really throw it away? Click again');
+      return;
+    }
+    all.list.splice(all.active, 1);
+    wear(Math.max(0, all.active - 1));
+    say(both('Weggegooid.', 'Thrown away.'));
+  });
 
   // ---------- complete sets ----------
   const sets = document.createElement('div');
@@ -113,8 +187,8 @@
   // Clicking the avatar chooses the body part under the pointer
   canvas.addEventListener('click', async (event) => {
     const box = canvas.getBoundingClientRect();
-    const x = ((event.clientX - box.left) / box.width) * Avatar.WIDTH;
-    const y = ((event.clientY - box.top) / box.height) * Avatar.HEIGHT;
+    const x = ((event.clientX - box.left) / box.width) * (Avatar.WIDTH + MARGIN * 2) - MARGIN;
+    const y = ((event.clientY - box.top) / box.height) * (Avatar.HEIGHT + MARGIN * 2) - MARGIN;
     const layers = await Avatar.layers(avatar);
     for (const layer of layers.reverse()) {
       const px = Math.floor(((x - layer.x) / layer.size) * layer.picture.width);
@@ -225,6 +299,7 @@
     avatar.name = event.target.value.slice(0, 20);
     store();
     showName();
+    showAll();
   });
 
   $('random').addEventListener('click', () => {
@@ -261,9 +336,13 @@
     try {
       const json = JSON.parse(await file.text());
       if (!json || typeof json !== 'object' || typeof json.parts !== 'object') throw new Error('no avatar');
-      avatar = Avatar.clean(json);
-      changed();
-      say(both('Avatar geïmporteerd.', 'Avatar imported.'));
+      if (isFull()) {
+        say(both(`Je hebt al ${Avatar.MAX} avatars. Gooi er eerst een weg.`, `You already have ${Avatar.MAX} avatars. Throw one away first.`), true);
+        return;
+      }
+      if (isUntouched()) all.list = [];
+      wear(all.list.length, Avatar.clean(json));
+      say(both('Avatar geïmporteerd. Hij staat bij je avatars.', 'Avatar imported. You find it with your avatars.'));
     } catch {
       say(both('Dat bestand is geen avatar. Kies een .json-bestand dat je met Exporteren hebt gemaakt.',
         'That file is not an avatar. Choose a .json file you made with Export.'), true);
@@ -272,13 +351,16 @@
 
   // Changed in another tab
   window.addEventListener('storage', (event) => {
-    if (event.key !== Avatar.KEY) return;
-    avatar = Avatar.load();
+    if (event.key !== Avatar.KEY && event.key !== Avatar.KEY_ALL) return;
+    all = Avatar.loadAll();
+    avatar = all.list[all.active];
     showName();
     showPart();
+    showAll();
   });
 
   showName();
   showPart();
+  showAll();
   requestAnimationFrame(frame);
 })();

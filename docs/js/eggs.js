@@ -138,7 +138,7 @@
     if (game) {
       const year = new Date().getFullYear();
       const played = read('gespeeld', {});
-      const name = link.closest('.machine')?.querySelector('h2')?.innerText.trim() || game;
+      const name = link.closest('.machine')?.querySelector('h2')?.innerText.trim() || link.querySelector(`img[lang="${language()}"]`)?.alt || game;
       played[year] = played[year] || {};
       played[year][game] = { name, times: (played[year][game]?.times || 0) + 1 };
       write('gespeeld', played);
