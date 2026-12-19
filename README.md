@@ -12,9 +12,13 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/bungelbrigade.html` | `/bungelbrigade`, the game De Bungelbrigade (The Dangle Brigade) |
 | `docs/gerepareerd.html` | `/gerepareerd`, the game Gerepareerd! (Fixed It!) |
 | `docs/tantekijktniet.html` | `/tantekijktniet`, the game Tante Kijkt Niet (Auntie's Not Looking) |
+| `docs/wormpjesjournaal.html` | `/wormpjesjournaal`, the game Het Wormpjesjournaal (The Little Worm News) |
 | `docs/about.html` | `/about` |
 | `docs/avatar.html` | `/avatar`, the fitting room where you build your avatar |
-| `docs/404.html` | Shown for every unknown URL |
+| `docs/404.html` | Shown for every unknown URL, with a chicken to catch |
+| `docs/prestaties.html` | `/prestaties`, the achievements. Not in the menu |
+| `docs/418.html` | `/418`, a teapot. Not in the menu |
+| `docs/cv.html` | `/cv`, a CV that still has to be filled in. Not in the menu |
 
 Styling is in `docs/css/`, scripts are in `docs/js/`, images are in `docs/assets/`. `docs/CNAME` holds the domain name for GitHub Pages.
 
@@ -87,16 +91,67 @@ Every game uses the avatar in its own way:
 | Game | Your avatar is |
 | --- | --- |
 | De Kippenschuur | On wanted posters, the scarecrow in the grass field, and on the chicken's menu when it catches you |
-| Komeetlus | A constellation on the end screen |
+| Komeetlus | The pilot of the UFO: circle it, and your avatar flies along for a boost. Also a constellation on the end screen |
 | De Bungelbrigade | A VIP on a roof, worth three times the points |
 | Gerepareerd! | The hero. When it crashes, *your name*.exe has stopped working |
-| Tante Kijkt Niet | The photo on the wall, which Auntie turns around when she catches you |
+| Tante Kijkt Niet | The photo on the wall. You can draw a moustache on it, and Auntie turns it around when she catches you |
+| Het Wormpjesjournaal | The reporter, who says your name in the news. Without an avatar the game has a reporter of its own |
+| The chicken on the 404 page | The one who holds up the chicken |
 
 **Add a part.**
 
 1. Draw a PNG in the same frame as the Template part: heads are 200 by 200 pixels with the neck at the bottom, the rest is 300 by 300. Open the Template PNG of that body part to see where the arm or leg starts. Arms and legs have their own folder for left and right, so a part can look different on each side.
 2. Put it in the folder of that body part in `docs/assets/AvatarItems/`.
-3. Add a line to `ITEMS` in `docs/js/avatar.js`. `set` puts it in a set, for example `Sans` or `Kip`: a set with all 6 parts gets a "Whole set" button. With `color: '#rrggbb'` visitors can change that colour in your PNG, with `skin: '#rrggbb'` that colour follows the skin colour.
+3. Add a line to `ITEMS` in `docs/js/avatar.js`. `set` puts it in a set, for example `Sans` or `Kip`: a set with all 6 parts gets a "Whole set" button. With `color: '#rrggbb'` visitors can change that colour in your PNG, with `skin: '#rrggbb'` that colour follows the skin colour. Does an arm or leg turn around the wrong point? `pivot: [x, y]` gives that part its own joint, in the box of 130 by 260.
+
+## Easter eggs
+
+`docs/js/eggs.js` is on every page except the games. It does the achievements, the Konami code, the greeting in the console of the browser and the holidays.
+
+| Egg | Where | File in `docs/js/` |
+| --- | --- | --- |
+| Achievements | `/prestaties` | `prestaties.js`, the list is in `eggs.js` |
+| A chicken to catch | Every page that does not exist | `kip404.js` |
+| A loading bar that plays Pong when you click it 3 times | The 404 page and De Kippenschuur | `laadbalk.js` |
+| A teapot | `/418`, from a riddle in the source of the homepage | `theepot.js` |
+| A button that does not want to be clicked | Bottom of `/about` | `nietklikken.js` |
+| A text adventure | The console: `mieles.start()` | `avontuur.js` |
+
+**Add an achievement.** Add a line to `ACHIEVEMENTS` in `eggs.js`, and call `Eggs.unlock('id')` in the place where you earn it. To give it for opening a page, write `<body data-prestatie="id">`.
+
+**Use the loading bar in a game.** It needs no other files. `bar.finish()` waits while somebody is playing Pong:
+
+```js
+const bar = Laadbalk(element, ['Laden…', 'Loading…']); // Dutch, English
+bar.progress(0.4);
+bar.finish(() => start());
+```
+
+### Holidays
+
+On these days the site looks different. Try one on any day: open the console of the browser and type `mieles.feest('kerst')`. `mieles.feest()` turns it back, and `mieles.feesten()` shows the list. A preview gives no achievements.
+
+| Name | Day | What happens |
+| --- | --- | --- |
+| `kerst` | 24 to 26 December | Snow, lights, and a hat for Sans |
+| `oudennieuw` | 31 December and 1 January | Fireworks, and an overview of the games you played that year |
+| `aprilfools` | 1 April | The whole site is in chicken language |
+| `pasen` | Easter Sunday and Monday | Seven eggs on seven pages |
+| `koningsdag` | 27 April | Orange, with bunting |
+| `sinterklaas` | 5 December | A poem with the name of your avatar |
+| `programmeur` | Day 256 of the year | `<Mielesgames />` |
+| `gear2` | 23 July | Steam, and everything turns pink |
+| `gear3` | 8 April | What you click gets huge |
+| `gear4` | 17 January | Everything bounces |
+| `gear5` | 6 August | The site is made of rubber, and a click plays drums |
+
+The Gear days are the days these forms first aired in the One Piece anime (2006, 2007, 2016 and 2023).
+
+To add a day, add a line to `DAYS` in `eggs.js`, a function with the same name in `docs/js/feest.js`, and the looks in `docs/css/feest.css` under `.feest-name`. Those two files are only loaded on a holiday.
+
+## The CV
+
+`docs/cv.html` is an empty form: everything in a dashed box (`<mark>`) still has to be filled in. The comment at the top of `<main>` tells how. The button "Saaie versie" shows a plain version, and that one is also used for printing. Until it is done the page is hidden from search engines and nothing links to it, but anyone who types `/cv` can open it.
 
 ## De Kippenschuur
 

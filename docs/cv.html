@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="CV - Mielesgames" data-nl="Cv - Mielesgames">CV - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The site is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/eggs.js" defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/cv.css">
+  <script src="js/avatar.js"></script>
+</head>
+<body>
+  <header class="header">
+    <a class="header-name" href="/"><img src="assets/Icons/mielesgames.png" alt="" width="200" height="200">Mielesgames</a>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"></button>
+    <nav class="menu" id="menu" aria-label="Main" popover>
+      <a href="/">Home</a>
+      <a href="/games">Games</a>
+      <a href="/avatar">Avatar</a>
+      <a href="/about"><span lang="en">About</span><span lang="nl">Over</span></a>
+      <button class="language-button" popovertarget="language" aria-label="Language / Taal"><span lang="en">EN</span><span lang="nl">NL</span></button>
+      <div class="window language" id="language" aria-labelledby="language-title" popover>
+        <div class="window-title">
+          <h2 id="language-title"><span lang="en">Language</span><span lang="nl">Taal</span></h2>
+          <button class="window-close" popovertarget="language" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+        </div>
+        <div class="language-choice">
+          <button data-language="nl" popovertarget="language" popovertargetaction="hide">Nederlands</button>
+          <button data-language="en" popovertarget="language" popovertargetaction="hide">English</button>
+        </div>
+        <p><span lang="en">For the whole site and all games.</span><span lang="nl">Voor de hele site en alle games.</span></p>
+      </div>
+      <div class="menu-socials">
+        <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="Youtube"></a>
+        <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="Twitch"></a>
+        <a href="https://twitter.com/mielesgames"><img src="assets/Icons/twitter.png" alt="Twitter"></a>
+        <a href="https://www.roblox.com/users/529495773/profile"><img src="assets/Icons/roblox.png" alt="Roblox"></a>
+      </div>
+    </nav>
+  </header>
+
+  <!--
+    The CV of Mielesgames. Not finished: everything in <mark> still has to be filled in.
+    - Every text is there in Dutch and English, see "Languages" in README.md. Remove <mark> when a text is done.
+    - Copy an <article class="cv-item"> for another job, school or project, and a <li> for another skill (--value is 0 to 10, also in the aria-label).
+    - The picture: export your avatar on /avatar, and put the text of that .json file after "const CV_AVATAR =" at the bottom.
+    - The headings have two versions: cv-game for the character sheet, cv-plain for the boring version and for printing.
+    - Done? Remove <meta name="robots" content="noindex"> above and add a link to /cv where you want it.
+  -->
+  <main class="cv">
+    <div class="cv-buttons">
+      <button class="pixel-button" id="cv-boring" type="button" aria-pressed="false"><span class="cv-game"><span lang="nl">Saaie versie</span><span lang="en">Boring version</span></span><span class="cv-plain"><span lang="nl">Leuke versie</span><span lang="en">Fun version</span></span></button>
+      <button class="pixel-button gold" id="cv-print" type="button"><span lang="nl">Printen</span><span lang="en">Print</span></button>
+    </div>
+
+    <div class="cv-sheet">
+      <header class="cv-top">
+        <canvas class="cv-avatar" role="img" aria-label="Avatar"></canvas>
+        <div>
+          <h1><mark><span lang="nl">Je naam</span><span lang="en">Your name</span></mark></h1>
+          <p class="cv-class"><span class="cv-game"><span lang="nl">Klasse: </span><span lang="en">Class: </span></span><span lang="nl">Software developer</span><span lang="en">Software developer</span><span class="cv-game"> · Level <mark><span lang="nl">leeftijd</span><span lang="en">age</span></mark></span></p>
+          <ul class="cv-contact">
+            <li><mark><span lang="nl">E-mailadres</span><span lang="en">Email address</span></mark></li>
+            <li><mark><span lang="nl">Woonplaats</span><span lang="en">City</span></mark></li>
+            <li><mark><span lang="nl">LinkedIn of GitHub</span><span lang="en">LinkedIn or GitHub</span></mark></li>
+          </ul>
+        </div>
+      </header>
+
+      <section>
+        <h2><span lang="nl"><span class="cv-game">Achtergrondverhaal</span><span class="cv-plain">Profiel</span></span><span lang="en"><span class="cv-game">Backstory</span><span class="cv-plain">Profile</span></span></h2>
+        <p><mark><span lang="nl">Wie ben je, wat doe je het liefst en wat zoek je? Drie zinnen is genoeg.</span><span lang="en">Who are you, what do you like to do and what are you looking for? Three sentences is enough.</span></mark></p>
+      </section>
+
+      <section>
+        <h2><span lang="nl"><span class="cv-game">Hoofdquests</span><span class="cv-plain">Werkervaring</span></span><span lang="en"><span class="cv-game">Main quests</span><span class="cv-plain">Work experience</span></span></h2>
+        <article class="cv-item">
+          <h3><mark><span lang="nl">Functie</span><span lang="en">Job title</span></mark></h3>
+          <p class="cv-when"><mark><span lang="nl">Bedrijf</span><span lang="en">Company</span></mark> · <mark><span lang="nl">van – tot</span><span lang="en">from – to</span></mark></p>
+          <p><mark><span lang="nl">Wat deed je daar, en waar ben je trots op? Eén of twee zinnen.</span><span lang="en">What did you do there, and what are you proud of? One or two sentences.</span></mark></p>
+        </article>
+        <article class="cv-item">
+          <h3><mark><span lang="nl">Functie</span><span lang="en">Job title</span></mark></h3>
+          <p class="cv-when"><mark><span lang="nl">Bedrijf</span><span lang="en">Company</span></mark> · <mark><span lang="nl">van – tot</span><span lang="en">from – to</span></mark></p>
+          <p><mark><span lang="nl">Wat deed je daar, en waar ben je trots op? Eén of twee zinnen.</span><span lang="en">What did you do there, and what are you proud of? One or two sentences.</span></mark></p>
+        </article>
+      </section>
+
+      <section>
+        <h2><span lang="nl"><span class="cv-game">Training</span><span class="cv-plain">Opleiding</span></span><span lang="en"><span class="cv-game">Training</span><span class="cv-plain">Education</span></span></h2>
+        <article class="cv-item">
+          <h3><mark><span lang="nl">Opleiding</span><span lang="en">Degree</span></mark></h3>
+          <p class="cv-when"><mark><span lang="nl">School</span><span lang="en">School</span></mark> · <mark><span lang="nl">van – tot</span><span lang="en">from – to</span></mark></p>
+          <p><mark><span lang="nl">Richting, en een project dat je is bijgebleven.</span><span lang="en">Field of study, and a project you remember.</span></mark></p>
+        </article>
+      </section>
+
+      <section>
+        <h2><span lang="nl"><span class="cv-game">Stats</span><span class="cv-plain">Vaardigheden</span></span><span lang="en"><span class="cv-game">Stats</span><span class="cv-plain">Skills</span></span></h2>
+        <ul class="cv-skills">
+          <li><span><mark><span lang="nl">Vaardigheid 1</span><span lang="en">Skill 1</span></mark></span><span class="cv-bar" role="img" aria-label="5 / 10" style="--value: 5"></span></li>
+          <li><span><mark><span lang="nl">Vaardigheid 2</span><span lang="en">Skill 2</span></mark></span><span class="cv-bar" role="img" aria-label="5 / 10" style="--value: 5"></span></li>
+          <li><span><mark><span lang="nl">Vaardigheid 3</span><span lang="en">Skill 3</span></mark></span><span class="cv-bar" role="img" aria-label="5 / 10" style="--value: 5"></span></li>
+          <li><span><mark><span lang="nl">Vaardigheid 4</span><span lang="en">Skill 4</span></mark></span><span class="cv-bar" role="img" aria-label="5 / 10" style="--value: 5"></span></li>
+          <li><span><mark><span lang="nl">Vaardigheid 5</span><span lang="en">Skill 5</span></mark></span><span class="cv-bar" role="img" aria-label="5 / 10" style="--value: 5"></span></li>
+          <li><span><mark><span lang="nl">Vaardigheid 6</span><span lang="en">Skill 6</span></mark></span><span class="cv-bar" role="img" aria-label="5 / 10" style="--value: 5"></span></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2><span lang="nl"><span class="cv-game">Zijquests</span><span class="cv-plain">Projecten</span></span><span lang="en"><span class="cv-game">Side quests</span><span class="cv-plain">Projects</span></span></h2>
+        <article class="cv-item">
+          <h3><a href="/games">Mielesgames.nl</a></h3>
+          <p><mark><span lang="nl">Wat is het, en wat heb je er zelf aan gebouwd?</span><span lang="en">What is it, and which parts did you build?</span></mark></p>
+        </article>
+      </section>
+
+      <section>
+        <h2><span lang="nl"><span class="cv-game">Talen</span><span class="cv-plain">Talen</span></span><span lang="en"><span class="cv-game">Languages</span><span class="cv-plain">Languages</span></span></h2>
+        <p><mark><span lang="nl">Nederlands, Engels, en wat je verder spreekt. Programmeertalen horen bij de stats.</span><span lang="en">Dutch, English, and what else you speak. Programming languages go with the stats.</span></mark></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Paste the text of your exported avatar here. null is the standard avatar, not the one of the visitor
+    const CV_AVATAR = null;
+
+    Avatar.draw(CV_AVATAR || {}, { scale: 2, canvas: document.querySelector('.cv-avatar') }).catch(() => document.querySelector('.cv-avatar').remove());
+
+    const boring = document.getElementById('cv-boring');
+    boring.addEventListener('click', () => {
+      const isBoring = document.body.classList.toggle('cv-is-boring');
+      boring.setAttribute('aria-pressed', isBoring);
+    });
+    document.getElementById('cv-print').addEventListener('click', () => print());
+
+    // On paper it is always the boring version, also with Ctrl+P
+    let wasBoring = false;
+    addEventListener('beforeprint', () => {
+      wasBoring = document.body.classList.contains('cv-is-boring');
+      document.body.classList.add('cv-is-boring');
+    });
+    addEventListener('afterprint', () => document.body.classList.toggle('cv-is-boring', wasBoring));
+  </script>
+</body>
+</html>

@@ -74,6 +74,7 @@
     if (!achievement || preview || has(id)) return false;
     write(KEY, { ...unlocked(), [id]: new Date().toISOString() });
     announce(achievement);
+    dispatchEvent(new Event('prestatie')); // /prestaties shows it right away
     const rest = ACHIEVEMENTS.filter((a) => a.id !== 'alles');
     if (rest.every((a) => has(a.id))) unlock('alles');
     return true;
@@ -230,7 +231,7 @@
     { id: 'kerst', when: ['24 tot en met 26 december', '24 to 26 December'], test: (d) => d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26 },
     { id: 'oudennieuw', when: ['31 december en 1 januari', '31 December and 1 January'], test: (d) => on(d, 12, 31) || on(d, 1, 1) },
     { id: 'aprilfools', when: ['1 april', '1 April'], test: (d) => on(d, 4, 1) },
-    { id: 'pasen', when: ['Eerste en Tweede Paasdag', 'Easter Sunday and Monday'], test: (d) => { const e = easter(d.getFullYear()); return on(d, e.getMonth() + 1, e.getDate()) || on(d, e.getMonth() + 1, e.getDate() + 1) || on(new Date(d.getTime() - 86400000), e.getMonth() + 1, e.getDate()); } },
+    { id: 'pasen', when: ['Eerste en Tweede Paasdag', 'Easter Sunday and Monday'], test: (d) => { const e = easter(d.getFullYear()); return on(d, e.getMonth() + 1, e.getDate()) || on(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1), e.getMonth() + 1, e.getDate()); } },
     { id: 'koningsdag', when: ['27 april (26 april als dat een zondag is)', '27 April (26 April when that is a Sunday)'], test: (d) => { const sunday = new Date(d.getFullYear(), 3, 27).getDay() === 0; return on(d, 4, sunday ? 26 : 27); } },
     { id: 'sinterklaas', when: ['5 december', '5 December'], test: (d) => on(d, 12, 5) },
     { id: 'programmeur', when: ['de 256e dag van het jaar (13 september, of 12 in een schrikkeljaar)', 'the 256th day of the year (13 September, or 12 in a leap year)'], test: (d) => dayOfYear(d) === 256 },

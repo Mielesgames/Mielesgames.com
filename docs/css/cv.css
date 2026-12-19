@@ -1,0 +1,226 @@
+/* The CV: a character sheet, and a plain version for the button "Saaie versie" and for paper */
+.cv {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 20px 64px;
+}
+
+.cv-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.cv-buttons .pixel-button {
+    min-height: 56px;
+    padding-inline: 20px;
+    font-size: 20px;
+}
+
+.cv-sheet {
+    padding: 28px 32px 36px;
+    border: 8px solid var(--gold);
+    background: var(--purple);
+    font-size: 17px;
+    line-height: 1.5;
+}
+
+.cv-top {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.cv-avatar {
+    flex: none;
+    width: 110px;
+    height: 220px;
+    padding: 8px 12px;
+    border: 4px solid var(--gold);
+    background: #1d1336;
+    object-fit: contain;
+}
+
+.cv h1 {
+    margin: 0;
+    color: var(--yellow);
+    font: 600 44px/1.1 var(--pixel-font);
+}
+
+.cv h2 {
+    margin: 32px 0 12px;
+    padding-bottom: 4px;
+    border-bottom: 4px solid var(--gold);
+    color: var(--yellow);
+    font: 600 28px var(--pixel-font);
+}
+
+.cv h3 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.cv p {
+    margin: 4px 0 0;
+}
+
+.cv a {
+    color: inherit;
+}
+
+.cv-class {
+    font: 20px var(--pixel-font);
+}
+
+.cv-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cv-item + .cv-item {
+    margin-top: 18px;
+}
+
+.cv-when {
+    color: #d8cdf5;
+}
+
+.cv-skills {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 10px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cv-skills li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.cv-bar {
+    flex: none;
+    width: 140px;
+    height: 20px;
+    border: 3px solid var(--gold);
+    background: repeating-linear-gradient(90deg, var(--yellow) 0 10px, #8d9410 10px 13px) 0 0 / calc(var(--value) * 10%) 100% no-repeat #1d1336;
+    print-color-adjust: exact;
+}
+
+/* Still to fill in */
+.cv mark {
+    padding: 0 6px;
+    border: 2px dashed currentcolor;
+    background: none;
+    color: #ffb0a0;
+}
+
+.cv-plain {
+    display: none;
+}
+
+/* The boring version */
+.cv-is-boring .cv-plain {
+    display: inline;
+}
+
+.cv-is-boring .cv-game,
+.cv-is-boring .cv-avatar {
+    display: none;
+}
+
+.cv-is-boring .cv-sheet {
+    border: 0;
+    background: white;
+    color: #222222;
+    font-family: Calibri, Carlito, Helvetica, Arial, sans-serif;
+}
+
+.cv-is-boring .cv :is(h1, h2, .cv-class) {
+    color: #222222;
+    font-family: inherit;
+}
+
+.cv-is-boring .cv h2 {
+    border-bottom: 1px solid #999999;
+    font-size: 21px;
+}
+
+.cv-is-boring .cv-when {
+    color: #555555;
+}
+
+.cv-is-boring .cv-bar {
+    border: 1px solid #999999;
+    background: linear-gradient(#777777, #777777) 0 0 / calc(var(--value) * 10%) 100% no-repeat white;
+}
+
+.cv-is-boring .cv mark {
+    color: #b3261e;
+}
+
+@media (max-width: 700px) {
+    .cv-sheet {
+        padding: 18px 16px 26px;
+        border-width: 6px;
+    }
+
+    .cv-top {
+        gap: 16px;
+    }
+
+    .cv-avatar {
+        width: 76px;
+        height: 152px;
+        padding: 6px;
+    }
+
+    .cv h1 {
+        font-size: 30px;
+    }
+
+    .cv-skills {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    body {
+        background: white;
+    }
+
+    .header,
+    .cv-buttons,
+    .eggs-toasts,
+    .feest-button,
+    .feest-canvas {
+        display: none !important;
+    }
+
+    .cv {
+        max-width: none;
+        padding: 0;
+    }
+
+    .cv-sheet {
+        padding: 0;
+    }
+
+    .cv-item,
+    .cv-skills li {
+        break-inside: avoid;
+    }
+
+    .cv h2 {
+        break-after: avoid;
+    }
+}

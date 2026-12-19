@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Het Wormpjesjournaal</title>
+<!-- The game picks its own colours, so Dark Reader should not change them -->
+<meta name="darkreader-lock">
+<meta name="theme-color" content="#4a2c2a">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/Icons/mielesgames.png">
+<meta name="description" content="Het Wormpjesjournaal: jij bent een wormpje en het hele land kijkt live mee. Eet gekke dingen, knuffel wormpjes en laat er een tuin vol sokkenbomen uit groeien.">
+<!-- Your avatar from /avatar is the reporter. Without this file, or without an avatar, the game has a reporter of its own -->
+<script src="js/avatar.js"></script>
+<style>
+:root{--ink:#3b1d2a;--red:#e2324b;--cream:#fff6e2;--pink:#ff9db0;--yellow:#ffd84a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{position:fixed;inset:0;overflow:hidden;background:#4a2c2a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif;font-weight:800;color:var(--ink)}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:4px solid var(--ink);border-radius:18px;background:var(--yellow);box-shadow:0 6px 0 var(--ink)}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+button:focus-visible{outline:4px solid #fff}
+/* --- TV overlay while playing --- */
+#hud{position:absolute;inset:0;pointer-events:none}
+#top{position:absolute;top:10px;left:10px;right:70px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;border:4px solid var(--ink);border-radius:14px;background:var(--cream);font-size:24px;white-space:nowrap}
+#live{background:var(--red);color:#fff}
+#live i{width:14px;height:14px;border-radius:50%;background:#fff;animation:dot 1.6s ease-in-out infinite}
+@keyframes dot{50%{opacity:.35}}
+#eye{width:30px;height:30px}
+#x2{position:absolute;top:62px;left:10px;background:#54b7ff;color:#fff}
+#mute{position:absolute;top:10px;right:10px;width:50px;height:46px;font-size:24px;border-radius:14px;pointer-events:auto;box-shadow:none;background:var(--cream);z-index:30;padding:0;line-height:1}
+#req{position:absolute;top:64px;right:10px;background:var(--cream);border:4px solid var(--ink);border-radius:16px;padding:4px 10px 6px;text-align:center;font-size:16px}
+#req canvas{display:block;width:150px;height:50px;margin:0 auto}
+#req.hot{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{to{transform:scale(1.07) rotate(-1.5deg)}}
+#news{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(760px,calc(100% - 20px));border:4px solid var(--ink);border-radius:14px;background:var(--cream);overflow:hidden;display:flex;min-height:66px}
+#tag{background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;padding:0 10px;font-size:16px;letter-spacing:.5px;min-width:88px;text-align:center}
+#tag.fact{background:#4a8a3f}
+#tag.brk{background:#e0600c}
+#line{flex:1;padding:8px 14px;font-size:21px;line-height:1.16;display:flex;align-items:center}
+#line.in{animation:slide .28s ease-out}
+@keyframes slide{from{transform:translateY(70%);opacity:0}}
+.back{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:2;display:flex;align-items:center;height:46px;padding:0 14px;border:4px solid var(--ink);border-radius:14px;background:var(--cream);color:var(--ink);font-size:17px;text-decoration:none}
+.back:hover{background:#fff}
+.back:focus-visible{outline:4px solid #fff}
+/* --- title and end screen. The top left 170 x 64 px stays empty for the link to the games --- */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:72px 14px 14px;text-align:center}
+#title h1{font-size:clamp(42px,13vw,84px);line-height:.92;color:var(--cream);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;letter-spacing:-1px}
+html[lang=nl] #title h1{font-size:clamp(34px,10.1vw,84px)}
+#title h1 span{display:block}
+#title h1 .b{color:var(--pink)}
+#sub{display:inline-block;margin-top:10px;background:var(--red);color:#fff;border:4px solid var(--ink);border-radius:10px;padding:5px 16px;font-size:20px;transform:rotate(-1.5deg)}
+#how{white-space:pre-line;margin:12px auto 14px;max-width:430px;font-size:19px;line-height:1.25;background:rgba(255,246,226,.9);border-radius:12px;padding:6px 12px}
+.big{font-size:30px;padding:12px 30px}
+#end .card{background:var(--cream);border:5px solid var(--ink);border-radius:20px;padding:12px 18px 18px;width:min(460px,100%);box-shadow:0 8px 0 rgba(59,29,42,.5)}
+#end h2{font-size:20px;background:var(--red);color:#fff;border-radius:10px;padding:5px 10px}
+#num{font-size:54px;line-height:1.05;margin-top:8px}
+#why{font-size:18px;line-height:1.25;margin:2px 0 8px}
+#rec{display:inline-block;font-size:17px;padding:2px 12px;border-radius:9px;background:#ecdcbd}
+#rec.new{background:var(--yellow)}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 12px;font-size:16px}
+#stats div{background:#fbe7c6;border-radius:10px;padding:6px 4px;line-height:1.15}
+#stats b{display:block;font-size:23px}
+.row{display:flex;gap:10px;justify-content:center}
+#again{font-size:22px;padding:11px 18px;flex:1.5}
+#bookb{font-size:16px;padding:8px 10px;flex:1;background:#a9e07f}
+#book{position:absolute;inset:0;background:rgba(59,29,42,.96);z-index:40;color:var(--cream);text-align:center;padding:10px}
+#book h2{font-size:22px;height:40px;line-height:40px}
+#book canvas{position:absolute;left:8px;top:56px;width:calc(100% - 16px);height:calc(100% - 128px)}
+#close{color:var(--ink);position:absolute;bottom:14px;left:50%;margin-left:-80px;width:160px;height:48px;font-size:20px}
+@media (orientation:landscape){
+ .screen{align-items:flex-start;padding-left:max(24px,6vw)}
+ #title .col{width:58%;max-width:700px}
+ html[lang] #title h1{font-size:clamp(40px,min(6.6vw,14vh),100px)}
+ html[lang=nl] #title h1{font-size:clamp(34px,min(5.3vw,14vh),76px)}
+}
+@media (orientation:landscape) and (max-height:520px){
+ .screen{padding-top:74px;padding-bottom:6px}
+ #title h1 span{display:inline}
+ #title h1 span+span{margin-left:.28em}
+ html[lang] #title h1,html[lang=nl] #title h1{font-size:min(5.3vw,52px);-webkit-text-stroke-width:8px;white-space:nowrap}
+ #sub{margin-top:6px;font-size:17px}
+ #how{margin:8px auto 10px;font-size:17px}
+ .big{font-size:25px;padding:8px 26px}
+ #end .card{width:57%;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:center;padding:10px 12px 14px}
+ #end h2,#end .row{grid-column:1/3}
+ #end .l{grid-column:1}
+ #stats{grid-column:2;margin:6px 0;font-size:14px;gap:4px}
+ #stats b{font-size:18px}
+ #num{font-size:36px;margin-top:2px}
+ #why{font-size:15px;margin-bottom:4px}
+ #again{font-size:19px;padding:7px}
+ #bookb{padding:5px}
+ #req{top:10px;right:70px;display:flex;align-items:center;padding:2px 8px}
+ #req canvas{height:40px;width:120px}
+ #top{right:330px}
+ #news{min-height:50px;width:min(640px,calc(100% - 20px))}
+ #line{font-size:18px;padding:5px 12px}
+}
+@media (orientation:portrait) and (max-height:960px){
+ #end .card{padding:10px 12px 14px}
+ #end h2{font-size:clamp(14px,4.2vw,20px);padding:4px 6px}
+ #num{font-size:44px;margin-top:4px}
+ #why{font-size:16px;line-height:1.15;margin-bottom:5px}
+ #stats{margin:7px 0 9px;gap:5px;font-size:13px}
+ #stats div{padding:3px}
+ #stats b{font-size:18px}
+ #again{font-size:20px;padding:6px 8px}
+ #bookb{padding:4px 8px}
+}
+@media (orientation:landscape) and (max-width:740px) and (max-height:520px){
+ .screen{padding-left:12px}
+ #reqt{display:none}
+ #top{right:215px}
+ #end .card{width:62%;padding:6px 8px 10px}
+ #end h2{font-size:14px;padding:3px}
+ #num{font-size:29px}
+ #why{font-size:14px;line-height:1.1}
+ #rec{font-size:14px;padding:2px 6px}
+ #stats{margin:4px 0;font-size:12px}
+ #stats div{padding:2px}
+ #stats b{font-size:15px}
+ #again{font-size:17px;padding:5px}
+ #bookb{font-size:14px;padding:3px}
+}
+@media (min-width:1500px) and (min-height:850px){
+ .col,.card,#news,#req,.chip,#mute{zoom:1.35}
+ #top{right:100px}
+ #x2{top:54px}
+}
+@media (max-width:420px) and (orientation:portrait){
+ .chip{font-size:22px;padding:0 9px;gap:6px}
+ #live b{display:none}
+ #x2{font-size:17px;height:40px;padding:0 8px}
+ #line{font-size:19px;padding:8px 10px}
+ #tag{min-width:74px;font-size:14px;padding:0 6px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hide">
+ <div id="top">
+  <div class="chip" id="live"><i></i><b id="lv"></b><span id="time"></span></div>
+  <div class="chip"><svg id="eye" viewBox="0 0 30 30"><path d="M2 15Q15 1 28 15Q15 29 2 15Z" fill="#fff" stroke="#3b1d2a" stroke-width="3"/><circle cx="15" cy="15" r="5" fill="#3b1d2a"/></svg><span id="view">3</span></div>
+ </div>
+ <div class="chip hide" id="x2"></div>
+ <div id="req" class="hide"><span id="reqt"></span><canvas id="rc" width="300" height="100"></canvas></div>
+ <div id="news"><div id="tag"></div><div id="line"></div></div>
+</div>
+<div id="title" class="screen"><a class="back" href="/games"></a><div class="col">
+ <h1><span id="t1"></span><span class="b" id="t2"></span></h1><div id="sub"></div><p id="how"></p><button class="big" id="start"></button>
+</div></div>
+<div id="end" class="screen hide"><a class="back" href="/games"></a><div class="card">
+ <h2 id="endh"></h2><div class="l"><div id="num"></div><div id="why"></div><div id="rec"></div></div><div id="stats"></div>
+ <div class="row"><button id="bookb"></button><button id="again"></button></div>
+</div></div>
+<button id="mute" aria-label="mute"></button>
+<div id="book" class="hide"><h2 id="bookh"></h2><canvas id="bc"></canvas><button id="close"></button></div>
+<script>
+'use strict';
+/* ============================ TEXT ============================ */
+// Order of the foods everywhere: leaf, apple core, sock, tea bag, pepper, popcorn, lamp, gum, moustache
+const TEXT={
+nl:{
+ title:['Het','Wormpjesjournaal'],doc:'Het Wormpjesjournaal',sub:'Groot nieuws. Klein wormpje.',
+ how:['Wijs met de muis of de pijltjes.','Wijs met je vinger.'],how2:'Het wormpje wriemelt erheen!',start:'GA LIVE!',
+ back:'← Alle games',live:'LIVE',fact:'WEETJE',brk:'BREKEND',req:'Kijkersvraag',x2:'REGEN: alles x2',hint:'Wijs hierheen!',ask1:'wormpje?',
+ endh:'DIT WAS HET WORMPJESJOURNAAL',best:n=>'Record: '+n+' kijkers',rec:'NIEUW KIJKCIJFERRECORD!',again:'Nog een wormpje!',
+ book:(a,b)=>`Plantenboek ${a}/${b}`,close:'Terug',
+ stats:['planten gegroeid','nieuwe soorten','wormpjes geknuffeld','hoogste sprong'],worms:n=>n+(n==='1'?' wormpje':' wormpjes'),
+ why:[[0,'mensen keken naar een wormpje. De rest weet niet wat ze missen.'],
+  [250000,'mensen keken naar een wormpje. Niemand weet waarom.'],
+  [600000,'mensen lieten hun eten aanbranden voor een wormpje.'],
+  [1e6,'mensen. Eén wormpje. Wat moet je er verder nog over zeggen?'],
+  [1.7e6,'mensen. De straten waren leeg. Het wormpje niet.']],
+ one:['doodgewone madelief','klokhuizenboom','sokkenboom','theezakjesstruik','vlammetjesplant','popcornpalm','leeslampenboom','kauwgombellenboom','snorrenstruik'],
+ pre:['blaadjes','appel','sokken','thee','peper','popcorn','lampen','bubbel','snorren'],
+ suf:['madelief','appel','sok','theepot','peper','popcorn','lamp','bubbel','snor'],glue:'',
+ eat:['Wormpje eet blaadje. Blaadje vereerd.','Eenzaam klokhuis opgehaald door wormpje.','Vermiste sok gevonden. In wormpje.',
+  'Wormpje neemt theezakje. Koekje ontbreekt.','PEPER! Wormpje heeft ineens haast.','Popcorn in wormpje. Er ploft iets.',
+  'Wormpje krijgt lampje. Wormpje helder.','Kauwgom! Wormpje gaat straks zweven.','Snor gevonden. Past precies op wormpje.'],
+ mix:'Het borrelt in het wormpje. Deskundigen gaan zitten.',
+ fresh:n=>`Nieuwe soort ontdekt: de ${n}!`,
+ grow:[n=>`Er groeit een ${n}. Met dank aan wormpje.`,n=>`Wormpje zegt plop. De ${n} zegt hallo.`,n=>`Tuin krijgt ${n}. Tuin sprakeloos.`],
+ ask:n=>`Kijkersvraag beantwoord: een ${n}! Kijker huilt.`,
+ leap:['Wormpje springt! Zwaartekracht onder de indruk.','Wormpje in de lucht. Vliegverkeer wacht netjes.','Wormpje komt boven om te zwaaien. Waarmee? Met alles.'],
+ high:n=>`Hoogterecord: ${n} hoog!`,
+ hug:['Twee wormpjes ontmoeten elkaar. KIJK DAN.','Wormpje zegt "wormpje" tegen wormpje.','Wormpjes in de knoop. Expres.','Wormpje knuffelt wormpje. Wereld even stil.'],
+ tug:'Vogel trekt aan wormpje!',snap:n=>`SPROING! Wormpje werd ${n} lang. Vogel snapt er niets van.`,
+ birdin:'Er is een merel geland. Wormpje ziet geen probleem.',birdout:'Merel vertrekt zonder wormpje. "Jammer," zegt merel.',
+ toot:'Wormpje speelt tuba. Eén noot. Wel de goede.',cloud:'Wormpje botst op wolk. Wolk giechelt, planten groeien.',
+ mole:'Wormpje kietelt mol. Mol had hier niet op gerekend.',molup:'Mol is wakker en voortaan fan van het wormpje.',
+ dog:'Een teckel! Dat is een wormpje met pootjes.',dogb:'Wormpje stuitert op teckel. Familiebezoek geslaagd.',
+ head:'Wormpje landt op verslaggever. Een hele eer.',
+ rain:'Regen! Het mooiste weer dat een wormpje kent.',disco:'Wormpjesdisco! Wriemel alsof niemand kijkt. Iedereen kijkt.',
+ giant:'ENORM WORMPJE GEZIEN! Spring om te zwaaien!',giantw:'Groot wormpje zwaait terug. Wij houden het niet droog.',
+ fall:['Het regent blaadjes.','Het regent klokhuizen.','Het regent sokken. Vooral linker.','Het regent theezakjes. Heet water volgt.','Het regent pepers. Denk om je tong.',
+  'Het regent popcorn. Zoete.','Het regent lampjes. Lichte buien dus.','Het regent kauwgom.','Het regent snorren. Dat is nieuw.'],
+ find:['Dinobot gevonden. Van een dino die vast van wormpjes hield.','Wormpje vindt tv. Wormpje ziet wormpje.','Wekker gevonden. Het is tijd voor wormpje.',
+  'Badeend gevonden. Zegt niets. Verdacht.','Linkerschoen gevonden. Rechts is nog zoek.','Sleutels gevonden! Iemand mag weer naar binnen.'],
+ crawl:'Eten komt zelf naar wormpje gewriemeld. Dat heet service.',
+ mile:[[10000,'10.000 kijkers! De buurvrouw kijkt nu ook.'],[100000,'100.000 kijkers! Wedstrijd op andere zender afgelast.'],
+  [250000,'250.000 kijkers! Spaghetti voelt zich vergeten.'],[500000,'Half miljoen kijkers! Voor een wormpje. Logisch.'],
+  [1e6,'EEN MILJOEN KIJKERS. Waarom? Nou ja, KIJK dan.'],[2e6,'TWEE MILJOEN! De televisies raken op.']],
+ bub:['KIJK DAN!','Wormpje!','Wat een wormpje.','Zag u dat?!','Nou ja, KIJK dan!','WORMPJE!','Ik hou het niet droog.'],
+ hi:['Wormpje!','Goedenavond. Wormpje.','Nou ja, KIJK dan.','Straks: een wormpje.'],bye:['Dag! Wormpje!','Wat een wormpje.','Tot morgen. Wormpje.'],
+ last:'Nog tien tellen wormpje! Daarna is het leven weer gewoon.',
+ first:'Goedendag. Wormpje. We gaan meteen naar het wormpje.',
+ facts:['Wormpjes hebben geen oren. Daar hebben ze nooit iets van gehoord.','Een wormpje heeft vijf paar hartjes. Het onze is ook al van het wormpje.',
+  'Wormpjes hebben geen ogen. Daar keek dit wormpje van op.','Onderzoek: tien van de tien wormpjes zijn een wormpje.','De cameraman is een slak. Hij is onderweg.',
+  'Wie dit nu filmt? Geen idee.','Het weer onder de grond: grond.','Verkeer: het wormpje heeft voorrang. Altijd.','Sport: wormpje wint. Er deed verder niemand mee.',
+  'Professor bevestigt: ja, dat is een wormpje.','Waarom iedereen kijkt? Nou ja, KIJK dan.','Wormpjes ademen door hun huid. Een neus is maar versiering.',
+  'Wormpje gaat linksaf. Of rechts. Prachtig in elk geval.','In ander nieuws: er is geen ander nieuws.','Wormpje wriemelt. Wij herhalen: wormpje wriemelt.',
+  'Deze uitzending duurt te kort, zegt iedereen met smaak.'],
+ // only when the reporter is your avatar. n = your name
+ you:{first:n=>`Goedendag, met ${n}. We gaan meteen naar het wormpje.`,head:n=>`Wormpje landt op ${n}. Een hele eer.`,
+  facts:[n=>`Verslaggever ${n} heeft geen vragen meer. Alleen nog: wormpje.`,n=>`${n} kreeg ook een ander onderwerp aangeboden. ${n} lachte.`]}},
+en:{
+ title:['The Little','Worm News'],doc:'The Little Worm News',sub:'Big news. Little worm.',
+ how:['Point with the mouse or the arrow keys.','Point with your finger.'],how2:'The little worm will wriggle there!',start:'GO LIVE!',
+ back:'← All games',live:'LIVE',fact:'WORM FACT',brk:'BREAKING',req:'Viewer request',x2:'RAIN: all x2',hint:'Point here!',ask1:'wormy?',
+ endh:'THAT WAS THE LITTLE WORM NEWS',best:n=>'Record: '+n+' viewers',rec:'NEW RATINGS RECORD!',again:'More worm!',
+ book:(a,b)=>`Plant book ${a}/${b}`,close:'Back',
+ stats:['plants grown','new species','worms hugged','highest leap'],worms:n=>n+(n==='1'?' worm':' worms'),
+ why:[[0,'people watched a little worm. The rest have no idea what they missed.'],
+  [250000,'people watched a little worm. Nobody knows why.'],
+  [600000,'people burnt their dinner over a little worm.'],
+  [1e6,'people. One little worm. What more is there to say?'],
+  [1.7e6,'people. The streets were empty. The worm was not.']],
+ one:['perfectly ordinary daisy','apple core tree','sock tree','tea bag bush','little flame plant','popcorn palm','reading lamp tree','bubblegum tree','moustache bush'],
+ pre:['leafy','apple','sock','tea','pepper','popcorn','lamp','bubble','moustache'],
+ suf:['daisy','apple','sock','teapot','pepper','popcorn','lamp','bubble','moustache'],glue:' ',
+ eat:['Little worm eats leaf. Leaf honoured.','Lonely apple core picked up by little worm.','Missing sock located. Inside worm.',
+  'Little worm takes tea bag. No biscuit offered.','PEPPER! Little worm suddenly in a hurry.','Popcorn inside worm. Something is popping.',
+  'Worm gets a light. Worm very bright.','Bubblegum! Wormy may float shortly.','Moustache found. Fits the worm perfectly.'],
+ mix:'Something is bubbling in the worm. Experts are sitting down.',
+ fresh:n=>`New species discovered: the ${n}!`,
+ grow:[n=>`New in the garden: one ${n}. Thank you, little worm.`,n=>`The worm says plop. The ${n} says hello.`,n=>`Garden receives ${n}. Garden speechless.`],
+ ask:n=>`Viewer request granted: one ${n}! Viewer in tears.`,
+ leap:['Little worm jumps! Gravity impressed.','Worm airborne. Planes politely waiting.','Wormy pops up to wave. With what? With everything.'],
+ high:n=>`Height record: ${n} high!`,
+ hug:['Two little worms meet. JUST LOOK AT THEM.','Worm says "worm" to worm.','Worms tied in a knot. On purpose.','Little worm hugs little worm. World pauses.'],
+ tug:'Bird is pulling the little worm!',snap:n=>`SPROING! Wormy stretched to ${n} long. Bird baffled.`,
+ birdin:'A blackbird has landed. Little worm sees no problem.',birdout:'Blackbird leaves without worm. "Pity," says blackbird.',
+ toot:'Little worm plays tuba. One note. The right one.',cloud:'Worm bumps cloud. Cloud giggles, plants grow.',
+ mole:'Little worm tickles mole. Mole had other plans.',molup:'Mole is awake and now a fan of the little worm.',
+ dog:'A sausage dog! That is a worm with legs.',dogb:'Worm bounces on sausage dog. Lovely family visit.',
+ head:'Little worm lands on reporter. A true honour.',
+ rain:'Rain! The finest weather known to worm.',disco:'Worm disco! Wriggle like nobody is watching. Everybody is.',
+ giant:'ENORMOUS WORMY SPOTTED! Jump to wave!',giantw:'Big worm waves back. Not a dry eye in the studio.',
+ fall:['It is raining leaves.','It is raining apple cores.','It is raining socks. Mostly left ones.','It is raining tea bags. Hot water to follow.','It is raining peppers. Mind your tongue.',
+  'It is raining popcorn. The sweet kind.','It is raining lamps. Light showers, then.','It is raining bubblegum.','It is raining moustaches. That is new.'],
+ find:['Dinosaur bone found. That dinosaur surely loved worms.','Little worm finds TV. Worm sees worm.','Alarm clock found. It is worm o\'clock.',
+  'Rubber duck found. Says nothing. Suspicious.','Left shoe found. Right shoe still at large.','Keys found! Somebody can go home again.'],
+ crawl:'Food wriggles to little worm by itself. Now that is service.',
+ mile:[[10000,'10,000 viewers! The neighbour has tuned in.'],[100000,'100,000 viewers! Big match on other channel called off.'],
+  [250000,'250,000 viewers! Spaghetti feels forgotten.'],[500000,'Half a million viewers! For a little worm. Naturally.'],
+  [1e6,'ONE MILLION VIEWERS. Why? Well, JUST LOOK.'],[2e6,'TWO MILLION! We are running out of televisions.']],
+ bub:['JUST LOOK!','Wormy!','What a worm.','Did you see that?!','Well, LOOK at it!','LITTLE WORM!','I am not crying.'],
+ hi:['Wormy!','Good evening. Worm.','Well, JUST LOOK.','Up next: a little worm.'],bye:['Bye! Wormy!','What a worm.','Same worm tomorrow.'],
+ last:'Ten more seconds of worm! Then life goes back to normal.',
+ first:'Hello. Worm. We go straight to the little worm.',
+ facts:['Worms have no ears. They have never heard about it.','A worm has five pairs of hearts. Ours belongs to the worm too.',
+  'Worms have no eyes. This one did not see that coming.','Study: ten out of ten little worms are little worms.','Our cameraman is a snail. He is on his way.',
+  'Who is filming this? No idea.','Underground weather: ground.','Traffic: the little worm has right of way. Always.','Sport: little worm wins. Nobody else took part.',
+  'Professor confirms: yes, that is a worm.','Why is everyone watching? Well, JUST LOOK.','Worms breathe through their skin. Noses are decoration.',
+  'Worm turns left. Or right. Gorgeous either way.','In other news: there is no other news.','Worm wriggles. We repeat: worm wriggles.',
+  'This show is too short, says everyone with taste.'],
+ you:{first:n=>`Hello, ${n} here. We go straight to the little worm.`,head:n=>`Little worm lands on ${n}. A true honour.`,
+  facts:[n=>`Reporter ${n} has no further questions. Only: worm.`,n=>`${n} was offered another story. ${n} laughed.`]}}};
+const store={
+ get(k){try{return localStorage.getItem('worm-'+k)}catch(e){return null}},
+ set(k,v){try{localStorage.setItem('worm-'+k,v)}catch(e){}}
+};
+let lang=(navigator.language||'').toLowerCase().startsWith('nl')?'nl':'en';
+try{const l=localStorage.getItem('language');if(l==='nl'||l==='en')lang=l}catch(e){}
+const T=TEXT[lang];
+
+/* ============================ HELPERS ============================ */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,INK='#3b1d2a';
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
+const locale=lang==='nl'?'nl-NL':'en-GB',fmt=n=>Math.round(n).toLocaleString(locale),dec=n=>n.toLocaleString(locale,{maximumFractionDigits:1});
+const elastic=t=>t>=1?1:t<=0?0:1-Math.pow(2,-9*t)*Math.cos(t*13);
+const FONT='"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif';
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches;
+
+/* ============================ SOUND ============================ */
+const A={ctx:null,muted:store.get('mute')==='1',beat:0,next:0};
+function audioOn(){
+ if(A.ctx){if(A.ctx.state==='suspended')A.ctx.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ const x=A.ctx=new AC(),co=x.createDynamicsCompressor();
+ A.out=x.createGain();A.out.gain.value=A.muted?0:.8;A.out.connect(co);co.connect(x.destination);
+ A.mus=x.createGain();A.mus.gain.value=.34;A.mus.connect(A.out);
+ const b=A.noise=x.createBuffer(1,x.sampleRate,x.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ // one oscillator that keeps squeaking along with how far the worm is stretched
+ A.sq=x.createOscillator();A.sq.type='triangle';A.sqg=x.createGain();A.sqg.gain.value=0;A.sq.connect(A.sqg);A.sqg.connect(A.out);A.sq.start();
+ A.next=x.currentTime+.1;setInterval(musicTick,50);
+}
+function tone(f0,f1,d,type='sine',v=.2,at=0,dest){ // a note that slides from f0 to f1
+ if(!A.ctx)return;
+ const x=A.ctx,t=x.currentTime+at,o=x.createOscillator(),g=x.createGain();
+ o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.015,d*.2));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(g);g.connect(dest||A.out);o.start(t);o.stop(t+d+.02);
+}
+function hiss(d,f0,f1,q,v,at=0,dest){ // filtered noise: crumbs, squelches, whooshes
+ if(!A.ctx)return;
+ const x=A.ctx,t=x.currentTime+at,s=x.createBufferSource(),f=x.createBiquadFilter(),g=x.createGain();
+ s.buffer=A.noise;s.loop=true;f.type='bandpass';f.Q.value=q;
+ f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*.3);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ s.connect(f);f.connect(g);g.connect(dest||A.out);s.start(t,Math.random()*.5);s.stop(t+d+.02);
+}
+const sfx={
+ squish(k){const p=rnd(.85,1.2);hiss(.13,260*p,820*p,5,.17*k);tone(150*p,230*p,.09,'sine',.07*k)},
+ hap(){tone(300,620,.07,'square',.06);hiss(.09,1400,500,2,.2,.03);tone(500,240,.1,'sine',.16,.07)},
+ plop(){tone(190,85,.1,'sine',.35);tone(120,720,.14,'sine',.3,.09);hiss(.06,700,1500,3,.12,.1)},
+ boing(){for(let i=0;i<5;i++)tone(170+i*55,330+i*70,.11,'triangle',.2/(i*.5+1),i*.075)},
+ leap(){tone(220,760,.24,'sine',.2);hiss(.2,500,2200,1.5,.16)},
+ land(){tone(150,55,.16,'sine',.34);hiss(.18,900,240,1.2,.26)},
+ toot(){tone(87,87,.34,'sawtooth',.13);tone(131,131,.34,'sawtooth',.09);tone(117,175,.5,'sawtooth',.14,.34);tone(175,262,.5,'sawtooth',.09,.34)},
+ ding(i){const s=[523,587,659,784,880,1047,1175,1319];tone(s[i%8],s[i%8],.35,'triangle',.18);tone(s[(i+2)%8],s[(i+2)%8],.4,'triangle',.12,.09)},
+ fresh(){[659,784,1047,1319].forEach((f,i)=>tone(f,f,.3,'triangle',.17,i*.08))},
+ mix(){for(let i=0;i<5;i++)tone(rnd(200,360),rnd(480,900),.07,'sine',.13,i*.06)},
+ chirp(){for(let i=0;i<3;i++)tone(2100+i*200,2900,.07,'sine',.07,i*.1)},
+ woof(){tone(330,170,.12,'sawtooth',.12);tone(390,190,.12,'sawtooth',.12,.2)},
+ giggle(){for(let i=0;i<4;i++)tone(430+i%2*90,540+i%2*90,.07,'triangle',.11,i*.09)},
+ worm(p=1){tone(520*p,640*p,.12,'sine',.16);tone(760*p,980*p,.16,'sine',.16,.14)}, // "worm-pje!"
+ boink(){tone(260,110,.14,'triangle',.22)},
+ bla(){for(let i=0;i<5;i++)tone(rnd(170,290),rnd(150,260),.07,'square',.022,i*.085)},
+ jingle(){[[392,0],[392,.14],[523,.28],[659,.42],[784,.62]].forEach(([f,t])=>{tone(f,f,.26,'triangle',.18,t);tone(f/2,f/2,.26,'sawtooth',.045,t)})}
+};
+// Music: a swinging little tune whose notes slide, because worms slide
+const MEL=[76,0,79,0,81,79,0,76, 73,0,76,0,79,76,0,73, 74,0,77,0,81,77,0,74, 71,74,0,77,0,79,77,74,
+ 84,0,0,79,0,81,0,79, 76,0,73,0,76,0,79,0, 77,0,81,0,84,81,0,77, 79,0,77,0,74,0,71,0];
+const BAS=[48,45,50,43],CH=[[64,67],[61,67],[65,69],[65,71]],hz=m=>440*Math.pow(2,(m-69)/12);
+function musicTick(){
+ if(!A.ctx||A.ctx.state!=='running')return;
+ const party=ev.name==='disco'&&G.mode==='play',bpm=party?128:G.mode==='play'&&G.left<11?138:112,st=30/bpm;
+ if(A.next<A.ctx.currentTime-.3)A.next=A.ctx.currentTime+.05;
+ while(A.next<A.ctx.currentTime+.16){
+  const b=A.beat%64,bar=b>>3,s=b%8,at=A.next-A.ctx.currentTime+(s%2?st*.22:0),r=BAS[bar%4],m=A.mus;
+  if(MEL[b])tone(hz(MEL[b]-(b%16===4?1:0)),hz(MEL[b]),st*1.5,'sine',.3,at,m);
+  if(s%4===0)tone(hz(r+(s?7:0)),hz(r+(s?7:0)),st*1.7,'triangle',.5,at,m);
+  if(s%4===2)CH[bar%4].forEach(n=>tone(hz(n),hz(n),.09,'triangle',.2,at,m));
+  if(s%2)hiss(.04,6000,7000,1,.1,at,m);
+  if(party&&s%2===0)tone(140,45,.14,'sine',.8,at,m);
+  A.next+=st;A.beat++;
+ }
+}
+function setMute(v){A.muted=v;store.set('mute',v?'1':'0');if(A.out)A.out.gain.value=v?0:.8;$('mute').textContent=v?'\u{1F507}':'\u{1F50A}'}
+
+/* ============================ WORLD STATE ============================ */
+const W=2600,DEEP=610,SLOT=74,GRAV=1000,ROUND=130,SPECIES=45;
+const gy=x=>13*Math.sin(x/190)+7*Math.sin(x/77);              // height of the grass at x
+const cv=$('c'),cx=cv.getContext('2d');
+let vw=1000,vh=600,S=1,DPR=1,now=0;                           // visible world size, scale, clock
+const cam={x:W/2,y:0,shake:0};
+const G={mode:'title',t:0,left:ROUND,view:3,shown:3,foods:[],plants:[],seeds:[],friends:[],finds:[],pops:[],parts:[],clouds:[],stats:{}};
+let book=new Set(); // discovered plants, as "a-b"
+try{book=new Set(JSON.parse(store.get('book')||'[]').filter(k=>/^[0-8]-[0-8]$/.test(k)))}catch(e){}
+const ev={name:'',t:0,flag:false};                            // the special event that is going on
+const human={x:W/2,state:'idle',t:0,bub:'',bubT:0},snail={x:0};
+const tuba={x:0,cool:0,blow:0},mole={x:0,y:0,tick:0,st:'sleep',t:0},bird={st:'away',x:0,y:0,t:0,hop:0,dir:1},dog={on:false,x:0,dir:1,hit:0};
+const stones=[],spuds=[],houses=[],stars=[];
+for(let i=0;i<150;i++)stones.push({x:rnd(0,W),y:rnd(45,760),r:rnd(4,15),c:pick(['#7d5a4d','#8d6b58','#6a4742','#9b7a63']),a:rnd(0,3)});
+for(let i=0;i<60;i++)stars.push([Math.random(),Math.random()*.6,rnd(1,2.6)]);
+for(let i=0;i<24;i++)houses.push({x:i*125+rnd(-25,25),w:rnd(62,90),h:rnd(48,90),c:pick(['#c98a7a','#d8a878','#a7849c','#8fa3b8']),o:Math.random()});
+const tc=document.createElement('canvas');tc.width=W/2;tc.height=400;const tx=tc.getContext('2d'); // dug tunnels, half size
+const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+const plantName=(a,b)=>{if(a>b)[a,b]=[b,a];return a===b?T.one[a]:T.pre[a]+T.glue+T.suf[b]};
+
+/* ============================ THE WORM ============================ */
+/* The body is a chain of soft nodes. Only the head steers. Every link has its own rest length, and a squeeze
+   wave runs through those lengths from head to tail: long = thin, short = fat, just like the real thing. */
+const N=26,L0=10,R=19;
+const worm={n:[],w:[],wv:[],lumps:[],blink:2,len:1,sq:0,near:1e9,ax:0,ay:0};
+function resetWorm(x,y){
+ worm.n=[];worm.w=[];worm.wv=[];
+ for(let i=0;i<N;i++){const a=x-i*6.5,b=y+Math.sin(i*.5)*8;worm.n.push({x:a,y:b,px:a,py:b});worm.w.push(R);worm.wv.push(0)}
+ Object.assign(worm,{ang:0,sp:0,vx:0,vy:0,air:false,ph:0,S:.7,Sv:0,run:0,st:'free',t:0,apex:0,lumps:[],hot:0,gum:0,glow:0,snor:0,mood:'',moodT:0,bump:0,friend:null,far:0});
+}
+const mood=(m,t=1)=>{worm.mood=m;worm.moodT=t};
+function leapOut(){
+ const h=worm.n[0];worm.air=true;worm.apex=0;
+ worm.vy=Math.min(worm.vy*1.22,worm.sp>110?-340:-190);worm.vx*=1.05;                  // even a sloppy leap is a nice leap
+ if(worm.sp>110){sfx.leap();dirt(h.x,gy(h.x),14,-220)}
+ mood('whee',.9);
+}
+function landIn(){
+ const h=worm.n[0];worm.air=false;
+ worm.sp=clamp(Math.hypot(worm.vx,worm.vy)*.8,160,600);worm.ang=Math.atan2(Math.max(60,worm.vy),worm.vx);
+ worm.Sv-=5;h.y=gy(h.x)+1;dirt(h.x,gy(h.x),12,-160);sfx.land();
+ if(worm.apex>250)shake(5);
+ if(G.mode==='play')leapScore();
+}
+function steerInSoil(dt,inp){
+ const w=worm;let diff=0;
+ if(inp.m>0){diff=angDiff(Math.atan2(inp.dy,inp.dx),w.ang);w.ang+=clamp(diff*10,-8.5,8.5)*dt}
+ w.run=clamp(w.run+(inp.m>.6&&Math.abs(diff)<.6?.7:-2)*dt,0,1);                       // going straight builds up speed
+ const v=300*inp.m*(1+.4*w.run)*(w.hot>0?1.6:1)*(ev.name==='rain'?1.15:1)*(1-.3*Math.abs(diff)/Math.PI);
+ w.sp+=(v-w.sp)*(v>w.sp?5.5:3.2)*dt;
+ const old=w.ph;w.ph+=TAU*(.45+w.sp/150)*dt;                                          // one squeeze wave = one squelch
+ if(Math.floor(w.ph/TAU)!==Math.floor(old/TAU)&&w.sp>40)sfx.squish(clamp(w.sp/330,.2,1));
+ const e=w.sp*(1+.32*Math.sin(w.ph)),a=w.ang+.34*Math.sin(w.ph*.5)*Math.min(1,w.sp/200);
+ w.vx=Math.cos(a)*e;w.vy=Math.sin(a)*e;
+ if(w.sp<30){w.vx+=Math.cos(now*1.9)*9;w.vy+=Math.sin(now*2.7)*7}                     // a wormpje is never completely still
+}
+function flyInAir(dt,inp,g){
+ const w=worm;w.ph+=TAU*1.4*dt;w.vy+=GRAV*(w.gum>0?.42:1)*dt;
+ if(inp.m>0){w.vx=clamp(w.vx+inp.dx*inp.m*460*dt,-430,430);if(inp.dy>.4)w.vy+=500*inp.dy*dt}
+ w.apex=Math.max(w.apex,g-w.n[0].y);w.ang=Math.atan2(w.vy,w.vx);
+}
+function stepWorm(dt,inp){
+ const w=worm,h=w.n[0],ox=h.x,oy=h.y;let moving=w.st!=='free';
+ for(const k of ['hot','gum','glow','snor','moodT','bump'])if(w[k]>0)w[k]-=dt;
+ if(w.moodT<=0)w.mood='';
+ if(w.st==='free'){
+  const g=gy(h.x);
+  if(w.air&&h.y>g&&w.vy>0)landIn();else if(!w.air&&h.y<g)leapOut();
+  if(w.air)flyInAir(dt,inp,g);else{steerInSoil(dt,inp);moving=inp.m>.05}
+  h.x+=w.vx*dt;h.y+=w.vy*dt;
+  // soft edges: the worm squashes against them, nothing worse
+  let hit=false;
+  if(h.x<50){h.x=50;hit=true;w.vx=Math.abs(w.vx)}
+  if(h.x>W-50){h.x=W-50;hit=true;w.vx=-Math.abs(w.vx)}
+  if(h.y>DEEP){h.y=DEEP;hit=true}
+  if(hit&&w.bump<=0&&w.sp>120){w.bump=.8;w.Sv-=6;w.sp*=.5;sfx.boink()}
+ }else{scripted(dt,h);if(w.st!=='free'){w.vx=(h.x-ox)/dt;w.vy=(h.y-oy)/dt}}
+ h.px=ox;h.py=oy;
+ // resting = scrunched up, moving = long. An underdamped spring in between makes it wobble.
+ w.Sv+=(((w.air?1.08:moving?1:.6)-w.S)*95-w.Sv*6.5)*dt;w.S=clamp(w.S+w.Sv*dt,.4,1.5);
+ stepBody(dt);
+ w.far+=Math.hypot(h.x-ox,h.y-oy);
+ if((w.blink-=dt)<-.12)w.blink=rnd(1.5,4);
+ if(Math.random()<.06&&!w.air&&w.sp>150)dirt(h.x,h.y,1,-30);
+}
+function stepBody(dt){
+ const w=worm,amp=.16+.24*Math.min(1,w.sp/200);let total=0;
+ for(let i=1;i<N;i++){
+  const n=w.n[i],p=w.n[i-1],nx=n.x,ny=n.y,free=n.y<gy(n.x)-3&&w.st!=='tug';
+  if(free){n.x+=(n.x-n.px)*.985;n.y+=(n.y-n.py)*.985+GRAV*dt*dt*.9}                   // above ground: a loose, swinging rope
+  if(w.st==='tug'){                                                                   // held by the bird: one long, humming elastic
+   const a=w.n[0],f=i/(N-1),q=Math.sin(i*1.3+now*45)*3;
+   n.x=lerp(n.x,lerp(a.x,w.ax,f)+q,.25);n.y=lerp(n.y,lerp(a.y,w.ay,f),.25);
+  }else{                                                                              // pulled along strongly, pushed back only softly
+   const dx=p.x-n.x,dy=p.y-n.y,d=Math.hypot(dx,dy)||.01,rest=L0*w.S*(1+amp*Math.sin(w.ph-i*.62)),k=d>rest?.62:free?.14:.012;
+   const move=Math.max((d-rest)*k,d-L0*2.6),mx=dx/d*move,my=dy/d*move;                 // never longer than 2.6 times its own length
+   n.x+=mx;n.y+=my;
+   if(free){n.px=nx+mx*.5;n.py=ny+my*.5;continue}                                      // only half of the pull becomes speed, or the tail turns into a whip
+  }
+  n.px=nx;n.py=ny;
+ }
+ for(let i=0;i<N;i++){                                                                // jelly: width follows length, with a wobble
+  const a=w.n[Math.max(0,i-1)],b=w.n[Math.min(N-1,i+1)],d=Math.hypot(a.x-b.x,a.y-b.y)/(i===0||i===N-1?1:2)||1;total+=d;
+  const form=i<2?1.14:i>N-8?lerp(1,.42,(i-N+8)/7):i>5&&i<10?1.1:1;
+  let want=R*clamp(Math.sqrt(L0/d),.5,1.42)*form;
+  if(i===0)want=Math.max(want,R*1.02);
+  for(const l of w.lumps){const q=(i-l.s)/1.9;want+=(l.k.length>1?17:13)*Math.exp(-q*q)}
+  w.wv[i]+=((want-w.w[i])*620-w.wv[i]*17)*dt;w.w[i]+=w.wv[i]*dt;
+ }
+ const len=total/(N*L0),change=Math.abs(len-w.len)/dt;w.len=len;w.sq=lerp(w.sq,clamp(change*.02,0,1),.06);
+}
+// moments in which the worm is taken along: hugging a friend, inside the tuba, held by the bird
+function scripted(dt,h){
+ worm.t+=dt;
+ if(worm.st==='hug'){
+  const f=worm.friend,a=worm.ha+worm.t*9.2*worm.hs,r=lerp(Math.max(worm.hr,30),36,Math.min(1,worm.t*4));
+  h.x=f.x+Math.cos(a)*r;h.y=f.y+Math.sin(a)*r;worm.ph+=dt*14;
+  if(worm.t>1.15){worm.st='free';worm.ang=a+Math.PI/2*worm.hs;worm.sp=260;worm.Sv+=4;hugDone(f)}
+ }else if(worm.st==='tube'){
+  const u=clamp(worm.t,0,1),p=tubaPt(u*u*(3-2*u)),k=Math.min(1,worm.t*7);
+  h.x=lerp(h.x,p[0],k);h.y=lerp(h.y,p[1],k);tuba.blow=1;worm.ph+=dt*20;
+  if(u>=1){
+   Object.assign(worm,{st:'free',air:true,apex:0,vx:rnd(-60,60),vy:-980});tuba.cool=4;
+   mood('whee',1.6);shake(6);burst(h.x,h.y,'#ffd84a',16);sfx.boing();add(12000,h.x,h.y-40);say(T.toot,'live',2);G.stats.tuba++;
+  }
+ }else if(worm.st==='tug'){
+  const u=clamp(worm.t/1.7,0,1);
+  bird.y=gy(bird.x)-60-(235+14*Math.sin(now*22))*(1-Math.pow(1-u,2));bird.x+=Math.sin(now*9)*30*dt;
+  h.x=lerp(h.x,bird.x-bird.dir*64,.2);h.y=lerp(h.y,bird.y-42,.2);
+  if(Math.random()<.09)tone(260+u*520,320+u*620,.08,'triangle',.07);
+  if(u>=1){
+   const len=(worm.ay-h.y)/(N*L0*.62);
+   Object.assign(worm,{st:'free',air:true,apex:0,vx:-bird.dir*230,vy:-560});mood('whee',1.5);bird.st='dizzy';bird.t=0;
+   shake(7);sfx.boing();burst(h.x,h.y,'#4a4152',12);add(30000,h.x,h.y-50);say(T.snap(T.worms(dec(len))),'brk',3);G.stats.tug++;
+  }
+ }
+}
+
+/* ============================ GAME RULES ============================ */
+function add(n,x,y){ // viewers are the score
+ if(ev.name==='rain')n*=2;
+ const old=G.view;G.view+=n;G.pops.push({x,y,t:0,s:'+'+fmt(n),b:n>=20000});
+ for(const m of T.mile)if(old<m[0]&&G.view>=m[0])say(m[1],'brk',4);
+}
+const shake=k=>{if(!calm)cam.shake=Math.max(cam.shake,k)};
+function part(o){if(G.parts.length<260)G.parts.push(Object.assign({vx:0,vy:0,g:500,t:0,life:.8,r:5,c:'#fff',k:'dot'},o))}
+function dirt(x,y,n,up){for(let i=0;i<n;i++)part({x:x+rnd(-12,12),y:y+rnd(-6,6),vx:rnd(-130,130),vy:up*rnd(.3,1.2),r:rnd(2.5,6),c:pick(['#8a5a44','#6b4236','#a8765a']),life:rnd(.4,.9)})}
+function burst(x,y,c,n,k='dot'){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(60,260);part({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,c,k,r:rnd(4,9),g:k==='heart'?-60:380,life:rnd(.6,1.2)})}}
+let newsPrio=0,newsT=0,factBag=[];
+function say(s,tag='live',prio=1){ // a headline. Less important news never pushes away more important news.
+ if(newsT<2.2&&prio<newsPrio||newsT<1.1&&prio===newsPrio)return;
+ newsPrio=prio;newsT=0;$('tag').textContent=T[tag];$('tag').className=tag;
+ const l=$('line');l.textContent=s;l.classList.remove('in');void l.offsetWidth;l.classList.add('in');sfx.bla();
+ human.t=1.5;human.state=prio>=3?'gasp':prio>=2?'cheer':'talk';
+ if(prio>=2||Math.random()<.3){human.bub=pick(T.bub);human.bubT=1.9}
+}
+function startGame(){
+ audioOn();sfx.jingle();
+ Object.assign(G,{mode:'play',t:0,left:ROUND,view:3,shown:3,foods:[],plants:[],seeds:[],pops:[],parts:[],lastEat:0,idle:0,moved:false,warned:false,crawl:false,
+  req:null,reqT:13,discoT:0,stats:{plants:0,fresh:0,hugs:0,leap:0,tug:0,tuba:0}});
+ // every round: another order of foods and events, other places for everything
+ G.kinds=[0,...shuffle([1,2,3,4,5,6,7,8])];G.open=3;
+ G.evs=shuffle(['rain','dog','foodrain','disco','giant']).slice(0,4);G.evs.splice(Math.random()*3|0,0,'bird');G.evT=19;
+ ev.name='';bird.st='away';dog.on=false;newsPrio=0;newsT=9;
+ tx.clearRect(0,0,tc.width,tc.height);resetWorm(W/2,165);human.x=W/2-170;human.bubT=0;snail.x=W/2-1500;
+ const bay=shuffle([260,640,1000,1640,1990,2340]);Object.assign(tuba,{x:bay[0],cool:0,blow:0});
+ Object.assign(mole,{x:bay[1]+rnd(-40,40),y:rnd(330,420),tick:0,st:'sleep',t:0});
+ spuds.length=0;for(let i=2;i<6;i++)spuds.push({x:bay[i]+rnd(-60,60),y:rnd(180,520),r:rnd(34,46),a:rnd(-.5,.5)});
+ const look=shuffle([0,1,2,3,4,5]);
+ G.friends=[430,-520,820,-880,1150,-1160].map((d,i)=>({x:W/2+d+rnd(-50,50),y:i?rnd(130,500):215,i:look[i],st:'under',t:0}));
+ G.finds=shuffle([0,1,2,3,4,5]).slice(0,3).map((k,i)=>({k,x:W/2+[-260,700,-1010][i]+rnd(-90,90),y:rnd(440,570),got:false}));
+ G.clouds=[tuba.x+10,tuba.x<W/2?tuba.x+620:tuba.x-620,W/2,rnd(200,W-200)].map((x,i)=>({x,y:-rnd(330,400)-i%2*40,t:0,sq:0}));
+ G.foods.push({k:0,x:W/2+215,y:150,t:0,st:'soil'});for(let i=0;i<8;i++)spawnFood();
+ ptr.on=ptr.on&&ptr.touch;ptr.linger=0;cam.x=W/2;cam.y=60;
+ $('title').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('req').classList.add('hide');say(T.first,'live',2);
+}
+function spawnFood(near){
+ const h=worm.n[0];let k=pick(G.kinds.slice(0,G.open));
+ if(G.req&&Math.random()<.55){ // help with the viewer request
+  const miss=[G.req.a,G.req.b].filter(q=>!G.foods.some(f=>f.k===q&&Math.abs(f.x-h.x)<700));if(miss.length)k=pick(miss);
+ }
+ for(let i=0;i<14;i++){
+  const x=clamp(h.x+(Math.random()<.5?-1:1)*(near?rnd(130,220):rnd(170,820)),90,W-90),y=rnd(65,545);
+  if(G.foods.some(f=>Math.hypot(f.x-x,f.y-y)<95)||Math.hypot(tuba.x-70-x,250-y)<150||Math.hypot(mole.x-x,mole.y-y)<100||Math.hypot(h.x-x,h.y-y)<120)continue;
+  G.foods.push({k,x,y,t:0,st:'soil'});return;
+ }
+}
+function eat(f){
+ sfx.hap();mood('eat',.35);burst(f.x,f.y,COL[f.k],7);G.lastEat=G.t;add(1500,f.x,f.y-30);
+ const l=worm.lumps.find(l=>l.k.length===1&&l.s<N*.82);
+ if(l){l.k.push(f.k);l.s=Math.max(2,l.s-5);sfx.mix();worm.Sv+=3;say(T.mix)}            // two things in one belly make a crossbreed
+ else{worm.lumps.push({k:[f.k],s:0});say(T.eat[f.k])}
+ if(f.k===4)worm.hot=4.5;
+ if(f.k===6)worm.glow=9;
+ if(f.k===7)worm.gum=7;
+ if(f.k===8)worm.snor=12;
+}
+function plop(l){
+ const t=worm.n[N-1],a=l.k[0],b=l.k.length>1?l.k[1]:a;
+ sfx.plop();worm.wv[N-1]+=160;worm.wv[N-4]+=200;worm.Sv+=2;if(!worm.air)worm.sp=Math.min(560,worm.sp+110);
+ burst(t.x,t.y,'#8a5a44',9);G.seeds.push({x:t.x,y:t.y,a:Math.min(a,b),b:Math.max(a,b),trail:[]});
+}
+function growPlant(s){
+ const want=Math.round(s.x/SLOT);let best=-1,bd=99,lvl=1;
+ for(let i=1;i<W/SLOT-1;i++){
+  const d=Math.abs(i-want);if(d<bd&&d<4&&Math.abs(i*SLOT-tuba.x)>55&&!G.plants.some(p=>p.i===i)){bd=d;best=i}
+ }
+ if(best<0){ // no room left here: replace the nearest plant with a bigger one
+  best=clamp(want,1,Math.floor(W/SLOT)-2);const o=G.plants.find(p=>p.i===best);
+  if(o){lvl=Math.min(1.6,o.lvl+.25);G.plants.splice(G.plants.indexOf(o),1)}
+ }
+ const p={i:best,x:best*SLOT+rnd(-8,8),a:s.a,b:s.b,t:0,lvl},id=key(s.a,s.b),name=plantName(s.a,s.b),y=gy(p.x)-150;G.plants.push(p);G.stats.plants++;
+ const isNew=!book.has(id),asked=G.req&&key(G.req.a,G.req.b)===id;let pts=s.a===s.b?10000:18000;
+ if(isNew){book.add(id);store.set('book',JSON.stringify([...book]));G.stats.fresh++;pts+=15000;sfx.fresh()}else sfx.ding(G.stats.plants);
+ if(asked){pts+=40000;G.req=null;G.reqT=5;$('req').classList.add('hide');burst(p.x,y,'#ffd84a',26,'star');sfx.jingle()}
+ add(pts,p.x,y);burst(p.x,y+40,COL[s.b],8);say(asked?T.ask(name):isNew?T.fresh(name):pick(T.grow)(name),'live',asked?3:2);
+}
+function leapScore(){ // height is measured in wormpjes, the only honest unit
+ const ap=worm.apex,h=worm.n[0];if(ap<45)return;
+ add(Math.round(ap/4)*100,h.x,gy(h.x)-60);
+ if(ev.name==='giant'&&!ev.flag&&ev.t>1){ev.flag=true;add(25000,h.x,gy(h.x)-110);say(T.giantw,'brk',3)}
+ else if(ap>G.stats.leap+25&&G.stats.leap>0)say(T.high(T.worms(dec(ap/160))),'live',2);
+ else if(Math.random()<.5)say(pick(T.leap));
+ G.stats.leap=Math.max(G.stats.leap,ap);
+}
+function hugDone(f){
+ f.st='rise';f.t=0;G.stats.hugs++;sfx.worm();sfx.worm(1.35);burst(f.x,f.y,'#ff5d7d',14,'heart');
+ add(15000,f.x,f.y-40);say(T.hug[(G.stats.hugs-1)%4],'live',2);mood('love',1.4);
+}
+const EVLEN={rain:15,disco:13,giant:11,foodrain:6};
+function startEvent(name){
+ const x=worm.n[0].x;Object.assign(ev,{name:EVLEN[name]?name:'',t:0,flag:false});
+ if(name==='bird'){Object.assign(bird,{st:'in',t:0,dir:Math.random()<.5?1:-1,tx:clamp(x+rnd(-160,160),120,W-120)});bird.x=bird.tx+bird.dir*600;bird.y=-500;sfx.chirp();say(T.birdin,'brk',2)}
+ if(name==='dog'){dog.dir=Math.random()<.5?1:-1;dog.on=true;dog.x=cam.x-dog.dir*(vw/2+160);sfx.woof();say(T.dog,'brk',2)}
+ if(name==='rain')say(T.rain,'brk',3);
+ if(name==='disco')say(T.disco,'brk',3);
+ if(name==='giant'){say(T.giant,'brk',3);shake(4)}
+ if(name==='foodrain'){
+  const k=G.kinds[1+Math.random()*(G.open-1)|0];say(T.fall[k],'brk',3);
+  for(let i=0;i<12;i++)G.foods.push({k,x:clamp(x+rnd(-520,520),80,W-80),y:-rnd(480,1200),t:rnd(0,9),st:'fall',to:rnd(55,190)});
+ }
+}
+function play(dt){
+ const h=worm.n[0],inp=getInput();G.t+=dt;G.left=ROUND-G.t;newsT+=dt;stepWorm(dt,inp);
+ if(inp.m>.1){G.idle=0;if(worm.far>260)G.moved=true}else G.idle+=dt;
+ schedule(dt,h);stepFood(dt,h);stepMeetings(dt,h,inp);stepBird(dt,h);stepHuman(dt,h.x);snail.x+=11.2*dt;
+ if(newsT>5.5){if(!factBag.length)factBag=shuffle([...T.facts]);say(factBag.pop(),'fact',0)}
+ if(G.left<10.5&&!G.warned){G.warned=true;say(T.last,'brk',5)}
+ if(Math.random()<.04)for(const p of G.plants)if((p.a===5||p.b===5)&&Math.random()<.2)part({x:p.x,y:gy(p.x)-130*p.lvl,vx:rnd(-90,90),vy:-200,c:'#fff3cf',r:6,life:1});
+ if(G.left<=0)showEnd();
+}
+function schedule(dt,h){ // new kinds of food, special events, viewer requests
+ const open=Math.min(9,3+Math.floor(G.t/12));
+ if(open>G.open){G.open=open;G.foods.push({k:G.kinds[open-1],x:clamp(h.x+(h.x<W/2?1:-1)*rnd(180,300),90,W-90),y:rnd(90,400),t:0,st:'soil'})}
+ if(ev.name&&(ev.t+=dt)>EVLEN[ev.name])ev.name='';
+ if(G.evs.length&&G.t>G.evT){G.evT+=21;startEvent(G.evs.shift())}
+ if(!G.req&&(G.reqT-=dt)<0&&G.left>15){
+  const o=G.kinds.slice(0,G.open);let a,b,n=0;
+  do{a=pick(o);b=pick(o)}while(n++<30&&(a===b||book.has(key(a,b))));
+  if(a===b)b=o.find(q=>q!==a);
+  G.req={a,b};$('req').classList.remove('hide');drawRequest();sfx.ding(5);
+ }
+ if(G.foods.length<9&&Math.random()<.02)spawnFood();
+}
+function stepFood(dt,h){
+ if(G.t-G.lastEat>(G.lastEat?6.5:4.5)&&worm.st==='free'&&!worm.lumps.length){ // clumsy player? Then dinner comes to the worm.
+  let b=null,bd=1e9;for(const f of G.foods){const d=Math.hypot(f.x-h.x,f.y-h.y);if(f.st==='soil'&&d<bd){bd=d;b=f}}
+  if(bd>420)spawnFood(true);else if(!b.come){b.come=true;if(!G.crawl){G.crawl=true;say(T.crawl)}}
+ }
+ worm.near=1e9;
+ for(let i=G.foods.length;i--;){
+  const f=G.foods[i];f.t+=dt;
+  if(f.st==='fall'){f.y+=260*dt;f.x+=Math.sin(f.t*3)*30*dt;if(f.y>gy(f.x)){f.st='sink';dirt(f.x,gy(f.x),4,-120)}}
+  if(f.st==='sink'){f.y=Math.min(f.to,f.y+120*dt);if(f.y>=f.to)f.st='soil'}
+  const dx=h.x-f.x,dy=h.y-f.y,d=Math.hypot(dx,dy)||1;worm.near=Math.min(worm.near,d);
+  if(worm.st==='free'){
+   if(d<112){const v=(130-d)*4.2;f.x+=dx/d*v*dt;f.y+=dy/d*v*dt}                       // generous: food slides into the mouth
+   else if(f.come&&f.st==='soil'){const v=95*(1+Math.sin(f.t*9));f.x+=dx/d*v*dt;f.y=Math.max(gy(f.x)+30,f.y+dy/d*v*dt)}
+   if(d<40){G.foods.splice(i,1);eat(f);continue}
+  }
+  if(Math.abs(dx)>1150&&f.st==='soil')G.foods.splice(i,1);
+ }
+ for(let i=worm.lumps.length;i--;){const l=worm.lumps[i];l.s+=dt*8.2;if(l.s>N-1.5){worm.lumps.splice(i,1);plop(l)}}
+ for(let i=G.seeds.length;i--;){ // a sprout wriggles from the tail to the grass
+  const s=G.seeds[i],g=gy(s.x);s.trail.push([s.x,s.y]);if(s.trail.length>60)s.trail.shift();
+  s.y+=clamp(g-s.y,-620*dt,620*dt);s.x+=Math.sin(s.y*.06)*50*dt;
+  if(Math.abs(s.y-g)<2){G.seeds.splice(i,1);growPlant(s)}
+ }
+}
+function stepMeetings(dt,h,inp){
+ const freeSoil=worm.st==='free'&&!worm.air;
+ for(const f of G.friends){
+  f.t+=dt;const d=Math.hypot(f.x-h.x,f.y-h.y);
+  if(f.st==='under'&&worm.st==='free'&&freeSoil&&d<72){
+   const side=Math.cos(worm.ang)*(h.y-f.y)-Math.sin(worm.ang)*(h.x-f.x);
+   Object.assign(worm,{st:'hug',t:0,friend:f,ha:Math.atan2(h.y-f.y,h.x-f.x),hr:d,hs:side>0?-1:1});f.st='hug';sfx.worm(.9);mood('love',1.4);
+  }
+  if(f.st==='rise'&&f.t>.35){f.y-=520*dt;if(Math.random()<.4)dirt(f.x,f.y,1,-60);if(f.y<gy(f.x)){f.y=gy(f.x);f.st='up';f.t=0;sfx.plop();dirt(f.x,f.y,8,-180)}}
+ }
+ for(const f of G.finds)if(!f.got&&Math.hypot(f.x-h.x,f.y-h.y)<66){f.got=true;sfx.fresh();burst(f.x,f.y,'#ffd84a',16,'star');add(20000,f.x,f.y-40);say(T.find[f.k],'brk',3);mood('whee',1)}
+ // tuba
+ tuba.cool-=dt;if(worm.st!=='tube')tuba.blow=Math.max(0,tuba.blow-dt*2);
+ const m=tubaPt(0);if(worm.st==='free'&&!worm.air&&tuba.cool<0&&Math.hypot(m[0]-h.x,m[1]-h.y)<80){worm.st='tube';worm.t=0;sfx.toot()}
+ // mole: every bit of worm that brushes past it tickles
+ if(mole.st==='sleep'){
+  let on=false;for(let i=0;i<N;i+=3)if(Math.hypot(worm.n[i].x-mole.x,worm.n[i].y-mole.y)<74)on=true;
+  if(on){
+   if(mole.tick===0)say(T.mole,'live',2);
+   const o=mole.tick;mole.tick+=dt;
+   if(Math.floor(o/.4)!==Math.floor(mole.tick/.4)){sfx.giggle();add(2500,mole.x+rnd(-30,30),mole.y-60)}
+   if(mole.tick>1.6){mole.st='rise';sfx.boing()}
+  }
+ }else if(mole.st==='rise'){
+  mole.y-=460*dt;if(Math.random()<.5)dirt(mole.x,mole.y-40,2,-120);
+  if(mole.y<gy(mole.x)-12){mole.y=gy(mole.x)-12;mole.st='up';shake(6);dirt(mole.x,mole.y,26,-330);add(22000,mole.x,mole.y-80);say(T.molup,'brk',3)}
+ }
+ for(const c of G.clouds){
+  c.x+=Math.sin(now*.2+c.y)*6*dt;c.t-=dt;c.sq=Math.max(0,c.sq-dt);
+  if(c.t<=0&&worm.st==='free'&&worm.air&&Math.abs(c.x-h.x)<118&&Math.abs(c.y-h.y)<66){
+   c.t=9;c.sq=1;sfx.giggle();add(12000,c.x,c.y-50);say(T.cloud,'live',2);worm.vy=Math.max(worm.vy,-120);
+   for(let i=0;i<22;i++)part({x:c.x+rnd(-70,70),y:c.y+30,vy:rnd(60,200),c:'#7fd0ff',r:rnd(3,6),life:1.3,g:600});
+   for(const p of G.plants)if(Math.abs(p.x-c.x)<230)p.lvl=Math.min(1.7,p.lvl+.3);
+  }
+ }
+ if(dog.on){ // a sausage dog is an excellent trampoline
+  dog.x+=dog.dir*165*dt;dog.hit-=dt;
+  if(worm.air&&worm.vy>0&&dog.hit<0&&Math.abs(h.x-dog.x)<105&&h.y>gy(h.x)-105){
+   dog.hit=.5;worm.vy=-600;worm.vx=dog.dir*170;worm.Sv-=6;sfx.boing();sfx.woof();add(14000,h.x,h.y-50);say(T.dogb,'live',2);mood('whee',1);
+  }
+  if(dog.dir*(dog.x-cam.x)>vw/2+260)dog.on=false;
+ }
+ if(ev.name==='disco'&&inp.m>.2&&(G.discoT+=dt)>1){G.discoT=0;add(3000,h.x,h.y-50)}
+ // landing on the reporter's head is allowed
+ if(worm.air&&worm.vy>0&&worm.st==='free'&&Math.abs(h.x-human.x)<40&&h.y>gy(human.x)-250&&h.y<gy(human.x)-190){
+  worm.vy=-430;worm.vx*=1.2;worm.Sv-=6;sfx.boing();add(10000,h.x,h.y-50);say(T.head,'live',3);
+ }
+}
+function stepHuman(dt,x){ // the reporter runs along with the worm, but stays a little to the side
+ const d=x+(human.x<x?-150:150)-human.x,v=Math.abs(d)>420?330:160;human.t-=dt;human.bubT-=dt;
+ if(Math.abs(d)>70){human.x=clamp(human.x+Math.sign(d)*v*dt,60,W-130);if(human.t<0)human.state='walk'}else if(human.t<0)human.state='idle';
+}
+function stepBird(dt,h){
+ const b=bird,g=gy(b.x);b.t+=dt;
+ if(b.st==='in'){
+  const u=clamp(b.t/1.3,0,1),e=u*u*(3-2*u);b.x=lerp(b.tx+b.dir*600,b.tx,e);b.y=lerp(-520,gy(b.tx),e);if(u>=1){b.st='stand';b.t=0;b.hop=0}
+ }else if(b.st==='stand'){
+  b.hop-=dt;if(b.hop<-.75&&Math.abs(h.x-b.x)>26){b.hop=.28;b.dir=h.x<b.x?1:-1;b.goal=clamp(h.x-b.x,-62,62)}
+  if(b.hop>0)b.x+=b.goal*dt/.28;
+  b.y=gy(b.x)-Math.max(0,Math.sin(clamp(b.hop/.28,0,1)*Math.PI))*26;
+  const up=h.y-g;
+  if(b.t>.9&&worm.st==='free'&&Math.abs(h.x-b.x)<72&&up>-130&&up<84){
+   b.st='pull';b.dir=h.x<b.x?1:-1;Object.assign(worm,{st:'tug',t:0,ax:h.x,ay:g+44});sfx.chirp();mood('scared',1.8);say(T.tug,'brk',4);
+  }else if(b.t>14){b.st='out';b.t=0;say(T.birdout,'live',2)}
+ }else if(b.st==='dizzy'){b.y=Math.min(g,b.y+320*dt);if(b.t>2.4){b.st='out';b.t=0;sfx.chirp()}}
+ else if(b.st==='out'){b.x+=b.dir*260*dt;b.y-=260*dt;if(b.t>3)b.st='away'}
+}
+
+/* ============================ INPUT ============================ */
+const ptr={x:0,y:0,on:false,touch:coarse,linger:0,wx:0,wy:0},keys={};
+const KEYS={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]};
+const toWorld=()=>[cam.x+(ptr.x-innerWidth/2)/S,cam.y+(ptr.y-innerHeight/2)/S];
+function getInput(){ // returns a direction (dx,dy) and how hard to go there (m, 0..1)
+ const h=worm.n[0],none={dx:0,dy:0,m:0};let x=0,y=0;
+ for(const k in keys){x+=KEYS[k][0];y+=KEYS[k][1]}
+ if(x||y){const d=Math.hypot(x,y);return{dx:x/d,dy:y/d,m:1}}
+ let p;
+ if(ptr.on)p=toWorld();
+ else if((ptr.linger-=STEP)>0)p=[ptr.wx,ptr.wy];                                      // a short tap keeps working for a moment
+ else return none;
+ x=p[0]-h.x;y=p[1]-h.y;const d=Math.hypot(x,y)||1;
+ if(!ptr.on&&d<40){ptr.linger=0;return none}
+ return{dx:x/d,dy:y/d,m:clamp((d-22)/80,0,1)};
+}
+const aim=e=>{ptr.touch=e.pointerType!=='mouse';ptr.x=e.clientX;ptr.y=e.clientY};
+addEventListener('pointerdown',e=>{audioOn();aim(e);ptr.on=G.mode==='play'});
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'&&!ptr.on)return;aim(e);if(G.mode==='play')ptr.on=true});
+const lift=e=>{if(e.pointerType==='mouse')return;if(ptr.on){ptr.linger=1.4;[ptr.wx,ptr.wy]=toWorld()}ptr.on=false};
+addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==='KeyM'){audioOn();setMute(!A.muted);return}
+ if(KEYS[e.code]){keys[e.code]=true;ptr.on=false;ptr.linger=0;ptr.touch=false;e.preventDefault()}
+ if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&!['BUTTON','A'].includes(e.target.tagName)){
+  e.preventDefault();
+  if(!$('book').classList.contains('hide'))closeBook();else if(G.mode==='title'||G.mode==='end'&&G.endT>1)startGame();
+ }
+});
+addEventListener('keyup',e=>{delete keys[e.code]});
+addEventListener('blur',()=>{for(const k in keys)delete keys[k];if(ptr.touch)ptr.on=false});
+document.addEventListener('visibilitychange',()=>{if(A.ctx)document.hidden?A.ctx.suspend():A.ctx.resume()});
+$('title').addEventListener('click',e=>{if(G.mode==='title'&&!e.target.closest('a'))startGame()});
+$('again').addEventListener('click',()=>{if(G.mode==='end')startGame()});
+$('mute').addEventListener('click',e=>{e.stopPropagation();audioOn();setMute(!A.muted);e.currentTarget.blur()});
+$('bookb').addEventListener('click',()=>{$('book').classList.remove('hide');drawBook()});
+const closeBook=()=>$('book').classList.add('hide');$('close').addEventListener('click',closeBook);
+
+/* ============================ DRAWING: SMALL THINGS ============================ */
+const COL=['#7ed957','#ff6259','#5aa9ff','#e8b96b','#ff6b2c','#fff1c4','#ffe24a','#ff8ad8','#9a6238']; // one colour per food
+function dot(c,x,y,r,f,s){c.beginPath();c.arc(x,y,Math.max(0,r),0,TAU);if(f){c.fillStyle=f;c.fill()}if(s)c.stroke()}
+function oval(c,x,y,a,b,rot,f,s){c.beginPath();c.ellipse(x,y,a,b,rot,0,TAU);if(f){c.fillStyle=f;c.fill()}if(s)c.stroke()}
+const paths={};
+function shape(c,d,f,s=true){const p=paths[d]||(paths[d]=new Path2D(d));if(f){c.fillStyle=f;c.fill(p)}if(s)c.stroke(p)}
+function label(c,s,x,y,size,fill='#fff'){c.font=`800 ${size}px ${FONT}`;c.textAlign='center';c.lineJoin='round';c.lineWidth=size*.26;c.strokeStyle=INK;c.strokeText(s,x,y);c.fillStyle=fill;c.fillText(s,x,y)}
+function drawFood(c,k,x,y,s,t=0){
+ c.save();c.translate(x,y);c.scale(s/60,s/60);c.strokeStyle=INK;c.lineWidth=4;c.lineJoin=c.lineCap='round';
+ if(k===0){shape(c,'M-24 18Q-28-18 22-24Q26 20-12 22Z','#7ed957');shape(c,'M-26 27L10-12M-9 8L-9-8M-2 1L12 4')}
+ if(k===1){
+  shape(c,'M-17-18Q0-28 17-18Q15-8 6 0Q15 8 16 17Q0 28-16 17Q-15 8-6 0Q-15-8-17-18Z','#fff1cf');
+  shape(c,'M-17-18Q0-28 17-18Q14-10 10-7Q0-14-10-7Q-14-10-17-18ZM-16 17Q0 28 16 17L11 9Q0 15-11 9Z','#ff6259');
+  shape(c,'M0-22Q2-30 9-30');dot(c,-1,-1,2.5,INK);dot(c,2,5,2.5,INK);
+ }
+ if(k===2){
+  shape(c,'M-14-26L10-26L10 2Q26 6 24 17Q21 26 4 24L-10 18Q-15 14-14 4Z','#5aa9ff');
+  c.lineWidth=5;c.strokeStyle='#fff';shape(c,'M-10-11L6-11M-10-1L6-1');c.strokeStyle=INK;c.lineWidth=4;shape(c,'M-14-26L10-26L10-18L-14-18Z','#ff6259');
+ }
+ if(k===3){
+  shape(c,'M4-18Q18-34 22-14');shape(c,'M-18-8L-8-20L8-20L16-8L14 24L-16 24Z','#f3d9a4');shape(c,'M-11 2L9 2L8 18L-10 18Z','#b87a3d',false);
+  shape(c,'M15-16L29-16L29-2L15-2Z','#ff6259');dot(c,22,-9,2.5,'#fff');
+ }
+ if(k===4){shape(c,'M-12-16Q10-24 16-6Q20 14-16 27Q-2 12-12-16Z','#ff4b33');shape(c,'M-14-14Q-4-28 13-14Q0-9-14-14Z','#5fb548');shape(c,'M-1-20Q-2-29 6-30')}
+ if(k===5){
+  c.translate(0,-Math.abs(Math.sin(t*5))*2);shape(c,'M-22 4Q-28-10-13-14Q-9-28 4-21Q20-25 20-9Q30 2 18 12Q12 26-2 19Q-18 24-22 4Z','#fff6dc');
+  dot(c,-4,-2,6,'#ffd04a');c.lineWidth=3;shape(c,'M-13-4Q-8-12 0-9M6-8Q13-4 10 4');
+ }
+ if(k===6){dot(c,0,-6,19,'#ffe75e',1);shape(c,'M-8 12L8 12L7 25L-7 25Z','#b9c3cc');shape(c,'M-8 18L8 18M-6-4L-2 4L2-4L6 4')}
+ if(k===7){const q=1+.08*Math.sin(t*4);c.scale(q,q);dot(c,0,0,22,'#ff8ad8',1);c.lineWidth=5;c.strokeStyle='#ffe3f6';shape(c,'M-13-5Q-10-13-3-15')}
+ if(k===8)shape(c,'M0-5Q-8-15-18-8Q-24-2-30-9Q-31 12-14 11Q-4 10 0 2Q4 10 14 11Q31 12 30-9Q24-2 18-8Q8-15 0-5Z','#8a5a33');
+ c.restore();
+}
+function drawFind(c,k,x,y,s,t){ // buried things: bone, tv, alarm clock, rubber duck, left shoe, keys
+ c.save();c.translate(x,y);c.rotate(Math.sin(t*1.5+x)*.06);c.scale(s/80,s/80);c.strokeStyle=INK;c.lineWidth=4;c.lineJoin=c.lineCap='round';
+ if(k===0)shape(c,'M-24-8L22-8Q22-22 33-19Q42-12 33 0Q42 12 33 19Q22 22 22 8L-24 8Q-24 22-35 19Q-42 12-35 0Q-42-12-35-19Q-24-22-24-8Z','#fff3d6');
+ if(k===1){ // the wormpje is live on this tv too
+  shape(c,'M-10-28L-22-42M4-28L16-44');shape(c,'M-36-28L36-28L36 28L-36 28Z','#b5673f');shape(c,'M-28-20L18-20L18 20L-28 20Z','#bfe9ff');dot(c,27,-10,4,'#ffd84a',1);dot(c,27,4,4,'#ffd84a',1);
+  c.lineWidth=9;c.strokeStyle='#ff9db0';c.beginPath();for(let i=0;i<9;i++)c.lineTo(-21+i*4,6+Math.sin(i*.9+t*7)*6);c.stroke();dot(c,11,4+Math.sin(7.2+t*7)*6,2,INK);
+ }
+ if(k===2){dot(c,-17,-27,10,'#ffd84a',1);dot(c,17,-27,10,'#ffd84a',1);shape(c,'M-18 22L-25 33M18 22L25 33');dot(c,0,0,29,'#ff6259',1);dot(c,0,0,20,'#fff',1);shape(c,'M0-12L0 0L9 5')}
+ if(k===3){shape(c,'M-30 4Q-14 10-8 0Q-20-32 6-32Q28-30 18-4Q36 0 34 14Q30 30 0 30Q-32 30-30 4Z','#ffd84a');shape(c,'M22-20L37-15L21-9Z','#ff8a2c');dot(c,9,-18,4,INK)}
+ if(k===4){shape(c,'M-30-24L-4-24L2-4Q32 0 34 18L34 24L-30 24Z','#7a5bd0');shape(c,'M-31 20L35 20L35 29L-31 29Z','#fff');shape(c,'M-4-15L-15-13M0-5L-12-2')}
+ if(k===5){dot(c,0,-20,13,null,1);c.lineWidth=12;shape(c,'M-5-8L-16 26M6-8L18 24');c.strokeStyle='#ffd84a';c.lineWidth=6;shape(c,'M-5-8L-16 26M6-8L18 24M-13 18L-5 21M15 17L8 21')}
+ c.restore();
+}
+function bloom(c,x,y,r,col,mid,t){
+ c.strokeStyle=INK;c.lineWidth=3.5;
+ for(let i=0;i<8;i++){const a=i/8*TAU+Math.sin(t)*.08;oval(c,x+Math.cos(a)*r*.68,y+Math.sin(a)*r*.68,r*.44,r*.27,a,col,1)}
+ dot(c,x,y,r*.48,mid,1);
+}
+// Every plant is put together from the things the worm ate (a and b), g = how far it has grown, s = size
+function drawPlant(c,x,y,a,b,g,s,t){
+ c.save();c.translate(x,y);c.scale(s*g,s*(g*.3+.7)*g);c.lineCap=c.lineJoin='round';
+ const sw=Math.sin(t*1.4+x*.02)*7,H=a===b?118:100+((a*7+b*13)%5)*13,kind=(a+b)%3;
+ const stem=(x1,y1,bx)=>{for(const [w,col] of [[13,INK],[6,'#5aa04a']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();c.moveTo(0,4);c.quadraticCurveTo(bx,y1*.5,x1,y1);c.stroke()}};
+ if(a===b){ // a little tree full of the same thing
+  const at=[[-38,-.62],[39,-.56],[-26,-.95],[30,-.92],[0,-1.22]];
+  for(const p of at)stem(p[0]+sw,p[1]*H,p[0]*.1);
+  at.forEach((p,i)=>a===0?bloom(c,p[0]+sw,p[1]*H,24,'#fff','#ffd84a',t):drawFood(c,a,p[0]+sw,p[1]*H+(a===2?8:0),46,t+i));
+ }else if(kind===0){ // one big flower
+  stem(sw,-H,18);drawFood(c,a,19,-H*.36,28,t);drawFood(c,a,-13,-H*.56,28,t);bloom(c,sw,-H-12,46,COL[a],'#fff6e2',t);drawFood(c,b,sw,-H-12,44,t);
+ }else if(kind===1){ // three stems
+  stem(-36+sw,-H*.66,-4);stem(37+sw,-H*.74,4);stem(sw,-H*1.12,9);
+  bloom(c,-36+sw,-H*.66,26,COL[b],COL[a],t);bloom(c,37+sw,-H*.74,26,COL[b],COL[a],t);drawFood(c,a,sw-19,-H*.42,30,t);drawFood(c,b,sw,-H*1.16,56,t);
+ }else{ // a palm with things dangling from it
+  stem(sw,-H*1.02,-12);
+  for(let i=0;i<4;i++){
+   const q=(i-1.5)*27,yy=-H*1.02+Math.abs(i-1.5)*13-6;c.lineWidth=9;c.strokeStyle=INK;c.beginPath();c.moveTo(sw,-H);c.quadraticCurveTo(sw+q*.8,yy-22,sw+q*1.25,yy+6);c.stroke();
+   c.lineWidth=4;c.strokeStyle='#5aa04a';c.stroke();drawFood(c,i%2?b:a,sw+q*1.25,yy+18,34,t+i);
+  }
+  drawFood(c,b,sw,-H*1.08-16,46,t);
+ }
+ c.restore();
+}
+
+/* ============================ DRAWING: CHARACTERS ============================ */
+// skins: body, shade, shine, saddle
+const SKIN=[['#ff9db0','#e2768f','#ffd0d8','#ffc09a'],['#ffb27a','#dd8650','#ffdcbd','#ffd49a'],['#d7a0ee','#ad74c9','#f0d2fb','#eec2d8'],['#ff9a9a','#d96f78','#ffcfcf','#ffc9a0'],
+ ['#f7c3a0','#cf9270','#ffe6d4','#ffdcae'],['#c9b0ff','#9c80d8','#e8dcff','#e5c4f0'],['#ffa0c8','#db73a0','#ffd3e6','#ffc4ae']];
+/* Paints a soft tube through points p (head first) with half widths w. It goes from tail to head in small pieces,
+   each piece outline first, so that a worm lying across itself still looks like a worm. */
+function drawWormBody(c,p,w,sk,rings=true){
+ const q=[]; // [x, y, half width, place along the body 0..1, has a ring]
+ for(let i=0;i<p.length-1;i++){
+  const a=p[i],b=p[i+1],k=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/5));
+  for(let j=0;j<k;j++){const f=j/k;q.push([lerp(a.x,b.x,f),lerp(a.y,b.y,f),lerp(w[i],w[i+1],f),(i+f)/(p.length-1),j===0&&i>1])}
+ }
+ q.push([p[p.length-1].x,p[p.length-1].y,w[p.length-1],1,false]);
+ const M=q.length,Z=6;
+ for(let e=M;e>0;e-=Z){
+  const s=Math.max(0,e-Z),e2=Math.min(M,e+8);let i;
+  for(i=s;i<e;i++)dot(c,q[i][0],q[i][1],q[i][2]+3.6,INK);
+  for(i=s;i<e2;i++)dot(c,q[i][0],q[i][1],q[i][2],sk[1]);
+  for(i=s;i<e2;i++)dot(c,q[i][0],q[i][1]-q[i][2]*.13,q[i][2]*.85,q[i][3]>.24&&q[i][3]<.38?sk[3]:sk[0]); // with the saddle that real worms have
+  if(rings){
+   c.strokeStyle=sk[1];c.lineWidth=2.4;
+   for(i=s;i<e2;i++)if(q[i][4]){
+    const a=q[Math.max(0,i-1)],b=q[Math.min(M-1,i+1)],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d,r=q[i][2]*.82,X=q[i][0],Y=q[i][1];
+    c.beginPath();c.moveTo(X-uy*r,Y+ux*r);c.quadraticCurveTo(X+ux*r*.7,Y+uy*r*.7,X+uy*r,Y-ux*r);c.stroke();
+   }
+  }
+  for(i=s;i<e2;i++)dot(c,q[i][0],q[i][1]-q[i][2]*.52,q[i][2]*.2,sk[2]);
+ }
+}
+function drawFace(c,x,y,r,lx,ly,m,blink){ // always upright, so the worm smiles at you in every bend. (lx,ly) = where it looks
+ c.save();c.translate(x+lx*r*.28,y+ly*r*.28);c.scale(r/20,r/20);c.strokeStyle=INK;c.lineCap='round';c.lineWidth=3;
+ const big=m==='scared'||m==='whee'?1.2:1;
+ for(const s of [-1,1]){
+  if(m==='love'){c.beginPath();c.arc(s*8,-4,5,Math.PI,TAU);c.stroke();continue}
+  if(blink){c.beginPath();c.moveTo(s*8-5,-4);c.lineTo(s*8+5,-4);c.stroke();continue}
+  dot(c,s*8,-5,7.4*big,'#fff',1);dot(c,s*8+lx*3,-5+ly*3,3.7,INK);dot(c,s*8+lx*3-1.2,-6.6+ly*3,1.3,'#fff');
+ }
+ c.globalAlpha=.55;dot(c,-14,5,3.6,'#ff5d7d');dot(c,14,5,3.6,'#ff5d7d');c.globalAlpha=1;
+ if(m==='eat'||m==='whee')oval(c,0,9,6.5,m==='eat'?8:6,0,'#8c2f44',1);
+ else if(m==='scared'){c.beginPath();c.moveTo(-7,10);c.quadraticCurveTo(-3,5,0,9);c.quadraticCurveTo(4,13,7,8);c.stroke()}
+ else{c.beginPath();c.arc(0,5,6,.25,Math.PI-.25);c.stroke()}
+ c.restore();
+}
+function drawWorm(c){ // the player: the one and only wormpje
+ const n=worm.n,h=n[0],hot=worm.hot>0,sk=hot?['#ff7a5c','#d94a3a','#ffc27a','#ffa04a']:SKIN[0];
+ if(worm.glow>0){const g=c.createRadialGradient(h.x,h.y,10,h.x,h.y,190);g.addColorStop(0,'rgba(255,236,130,.5)');g.addColorStop(1,'rgba(255,236,130,0)');dot(c,h.x,h.y,190,g)}
+ drawWormBody(c,n,worm.w,sk);
+ for(const l of worm.lumps){ // you can see its lunch travelling through
+  const i=clamp(l.s,0,N-1.01),a=n[i|0],b=n[(i|0)+1],f=i%1,x=lerp(a.x,b.x,f),y=lerp(a.y,b.y,f),q=Math.sin(now*12)*3;c.globalAlpha=.88;
+  if(l.k.length>1){drawFood(c,l.k[0],x-10,y+q,31,now);drawFood(c,l.k[1],x+10,y-q,31,now)}else drawFood(c,l.k[0],x,y,38,now);
+  c.globalAlpha=1;
+ }
+ const a=Math.atan2(worm.vy,worm.vx),k=worm.st==='free'?clamp(Math.hypot(worm.vx,worm.vy)/160,.15,1):0,lx=Math.cos(a)*k,ly=Math.sin(a)*k;
+ drawFace(c,h.x,h.y,worm.w[0]*1.02,lx,ly,worm.mood||(worm.near<120?'eat':''),worm.blink<0);
+ if(worm.snor>0)drawFood(c,8,h.x+lx*6,h.y+9+ly*6,38);
+ if(worm.gum>0){const r=9+12*Math.abs(Math.sin(worm.gum*1.1));drawFood(c,7,h.x+lx*8,h.y+14+r*.5,r*2.5,0)}
+ if(hot&&Math.random()<.5)part({x:h.x,y:h.y,vx:rnd(-40,40),vy:-60,g:-200,c:pick(['#ffb02c','#ff6b2c','#ffe24a']),r:rnd(4,8),life:.5});
+}
+// The other wormpjes, i = which one (0..5). state: 'under' (in the soil), 'hug', 'up' (in the audience, with flag), 'dance'
+function drawFriend(c,x,y,size,i,state){
+ c.save();c.translate(x,y);c.scale(size/100,size/100);
+ const p=[],w=[],up=state==='up'||state==='dance',t=now*(state==='dance'?2:1)+i*2,M=12;
+ for(let k=0;k<M;k++){
+  const f=k/(M-1);w.push((up?15:lerp(16,7,f*f))*(1+.12*Math.sin(t*5+k)));
+  p.push(up?{x:Math.sin(t*3+f*4)*10*(1-f),y:-62*(1-f)-Math.abs(Math.sin(t*4))*(1-f)*9+8}:{x:36-72*f,y:Math.sin(t*3+f*6)*9});
+ }
+ if(up){
+  const fx=24+Math.sin(t*5)*5;c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.moveTo(13,-30);c.lineTo(fx+8,-86);c.stroke();
+  c.lineWidth=3;c.beginPath();c.moveTo(fx+8,-86);c.lineTo(fx+36,-78+Math.sin(t*8)*3);c.lineTo(fx+5,-66);c.closePath();c.fillStyle=SKIN[(i+3)%7][0];c.fill();c.stroke();
+ }
+ drawWormBody(c,p,w,SKIN[i%6+1]);const h=p[0];
+ drawFace(c,h.x,h.y,17,up?Math.sin(t)*.5:.5,0,state==='hug'?'love':state==='dance'?'whee':'',Math.sin(t*1.7)>.97);
+ c.translate(h.x,h.y);c.strokeStyle=INK;c.lineWidth=3;c.lineJoin='round';
+ if(i===0)shape(c,'M0-17L-15-27L-15-9ZM0-17L15-27L15-9Z','#ff4d6d');
+ if(i===1)shape(c,'M-19-14L19-14L12-16Q12-34 0-34Q-12-34-12-16Z','#4a4152');
+ if(i===2){dot(c,-8,-3,9,'rgba(255,255,255,.3)',1);dot(c,9,-3,9,'rgba(255,255,255,.3)',1)}
+ if(i===3)shape(c,'M-15-12Q-13-30 2-29Q15-28 15-14L28-12Q18-8-15-12Z','#4aa3ff');
+ if(i===4)bloom(c,9,-18,13,'#fff','#ffd84a',t);
+ if(i===5)shape(c,'M-10-14L1-42L11-15Z','#8ee06b');
+ c.restore();
+}
+/* Your avatar from /avatar is the reporter, if you made one */
+let REPORTER=null;
+if(window.Avatar&&Avatar.saved())try{
+ const a=Avatar.load();Avatar.layers(a).then(parts=>{REPORTER=parts}).catch(()=>{});
+ if(a.name){T.first=T.you.first(a.name);T.head=T.you.head(a.name);T.facts.push(...T.you.facts.map(f=>f(a.name)))}
+}catch(e){}
+function drawReporter(c,x,y,size,state){ // the same poses as drawHuman
+ const t=now,w=Math.sin(t*13)*26,s=Math.sin(t*14)*8,b=Math.sin(t*2.4);
+ const pose={idle:{rightArm:7+b*2,leftArm:-7-b*2,head:b},walk:{rightLeg:w,leftLeg:-w,rightArm:-w*.8,leftArm:w*.8,head:b*2},
+  talk:{rightArm:8,leftArm:-62+Math.sin(t*8)*9,head:Math.sin(t*9)*4},cheer:{rightArm:158+s,leftArm:-158+s,head:s*.6},
+  gasp:{rightArm:128+s*.4,leftArm:-128+s*.4,head:-6,body:-3}}[state]||{};
+ c.save();c.translate(x,y-(state==='cheer'?Math.abs(Math.sin(t*9))*9*size/260:0));c.scale(size/260,size/260);c.translate(-65,-251);Avatar.paint(c,REPORTER,pose);c.restore();
+}
+/* The one human: the reporter of the Wormpjesjournaal. x = middle, y = soles of the feet, size = height.
+   Everything stays inside a box size/2 wide and size high. state: 'idle' | 'talk' | 'walk' | 'cheer' | 'gasp' */
+function drawHuman(c,x,y,size,state){
+ if(REPORTER)return drawReporter(c,x,y,size,state);
+ c.save();c.translate(x,y);c.scale(size/260,size/260);c.strokeStyle=INK;c.lineWidth=5;c.lineCap=c.lineJoin='round';
+ const t=now,stride=state==='walk'?Math.sin(t*13)*13:0,bob=state==='cheer'?-Math.abs(Math.sin(t*9))*5:Math.sin(t*2.4)*1.5;
+ for(const s of [-1,1]){ // legs, with rubber boots, obviously
+  const f=s*17+stride*s;c.lineWidth=24;c.strokeStyle=INK;c.beginPath();c.moveTo(s*13,-86);c.lineTo(f,-28);c.stroke();c.strokeStyle='#4d6fa8';c.lineWidth=15;c.stroke();
+  c.strokeStyle=INK;c.lineWidth=5;c.save();c.translate(f,-Math.max(0,stride*s)*.6);shape(c,'M-12-38L11-38L11-18Q24-16 23-3L-12-3Z','#5fb548');c.restore();
+ }
+ c.translate(0,bob);
+ const arm=(s,ex,ey,hx,hy)=>{
+  c.lineWidth=24;c.strokeStyle=INK;c.beginPath();c.moveTo(s*27,-146);c.quadraticCurveTo(ex,ey,hx,hy);c.stroke();c.lineWidth=15;c.strokeStyle='#f0b429';c.stroke();
+  c.strokeStyle=INK;c.lineWidth=4;dot(c,hx,hy,9,'#f2bd95',1);
+ };
+ if(state==='cheer')for(const s of [-1,1])arm(s,s*54,-160,s*(48+Math.sin(t*14)*3),-216);
+ else if(state!=='gasp'){arm(-1,-50,-118,-40,-92);arm(1,54,-122,46,-128+(state==='talk'?Math.sin(t*8)*9:0))}
+ c.lineWidth=5;shape(c,'M-27-162Q0-174 27-162L37-66Q0-56-37-66Z','#f0b429');shape(c,'M0-160L0-64');dot(c,9,-118,3,INK);dot(c,9,-94,3,INK);
+ shape(c,'M-13-164L0-150L13-164L9-172L-9-172Z','#fff');shape(c,'M-5-154L5-154L7-122L0-112L-7-122Z','#e2324b');
+ c.lineWidth=2.5;c.strokeStyle='#ffc1cc';shape(c,'M-1-146Q4-140 0-134Q-4-128 1-122');c.strokeStyle=INK;c.lineWidth=5; // there is a little worm on the tie
+ dot(c,-32,-205,7,'#f2bd95',1);dot(c,32,-205,7,'#f2bd95',1);shape(c,'M-31-214Q-32-172 0-170Q32-172 31-214Q26-240 0-240Q-26-240-31-214Z','#f2bd95');
+ shape(c,'M-34-208Q-42-250-8-250Q8-260 22-248Q42-242 34-206Q27-224 12-226Q-8-222-20-230Q-28-222-34-208Z','#7a4327');
+ const wide=state==='gasp'?1.35:1;
+ for(const s of [-1,1]){
+  oval(c,s*12,-204,5*wide,6.5*wide,0,'#fff');dot(c,s*12,-203,3.6,INK);c.lineWidth=3.5;c.beginPath();c.moveTo(s*7,-216-(wide-1)*10);c.lineTo(s*17,-217-(wide-1)*7);c.stroke();
+ }
+ c.globalAlpha=.5;dot(c,-21,-192,5,'#ff7d7d');dot(c,21,-192,5,'#ff7d7d');c.globalAlpha=1;c.lineWidth=3.5;
+ if(state==='gasp'){oval(c,0,-184,7,9,0,'#8c2f44',1);for(const s of [-1,1])arm(s,s*60,-140,s*33,-180)}
+ else if(state==='cheer')shape(c,'M-13-191Q0-188 13-191Q10-174 0-174Q-10-174-13-191Z','#8c2f44');
+ else if(state==='talk')oval(c,0,-185,10,2+Math.abs(Math.sin(t*15))*6,0,'#8c2f44',1);
+ else{c.beginPath();c.arc(0,-194,11,.35,Math.PI-.35);c.stroke()}
+ c.restore();
+}
+// The microphone is a separate prop on wheels. In the rain the umbrella is for the microphone, not for the reporter.
+function drawMic(c,x,y,s,wet){
+ c.save();c.translate(x,y);c.scale(s,s);c.strokeStyle=INK;c.lineCap=c.lineJoin='round';c.lineWidth=7;shape(c,'M0-8L0-150M-15-8L15-8');c.lineWidth=4;dot(c,-14,-5,6,'#fff',1);dot(c,14,-5,6,'#fff',1);
+ dot(c,0,-164,15,'#4a4152',1);shape(c,'M-15-150L15-150L15-124L-15-124Z','#e2324b');
+ c.lineWidth=5;c.strokeStyle='#ffc1cc';c.beginPath();for(let i=0;i<7;i++)c.lineTo(-9+i*3,-137+Math.sin(i+now*4)*4);c.stroke();c.strokeStyle=INK;c.lineWidth=4;
+ if(wet){c.beginPath();c.moveTo(0,-178);c.lineTo(0,-212);c.stroke();shape(c,'M-48-196Q-44-240 0-242Q44-240 48-196Q36-206 24-196Q12-206 0-196Q-12-206-24-196Q-36-206-48-196Z','#54b7ff')}
+ c.restore();
+}
+function drawSnail(c,x,y,size){ // the cameraman. He will get there.
+ c.save();c.translate(x,y);c.scale(size/80,size/80);c.strokeStyle=INK;c.lineWidth=4;c.lineCap=c.lineJoin='round';const q=Math.sin(now*2)*1.2;
+ shape(c,'M-38 0Q-30-14-6-13Q18-12 22-30Q28-44 40-36Q46-24 36-8Q32 0 26 0Z','#cfe08a');
+ c.beginPath();c.moveTo(31,-38);c.lineTo(28+q,-54);c.moveTo(39,-36);c.lineTo(45+q,-51);c.stroke();dot(c,28+q,-55,5,'#fff',1);dot(c,45+q,-52,5,'#fff',1);dot(c,29+q,-55,2,INK);dot(c,46+q,-52,2,INK);
+ c.beginPath();c.arc(34,-24,5,.2,2.4);c.stroke();dot(c,-8,-28,23,'#e59a5c',1);
+ c.beginPath();for(let i=0;i<26;i++){const r=19-i*.7;c.lineTo(-8+Math.cos(i*.5)*r,-28+Math.sin(i*.5)*r)}c.stroke();
+ shape(c,'M-26-74L10-74L10-50L-26-50Z','#4a4152');shape(c,'M10-68L24-73L24-51L10-56Z','#8fa3b8');dot(c,-18,-80,8,'#8fa3b8',1);dot(c,0,-80,8,'#8fa3b8',1);
+ if(Math.sin(now*3)>0)dot(c,-18,-62,3.5,'#ff4b4b');
+ c.restore();
+}
+function drawBird(c,x,y,size,state,dir){ // state: 'stand' | 'fly' | 'pull' | 'dizzy'. The beak points towards -dir.
+ c.save();c.translate(x,y);c.scale(size/100*-dir,size/100);c.strokeStyle=INK;c.lineWidth=4;c.lineCap=c.lineJoin='round';const air=state==='fly'||state==='pull';
+ if(!air){c.strokeStyle='#e58a1f';c.lineWidth=5;shape(c,'M-6-22L-8-1L2-1M8-22L7-1L17-1');c.strokeStyle=INK;c.lineWidth=4}else c.translate(0,28);
+ shape(c,'M-30-46L-62-60L-58-38Z','#3c3848');shape(c,'M-36-44Q-30-74 4-72Q34-72 34-46Q30-18-2-18Q-30-18-36-44Z','#4f4a5e');dot(c,24,-76,21,'#4f4a5e',1);shape(c,'M42-82L66-74L42-68Z','#ffab2c');
+ if(state==='dizzy'){c.lineWidth=3;shape(c,'M24-87L34-77M34-87L24-77');for(let i=0;i<3;i++){const a=now*4+i*2.1;label(c,'★',24+Math.cos(a)*27,-104+Math.sin(a)*7,18,'#ffd84a')}}
+ else{dot(c,29,-82,8,'#fff',1);dot(c,32,-81,3.8,INK);if(state==='pull')shape(c,'M19-96L35-90')}
+ c.strokeStyle=INK;c.lineWidth=4;c.translate(-2,-50);if(air)c.rotate(Math.sin(now*26)*.8);
+ shape(c,air?'M-18 4Q-20-44-2-52Q18-30 14 4Z':'M-18-6Q6-16 16 0Q8 22-28 14Z','#3c3848');c.restore();
+}
+function drawMole(c,x,y,size,state){ // state: 'sleep' | 'giggle' | 'up'
+ c.save();c.translate(x,y);c.scale(size/110,size/110);c.strokeStyle=INK;c.lineWidth=4.5;c.lineCap=c.lineJoin='round';const br=Math.sin(now*2)*2;
+ if(state==='giggle')c.translate(Math.sin(now*40)*3,0);
+ c.save();if(state==='up'){c.beginPath();c.rect(-90,-140,180,140);c.clip()}
+ oval(c,0,4,46+br,44+br,0,'#5d5670',1);oval(c,0,18,28,24,0,'#837a99');
+ if(state!=='up')oval(c,-42,18,15,11,.5,'#ffb7c0',1);
+ if(state==='up')oval(c,50,-36+Math.sin(now*7)*6,12,15,Math.sin(now*7)*.3,'#ffb7c0',1);else oval(c,42,18,15,11,-.5,'#ffb7c0',1);
+ oval(c,0,-8,15,11,0,'#ff8fa0',1);oval(c,-4,-12,4,2.5,0,'#fff');
+ c.beginPath();for(const s of [-1,1]){c.moveTo(s*18-7,-22);c.quadraticCurveTo(s*18,state==='sleep'?-16:-32,s*18+7,-22)}c.stroke();
+ if(state==='sleep')dot(c,0,8,4,'#8c2f44',1);else shape(c,'M-13 6Q0 10 13 6Q10 22 0 22Q-10 22-13 6Z','#8c2f44');
+ shape(c,'M-32-28Q0-46 32-28Q26-70-6-78Q-34-82-44-58Q-30-62-32-28Z','#6cc0ff');dot(c,-45,-56,8,'#fff',1);c.restore();
+ if(state==='up')shape(c,'M-64 16Q-54-12-30-4Q-14-16 2-5Q22-16 34-4Q56-10 64 16Z','#6b4236');
+ if(state==='sleep')for(let i=0;i<2;i++){const u=(now*.4+i*.5)%1;c.globalAlpha=1-u;label(c,'z',30+u*26,-50-u*46,24+u*12)}
+ c.restore();
+}
+function drawDog(c,x,y,size,dir,hit){ // a sausage dog: a worm with legs
+ c.save();c.translate(x,y);c.scale(size/100*dir,size/100);c.strokeStyle=INK;c.lineWidth=4.5;c.lineCap=c.lineJoin='round';const t=G.mode==='play'?now*14:0;
+ for(const [lx,p] of [[-66,0],[-50,2],[46,1],[62,3]]){
+  c.lineWidth=15;c.beginPath();c.moveTo(lx,-26);c.lineTo(lx+Math.sin(t+p*1.6)*7,-5);c.stroke();c.lineWidth=7;c.strokeStyle='#a8663a';c.stroke();c.strokeStyle=INK;c.lineWidth=4.5;
+ }
+ c.save();c.translate(-78,-46);c.rotate(Math.sin(now*18)*.4);shape(c,'M0 4Q-18-6-24-28Q-10-18 4-8Z','#a8663a');c.restore();
+ shape(c,hit>0?'M-82-44Q-82-62-60-62Q0-34 62-64Q84-62 82-40Q78-20 58-20Q0 6-60-20Q-82-22-82-44Z':'M-82-44Q-82-62-60-62Q0-58 62-64Q84-62 82-40Q78-20 58-20Q0-12-60-20Q-82-22-82-44Z','#b9733f');
+ shape(c,'M66-58Q62-96 90-94Q104-92 108-76Q132-76 130-66Q124-54 102-56Q94-46 76-46Z','#b9733f');dot(c,129,-72,6,INK);dot(c,100,-80,3.6,INK);shape(c,'M78-90Q62-84 64-52Q78-46 88-62Z','#7f4a28');
+ c.lineWidth=9;c.strokeStyle='#ff5d7d';shape(c,'M67-50L80-42');c.restore();
+}
+
+/* ============================ DRAWING: THE SCENE ============================ */
+// the pipe of the tuba: a curve from the mouthpiece deep in the soil (u=0) to the bell in the grass (u=1)
+function tubaPt(u){
+ const v=1-u,a=v*v*v,b=3*v*v*u,d=3*v*u*u,e=u*u*u;
+ return[tuba.x-150*a+40*b,245*a+360*b+190*d+(gy(tuba.x)-34)*e];
+}
+function drawTuba(c){
+ const g=gy(tuba.x),m=tubaPt(0),a=tubaPt(.04),pu=1+.07*Math.sin(now*5);c.lineCap=c.lineJoin='round';
+ const pipe=(w,col,k=0)=>{c.lineWidth=w;c.strokeStyle=col;c.beginPath();for(let i=1;i<=18;i++){const p=tubaPt(i/18);c.lineTo(p[0]+k,p[1]-k)}c.stroke()};
+ pipe(62,INK);pipe(53,'#e8a92e');pipe(11,'#ffe08a',10);
+ c.strokeStyle=INK;c.lineWidth=4.5;c.save();c.translate(tuba.x,g);c.scale(1+tuba.blow*.12*Math.sin(now*40),1);
+ shape(c,'M-28 0Q-30-32-70-58L70-58Q30-32 28 0Z','#f2b93a');oval(c,0,-58,70,13,0,'#7a4a1c',1);c.restore();
+ c.save();c.translate(m[0],m[1]);c.rotate(Math.atan2(a[1]-m[1],a[0]-m[0]));c.scale(pu,pu);shape(c,'M26-28L-18-44Q-30 0-18 44L26 28Z','#ffd968');oval(c,-20,0,11,42,0,'#7a4a1c',1);c.restore();
+ if(worm.st==='tube')dot(c,worm.n[0].x,worm.n[0].y,37,'#ffd04a',1);                   // a worm-shaped bulge in the brass
+ if(tuba.cool<0)for(let i=0;i<2;i++){const u=(now*.5+i*.5)%1;c.globalAlpha=1-u;label(c,i?'♪':'♫',m[0]-50-u*34+Math.sin(u*9)*8,m[1]-20-u*50,36,'#ffe08a')}
+ c.globalAlpha=1;
+}
+const DAY=[[0,[255,214,170],[126,206,244]],[.3,[190,236,255],[92,184,245]],[.62,[255,226,170],[110,180,236]],[.85,[255,160,120],[126,96,178]],[1,[120,84,150],[36,32,84]]];
+function drawSky(c,w,h,day){
+ let i=0;while(i<DAY.length-2&&day>DAY[i+1][0])i++;
+ const a=DAY[i],b=DAY[i+1],f=clamp((day-a[0])/(b[0]-a[0]),0,1),wet=ev.name==='rain'?.4:0,g=c.createLinearGradient(0,0,0,h*.8);
+ const mix=k=>'rgb('+a[k].map((v,j)=>Math.round(lerp(lerp(v,b[k][j],f),[110,128,150][j],wet)))+')';
+ g.addColorStop(0,mix(2));g.addColorStop(1,mix(1));c.fillStyle=g;c.fillRect(0,0,w,h);
+ if(day>.75){c.fillStyle='#fff';c.globalAlpha=(day-.75)*3.6;for(const s of stars)c.fillRect(s[0]*w,s[1]*h,s[2],s[2]);c.globalAlpha=1}
+ const sx=w*lerp(.15,.85,day),sy=h*(.36-.22*Math.sin(day*Math.PI));c.globalAlpha=.25;dot(c,sx,sy,56,'#fff6c0');c.globalAlpha=1;dot(c,sx,sy,38,day>.92?'#f4f0ff':'#ffe66b');
+}
+function drawBackground(c){ // hills and houses that move along more slowly. More viewers = more windows lit up by a tv
+ const ox=cam.x*.55-330,oy=Math.min(16,cam.y*.22),lit=clamp(G.shown/900000,0,1)*.97+.03,x0=cam.x-vw/2;
+ if(ev.name==='giant'){
+  const p=[],w=[],hx=x0-250+ev.t*(vw+1100)/10.5;
+  for(let i=0;i<46;i++){const X=hx-i*17;p.push({x:X,y:oy+30-Math.max(-.4,Math.sin(X*.0125+now*.25))*190});w.push(44*(i>38?1-(i-38)/10:1))}
+  drawWormBody(c,p,w,SKIN[6],false);drawFace(c,p[0].x,p[0].y,48,.7,0,'whee',false);
+ }
+ c.fillStyle='#8cc07a';c.beginPath();c.moveTo(x0-10,oy+90);
+ for(let x=-10;x<=vw+40;x+=30){const q=x0+x-ox;c.lineTo(x0+x,oy-40-24*Math.sin(q/210)-12*Math.sin(q/90))}
+ c.lineTo(x0+vw+40,oy+90);c.fill();c.strokeStyle=INK;c.lineWidth=3;c.lineJoin='round';
+ for(const o of houses){
+  const X=o.x+ox-300,y=oy+22,l=X-o.w/2,top=y-o.h,on=o.o<lit;if(Math.abs(X-cam.x)>vw/2+80)continue;
+  c.fillStyle=o.c;c.fillRect(l,top,o.w,o.h+20);c.strokeRect(l,top,o.w,o.h+20);
+  c.beginPath();c.moveTo(l-8,top);c.lineTo(X,top-34);c.lineTo(l+o.w+8,top);c.closePath();c.fillStyle='#8a4a4f';c.fill();c.stroke();
+  c.beginPath();c.moveTo(X+12,top-24);c.lineTo(X+12,top-50);c.moveTo(X+2,top-46);c.lineTo(X+22,top-46);c.stroke();
+  for(const s of [-1,1]){c.fillStyle=on?(Math.sin(now*2+o.x+s)>0?'#bff0ff':'#a5e2ff'):'#5b4658';c.fillRect(X+s*o.w*.23-9,top+14,18,18);c.strokeRect(X+s*o.w*.23-9,top+14,18,18)}
+ }
+}
+function drawCloud(c,k){
+ const q=k.sq;c.save();c.translate(k.x,k.y);c.scale(1+q*.18*Math.sin(now*20),1-q*.14*Math.sin(now*20));if(k.t>0&&q<=0)c.globalAlpha=.55;c.strokeStyle=INK;c.lineWidth=4;
+ shape(c,'M-74 24Q-104 18-92-8Q-82-26-60-20Q-52-52-18-46Q6-66 34-44Q62-48 66-20Q96-20 92 6Q88 26 66 24Z','#fff');c.lineWidth=3.5;dot(c,-15,-12,4,INK);dot(c,17,-12,4,INK);
+ c.beginPath();c.arc(1,-6,9,.3,Math.PI-.3);c.stroke();c.restore();
+}
+function drawSoil(c){
+ const x0=cam.x-vw/2-20,x1=cam.x+vw/2+20,bot=cam.y+vh/2+20;
+ const layer=(dy,k,col)=>{
+  c.beginPath();c.moveTo(x0,bot+20);for(let x=x0;x<=x1+16;x+=16)c.lineTo(x,(k?gy(x)*.5+14*Math.sin(x/130+k*2)+9*Math.sin(x/47+k):gy(x))+dy);
+  c.lineTo(x1+16,bot+20);c.closePath();if(col){c.fillStyle=col;c.fill()}
+ };
+ layer(0,0,'#8a5642');layer(120,1,'#774737');layer(300,2,'#633a33');layer(480,3,'#4f2d30');
+ for(const s of stones)if(s.x>x0&&s.x<x1)oval(c,s.x,s.y,s.r*1.3,s.r,s.a,s.c);
+ layer(0,0);c.save();c.clip();c.drawImage(tc,0,0,tc.width,tc.height,0,-40,W,800);c.restore();
+ layer(DEEP+30,4,'#3a2430');if(x0<30)c.fillRect(x0-40,gy(0)-4,70-x0,900);if(x1>W-30)c.fillRect(W-30,gy(W)-4,x1-W+80,900); // rock all around
+ c.strokeStyle='#4c9a3c';c.lineWidth=15;c.lineCap=c.lineJoin='round';c.beginPath();for(let x=x0;x<=x1+16;x+=16)c.lineTo(x,gy(x)+1);c.stroke();
+ c.strokeStyle='#79cc55';c.lineWidth=6;c.beginPath();for(let x=x0;x<=x1+16;x+=16)c.lineTo(x,gy(x)-5);
+ for(let x=Math.floor(x0/17)*17;x<x1;x+=17){const k=Math.sin(x*12.9)*6,y=gy(x)-4;c.moveTo(x,y);c.lineTo(x+k+Math.sin(now*2+x*.02)*3,y-11-k)}
+ c.stroke();
+}
+function drawSpud(c,s){ // a potato has eyes. They all follow the little worm.
+ const h=worm.n[0],a=Math.atan2(h.y-s.y,h.x-s.x);c.save();c.translate(s.x,s.y);c.strokeStyle=INK;c.lineWidth=4.5;
+ oval(c,0,0,s.r*1.35,s.r,s.a,'#d6a860',1);oval(c,-s.r*.4,-s.r*.5,s.r*.5,s.r*.16,s.a-.2,'#ebc88a');c.lineWidth=3;
+ for(const [x,y,r] of [[-.7,.1,.23],[.05,-.3,.27],[.62,.2,.25],[-.1,.45,.2]]){dot(c,x*s.r,y*s.r,r*s.r,'#fff',1);dot(c,(x+Math.cos(a)*r*.4)*s.r,(y+Math.sin(a)*r*.4)*s.r,r*s.r*.48,INK)}
+ c.restore();
+}
+function drawPointer(c,x,y,s,press){ // a hand on a phone, an arrow on a computer. press 0..1 = the ring around it
+ c.save();c.translate(x,y);c.scale(s,s);c.lineJoin='round';
+ if(press>0){c.globalAlpha=1-press;c.lineWidth=5;c.strokeStyle='#fff';c.beginPath();c.arc(0,0,10+press*34,0,TAU);c.stroke();c.globalAlpha=1}
+ c.strokeStyle=INK;c.lineWidth=4;
+ shape(c,ptr.touch?'M-6 2Q0-8 7 2L8 24Q16 18 22 24Q32 20 36 28Q46 26 47 36L44 58Q40 72 24 72L10 72Q0 70-6 56L-18 38Q-18 28-8 32Z':'M0 0L0 46L12 36L21 56L31 51L22 32L37 31Z','#fff');
+ c.restore();
+}
+function drawKeys(c,x,y,hot){
+ [['↑',0,-46],['←',-46,0],['↓',0,0],['→',46,0]].forEach(([s,dx,dy],i)=>{
+  const d=i===hot&&now%1<.5?4:0;c.strokeStyle=INK;c.lineWidth=4;c.fillStyle=i===hot?'#ffd84a':'#fff6e2';c.beginPath();c.rect(x+dx-20,y+dy-20+d,40,40);c.fill();c.stroke();
+  c.font=`800 26px ${FONT}`;c.textAlign='center';c.fillStyle=INK;c.fillText(s,x+dx,y+dy+9+d);
+ });
+}
+function drawBubble(c,s,x,y){
+ c.font=`800 25px ${FONT}`;const w=c.measureText(s).width/2+16,X=clamp(x,cam.x-vw/2+w+10,cam.x+vw/2-w-10);
+ c.strokeStyle=INK;c.lineWidth=4.5;c.fillStyle='#fff';c.lineJoin='round';c.beginPath();c.moveTo(X-w,y-44);c.lineTo(X+w,y-44);c.lineTo(X+w,y);c.lineTo(x+12,y);c.lineTo(x,y+18);c.lineTo(x-10,y);c.lineTo(X-w,y);c.closePath();c.fill();c.stroke();
+ c.textAlign='center';c.fillStyle=INK;c.fillText(s,X,y-13);
+}
+function drawRequest(){
+ const c=$('rc').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,150,50);
+ drawFood(c,G.req.a,32,26,44);drawFood(c,G.req.b,118,26,44);label(c,'+',75,37,32,'#ffd84a');
+}
+function drawBook(){
+ const el=$('bc'),r=el.getBoundingClientRect(),c=el.getContext('2d');el.width=r.width*DPR;el.height=r.height*DPR;c.setTransform(DPR,0,0,DPR,0,0);
+ let cols=5,q=0;for(let k=3;k<=23;k++){const s=Math.min(r.width/k,r.height/Math.ceil(SPECIES/k));if(s>q){q=s;cols=k}} // the biggest squares that fit
+ const x0=(r.width-cols*q)/2;let i=0;
+ for(let a=0;a<9;a++)for(let b=a;b<9;b++,i++){
+  const x=x0+(i%cols+.5)*q,y=((i/cols|0)+.5)*q,own=book.has(key(a,b));c.fillStyle=own?'#bfe9ff':'#6b4553';c.fillRect(x-q*.46,y-q*.46,q*.92,q*.92);
+  if(own)drawPlant(c,x,y+q*.42,a,b,1,q/248,0);else label(c,'?',x,y+q*.16,q*.42,'#9c7585');
+ }
+ $('bookh').textContent=T.book(book.size,SPECIES);
+}
+function glowAt(c,x,y,r){const g=c.createRadialGradient(x,y,5,x,y,r);g.addColorStop(0,'rgba(255,240,140,.45)');g.addColorStop(1,'rgba(255,240,140,0)');dot(c,x,y,r,g)}
+function draw(){
+ const c=cx,w=innerWidth,h=innerHeight,playing=G.mode==='play',day=playing?clamp(G.t/ROUND,0,1):G.mode==='end'?.9:.12,top=cam.y-vh/2;
+ c.setTransform(DPR,0,0,DPR,0,0);drawSky(c,w,h,day);
+ const sh=cam.shake*Math.sin(now*55),s2=cam.shake*Math.cos(now*47);c.setTransform(DPR*S,0,0,DPR*S,DPR*(w/2-cam.x*S+sh),DPR*(h/2-cam.y*S+s2));
+ const see=(x,m=130)=>Math.abs(x-cam.x)<vw/2+m;
+ if(top<60){ // everything above the grass
+  drawBackground(c);for(const k of G.clouds)if(see(k.x))drawCloud(c,k);
+  for(const p of G.plants)if(see(p.x)){drawPlant(c,p.x,gy(p.x)+3,p.a,p.b,elastic(p.t/.9),p.lvl,now);if(day>.6&&(p.a===6||p.b===6))glowAt(c,p.x,gy(p.x)-105*p.lvl,120)}
+  if(see(snail.x))drawSnail(c,snail.x,gy(snail.x)-2,82);
+  if(dog.on||G.mode==='end')drawDog(c,dog.x,gy(dog.x)-2,96,dog.dir,dog.hit);
+  drawHuman(c,human.x,gy(human.x)-3,232,human.state);drawMic(c,human.x+68,gy(human.x+68)-3,.92,ev.name==='rain');
+  for(const f of G.friends)if(f.st==='up'&&see(f.x))drawFriend(c,f.x,gy(f.x),86,f.i,ev.name==='disco'||ev.name==='rain'||G.mode==='end'?'dance':'up');
+  if(bird.st!=='away')drawBird(c,bird.x,bird.y,96,bird.st==='in'||bird.st==='out'?'fly':bird.st,bird.st==='out'?-bird.dir:bird.dir);
+  if(human.bubT>0&&human.bub&&top<-200)drawBubble(c,human.bub,human.x,gy(human.x)-254); // behind the worm: nothing may cover the wormpje
+ }
+ drawSoil(c);
+ if(playing){
+  for(const s of spuds)if(see(s.x))drawSpud(c,s);
+  for(const f of G.finds)if(!f.got&&see(f.x))drawFind(c,f.k,f.x,f.y,84,now);
+  if(see(mole.x))drawMole(c,mole.x,mole.y,118,mole.st==='up'?'up':mole.tick>0?'giggle':'sleep');
+ }
+ for(const s of G.seeds){c.lineWidth=7;c.lineCap='round';c.strokeStyle='#8ee06b';c.beginPath();for(const t of s.trail)c.lineTo(t[0],t[1]);c.stroke();drawFood(c,s.b,s.x,s.y,26,now)}
+ for(const f of G.friends)if(f.st!=='up'&&see(f.x)){
+  drawFriend(c,f.x,f.y,100,f.i,f.st==='under'?'under':'hug');
+  if(f.st==='under'&&Math.hypot(f.x-worm.n[0].x,f.y-worm.n[0].y)<260)drawBubble(c,T.ask1,f.x+30,f.y-42);
+ }
+ for(const f of G.foods)if(see(f.x)){const b=Math.sin(f.t*3+f.x)*3;c.globalAlpha=.2;dot(c,f.x,f.y+b,39+b,'#fff3c4');c.globalAlpha=1;drawFood(c,f.k,f.x,f.y+b,58*Math.min(1,f.t*4+.1),f.t)}
+ drawWorm(c);if(playing)drawTuba(c);
+ for(const p of G.parts){
+  c.globalAlpha=clamp((1-p.t/p.life)*2,0,1);
+  if(p.k==='heart')label(c,'♥',p.x,p.y,p.r*4,p.c);else if(p.k==='star')label(c,'★',p.x,p.y,p.r*3.4,p.c);else dot(c,p.x,p.y,p.r,p.c);
+ }
+ c.globalAlpha=1;
+ for(const p of G.pops){c.globalAlpha=clamp((1.3-p.t)*3,0,1);label(c,p.s,clamp(p.x,cam.x-vw/2+90,cam.x+vw/2-90),p.y-46*Math.min(1,p.t*1.6),(p.b?42:33)*Math.min(1,.4+p.t*6),p.b?'#ffd84a':'#fff')}
+ c.globalAlpha=1;drawHint(c);
+ c.setTransform(DPR,0,0,DPR,0,0);if(ev.name==='rain')drawRain(c,w,(gy(cam.x)-top)*S);if(ev.name==='disco')drawDisco(c,w,h);
+}
+function drawRain(c,w,ground){
+ const f=clamp(Math.min(ev.t,EVLEN.rain-ev.t),0,1);c.strokeStyle=`rgba(190,228,255,${.6*f})`;c.lineWidth=3;c.beginPath();
+ for(let i=0;i<70;i++){let x=(i*97.3-now*60)%w;if(x<0)x+=w;const y=(i*53.7+now*900)%(Math.max(60,ground)+30);if(y<ground){c.moveTo(x,y);c.lineTo(x-4,y+20)}}
+ c.stroke();
+}
+function drawDisco(c,w,h){ // soft spots of light that drift around slowly. Nothing flashes.
+ const f=clamp(Math.min(ev.t,EVLEN.disco-ev.t),0,1),bx=w/2,by=lerp(-60,w<h?176:104,f);
+ ['#ff5dbb','#5dd6ff','#ffe24a','#8ee06b','#b68aff'].forEach((q,i)=>{
+  const x=w*(.5+.46*Math.sin(now*.7+i*1.9)),y=h*(.55+.38*Math.cos(now*.53+i*2.6)),r=Math.min(w,h)*.32,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,q);g.addColorStop(1,q+'00');c.globalAlpha=.32*f;dot(c,x,y,r,g);
+ });
+ c.globalAlpha=1;c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(bx,0);c.lineTo(bx,by);c.stroke();dot(c,bx,by,34,'#d9e6f2',1);c.lineWidth=1.5;
+ for(let i=0;i<5;i++){c.beginPath();c.ellipse(bx,by,Math.abs(34*Math.cos((i+now%1)*Math.PI/5)),34,0,0,TAU);c.stroke()}
+ for(let i=-2;i<=2;i++){const y=i*11.5,q=Math.sqrt(1156-y*y);c.beginPath();c.moveTo(bx-q,by+y);c.lineTo(bx+q,by+y);c.stroke()}
+}
+function drawHint(c){ // shows how to steer instead of explaining it
+ const h=worm.n[0];
+ if(G.mode!=='play'){drawPointer(c,auto.x,auto.y,.9,0);return}
+ if(worm.st!=='free'||G.moved&&G.idle<4)return;
+ let f=null,bd=650;for(const q of G.foods){const d=Math.hypot(q.x-h.x,q.y-h.y);if(q.st==='soil'&&d<bd){bd=d;f=q}}
+ if(!f)return;
+ const u=(now*.55)%1,e=clamp(u*1.6,0,1),q=e*e*(3-2*e);
+ c.setLineDash([4,16]);c.lineCap='round';c.lineWidth=7;c.strokeStyle='rgba(255,255,255,.85)';c.beginPath();c.moveTo(h.x,h.y);c.lineTo(f.x,f.y);c.stroke();c.setLineDash([]);
+ label(c,T.hint,clamp(f.x,cam.x-vw/2+120,cam.x+vw/2-120),f.y-50,32,'#ffd84a');
+ if(!ptr.touch)drawKeys(c,h.x-40,h.y+120,Math.abs(f.x-h.x)>Math.abs(f.y-h.y)?(f.x>h.x?3:1):(f.y>h.y?2:0));
+ drawPointer(c,lerp(h.x,f.x,q),lerp(h.y,f.y,q),1.15,u>.62?(u-.62)/.38:0);
+}
+
+/* ============================ SCREENS AND LOOP ============================ */
+const auto={x:0,y:0}; // on the title and end screen the worm follows this pointer by itself
+function showTitle(){
+ G.mode='title';Object.assign(human,{x:W/2,state:'talk',t:3,bub:T.hi[0],bubT:3});snail.x=-999;
+ G.plants=[[3,1,2],[-6,0,0],[-10,1,1],[6,0,0]].map(([i,a,b])=>({i,x:W/2+i*SLOT,a,b,t:2,lvl:1}));G.friends=[{x:W/2+126,y:0,i:1,st:'up',t:0}];resetWorm(W/2-330,90);
+ $('title').classList.remove('hide');$('end').classList.add('hide');$('hud').classList.add('hide');
+}
+function showEnd(){
+ Object.assign(G,{mode:'end',endT:0,foods:[],seeds:[]});ev.name='';dog.on=false;Object.assign(worm,{lumps:[],st:'free',hot:0,gum:0,glow:0});sfx.jingle();
+ const v=G.view,best=+store.get('best')||0,rec=v>best,s=G.stats;if(rec)store.set('best',v);
+ // the whole cast gathers around the reporter. Even the cameraman has arrived.
+ const x=clamp(human.x,760,W-420);Object.assign(human,{x,state:'cheer',t:3,bub:T.bye[0],bubT:4});snail.x=x-132;
+ Object.assign(dog,{x:x-345,dir:1,hit:0});Object.assign(bird,{st:'stand',x:x+165,y:gy(x+165),dir:1});
+ G.friends.forEach((f,i)=>{f.st='up';f.x=x+[-215,-72,122,240,-470,310][i];f.y=gy(f.x)});
+ $('endh').textContent=T.endh;$('num').textContent=fmt(v);$('why').textContent=T.why.filter(q=>v>=q[0]).pop()[1];
+ $('rec').textContent=rec?T.rec:T.best(fmt(best));$('rec').className=rec?'new':'';
+ $('stats').innerHTML=[s.plants,s.fresh,s.hugs,T.worms(dec(s.leap/160))].map((n,i)=>`<div><b>${n}</b>${T.stats[i]}</div>`).join('');
+ $('bookb').textContent=T.book(book.size,SPECIES);$('again').textContent=T.again;$('hud').classList.add('hide');$('end').classList.remove('hide');
+}
+const scenePlace=()=>{const land=vw>vh;return[human.x-((land?.83:.72)-.5)*vw,-((land?.72:vh*S<720?.94:.9)-.5)*vh]}; // camera on the title and end screen
+function idleScene(dt){ // title and end screen: the worm shows off by itself
+ const land=vw>vh,a=now*.95,h=worm.n[0];G.endT=(G.endT||0)+dt;
+ const at=q=>[human.x-(land?vw*.5:vw*.4)+Math.cos(q)*(land?vw*.27:vw*.24),land?12+Math.sin(q*2)*100:-22+Math.sin(q*2)*72],to=at(a-.45);
+ [auto.x,auto.y]=at(a); // the pointer stays a little ahead of the worm
+ const dx=to[0]-h.x,dy=to[1]-h.y,d=Math.hypot(dx,dy)||1;worm.near=1e9;stepWorm(dt,{dx:dx/d,dy:dy/d,m:clamp((d-10)/90,0,1)});
+ human.t-=dt;human.bubT-=dt;
+ if(human.bubT<-1.6){human.bub=pick(G.mode==='end'?T.bye:T.hi);human.bubT=2.6;human.t=2.2;human.state=G.mode==='end'&&Math.random()<.5?'cheer':'talk'}
+ if(human.t<0)human.state='idle';
+}
+function stepCam(dt){
+ const h=worm.n[0];let x,y;
+ if(G.mode==='play'){
+  x=h.x+clamp(worm.vx,-400,400)*.22;
+  if(vh>900)y=h.y<-170?h.y*.86+30:Math.max(h.y*.72+20,-150);else y=h.y*.92-105;       // wide screens: keep some sky, and the reporter's head, in view
+  y=Math.min(y,DEEP+50+100/S-vh/2);
+ }else[x,y]=scenePlace();
+ const k=1-Math.exp(-(G.mode==='play'?4.6:7)*dt);x=vw<W?clamp(x,vw/2-10,W-vw/2+10):W/2;
+ cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.shake*=Math.exp(-7*dt);
+}
+let tunT=0;
+function step(dt){
+ now+=dt;if(G.mode==='play')play(dt);else idleScene(dt);
+ stepCam(dt);for(const p of G.plants)p.t+=dt;
+ for(let i=G.parts.length;i--;){const p=G.parts[i];p.t+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t>p.life)G.parts.splice(i,1)}
+ for(let i=G.pops.length;i--;)if((G.pops[i].t+=dt)>1.3)G.pops.splice(i,1);
+}
+function digTunnel(dt){ // leave a tunnel behind, which slowly falls in again
+ tx.fillStyle='rgba(58,30,34,.5)';
+ for(const i of [3,8,14,20]){const n=worm.n[i];tx.beginPath();tx.arc(n.x/2,(n.y+40)/2,worm.w[i]*.52,0,TAU);tx.fill()}
+ if((tunT+=dt)>.5){tunT=0;tx.globalCompositeOperation='destination-out';tx.fillStyle='rgba(0,0,0,.035)';tx.fillRect(0,0,tc.width,tc.height);tx.globalCompositeOperation='source-over'}
+}
+let hudT=0;
+function hud(dt){
+ G.shown+=(G.view-G.shown)*Math.min(1,dt*6);if(Math.abs(G.view-G.shown)<30)G.shown=G.view;
+ if(A.sqg){const q=G.mode==='play'?worm.sq:0,t=A.ctx.currentTime;A.sq.frequency.setTargetAtTime(170+260*worm.len,t,.03);A.sqg.gain.setTargetAtTime(q*.05,t,.04)}
+ if((hudT-=dt)>0||G.mode!=='play')return;
+ hudT=.08;const s=Math.max(0,Math.ceil(G.left));
+ $('time').textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`;$('view').textContent=fmt(G.shown);$('x2').classList.toggle('hide',ev.name!=='rain');
+ $('req').classList.toggle('hot',!!G.req&&worm.lumps.some(l=>l.k.length===1&&(l.k[0]===G.req.a||l.k[0]===G.req.b)));
+}
+function resize(){
+ const w=innerWidth,h=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
+ S=clamp(Math.min(w/470,h/560),.72,1.6);vw=w/S;vh=h/S;
+ if(G.mode!=='play')[cam.x,cam.y]=scenePlace();
+ if(!$('book').classList.contains('hide'))drawBook();
+}
+addEventListener('resize',resize);
+const STEP=1/120;let last=0,acc=0;
+function frame(t){
+ const dt=clamp((t-last)/1000,0,.1);last=t;acc+=dt;while(acc>=STEP){step(STEP);acc-=STEP}
+ digTunnel(dt);hud(dt);draw();requestAnimationFrame(frame);
+}
+document.documentElement.lang=lang;document.title=T.doc;for(const a of document.querySelectorAll('.back'))a.textContent=T.back;
+for(const [id,s] of [['lv',T.live],['t1',T.title[0]],['t2',T.title[1]],['sub',T.sub],['how',T.how[+coarse]+'\n'+T.how2],['start',T.start],['reqt',T.req],['x2',T.x2],['close',T.close]])$(id).textContent=s;
+setMute(A.muted);showTitle();resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

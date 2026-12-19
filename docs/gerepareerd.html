@@ -112,7 +112,7 @@ button:focus{outline:none}button:focus-visible{outline:2px solid var(--acc);outl
  <canvas id="tcv"></canvas>
  <h1 class="ttl gj" id="tTitle"></h1>
  <p class="sub" id="tSub"></p>
- <div class="how"><p id="tHow1"></p><p id="tHow2"></p><p id="tHow3"></p></div>
+ <div class="how"><p id="tHow1"></p><p id="tHow2"></p><p id="tHow3"></p><p id="tHow4"></p></div>
  <button class="big" id="bStart"></button>
  <p class="small" id="tAny"></p>
  <p class="small" id="tSys"></p>
@@ -136,7 +136,7 @@ const S={
 nl:{
  title:'GEREPAREERD!',sub:'een spel dat je speelt vanuit het instellingenmenu',
  how1:'Je held luistert alleen nog naar de ⚙ INSTELLINGEN.',how2:'Breng hem naar de deur. Pak ◆ bits onderweg.',
- how3:'Sleep schuifjes of tik ◀ ▶ · toetsen: ↑↓ kiezen, ←→ aanpassen',
+ how3:'Sleep schuifjes of tik ◀ ▶ · toetsen: ↑↓ kiezen, ←→ aanpassen',how4:'Geen haast: de tijd gaat langzamer terwijl je iets instelt.',
  start:'START',any:'klik, tik of druk op een toets',sys:'systeemcheck: scherm {w}px ✓ · bugs gevonden: 1 (ik)',best:'beste score: {s}',
  settings:'⚙ INSTELLINGEN',unstable:'v{v}-instabiel',
  speed:'SNELHEID',jump:'SPRINGEN',grav:'ZWAARTEKRACHT',vol:'VOLUME',bright:'HELDERHEID',lang:'TAAL / LANGUAGE',fps:'FPS',off:'UIT',
@@ -176,7 +176,7 @@ nl:{
 en:{
  title:'FIXED IT!',sub:'a game you play from the settings menu',
  how1:'Your hero only listens to the ⚙ SETTINGS now.',how2:'Get him to the door. Grab ◆ bits on the way.',
- how3:'Drag sliders or tap ◀ ▶ · keys: ↑↓ choose, ←→ change',
+ how3:'Drag sliders or tap ◀ ▶ · keys: ↑↓ choose, ←→ change',how4:'No rush: time slows down while you change a setting.',
  start:'START',any:'click, tap or press any key',sys:'system check: screen {w}px ✓ · bugs found: 1 (me)',best:'best score: {s}',
  settings:'⚙ SETTINGS',unstable:'v{v}-unstable',
  speed:'SPEED',jump:'JUMP',grav:'GRAVITY',vol:'VOLUME',bright:'BRIGHTNESS',lang:'TAAL / LANGUAGE',fps:'FPS',off:'OFF',
@@ -334,7 +334,8 @@ function buildPanel(){
   const d=DEFS[k],r=document.createElement('div');r.className='row';r.dataset.k=k;
   r.innerHTML='<div class="rl"><span class="rn"></span><span class="rv"></span></div><div class="rc"></div>';
   const rc=r.querySelector('.rc');
-  r.addEventListener('pointerdown',()=>{if(selKey!==k){selKey=k;updateSel()}});
+  r.addEventListener('pointerdown',()=>{calm();if(selKey!==k){selKey=k;updateSel()}});
+  r.addEventListener('wheel',e=>{e.preventDefault();if(performance.now()<lockUntil||performance.now()-(r._wh||0)<90)return;r._wh=performance.now();setVal(k,set[k]-Math.sign(e.deltaY))},{passive:false});
   if(d.seg){
    const sg=document.createElement('div');sg.className='seg';
    d.seg.forEach((lab,i)=>{const b=document.createElement('button');b.textContent=lab;b.addEventListener('pointerdown',e=>{e.preventDefault();if(performance.now()<lockUntil)return;setVal(k,i)});sg.appendChild(b)});
@@ -348,9 +349,9 @@ function buildPanel(){
    for(let v=d.min;v<=d.max;v++){const ti=document.createElement('div');ti.className='tick';ti.style.left=((v-d.min)/(d.max-d.min)*100)+'%';bar.appendChild(ti)}
    const kn=document.createElement('div');kn.className='knob';bar.appendChild(kn);tr.appendChild(bar);
    const fromX=x=>{const rc2=bar.getBoundingClientRect();const f=clamp((x-rc2.left)/rc2.width,0,1);setVal(k,Math.round(d.min+f*(d.max-d.min)))};
-   tr.addEventListener('pointerdown',e=>{e.preventDefault();if(performance.now()<lockUntil)return;try{tr.setPointerCapture(e.pointerId)}catch(_){}tr._drag=true;fromX(e.clientX)});
+   tr.addEventListener('pointerdown',e=>{e.preventDefault();if(performance.now()<lockUntil)return;try{tr.setPointerCapture(e.pointerId)}catch(_){}tr._drag=dragging=true;fromX(e.clientX)});
    tr.addEventListener('pointermove',e=>{if(tr._drag)fromX(e.clientX)});
-   const end=()=>{tr._drag=false};tr.addEventListener('pointerup',end);tr.addEventListener('pointercancel',end);
+   const end=()=>{tr._drag=dragging=false};tr.addEventListener('pointerup',end);tr.addEventListener('pointercancel',end);
    bl.addEventListener('pointerdown',e=>{e.preventDefault();if(performance.now()<lockUntil)return;setVal(k,set[k]-1)});
    br.addEventListener('pointerdown',e=>{e.preventDefault();if(performance.now()<lockUntil)return;setVal(k,set[k]+1)});
    rc.append(bl,tr,br);r._fill=fill;r._knob=kn;
@@ -370,12 +371,15 @@ function updateRows(){
  }
 }
 function updateSel(){for(const k in rowEl)rowEl[k].classList.toggle('sel',k===selKey)}
+// Time slows down for a moment while you choose or change a setting, so you can react
+let calmT=0,dragging=false,pace=1;
+const calm=()=>{calmT=0.6};
 function setVal(k,v){
  const d=DEFS[k];if(!stage||!rowEl[k])return;
  const mx=d.seg?d.seg.length-1:d.max,mn=d.seg?0:d.min;v=clamp(v,mn,mx);
  if(selKey!==k){selKey=k;updateSel()}
  if(v===set[k])return;
- set[k]=v;SFX.tick(v-mn);idleT=0;
+ set[k]=v;calm();SFX.tick(v-mn);idleT=0;
  if(!touched){touched=true;say(stageIdx===3?'q_touch4':'q_touch',1)}
  if(k==='lang'){L=v===0?'nl':'en';refreshTexts();if(!saidLang){saidLang=true;say('q_lang',2)}}
  if(k==='fps'&&FPSV[v]<30&&!saidFps){saidFps=true;say('q_fps',2)}
@@ -398,7 +402,7 @@ function refreshTexts(){
  document.documentElement.lang=L;document.title=L==='nl'?'Gerepareerd!':'Fixed It!';
  $('tBack').textContent=t('back');$('rBack').textContent=t('back');
  $('pTitle').textContent=t('settings');$('pVer').textContent=stage?t('unstable',{v:stage.v}):'';
- $('tTitle').textContent=t('title');$('tSub').textContent=t('sub');$('tHow1').textContent=t('how1');$('tHow2').textContent=t('how2');$('tHow3').textContent=t('how3');
+ $('tTitle').textContent=t('title');$('tSub').textContent=t('sub');$('tHow1').textContent=t('how1');$('tHow2').textContent=t('how2');$('tHow3').textContent=t('how3');$('tHow4').textContent=t('how4');
  $('bStart').textContent=t('start');$('tAny').textContent=t('any');$('bAgain').textContent=t('again');
  $('bHint').setAttribute('aria-label',t('a_hint'));$('bRestart').setAttribute('aria-label',t('a_restart'));$('bMute').setAttribute('aria-label',t('a_mute'));
  $('bHint').title=t('a_hint');$('bRestart').title=t('a_restart');$('bMute').title=t('a_mute');
@@ -455,7 +459,7 @@ function loadStage(i){
  statics.push({x:-1,y:-20,w:1,h:40},{x:16,y:-20,w:1,h:40});
  for(const td of tiles){td.fx=Math.random()*16;td.fy=Math.random()*10-6;td.dl=Math.random()*0.25}
  spawnHero();
- mode='intro';modeT=0;idleT=0;touched=false;nudged=false;shuffleT=0;shuffled=false;saidLang=false;saidFps=false;fpsAcc=0;darkA=[0.86,0.64,0.42,0.18,0][set.bright];
+ mode='intro';modeT=0;idleT=0;calmT=0;dragging=false;pace=1;touched=false;nudged=false;shuffleT=0;shuffled=false;saidLang=false;saidFps=false;fpsAcc=0;darkA=[0.86,0.64,0.42,0.18,0][set.bright];
  order=stage.rows.slice();selKey=order.includes('speed')?'speed':order[0];
  buildPanel();renderLog();talk.q=talk.q.filter(e=>e[0]==='q_langback');say('p'+(i+1),3);
  if(i===0&&inputKind&&!saidInput){saidInput=true;talk.q.push([inputKind==='key'?'q_keys':inputKind==='mouse'?'q_mouse':'q_finger',1,null])}
@@ -756,11 +760,12 @@ addEventListener('keydown',e=>{
  if(mode==='crash'){if(modeT>2)endCrash();return}
  if(!stage)return;
  const d=DEFS[selKey];
- if(c==='ArrowUp'||c==='KeyW'){const i=order.indexOf(selKey);selKey=order[(i-1+order.length)%order.length];updateSel();SFX.sel()}
- else if(c==='ArrowDown'||c==='KeyS'){const i=order.indexOf(selKey);selKey=order[(i+1)%order.length];updateSel();SFX.sel()}
+ if(c==='ArrowUp'||c==='KeyW'){const i=order.indexOf(selKey);selKey=order[(i-1+order.length)%order.length];calm();updateSel();SFX.sel()}
+ else if(c==='ArrowDown'||c==='KeyS'){const i=order.indexOf(selKey);selKey=order[(i+1)%order.length];calm();updateSel();SFX.sel()}
  else if(c==='ArrowLeft'||c==='KeyA')setVal(selKey,set[selKey]-1);
  else if(c==='ArrowRight'||c==='KeyD')setVal(selKey,set[selKey]+1);
  else if((c==='Space'||c==='Enter')&&d&&d.seg)setVal(selKey,(set[selKey]+1)%d.seg.length);
+ else if(/^(Digit|Numpad)[1-4]$/.test(c)&&order[+c.slice(-1)-1]){selKey=order[+c.slice(-1)-1];calm();updateSel();SFX.sel()}
  else if(c==='KeyR')restartStage();else if(c==='KeyH')showHint();else if(c==='KeyM')toggleMute();
 });
 addEventListener('pointerdown',e=>{noteInput(e.pointerType==='mouse'?'mouse':'touch')},true);
@@ -786,7 +791,7 @@ function update(dt){
   if(door.rt>=1.5){door.running=false;door.x=1;door.y=1;door.rot=Math.PI}}
  switch(mode){
   case'intro':if(modeT>=(RM?0.15:0.75)){mode='play';modeT=0}curSolids=frameSolids();break;
-  case'play':{runTime+=dt;idleT+=dt;curSolids=frameSolids();const n=Math.ceil(dt*240),h=dt/n;
+  case'play':{calmT-=dt;pace+=((dragging||calmT>0?0.38:1)-pace)*Math.min(1,dt*14);dt*=pace;runTime+=dt;idleT+=dt;curSolids=frameSolids();const n=Math.ceil(dt*240),h=dt/n;
    for(let i=0;i<n&&mode==='play';i++){physics(h);checks()}stageLogic(dt);break}
   case'dead':runTime+=dt;if(modeT>1.45)respawn();break;
   case'win':if(modeT>1.0)afterWin();break;

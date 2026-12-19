@@ -94,10 +94,10 @@ const STR = {
   intro: 'Oops! Professor Wobbel flooded the town with pudding. Fly the Wobbelcopter and rescue the wobblers!',
   how1: 'Steer with the mouse, arrow keys / WASD, or drag a finger anywhere',
   how2: 'Touch stranded wobblers with your line: they grab on and dangle',
-  how3: 'Lower the dangling chain onto the Ark. Longer chain = MUCH more points',
+  how3: 'Lower the dangling chain onto the Raft. Longer chain = MUCH more points',
   how4: 'Swing wildly for a Wobble bonus, but smash into a roof and they let go!',
   play: 'Play!', again: 'Play again', keyHint: 'Space / Enter to start',
-  score: 'SCORE', chain: 'CHAIN', wobble: 'WOBBLE', ark: 'ARK',
+  score: 'SCORE', chain: 'CHAIN', wobble: 'WOBBLE', raft: 'RAFT',
   rescued: 'Rescued', plopped: 'Plopped in pudding', longest: 'Longest chain', best: 'Best score',
   endTitle: 'The pudding swallowed the town!', newBest: 'NEW RECORD!',
   help: ['HELP!', 'Over here!', 'Yoo-hoo!', 'Eek!', 'Me! Me!'],
@@ -105,7 +105,7 @@ const STR = {
   gust: 'Wind gust!', gull: 'Seagull!', snag: 'SNAGGED!', bonk: 'BONK!', lucky: 'Lucky landing!',
   plop: 'PLOP!', glub: 'glub...', yay: 'Yay!', nooo: 'Nooo!', whee: 'Wheee!', phew: 'Phew!',
   chainx: 'CHAIN', bonus: 'WOBBLE BONUS',
-  hintGrab: 'Touch them with your line!', hintArk: 'Lower them onto the Ark!', hintMore: 'Tip: grab MORE wobblers before you drop them off!',
+  hintGrab: 'Touch them with your line!', hintRaft: 'Lower them onto the Raft!', hintMore: 'Tip: grab MORE wobblers before you drop them off!',
   ranks: ['Pudding Paddler', 'Dangle Apprentice', 'Chain Captain', 'Wobble Pilot', 'Grand Master of Wobble'],
   sound: 'Sound on/off', langName: 'NL', back: '← All games',
   vip: 'A VIP is on a roof! ×3 points', vipName: '{n} is stuck on a roof! ×3 points',
@@ -116,10 +116,10 @@ const STR = {
   intro: 'Oeps! Professor Wobbel liet de stad onderlopen met pudding. Vlieg de Wobbelkopter en red de wiebeltjes!',
   how1: 'Sturen met de muis, pijltjes / WASD, of sleep met je vinger waar je wilt',
   how2: 'Raak gestrande wiebeltjes met je lijn: ze grijpen vast en bungelen',
-  how3: 'Laat de bungelketting zakken op de Ark. Langere ketting = VEEL meer punten',
+  how3: 'Laat de bungelketting zakken op het Vlot. Langere ketting = VEEL meer punten',
   how4: 'Zwaai wild voor Wiebelbonus, maar bonk je tegen een dak, dan laten ze los!',
   play: 'Spelen!', again: 'Nog een keer', keyHint: 'Spatie / Enter om te starten',
-  score: 'SCORE', chain: 'KETTING', wobble: 'WIEBEL', ark: 'ARK',
+  score: 'SCORE', chain: 'KETTING', wobble: 'WIEBEL', raft: 'VLOT',
   rescued: 'Gered', plopped: 'In de pudding geplopt', longest: 'Langste ketting', best: 'Beste score',
   endTitle: 'De pudding heeft de stad opgeslokt!', newBest: 'NIEUW RECORD!',
   help: ['HELP!', 'Hier!', 'Joehoe!', 'Iek!', 'Ik! Ik!'],
@@ -127,7 +127,7 @@ const STR = {
   gust: 'Windvlaag!', gull: 'Meeuw!', snag: 'VASTGEHAAKT!', bonk: 'BONK!', lucky: 'Gelukslanding!',
   plop: 'PLOP!', glub: 'blub...', yay: 'Joepie!', nooo: 'Neeee!', whee: 'Wiiieee!', phew: 'Pfoe!',
   chainx: 'KETTING', bonus: 'WIEBELBONUS',
-  hintGrab: 'Raak ze met je lijn!', hintArk: 'Laat ze zakken op de Ark!', hintMore: 'Tip: pak MEER wiebeltjes voor je ze aflevert!',
+  hintGrab: 'Raak ze met je lijn!', hintRaft: 'Laat ze zakken op het Vlot!', hintMore: 'Tip: pak MEER wiebeltjes voor je ze aflevert!',
   ranks: ['Puddingpeddelaar', 'Bungelleerling', 'Kettingkapitein', 'Wiebelpiloot', 'Grootmeester der Wiebel'],
   sound: 'Geluid aan/uit', langName: 'EN', back: '← Alle games',
   vip: 'Er staat een VIP op een dak! ×3 punten', vipName: '{n} staat op een dak! ×3 punten',
@@ -145,7 +145,7 @@ const store = {
 
 // ======================= CONSTANTS & UTILS =======================
 const WORLD_W = 2600, FLOOR = 800, LEVEL_START = 705, LEVEL_END = 565, ROUND = 150;
-const G = 980, STEP = 1 / 120, ITER = 10, BREAK_V = 600, GRAB_R = 34, TAU = Math.PI * 2;
+const G = 980, STEP = 1 / 120, ITER = 10, BREAK_V = 800, GRAB_R = 48, TAU = Math.PI * 2;
 const INK = '#3b2350', FONT = '"Trebuchet MS","Segoe UI",Verdana,system-ui,sans-serif';
 const COLORS = ['#ff5d8f', '#4cc3ff', '#6fdc5c', '#ffb238', '#a77bff', '#ff7b54', '#2fd9b5', '#ff8ad8'];
 const BCOLS = ['#7ec8e3', '#f4a261', '#e9788a', '#9bd3a8', '#c3a6e8', '#f6c85f', '#88b4d8', '#f08a5d'];
@@ -259,7 +259,7 @@ let state = 'title';
 let buildings = [], solids = [], wobblers = [], chain = [], gulls = [], parts = [], pops = [], msgs = [], saved = [];
 let rope = [], ropeCons = [], clouds = [], skyline = [];
 let copter = null;
-const ark = { x: WORLD_W / 2, w: 300, deckY: 670, solid: null };
+const raft = { x: WORLD_W / 2, w: 300, deckY: 670, solid: null };
 let level = LEVEL_START, gameT = 0, timeLeft = ROUND, score = 0, dispScore = 0, rescued = 0, plopped = 0, longest = 0;
 let meter = 0, needle = 0, needleV = 0, spawnT = 0, gullT = 0, gustT = 0, gust = null, hintStage = 0, delivered = 0;
 let hurried = false, savedSeq = 0, endT = 0, best = store.get('best', 0), nextId = 1, wheeCD = 0, firstGull = true;
@@ -321,7 +321,7 @@ function collide(p, list, w) {
   const vx = p.x - p.px, vy = p.y - p.py, vn = vx * nx + vy * ny;
   p.x += nx * m; p.y += ny * m;
   if (vn < 0) {
-   if (w && s.kind !== 'ark') { const sp = -vn / STEP * (ny === -1 ? 0.6 : 1); if (sp > w.maxImpact) { w.maxImpact = sp; w.hitX = p.x; w.hitY = p.y; } }
+   if (w && s.kind !== 'raft') { const sp = -vn / STEP * (ny === -1 ? 0.6 : 1); if (sp > w.maxImpact) { w.maxImpact = sp; w.hitX = p.x; w.hitY = p.y; } }
    const tx = vx - vn * nx, ty = vy - vn * ny;
    p.px = p.x - (tx * 0.82 - vn * nx * 0.2); p.py = p.y - (ty * 0.82 - vn * ny * 0.2);
   }
@@ -409,7 +409,7 @@ function spawnWaiter(preferNear) {
  const cands = buildings.filter(b => b.y < level - 45 && wobblers.filter(o => o.state === 'wait' && o.surf === b).length < Math.max(1, Math.floor(b.w / 60)));
  if (!cands.length) return;
  let b = pick(cands);
- if (preferNear) b = cands.reduce((a, c) => Math.abs(c.x + c.w / 2 - ark.x) < Math.abs(a.x + a.w / 2 - ark.x) ? c : a);
+ if (preferNear) b = cands.reduce((a, c) => Math.abs(c.x + c.w / 2 - raft.x) < Math.abs(a.x + a.w / 2 - raft.x) ? c : a);
  let x = 0;
  for (let k = 0; k < 10; k++) {
   x = rnd(b.x + 14, b.x + b.w - 14);
@@ -430,8 +430,8 @@ function newWorld(demo) {
  meter = needle = needleV = 0; spawnT = 4; gullT = 12; gustT = 8; gust = null; hintStage = demo ? 9 : 0; delivered = 0;
  hurried = false; savedSeq = 0; firstGull = true; vipT = 10;
  for (const side of [-1, 1]) {
-  let x = side < 0 ? 50 : ark.x + ark.w / 2 + 95;
-  const end = side < 0 ? ark.x - ark.w / 2 - 95 : WORLD_W - 50;
+  let x = side < 0 ? 50 : raft.x + raft.w / 2 + 95;
+  const end = side < 0 ? raft.x - raft.w / 2 - 95 : WORLD_W - 50;
   for (;;) {
    const w = rnd(100, 165); if (x + w > end) break;
    const top = rnd(370, 640);
@@ -444,10 +444,10 @@ function newWorld(demo) {
    x += w + rnd(36, 95);
   }
  }
- ark.solid = { x: ark.x - ark.w / 2, y: 670, w: ark.w, h: 40, kind: 'ark' }; solids.push(ark.solid);
+ raft.solid = { x: raft.x - raft.w / 2, y: 670, w: raft.w, h: 40, kind: 'raft' }; solids.push(raft.solid);
  clouds = []; for (let i = 0; i < 10; i++) clouds.push({ x: rnd(-1000, 1900), y: rnd(-180, 260), s: rnd(0.6, 1.4) });
  skyline = []; for (let x = -1100; x < 2500; x += rnd(50, 110)) skyline.push({ x, w: rnd(50, 100), h: rnd(120, 300), dome: Math.random() < 0.2 });
- copter = { x: ark.x, y: 250, vx: 0, vy: 0, tx: ark.x, ty: 250, sq: 0, sqv: 0, tilt: 0, tiltV: 0, prop: 0, bonkCD: 0, blink: 2 };
+ copter = { x: raft.x, y: 250, vx: 0, vy: 0, tx: raft.x, ty: 250, sq: 0, sqv: 0, tilt: 0, tiltV: 0, prop: 0, bonkCD: 0, blink: 2 };
  rope = []; ropeCons = [];
  for (let i = 0; i < 5; i++) rope.push(pt(copter.x, copter.y + 22 + i * 16, i === 4 ? 6 : 3, i === 0 ? 0 : 1));
  for (let i = 0; i < 4; i++) ropeCons.push(con(rope[i], rope[i + 1], 0.35, 16));
@@ -513,7 +513,7 @@ function saveW(w) {
  popup(N.x, N.y - 24, '+' + pts, w.col, 18 + Math.min(14, w.batch * 2));
  if (!w.batch) popup(N.x, N.y - 50, T('lucky'), '#fff', 14);
  if (isVip(w)) popup(N.x, N.y - 76, 'VIP ×3', '#ffd36e', 22);
- saved.push({ off: clamp(N.x - ark.x, -ark.w / 2 + 14, ark.w / 2 - 14), col: w.col, t: Math.random() * 6 });
+ saved.push({ off: clamp(N.x - raft.x, -raft.w / 2 + 14, raft.w / 2 - 14), col: w.col, t: Math.random() * 6 });
  if (saved.length > 34) saved.shift();
  sparks(N.x, N.y, w.col, 10); SFX.saved(savedSeq++);
 }
@@ -629,6 +629,18 @@ function endGame() {
 }
 
 // ======================= SIMULATION STEP =======================
+// The copter pulls up by itself when the dangling line would hit a roof. Wobblers wave higher than that,
+// so you can still pick them up. Returns the highest (= most downward) speed that is safe.
+function roofGuard(maxV) {
+ const low = chainBottom().y - copter.y + 16, ahead = copter.vx * 0.6;
+ const x0 = copter.x + Math.min(0, ahead) - 34, x1 = copter.x + Math.max(0, ahead) + 34;
+ let vy = maxV;
+ for (const s of solids) {
+  if (s.kind === 'raft' || s.x > x1 || s.x + s.w < x0 || copter.y > s.y - 30) continue;
+  vy = Math.min(vy, (Math.max(40, s.y - low) - copter.y) * 5);
+ }
+ return Math.max(vy, -maxV);
+}
 function updateCopter(dt) {
  const n = chain.length, maxV = 430 * Math.max(0.62, 1 - n * 0.04);
  let dvx = 0, dvy = 0;
@@ -650,6 +662,7 @@ function updateCopter(dt) {
   dvx = (tx - copter.x) * 1.6; dvy = (ty - copter.y) * 1.6;
  }
  const m = Math.hypot(dvx, dvy); if (m > maxV) { dvx *= maxV / m; dvy *= maxV / m; }
+ if (state === 'play') dvy = Math.min(dvy, roofGuard(maxV));
  const a = Math.min(1, dt * 4.5);
  copter.vx += (dvx - copter.vx) * a; copter.vy += (dvy - copter.vy) * a;
  if (gust) copter.vx += gust.dir * 90 * gust.env * dt;
@@ -717,20 +730,20 @@ function step(dt) {
  const prog = state === 'title' ? 0 : clamp(1 - timeLeft / ROUND, 0, 1);
  level = LEVEL_START + (LEVEL_END - LEVEL_START) * Math.pow(prog, 1.15);
  updateWater(dt);
- ark.deckY = waterAt(ark.x) - 38; ark.solid.y = ark.deckY;
+ raft.deckY = waterAt(raft.x) - 38; raft.solid.y = raft.deckY;
  if (gust) { gust.t += dt; gust.env = Math.sin(Math.PI * clamp(gust.t / gust.dur, 0, 1)); if (gust.t > gust.dur) gust = null; }
  updateCopter(dt);
  physics(dt);
  const playing = state === 'play';
  // deliveries, breaks, wobble meter
  if (playing && chain.length) {
-  if (chain.some(w => w.touch === ark.solid)) deliver();
+  if (chain.some(w => w.touch === raft.solid)) deliver();
   else {
    for (let i = 0; i < chain.length; i++) {
-    const w = chain[i]; w.grabT += dt; if (w.grabT < 0.35) continue;
+    const w = chain[i]; w.grabT += dt; if (w.grabT < 0.9) continue; // just grabbed: hold on tight
     const Hp = w.pts[0], L = w.link, tgt = L === 'hook' ? glove() : L.pts[3];
     if (w.maxImpact > BREAK_V) { breakChain(i, 'bonk'); break; }
-    if (Math.hypot(Hp.x - tgt.x, Hp.y - tgt.y) > 26) { breakChain(i, 'snag'); break; }
+    if (Math.hypot(Hp.x - tgt.x, Hp.y - tgt.y) > 36) { breakChain(i, 'snag'); break; }
    }
   }
  }
@@ -743,7 +756,7 @@ function step(dt) {
  for (const w of wobblers) {
   if (w.state !== 'fall') continue;
   w.fallT += dt;
-  if (w.touch === ark.solid) { saveW(w); continue; }
+  if (w.touch === raft.solid) { saveW(w); continue; }
   const N = w.pts[1];
   if (N.y > waterAt(N.x) + 2) { toFloat(w); continue; }
   const P = w.pts[2], sp = Math.hypot(P.x - P.px, P.y - P.py) / dt;
@@ -759,7 +772,7 @@ function step(dt) {
   } else if (w.state === 'float') {
    w.x = clamp(w.x + w.vx * dt, 10, WORLD_W - 10); w.vx *= 1 - dt * 0.8;
    const wy = waterAt(w.x);
-   if (Math.abs(w.x - ark.x) < ark.w / 2 + 22) { w.batch = 0; saveW(w); continue; }
+   if (Math.abs(w.x - raft.x) < raft.w / 2 + 22) { w.batch = 0; saveW(w); continue; }
    for (const s of buildings) if (s.y < wy && w.x > s.x - 10 && w.x < s.x + s.w + 10) { w.x = w.x < s.x + s.w / 2 ? s.x - 10 : s.x + s.w + 10; w.vx = 0; }
    w.sinkT -= dt;
    if (w.sinkT <= 0) {
@@ -813,7 +826,7 @@ function step(dt) {
 function updateCam(dt, snap) {
  const vw = W / S, vh = H / S;
  let tx = copter.x + copter.vx * 0.35, ty = copter.y + 140;
- if (state === 'title') { tx = ark.x; ty = FLOOR; }
+ if (state === 'title') { tx = raft.x; ty = FLOOR; }
  tx = vw >= WORLD_W ? WORLD_W / 2 : clamp(tx, vw / 2, WORLD_W - vw / 2);
  ty = vh >= FLOOR + 260 ? FLOOR - vh / 2 : clamp(ty, -260 + vh / 2, FLOOR - vh / 2);
  const k = snap ? 1 : Math.min(1, dt * 4);
@@ -974,8 +987,8 @@ function drawBuilding(c, b) {
   c.fillStyle = Math.sin(gameT * 2.5) > 0 ? '#ff4d6d' : '#8a3346'; c.beginPath(); c.arc(a.x + 2, a.y, 3.5, 0, TAU); c.fill();
  }
 }
-function drawArk(c) {
- const x = ark.x, y = ark.deckY, hw = ark.w / 2;
+function drawRaft(c) {
+ const x = raft.x, y = raft.deckY, hw = raft.w / 2;
  c.strokeStyle = '#5b3d22'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - hw + 20, y); c.lineTo(x - hw + 20, y - 95); c.stroke();
  c.fillStyle = '#ff5d8f'; c.beginPath(); c.moveTo(x - hw + 21, y - 94);
  for (let i = 0; i <= 6; i++) c.lineTo(x - hw + 21 + i * 7, y - 94 + Math.sin(gameT * 5 + i * 0.8) * 3 * (i / 6));
@@ -988,12 +1001,12 @@ function drawArk(c) {
   drawWobbler(c, [{ x: wv, y: -52 }, { x: 0, y: -36 }, { x: 0, y: -18 }, { x: -6, y: 0 }, { x: 6, y: 0 }], s.col, 'happy', 0, -0.3, false);
   c.restore();
  }
- c.fillStyle = '#b5835a'; c.fillRect(x - hw, y, ark.w, 8); c.strokeStyle = '#6b4a2c'; c.lineWidth = 2; c.strokeRect(x - hw, y, ark.w, 8);
+ c.fillStyle = '#b5835a'; c.fillRect(x - hw, y, raft.w, 8); c.strokeStyle = '#6b4a2c'; c.lineWidth = 2; c.strokeRect(x - hw, y, raft.w, 8);
  c.fillStyle = '#2a8f9f'; c.beginPath(); c.moveTo(x - hw - 24, y + 6); c.lineTo(x + hw + 24, y + 6); c.lineTo(x + hw - 6, y + 70); c.lineTo(x - hw + 6, y + 70); c.closePath(); c.fill();
  c.strokeStyle = '#18535c'; c.lineWidth = 3; c.stroke();
- c.fillStyle = '#f4f1de'; c.fillRect(x - hw - 14, y + 16, ark.w + 28, 6);
+ c.fillStyle = '#f4f1de'; c.fillRect(x - hw - 14, y + 16, raft.w + 28, 6);
  for (const lx of [-hw + 40, hw - 40]) { c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(x + lx, y + 30, 9, 0, TAU); c.stroke(); c.strokeStyle = '#ff4d6d'; c.setLineDash([7, 7]); c.stroke(); c.setLineDash([]); }
- c.font = `900 22px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = '#18535c'; c.strokeText(T('ark'), x, y + 27); c.fillStyle = '#ffd36e'; c.fillText(T('ark'), x, y + 27);
+ c.font = `900 22px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = '#18535c'; c.strokeText(T('raft'), x, y + 27); c.fillStyle = '#ffd36e'; c.fillText(T('raft'), x, y + 27);
 }
 function drawCustard(c, x0, x1) {
  c.beginPath(); c.moveTo(x0, FLOOR + 300);
@@ -1064,7 +1077,7 @@ function render() {
   if (w.state === 'float') { const f = clamp(w.sinkT / 11, 0, 1); c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(w.x, p[1].y - 30, 7, -Math.PI / 2, -Math.PI / 2 + TAU * f); c.stroke(); }
   else if (w.bubble > 0 && state === 'play') bubbleText(c, w.x, p[0].y - 18, w.bubbleText, 11);
  }
- if (ark.x + ark.w > x0 && ark.x - ark.w < x1) drawArk(c);
+ if (raft.x + raft.w > x0 && raft.x - raft.w < x1) drawRaft(c);
  const ragFace = w => faceFor(w);
  for (const w of wobblers) if (w.pts && w.state !== 'hang') { const v = w.pts[1]; (isVip(w) ? drawVIP : drawWobbler)(c, w.pts, w.col, ragFace(w), (v.x - v.px) * 0.1, 0.5, w.blink < 0); }
  // rope
@@ -1129,10 +1142,10 @@ function drawHints(c) {
   }
  }
  if (chain.length && delivered < 2) {
-  const y = ark.deckY - 110 + bob;
+  const y = raft.deckY - 110 + bob;
   c.fillStyle = '#ffd36e'; c.strokeStyle = INK; c.lineWidth = 3;
-  c.beginPath(); c.moveTo(ark.x - 16, y); c.lineTo(ark.x + 16, y); c.lineTo(ark.x, y + 22); c.closePath(); c.fill(); c.stroke();
-  if (hintStage === 1) hintText(c, T('hintArk'), Math.abs(ark.x - cam.x) < W / S / 2 ? ark.x : copter.x, Math.abs(ark.x - cam.x) < W / S / 2 ? y - 16 : copter.y - 70 + bob);
+  c.beginPath(); c.moveTo(raft.x - 16, y); c.lineTo(raft.x + 16, y); c.lineTo(raft.x, y + 22); c.closePath(); c.fill(); c.stroke();
+  if (hintStage === 1) hintText(c, T('hintRaft'), Math.abs(raft.x - cam.x) < W / S / 2 ? raft.x : copter.x, Math.abs(raft.x - cam.x) < W / S / 2 ? y - 16 : copter.y - 70 + bob);
  }
 }
 function drawIndicators() {
@@ -1147,7 +1160,7 @@ function drawIndicators() {
   if (label) txt(label, clamp(ex - Math.cos(ang) * 34, 40, W - 40), ey, 13, '#ffd36e', INK);
  };
  for (const w of wobblers) if (w.state === 'wait' || w.state === 'float') arrow(w.x, w.state === 'wait' ? w.y - 30 : waterAt(w.x) - 20, isVip(w) ? '#ffd36e' : w.col, !!isVip(w), isVip(w) ? 'VIP' : '');
- if (chain.length) arrow(ark.x, ark.deckY - 20, '#ffd36e', true, T('ark'));
+ if (chain.length) arrow(raft.x, raft.deckY - 20, '#ffd36e', true, T('raft'));
 }
 function drawHUD() {
  const c = ctx, u = clamp(Math.min(W, H) / 24, 14, 24), pad = 12;

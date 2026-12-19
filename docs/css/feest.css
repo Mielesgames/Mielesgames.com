@@ -1,0 +1,336 @@
+/* Holidays, loaded by js/eggs.js on those days only. What moves and what you can click is in js/feest.js */
+
+.feest-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.feest-button {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 95;
+    min-height: 48px;
+    padding: 8px 16px;
+    border: 4px solid var(--gold);
+    background: #1d1336;
+    color: white;
+    font: 600 18px var(--pixel-font);
+    cursor: pointer;
+}
+
+.feest-button:hover,
+.feest-button:focus-visible {
+    border-color: var(--yellow);
+}
+
+.feest-window {
+    width: 680px;
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.feest-played {
+    margin: 12px 0;
+    padding-left: 28px;
+}
+
+.feest-poem {
+    font: 17px/1.5 var(--pixel-font);
+}
+
+/* ---------- Christmas: lights under the header, snow on the roof, a hat for Sans ---------- */
+.feest-kerst .header {
+    position: relative;
+}
+
+.feest-kerst .header::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 2;
+    width: 100%;
+    height: 22px;
+    background:
+        radial-gradient(circle at 16px 12px, #ff4d4d 0 6px, transparent 7px),
+        radial-gradient(circle at 48px 12px, #54d66a 0 6px, transparent 7px),
+        radial-gradient(circle at 80px 12px, #ffd34d 0 6px, transparent 7px),
+        radial-gradient(circle at 112px 12px, #5cb8ff 0 6px, transparent 7px),
+        linear-gradient(#143d1c, #143d1c) 0 0 / 128px 4px;
+    background-size: 128px 22px, 128px 22px, 128px 22px, 128px 22px, 128px 4px;
+    background-repeat: repeat-x;
+    pointer-events: none;
+    animation: feest-lights 1.6s steps(1) infinite;
+}
+
+@keyframes feest-lights {
+    50% {
+        filter: brightness(1.5) hue-rotate(90deg);
+    }
+}
+
+.feest-kerst .building::after {
+    border-top: 10px solid white;
+    height: 34px;
+    top: -10px;
+}
+
+/* In the same pixels as Sans. js/feest.js puts it on his head */
+.sans .feest-hat {
+    top: calc(-16 * var(--pixel));
+    left: calc(16 * var(--pixel));
+    width: calc(34 * var(--pixel));
+    height: auto;
+    aspect-ratio: 24 / 13;
+    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='13' shape-rendering='crispEdges'%3E%3Cpath fill='%23120b24' d='M14 0h4v1h-4z'/%3E%3Cpath fill='%23120b24' d='M11 1h3v1h-3z'/%3E%3Cpath fill='%23d22630' d='M14 1h4v1h-4z'/%3E%3Cpath fill='%23120b24' d='M18 1h3v1h-3z'/%3E%3Cpath fill='%23120b24' d='M9 2h2v1h-2z'/%3E%3Cpath fill='%23d22630' d='M11 2h10v1h-10z'/%3E%3Cpath fill='%23120b24' d='M21 2h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M7 3h2v1h-2z'/%3E%3Cpath fill='%23d22630' d='M9 3h4v1h-4z'/%3E%3Cpath fill='%23a01820' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M14 3h7v1h-7z'/%3E%3Cpath fill='%23a01820' d='M21 3h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M22 3h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M6 4h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M7 4h5v1h-5z'/%3E%3Cpath fill='%23a01820' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M13 4h8v1h-8z'/%3E%3Cpath fill='%23a01820' d='M21 4h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M22 4h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M5 5h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M6 5h5v1h-5z'/%3E%3Cpath fill='%23a01820' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M12 5h4v1h-4z'/%3E%3Cpath fill='%23120b24' d='M16 5h3v1h-3z'/%3E%3Cpath fill='%23d22630' d='M19 5h2v1h-2z'/%3E%3Cpath fill='%23a01820' d='M21 5h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M22 5h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M5 6h5v1h-5z'/%3E%3Cpath fill='%23a01820' d='M10 6h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M11 6h4v1h-4z'/%3E%3Cpath fill='%23120b24' d='M15 6h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M18 6h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M19 6h2v1h-2z'/%3E%3Cpath fill='%23120b24' d='M21 6h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M4 7h5v1h-5z'/%3E%3Cpath fill='%23a01820' d='M9 7h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M10 7h5v1h-5z'/%3E%3Cpath fill='%23120b24' d='M15 7h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M18 7h1v1h-1z'/%3E%3Cpath fill='white' d='M19 7h2v1h-2z'/%3E%3Cpath fill='%23120b24' d='M21 7h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M3 8h5v1h-5z'/%3E%3Cpath fill='%23a01820' d='M8 8h1v1h-1z'/%3E%3Cpath fill='%23d22630' d='M9 8h6v1h-6z'/%3E%3Cpath fill='%23120b24' d='M15 8h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M17 8h1v1h-1z'/%3E%3Cpath fill='white' d='M18 8h4v1h-4z'/%3E%3Cpath fill='%23120b24' d='M22 8h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M1 9h17v1h-17z'/%3E%3Cpath fill='white' d='M18 9h3v1h-3z'/%3E%3Cpath fill='%23cfd6e4' d='M21 9h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M22 9h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M0 10h1v1h-1z'/%3E%3Cpath fill='white' d='M1 10h16v1h-16z'/%3E%3Cpath fill='%23120b24' d='M17 10h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M19 10h3v1h-3z'/%3E%3Cpath fill='%23120b24' d='M0 11h1v1h-1z'/%3E%3Cpath fill='white' d='M1 11h15v1h-15z'/%3E%3Cpath fill='%23cfd6e4' d='M16 11h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M17 11h1v1h-1z'/%3E%3Cpath fill='%23120b24' d='M1 12h16v1h-16z'/%3E%3C/svg%3E");
+}
+
+.feest-kerst .street {
+    border-top: 12px solid white;
+}
+
+/* ---------- April Fools ---------- */
+.feest-aprilfools .feest-human {
+    background: var(--yellow);
+    color: black;
+}
+
+/* ---------- Easter ---------- */
+.feest-egg {
+    display: inline-block;
+    width: 26px;
+    height: 34px;
+    margin: 0 10px;
+    padding: 0;
+    border: 3px solid #1d1336;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: repeating-linear-gradient(hsl(var(--hue) 80% 65%) 0 6px, white 6px 10px, hsl(calc(var(--hue) + 80deg) 80% 65%) 10px 16px);
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.feest-egg:hover {
+    animation: feest-egg 0.4s steps(4) infinite;
+}
+
+@keyframes feest-egg {
+    30% {
+        transform: rotate(-14deg);
+    }
+
+    70% {
+        transform: rotate(14deg);
+    }
+}
+
+/* In the arcade and the fitting room the egg lies in a corner */
+.arcade > .feest-egg,
+.stage > .feest-egg {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    z-index: 5;
+    margin: 0;
+}
+
+/* ---------- King's Day ---------- */
+.feest-koningsdag {
+    --purple: #b34700;
+    --dark-purple: #8f3800;
+    --gold: #ffb347;
+    --yellow: #ffd9a0;
+}
+
+.feest-bunting {
+    height: 26px;
+    position: relative;
+    z-index: 2;
+    margin-bottom: -26px;
+    pointer-events: none;
+    background:
+        linear-gradient(white, white) 0 0 / 100% 3px no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='26'%3E%3Cpath d='M4 2h40L24 26z' fill='%23ae1c28'/%3E%3Cpath d='M52 2h40L72 26z' fill='white'/%3E%3Cpath d='M100 2h40L120 26z' fill='%2321468b'/%3E%3C/svg%3E") 0 0 repeat-x;
+}
+
+/* ---------- Programmer Day ---------- */
+.feest-programmeur {
+    --pixel-font: ui-monospace, Consolas, Menlo, monospace;
+}
+
+.feest-programmeur h1::before {
+    content: "<h1>";
+}
+
+.feest-programmeur h1::after {
+    content: "</h1>";
+}
+
+.feest-programmeur h1::before,
+.feest-programmeur h1::after {
+    color: #7fd07f;
+    font-size: 0.45em;
+    font-weight: 400;
+}
+
+@media (max-width: 700px) {
+    .feest-programmeur h1::before,
+    .feest-programmeur h1::after {
+        display: block;
+        font-size: 16px;
+        line-height: 1;
+    }
+}
+
+/* ---------- Gear Second: pink, and fast ---------- */
+.feest-gear2 {
+    --purple: #8a2f52;
+    --dark-purple: #6d2140;
+    --gold: #e0658a;
+    --yellow: #ffc2d1;
+}
+
+.feest-gear2 a,
+.feest-gear2 button {
+    transition: transform 0.08s;
+}
+
+.feest-gear2 a:hover,
+.feest-gear2 button:hover {
+    transform: translateX(6px) skewX(-8deg);
+}
+
+/* ---------- Gear Third: huge for a moment ---------- */
+.feest-big {
+    z-index: 80;
+    animation: feest-big 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes feest-big {
+    15% {
+        transform: scale(0.8);
+    }
+
+    45%,
+    65% {
+        transform: scale(1.9);
+    }
+
+    80% {
+        transform: scale(0.75);
+    }
+}
+
+.feest-gear3 .header-name img {
+    transform: scale(1.5);
+}
+
+/* ---------- Gear Fourth: bouncing ---------- */
+.feest-gear4 {
+    --gold: #7a1f1f;
+    --yellow: #ffb26b;
+}
+
+.feest-gear4 .header-name img,
+.feest-gear4 h1 {
+    animation: feest-hop 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.feest-gear4 h1 {
+    animation-delay: 0.2s;
+}
+
+@keyframes feest-hop {
+    0%,
+    100% {
+        transform: translateY(0) scale(1.08, 0.9);
+    }
+
+    50% {
+        transform: translateY(-12px) scale(0.96, 1.06);
+    }
+}
+
+.feest-bounce {
+    animation: feest-bounce 1s;
+}
+
+@keyframes feest-bounce {
+    20% {
+        transform: translateY(-46px) scale(0.92, 1.1);
+    }
+
+    40% {
+        transform: translateY(0) scale(1.15, 0.8);
+    }
+
+    58% {
+        transform: translateY(-20px) scale(0.97, 1.05);
+    }
+
+    75% {
+        transform: translateY(0) scale(1.07, 0.92);
+    }
+
+    88% {
+        transform: translateY(-5px);
+    }
+}
+
+/* ---------- Gear Fifth: white, and everything is rubber ---------- */
+.feest-gear5 {
+    --purple: #7d6fb3;
+    --dark-purple: #65589a;
+    --gold: #f3e3b0;
+    --red: #b06ad0;
+    --yellow: #ffffff;
+}
+
+.feest-gear5 h1,
+.feest-gear5 h2,
+.feest-gear5 .header-name img {
+    animation: feest-wobble 1.6s ease-in-out infinite;
+}
+
+@keyframes feest-wobble {
+    0%,
+    100% {
+        transform: rotate(-2deg) scale(1.03, 0.97);
+    }
+
+    50% {
+        transform: rotate(2deg) scale(0.97, 1.04);
+    }
+}
+
+.feest-rubber {
+    animation: feest-rubber 0.9s;
+}
+
+@keyframes feest-rubber {
+    20% {
+        transform: scale(1.5, 0.6) skewX(8deg);
+    }
+
+    40% {
+        transform: scale(0.65, 1.4) skewX(-10deg);
+    }
+
+    60% {
+        transform: scale(1.2, 0.85) skewX(6deg);
+    }
+
+    80% {
+        transform: scale(0.93, 1.07);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .feest * {
+        animation: none !important;
+    }
+}

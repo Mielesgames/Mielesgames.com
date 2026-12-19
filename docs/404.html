@@ -10,6 +10,11 @@
   <link rel="icon" href="/favicon.ico">
   <script src="/js/site.js"></script>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/eggs.css">
+  <script src="/js/eggs.js" defer></script>
+  <script src="/js/avatar.js" defer></script>
+  <script src="/js/laadbalk.js" defer></script>
+  <script src="/js/kip404.js" defer></script>
   <script>
     // Page names are lowercase and GitHub Pages is case-sensitive: send /About to /about
     const lowercase = location.pathname.toLowerCase();
@@ -18,7 +23,7 @@
     }
   </script>
 </head>
-<body>
+<body data-prestatie="verdwaald">
   <header class="header">
     <a class="header-name" href="/"><img src="/assets/Icons/mielesgames.png" alt="" width="200" height="200">Mielesgames</a>
     <button class="menu-button" popovertarget="menu" aria-label="Menu"></button>
@@ -51,6 +56,8 @@
   <main class="not-found">
     <h1><span lang="en">Oh noes, something went wrong</span><span lang="nl">O nee, er ging iets mis</span></h1>
     <img src="/assets/404Page.png" alt="404 page not found" width="2560" height="200">
+    <p><span lang="en">We think a chicken ate it. There it is.</span><span lang="nl">We denken dat een kip hem heeft opgegeten. Daar loopt hij.</span></p>
+    <div class="chicken-game"></div>
     <a class="button" href="/"><span lang="en">Back to the homepage</span><span lang="nl">Terug naar de homepage</span></a>
   </main>
 </body>

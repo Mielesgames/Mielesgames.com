@@ -1,0 +1,17 @@
+/* TEAM */
+  Alles / Everything: Mielesgames
+  Site: https://mielesgames.nl
+
+/* BEDANKT / THANKS */
+  De kip, voor het opeten van de 404-pagina
+  The chicken, for eating the 404 page
+
+/* SITE */
+  Taal / Languages: Nederlands, English
+  Gemaakt met / Made with: HTML, CSS, JavaScript
+  Frameworks: 0
+  Theepotten / Teapots: 1
+
+/* NOG EEN DING / ONE MORE THING */
+  Robots hebben robots.txt. Mensen hebben dit. Theepotten hebben een eigen pagina.
+  Robots have robots.txt. Humans have this. Teapots have their own page.

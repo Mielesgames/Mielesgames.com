@@ -42,6 +42,7 @@
 
   // Every part you can choose. name is [Dutch, English].
   // color: the colour in the PNG that the player may change. skin: the skin colour in the PNG.
+  // pivot: only for a part whose joint is somewhere else than in PARTS, such as the shoulders of a very broad character.
   const SKIN = '#eecf98';
   const WHITE_FEATHERS = '#f4f1ea';
   const ITEMS = [
@@ -51,29 +52,35 @@
     { part: 'head', item: 'Gehaktbal', file: 'GehaktbalHead.png', set: 'Extra', name: ['Gehaktbal', 'Meatball'] },
     { part: 'head', item: 'Doos', file: 'DoosHead.png', set: 'Extra', skin: SKIN, name: ['Doos', 'Box'] },
     { part: 'head', item: 'Super Gerit', file: 'SuperGeritHead.png', set: 'Super Gerit', skin: SKIN, name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'head', item: 'Toaf', file: 'ToafHead.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
 
     { part: 'torso', item: 'Template', file: 'TemplateTorso.png', set: 'Template', color: '#343434' },
     { part: 'torso', item: 'Sans', file: 'SansTorso.png', set: 'Sans' },
     { part: 'torso', item: 'Kip', file: 'KipTorso.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
-    { part: 'torso', item: 'Super Gerit', file: 'SuperGeritTorso.png', set: 'SuperGerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'torso', item: 'Super Gerit', file: 'SuperGeritTorso.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'torso', item: 'Toaf', file: 'ToafTorso.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
 
     { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'rightArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
     { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [30, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'leftArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'leftArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'leftArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
     { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [98, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
 
     { part: 'rightLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'rightLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'rightLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
     { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [50, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'leftLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'leftLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'leftLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
     { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [77, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
   ];
 
   // Colours to choose from in the editor. Other colours are allowed too.
@@ -211,7 +218,10 @@
   async function layers(avatar) {
     avatar = clean(avatar);
     const pics = await Promise.all(ORDER.map((part) => picture(avatar, part)));
-    return ORDER.map((part, i) => ({ part, picture: pics[i], ...PARTS[part] }));
+    return ORDER.map((part, i) => {
+      const { pivot = PARTS[part].pivot } = find(part, avatar.parts[part].item);
+      return { part, picture: pics[i], ...PARTS[part], pivot };
+    });
   }
 
   // Paints the parts from layers() on ctx right away, in avatar units: the avatar fills the box
