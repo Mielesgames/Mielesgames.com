@@ -133,6 +133,7 @@ The focus clock is in `docs/js/focus.js`. It saves the running block (`localStor
 | Achievements | `/prestaties` | `prestaties.js`, the list is in `eggs.js` |
 | A chicken to catch | Every page that does not exist | `kip404.js` |
 | A loading bar that plays Pong when you click it 3 times | The 404 page and De Kippenschuur | `laadbalk.js` |
+| The moon grows and somebody in Gear Fifth dances in front of it. Click on him | Homepage, now and then. Or `mieles.luffy()` in the console | `luffy.js` |
 | A treasure map in five pieces | `/schat`, from the bottom of `/prestaties` | `schat.js` |
 | A teapot | `/418`, from a riddle in the source of the homepage | `theepot.js` |
 | A button that does not want to be clicked | Bottom of `/about` | `nietklikken.js` |

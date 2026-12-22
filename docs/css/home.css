@@ -8,7 +8,7 @@
     padding-top: 100px;
     /* In front: the moon, the buildings far away, the stars and the sky */
     background:
-        url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / 56px 56px no-repeat,
+        url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat,
         url("../assets/Home/skyline.png") 50% calc(100% - var(--street-height)) / 640px 144px repeat-x,
         url("../assets/Home/stars.png") 50% 0 / 480px 240px,
         linear-gradient(#120b24 30%, #181030 0 60%, #1d1336 0);
@@ -25,6 +25,27 @@
 .sans:focus-visible {
     outline: 3px solid white;
     outline-offset: 3px;
+}
+
+/* The moon grows now and then, js/luffy.js draws it */
+.big-moon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+.moon-laugh {
+    position: absolute;
+    z-index: 3;
+    margin: 0;
+    padding: 4px 10px 7px;
+    border: 4px solid #1d1336;
+    background: white;
+    color: black;
+    font: 600 20px/1 var(--pixel-font);
+    translate: -50% 0;
+    pointer-events: none;
 }
 
 /* The building */
@@ -148,7 +169,7 @@
 /* Downstairs */
 .ground-floor {
     display: grid;
-    grid-template: "playing door about sans" / 1fr 232px 1fr 204px;
+    grid-template: "playing door about sans" / 1fr 232px 1fr 144px;
     align-items: end;
     gap: 32px;
     margin-top: 24px;
@@ -231,7 +252,7 @@
 
 /* Sans on his bench. Click on him and he stands up, click again and he sits down */
 .sans {
-    --pixel: 3px;
+    --pixel: 2px;
     grid-area: sans;
     justify-self: center;
     position: relative;
@@ -283,7 +304,7 @@
 .sans::before {
     content: "";
     position: absolute;
-    bottom: calc(100% + 16px);
+    bottom: calc(100% + 40px);
     left: calc(50% - 36px);
     width: 72px;
     height: 40px;
@@ -293,7 +314,7 @@
 .sans::after {
     content: "";
     position: absolute;
-    inset: -16px -12px 0;
+    inset: -40px -12px 0;
     background: rgba(255, 226, 122, 0.13);
     clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
     z-index: -1;
@@ -333,9 +354,9 @@
 .walker i {
     position: absolute;
     bottom: 0;
-    left: -28px;
-    width: 56px;
-    height: 150px;
+    left: -34px;
+    width: 68px;
+    height: 182px;
     cursor: pointer;
     pointer-events: auto;
 }
@@ -343,7 +364,7 @@
 .walker b,
 .walker p {
     position: absolute;
-    bottom: 172px;
+    bottom: 208px;
     left: 0;
     width: max-content;
     margin: 0;
@@ -371,14 +392,14 @@
 
 @media (max-width: 700px) {
     .walker i {
-        left: -23px;
-        width: 46px;
-        height: 122px;
+        left: -28px;
+        width: 56px;
+        height: 146px;
     }
 
     .walker b,
     .walker p {
-        bottom: 138px;
+        bottom: 166px;
     }
 }
 
@@ -488,11 +509,5 @@
             url("../assets/Home/machine.png"),
             url("../assets/Arcade/carpet.png"),
             none;
-    }
-}
-
-@media (max-width: 380px) {
-    .sans {
-        --pixel: 2px;
     }
 }

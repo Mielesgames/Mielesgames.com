@@ -36,6 +36,7 @@
     { id: 'feestdag', icon: '🎉', name: ['Feestneus', 'Party animal'], text: ['Je kwam langs op een feestdag.', 'You came by on a holiday.'], hint: ['Kom eens langs op een feestdag.', 'Come by on a holiday.'] },
     { id: 'gear', icon: '⚙️', name: ['Tandje erbij', 'Next gear'], text: ['Je was hier op een dag dat de site een tandje bijzet.', 'You were here on a day the site shifts up a gear.'], hint: ['Op vier dagen per jaar zet de site een tandje bij.', 'On four days a year the site shifts up a gear.'] },
     { id: 'eieren', icon: '🥚', name: ['Eierzoeker', 'Egg hunter'], text: ['Je vond alle zeven paaseieren.', 'You found all seven Easter eggs.'], hint: ['Met Pasen liggen er eieren verstopt.', 'At Easter there are eggs hidden.'] },
+    { id: 'luffy', icon: '🥁', name: ['Shishishi', 'Shishishi'], text: ['Je maakte iemand aan het lachen die voor de maan danste.', 'You made somebody laugh who was dancing in front of the moon.'], hint: ['Houd op de homepage de maan in de gaten.', 'Keep an eye on the moon on the homepage.'] },
     { id: 'schat', icon: '🏴‍☠️', name: ['Schatgraver', 'Treasure hunter'], text: ['Je vond de schat. Hij bestaat echt.', 'You found the treasure. It is real.'], hint: ['Onderaan deze pagina ligt een stuk van een kaart.', 'There is a piece of a map at the bottom of this page.'] },
     { id: 'alles', icon: '🏆', name: ['Alles gehaald', 'Completionist'], text: ['Je hebt alles. Je mag nu weer aan het werk.', 'You got everything. You may now go back to work.'], hint: ['Haal ze allemaal.', 'Get them all.'] },
   ];

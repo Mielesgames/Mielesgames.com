@@ -70,7 +70,7 @@ sans.addEventListener('click', () => {
   // Room around the avatar for swinging arms and legs, in avatar units
   const SIDE = 70;
   const TOP = 40;
-  const size = () => (home.clientWidth > 700 ? 0.62 : 0.5); // pixels per avatar unit
+  const size = () => (home.clientWidth > 700 ? 0.75 : 0.6); // pixels per avatar unit
   const doorX = () => door.offsetLeft + door.offsetWidth / 2 + door.offsetParent.offsetLeft;
   const walkers = [];
 
