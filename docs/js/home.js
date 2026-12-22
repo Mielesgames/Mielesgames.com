@@ -67,6 +67,7 @@ sans.addEventListener('click', () => {
   road.setAttribute('aria-hidden', 'true'); // only decoration
   home.append(road);
 
+  const JUMP = 0.8; // seconds
   // Room around the avatar for swinging arms and legs, in avatar units
   const SIDE = 70;
   const TOP = 40;
@@ -102,7 +103,7 @@ sans.addEventListener('click', () => {
       deep: from === 'door' ? 1 : 0, // 1: inside the arcade, 0: on the street
       going: from === 'door' ? 'out' : 'walk',
       visits: from !== 'door' && Math.random() < 0.3, // goes into the arcade on the way
-      speed: between(46, 84) * (scale / 0.62), step: Math.random() * 6, wait: 0, wave: 0, talk: 0,
+      speed: between(46, 84) * (scale / 0.62) * Avatar.walkSpeed(person.avatar), step: Math.random() * 6, wait: 0, wave: 0, jump: 0, talk: 0,
     };
     el.style.zIndex = 100 - Math.round(w.lane);
     el.querySelector('i').addEventListener('click', () => speak(w));
@@ -125,12 +126,14 @@ sans.addEventListener('click', () => {
     bubble.style.translate = `calc(-50% + ${Math.round(Math.max(half - w.x, 0) + Math.min(home.clientWidth - half - w.x, 0))}px) 0`;
     w.wait = 2.6;
     w.talk = 2.6;
+    w.jump = isCalm ? 0 : JUMP; // first a jump, then it waves
     w.wave = isCalm ? 0 : 1.1;
   }
 
   function move(w, dt) {
     w.talk -= dt;
-    w.wave = Math.max(0, w.wave - dt);
+    if (w.jump > 0) w.jump = Math.max(0, w.jump - dt);
+    else w.wave = Math.max(0, w.wave - dt);
     if (w.talk <= 0) w.el.querySelector('p')?.remove();
     if (w.wait > 0) {
       w.wait -= dt;
@@ -154,11 +157,16 @@ sans.addEventListener('click', () => {
   }
 
   function show(w, time) {
+    const { ctx } = w;
     const isWalking = w.wait <= 0;
     const swing = isWalking && !isCalm ? Math.sin(w.step) * (w.going === 'walk' ? 25 : 12) : 0;
-    const pose = { rightLeg: swing, leftLeg: -swing, rightArm: 4 - swing * 0.8, leftArm: -4 - swing * 0.8, head: isCalm ? 0 : Math.sin(isWalking ? w.step * 2 : time * 2) * 2.5 };
-    if (w.wave > 0) pose.rightArm = 140 + Math.sin(time * 16) * 16;
-    const { ctx } = w;
+    let pose = { rightLeg: swing, leftLeg: -swing, rightArm: 4 - swing * 0.8, leftArm: -4 - swing * 0.8, head: isCalm ? 0 : Math.sin(isWalking ? w.step * 2 : time * 2) * 2.5 };
+    // Everybody walks and jumps in the way that was chosen in the fitting room
+    const air = 1 - w.jump / JUMP;
+    if (w.jump > 0) pose = Avatar.move(w.person.avatar, 'jump', air);
+    else if (w.wave > 0) pose.rightArm = 140 + Math.sin(time * 16) * 16;
+    else if (isWalking && !isCalm && w.going === 'walk') pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
+    ctx.canvas.style.transform = w.jump > 0 ? `translateY(${(-4 * 46 * air * (1 - air)).toFixed(1)}px)` : '';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.scale(w.zoom, w.zoom);

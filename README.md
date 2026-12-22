@@ -20,7 +20,7 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/status.html` | `/status`, a status page. The list of pages is real, the rest is not |
 | `docs/patchnotes.html` | `/patchnotes`, the commits of this site from GitHub, with a score |
 | `docs/404.html` | Shown for every unknown URL, with a chicken to catch |
-| `docs/prestaties.html` | `/prestaties`, the achievements. Not in the menu |
+| `docs/prestaties.html` | `/prestaties`, the achievements |
 | `docs/schat.html` | `/schat`, the treasure hunt. Not in the menu |
 | `docs/418.html` | `/418`, a teapot. Not in the menu |
 | `docs/cv.html` | `/cv`, a CV that still has to be filled in. Not in the menu |
@@ -95,6 +95,16 @@ const parts = await Avatar.layers(Avatar.load());
 Avatar.paint(ctx, parts, {leftLeg: 20, rightLeg: -20});
 ```
 
+**Walking, jumping and game over.** Visitors choose on `/avatar` how their avatar walks, jumps and is game over. That is saved in the avatar, under `moves`. A game asks for the pose of one moment:
+
+```js
+Avatar.paint(ctx, parts, Avatar.move(avatar, 'walk', steps));   // 1 is a left and a right step
+Avatar.paint(ctx, parts, Avatar.move(avatar, 'jump', part));    // from 0 to 1, the game does the height itself
+Avatar.paint(ctx, parts, Avatar.move(avatar, 'death', part));   // from 0 to 1
+```
+
+The people on the homepage use `walk` and `jump`. No game uses `death` yet. A new move is one entry in `MOVES` in `docs/js/avatar.js`: a function that gives the pose at moment `t`. `Avatar.walkSpeed(avatar)` tells how fast a walk is: a ninja is faster than a zombie. Leave some room around the avatar: somebody who falls over is 260 wide.
+
 `Avatar.outline(parts, '#ffffff', 6)` gives the parts an edge, so a small avatar stands out from the background.
 
 Every game uses the avatar in its own way:
@@ -133,6 +143,7 @@ The focus clock is in `docs/js/focus.js`. It saves the running block (`localStor
 | Achievements | `/prestaties` | `prestaties.js`, the list is in `eggs.js` |
 | A chicken to catch | Every page that does not exist | `kip404.js` |
 | A loading bar that plays Pong when you click it 3 times | The 404 page and De Kippenschuur | `laadbalk.js` |
+| The head on the roof falls asleep. Click on him and he wakes up. It is the Minecraft skin `docs/assets/Home/skin.png`, and on the day of Gear Fifth `skin-gear5.png` (`skin-gear5-blij.png` when he is awake) | Homepage | `wakker.js` |
 | The moon grows and somebody in Gear Fifth dances in front of it. Click on him | Homepage, now and then. Or `mieles.luffy()` in the console | `luffy.js` |
 | A treasure map in five pieces | `/schat`, from the bottom of `/prestaties` | `schat.js` |
 | A teapot | `/418`, from a riddle in the source of the homepage | `theepot.js` |

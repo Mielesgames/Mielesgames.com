@@ -116,6 +116,22 @@ a:focus-visible {
     }
 }
 
+/* The longest link is only a cup when there is not much room. Screen readers still read the word */
+.menu-achievements i {
+    display: none;
+}
+
+@media (min-width: 701px) and (max-width: 1099px) {
+    .header .menu-achievements {
+        font-size: 0;
+    }
+
+    .menu-achievements i {
+        display: block;
+        font: 22px/1 var(--pixel-font);
+    }
+}
+
 /* Phone turned sideways while the menu was open */
 .menu:popover-open {
     position: absolute;
@@ -241,7 +257,7 @@ a:focus-visible {
 
         .menu > a {
             flex: none;
-            width: 190px;
+            width: 290px;
             min-height: 68px;
             padding: 0 0 0 32px;
             font-size: 40px;

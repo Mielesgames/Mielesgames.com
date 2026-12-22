@@ -35,6 +35,9 @@
 
   // ---------- the avatar on the stage, with a little idle movement ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const FEET = Avatar.HEIGHT - 12; // where the ground is, in avatar units
+  canvas.width = (Avatar.WIDTH + MARGIN * 2) * SCALE;
+  canvas.height = (Avatar.HEIGHT + MARGIN * 2) * SCALE;
   let cheer = 0;
   let last = 0;
   let busy = false;
@@ -52,6 +55,33 @@
     return p;
   }
 
+  // Seconds that a move takes, and the seconds after it before it starts again in the little pictures
+  const TIMES = { walk: [1.1, 0], jump: [0.8, 0.5], death: [1.8, 1] };
+  const JUMP = 80; // how high, in avatar units
+  let playing = null; // {kind, start}: the move you just chose, on the stage
+
+  // The pose of a move, a number of seconds after its start. A jump goes up here, in a game that is up to the game
+  function movePose(kind, seconds) {
+    const t = seconds / TIMES[kind][0];
+    const p = Avatar.move(avatar, kind, t);
+    if (kind === 'jump' && t < 1) p.y = (p.y || 0) - JUMP * 4 * t * (1 - t);
+    return p;
+  }
+
+  // Paints on a canvas with the feet in the same place, zoom makes room for falling over
+  function paintOn(target, parts, p, scale, zoom, middle, ground) {
+    const ctx = target.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, target.width, target.height);
+    ctx.translate(middle, ground);
+    ctx.scale(scale * zoom, scale * zoom);
+    ctx.translate(-Avatar.WIDTH / 2, -FEET);
+    // Falls to one side: then the middle of the avatar moves to the middle of the picture
+    if (p.body) ctx.translate(-Math.sin((p.body * Math.PI) / 180) * 120 * Math.min(1, Math.abs(p.body) / 80), 0);
+    Avatar.paint(ctx, parts, p);
+  }
+
+  let zoom = 1;
   async function frame(time) {
     requestAnimationFrame(frame);
     if (busy || time - last < 33) return; // about 30 frames per second is plenty
@@ -59,9 +89,83 @@
     last = time;
     busy = true;
     try {
-      await Avatar.draw(avatar, { scale: SCALE, margin: MARGIN, pose: pose(time), canvas });
+      const parts = await Avatar.layers(avatar);
+      let p = pose(time);
+      let goal = 1;
+      if (playing) {
+        const seconds = Math.max(0, (time - playing.start) / 1000);
+        const [length, rest] = TIMES[playing.kind];
+        if (seconds > (playing.kind === 'walk' ? length * 3 : length + rest)) playing = null;
+        else {
+          p = movePose(playing.kind, seconds);
+          goal = playing.kind === 'death' ? 0.62 : 0.72;
+        }
+      }
+      zoom += (goal - zoom) * 0.3;
+      paintOn(canvas, parts, p, SCALE, zoom, canvas.width / 2, (MARGIN + FEET) * SCALE);
+      showMoves(parts, time);
     } finally {
       busy = false;
+    }
+  }
+
+  // ---------- how it moves ----------
+  const KINDS = { walk: ['Lopen', 'Walking'], jump: ['Springen', 'Jumping'], death: ['Game over', 'Game over'] };
+  let kind = 'walk';
+  let movesStart = 0;
+
+  for (const k in KINDS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.kind = k;
+    button.innerHTML = both(...KINDS[k]);
+    button.addEventListener('click', () => {
+      kind = k;
+      listMoves();
+    });
+    $('move-tabs').append(button);
+  }
+
+  function listMoves() {
+    for (const tab of $('move-tabs').children) tab.setAttribute('aria-pressed', tab.dataset.kind === kind);
+    movesStart = performance.now();
+    $('moves').replaceChildren(...Avatar.MOVES[kind].map((move) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.move = move.id;
+      const picture = document.createElement('canvas');
+      picture.width = picture.height = 144;
+      const label = document.createElement('span');
+      label.innerHTML = both(...move.name);
+      button.append(picture, label);
+      button.addEventListener('click', () => {
+        avatar.moves[kind] = move.id;
+        store();
+        markMoves();
+        if (!still.matches) playing = { kind, start: performance.now() };
+      });
+      return button;
+    }));
+    markMoves();
+  }
+
+  function markMoves() {
+    for (const button of $('moves').children) button.setAttribute('aria-pressed', avatar.moves[kind] === button.dataset.move);
+  }
+
+  // Your avatar does every move of this tab, in the buttons
+  let movesSeen = true;
+  new IntersectionObserver(([entry]) => { movesSeen = entry.isIntersecting; }).observe($('moves'));
+  function showMoves(parts, time) {
+    if (!movesSeen) return;
+    const [length, rest] = TIMES[kind];
+    const seconds = still.matches ? length * (kind === 'death' ? 1 : 0.3) : (Math.max(0, time - movesStart) / 1000) % (length + rest);
+    for (const button of $('moves').children) {
+      const worn = avatar.moves[kind];
+      avatar.moves[kind] = button.dataset.move;
+      const p = movePose(kind, seconds);
+      avatar.moves[kind] = worn;
+      paintOn(button.firstChild, parts, p, kind === 'jump' ? 0.41 : 0.5, 1, 72, 138);
     }
   }
 
@@ -73,6 +177,7 @@
     store();
     showName();
     showPart();
+    markMoves();
     showAll();
   }
 
@@ -365,11 +470,13 @@
     avatar = all.list[all.active];
     showName();
     showPart();
+    markMoves();
     showAll();
   });
 
   showName();
   showPart();
+  listMoves();
   showAll();
   requestAnimationFrame(frame);
 })();

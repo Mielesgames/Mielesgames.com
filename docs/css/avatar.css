@@ -272,6 +272,15 @@
     outline-offset: 1px;
 }
 
+/* Walking, jumping and game over: your avatar shows them in the buttons */
+.movement .items button {
+    font-size: 15px;
+}
+
+.movement .items {
+    margin-top: 8px;
+}
+
 /* The last swatch opens the colour picker of the browser */
 .own-colour {
     position: relative;

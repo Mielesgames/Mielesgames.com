@@ -12,10 +12,17 @@
 //   const parts = await Avatar.layers(avatar);
 //   Avatar.paint(ctx, parts, {leftLeg: 20, rightLeg: -20});   // in avatar units, 130 x 260
 //
+// Every avatar has its own way to walk, jump and be game over (see MOVES). A game asks for the pose of a moment:
+//
+//   Avatar.paint(ctx, parts, Avatar.move(avatar, 'walk', steps));    // 1 is a left and a right step, goes on forever
+//   Avatar.paint(ctx, parts, Avatar.move(avatar, 'jump', part));     // from 0 (leaves the ground) to 1 (lands)
+//   Avatar.paint(ctx, parts, Avatar.move(avatar, 'death', part));    // from 0 to 1, and it stays at 1
+//
 // An avatar is plain JSON, so it can be exported and imported:
 //
 //   {"version": 1, "name": "Miel", "skin": "#eecf98",
-//    "parts": {"head": {"item": "Kip"}, "torso": {"item": "Template", "color": "#2e86de"}, ...}}
+//    "parts": {"head": {"item": "Kip"}, "torso": {"item": "Template", "color": "#2e86de"}, ...},
+//    "moves": {"walk": "ninja", "jump": "salto", "death": "pannenkoek"}}
 //
 // Add a part: draw a PNG in the same frame as the Template part of that body part (heads are
 // 200 x 200, the rest 300 x 300, with the arm or leg hanging down from the middle at the top),
@@ -87,6 +94,82 @@
   const COLORS = ['#343434', '#d9d9d9', '#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#1abc9c', '#2e86de', '#8e44ad', '#e84393', '#6d4c41', '#f4f1ea'];
   const SKINS = ['#f6d7b0', '#eecf98', '#d8a777', '#b57a4a', '#8a5530', '#5c3a21', '#f5e663', '#9be07a', '#b9c6ff'];
 
+  // ---------- moves ----------
+  // How an avatar walks, jumps and is game over. The first one of each is the standard one. name is [Dutch, English].
+  // pose(t) gives a pose for paint(), for an avatar that looks to the right. An arm or leg hangs down at 0, and points
+  // forward at -90. walk: t is the number of times both legs made a step. jump and death: t goes from 0 to 1.
+  // How high a jump is and how far a walk goes is up to the game, that is not in the pose.
+  // speed: how fast this walk is, compared to the standard one.
+  const wave = (t) => Math.sin(t * Math.PI * 2);
+  const mix = (a, b, t) => a + (b - a) * t;
+  const between = (t, from, to) => Math.min(1, Math.max(0, (t - from) / (to - from)));
+  const smooth = (t) => t * t * (3 - 2 * t);
+  // Falls from 0 to 1, and bounces twice
+  const fall = (t) => (t < 0.6 ? (t / 0.6) ** 2 : t < 0.85 ? 1 - 0.12 * Math.sin(((t - 0.6) / 0.25) * Math.PI) : 1 - 0.03 * Math.sin(((t - 0.85) / 0.15) * Math.PI));
+
+  const MOVES = {
+    walk: [
+      { id: 'gewoon', name: ['Gewoon', 'Normal'], pose: (t) => ({ rightLeg: wave(t) * 25, leftLeg: -wave(t) * 25, rightArm: 4 - wave(t) * 20, leftArm: -4 + wave(t) * 20, head: wave(t * 2) * 2.5 }) },
+      { id: 'ninja', speed: 1.9, name: ['Ninja', 'Ninja'], pose: (t) => ({ body: 20, rightLeg: wave(t) * 48 - 14, leftLeg: -wave(t) * 48 - 14, rightArm: 72 + wave(t * 2) * 4, leftArm: 64 - wave(t * 2) * 4, head: -12, y: -Math.abs(wave(t)) * 6 }) },
+      { id: 'stoer', speed: 0.8, name: ['Stoer', 'Cool'], pose: (t) => ({ body: -7 + wave(t) * 3, rightLeg: wave(t) * 24 + 4, leftLeg: -wave(t) * 24 + 4, rightArm: 14 - wave(t) * 34, leftArm: -14 + wave(t) * 12, head: 8 + wave(t * 2) * 5, high: 1 - Math.abs(wave(t)) * 0.03 }) },
+      { id: 'huppel', speed: 1.2, name: ['Huppelen', 'Skipping'], pose: (t) => ({ y: -Math.abs(wave(t)) * 26, rightLeg: wave(t) * 36 - 6, leftLeg: -wave(t) * 36 - 6, rightArm: -wave(t) * 62, leftArm: wave(t) * 62, head: wave(t) * 7 }) },
+      { id: 'zombie', speed: 0.55, name: ['Zombie', 'Zombie'], pose: (t) => ({ body: 5 + wave(t) * 5, rightLeg: wave(t) * 13, leftLeg: -wave(t) * 13, rightArm: -88 + wave(t) * 7, leftArm: -80 - wave(t) * 7, head: 14 + wave(t) * 6 }) },
+      { id: 'moonwalk', speed: 0.75, name: ['Moonwalk', 'Moonwalk'], pose: (t) => ({ wide: -1, body: 5, rightLeg: wave(t) * 24, leftLeg: -wave(t) * 24, rightArm: -20 + wave(t) * 12, leftArm: 8 - wave(t) * 12, head: 6 + wave(t * 2) * 4 }) },
+      { id: 'rubber', name: ['Van rubber', 'Rubber'], pose: (t) => ({ y: -Math.max(0, wave(t * 2)) * 20, high: 1 + wave(t * 2) * 0.13, wide: 1 - wave(t * 2) * 0.11, body: wave(t) * 9, rightLeg: wave(t) * 32, leftLeg: -wave(t) * 32, rightArm: 130 + wave(t * 2) * 24, leftArm: -130 + wave(t * 2) * 24, head: -wave(t) * 12 }) },
+    ],
+    jump: [
+      { id: 'gewoon', name: ['Gewoon', 'Normal'], pose: (t) => { const up = Math.sin(t * Math.PI); return { rightArm: up * 120, leftArm: -up * 120, rightLeg: -up * 28, leftLeg: up * 22, head: -up * 6 }; } },
+      { id: 'salto', name: ['Salto', 'Somersault'], pose: (t) => { const up = Math.sin(t * Math.PI); return { spin: smooth(t) * 360, rightLeg: -up * 72, leftLeg: -up * 60, rightArm: -up * 70, leftArm: -up * 60, head: up * 14 }; } },
+      { id: 'ster', name: ['Ster', 'Star'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.6); return { rightArm: up * 118, leftArm: -up * 118, rightLeg: up * 42, leftLeg: -up * 42, head: wave(t * 2) * 6 }; } },
+      { id: 'held', name: ['Superheld', 'Superhero'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.6); return { body: up * 14, rightArm: -up * 172, leftArm: up * 34, rightLeg: up * 10, leftLeg: -up * 44, head: -up * 14 }; } },
+      { id: 'fladder', name: ['Fladderen', 'Flapping'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 3); const flap = 74 + wave(t * 4) * 38; return { rightArm: up * flap, leftArm: -up * flap, rightLeg: wave(t * 4) * 18 * up, leftLeg: -wave(t * 4) * 18 * up, head: wave(t * 4) * 6 }; } },
+      { id: 'bommetje', name: ['Bommetje', 'Cannonball'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.8); return { body: -up * 12, rightLeg: -up * 92, leftLeg: -up * 82, rightArm: -up * 58, leftArm: -up * 48, head: up * 16, y: up * 14 }; } },
+    ],
+    death: [
+      { id: 'omvallen', name: ['Omvallen', 'Falling over'], pose: (t) => { const down = fall(t); return { body: -88 * down, rightArm: -Math.sin(t * Math.PI) * 50 - 8 * down, leftArm: -Math.sin(t * Math.PI) * 30 - 24 * down, rightLeg: -Math.sin(Math.min(1, t * 1.3) * Math.PI) * 34, leftLeg: -Math.sin(Math.min(1, t * 1.1) * Math.PI) * 20, head: -Math.sin(t * Math.PI) * 14, y: -34 * down }; } },
+      { id: 'drama', name: ['Vol drama', 'Dramatic'], pose: (t) => {
+        const sway = Math.sin(between(t, 0, 0.6) * Math.PI * 3) * 11;
+        const down = fall(between(t, 0.6, 1));
+        const hand = smooth(between(t, 0, 0.12));
+        return { body: mix(sway, 88, down), rightArm: mix(-152 * hand, -184, down), leftArm: mix(26 * hand, 14, down), rightLeg: -12 * hand * (1 - down), leftLeg: 8 * hand * (1 - down), head: -14 * hand * (1 - down), y: -34 * down };
+      } },
+      { id: 'losse-delen', name: ['Uit elkaar', 'Falling apart'], pose: (t) => {
+        const down = (from) => fall(between(t, from, from + 0.7));
+        const [head, torso, right, left, legs] = [0.3, 0.16, 0.08, 0.12, 0].map(down);
+        const roll = smooth(between(t, 0.5, 1));
+        return {
+          rightLeg: legs * 82, leftLeg: -legs * 82, torso: torso * 8, rightArm: right * 96, leftArm: -left * 98, head: head * 40 + roll * 60,
+          move: { rightLeg: [-10 * legs, 80 * legs], leftLeg: [10 * legs, 80 * legs], torso: [0, 62 * torso], rightArm: [-18 * right, 138 * right], leftArm: [18 * left, 138 * left], head: [30 * head + 42 * roll, 112 * head + 20 * roll] },
+        };
+      } },
+      { id: 'pannenkoek', name: ['Pannenkoek', 'Pancake'], pose: (t) => {
+        const flat = smooth(between(t, 0.12, 0.3));
+        const wobble = Math.sin(between(t, 0.3, 1) * Math.PI * 7) * (1 - between(t, 0.3, 1)) * 0.05;
+        return { high: mix(1, 0.1, flat) + wobble, wide: mix(1, 1.75, flat) - wobble * 2, rightArm: 80 * flat, leftArm: -80 * flat, rightLeg: 30 * flat, leftLeg: -30 * flat, head: Math.sin(between(t, 0, 0.12) * Math.PI) * -12 };
+      } },
+      { id: 'uit-beeld', name: ['Uit beeld', 'Off the screen'], pose: (t) => {
+        const up = between(t, 0.2, 1);
+        return { y: -420 * up * (1 - up * 2.1), rightArm: 135 + wave(t * 5) * 14, leftArm: -135 - wave(t * 5) * 14, rightLeg: 26, leftLeg: -26, head: wave(t * 5) * 8 };
+      } },
+      { id: 'leegloper', name: ['Leegloper', 'Deflating'], pose: (t) => {
+        const size = mix(1 + Math.sin(between(t, 0, 0.18) * Math.PI) * 0.12, 0.06, between(t, 0.18, 1));
+        const fly = between(t, 0.18, 1);
+        return { high: size, wide: size, x: Math.sin(fly * Math.PI * 4) * 62, y: -Math.sin(fly * Math.PI) * 130 - Math.sin(fly * Math.PI * 6) * 26 * (1 - fly), spin: fly * 1080, rightArm: 90, leftArm: -90, rightLeg: 24, leftLeg: -24 };
+      } },
+    ],
+  };
+
+  const findMove = (kind, id) => MOVES[kind].find((move) => move.id === id);
+
+  // The pose of this avatar at one moment of its walk, jump or death: see MOVES
+  function move(avatar, kind, t) {
+    const chosen = findMove(kind, avatar?.moves?.[kind]) || MOVES[kind][0];
+    return chosen.pose(kind === 'walk' ? t : between(t, 0, 1));
+  }
+
+  // How fast this avatar walks, compared to the standard walk
+  const walkSpeed = (avatar) => findMove('walk', avatar?.moves?.walk)?.speed || 1;
+
   const KEY = 'avatar';
   const KEY_ALL = 'avatars';
   const MAX = 12; // avatars per visitor
@@ -104,7 +187,9 @@
       name: typeof input.name === 'string' ? input.name.trim().slice(0, 20) : '',
       skin: isColor(input.skin) ? input.skin.toLowerCase() : SKIN,
       parts: {},
+      moves: {},
     };
+    for (const kind in MOVES) out.moves[kind] = (findMove(kind, input.moves?.[kind]) || MOVES[kind][0]).id;
     for (const part in PARTS) {
       const chosen = input.parts && typeof input.parts === 'object' ? input.parts[part] : null;
       const item = chosen && find(part, chosen.item) ? chosen.item : 'Template';
@@ -168,9 +253,10 @@
 
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-  // A completely random avatar, every part from any set
+  // A completely random avatar, every part from any set, with random moves
   function random(name = '') {
-    const avatar = { name, skin: pick(SKINS), parts: {} };
+    const avatar = { name, skin: pick(SKINS), parts: {}, moves: {} };
+    for (const kind in MOVES) avatar.moves[kind] = pick(MOVES[kind]).id;
     for (const part in PARTS) {
       const item = pick(ITEMS.filter((i) => i.part === part));
       avatar.parts[part] = { item: item.item };
@@ -253,16 +339,28 @@
   // Paints the parts from layers() on ctx right away, in avatar units: the avatar fills the box
   // (0, 0) to (130, 260) of the current transform. Games call this every frame with a new pose.
   // pose: angles in degrees, for example {rightArm: 150} waves. Also: head, leftArm, leftLeg, rightLeg,
-  //       and body to tilt the whole avatar around its feet.
+  //       and body to tilt the whole avatar around its feet, or spin to turn it around its middle.
+  // Not angles: x and y move the avatar, wide and high stretch it from its feet (1 is normal, wide: -1 looks the other
+  // way), and move: {head: [x, y]} moves one part away from its place.
   function paint(ctx, parts, pose = {}) {
     ctx.save();
-    if (pose.body) {
+    const { x = 0, y = 0, wide = 1, high = 1 } = pose;
+    if (x || y) ctx.translate(x, y);
+    if (pose.body || wide !== 1 || high !== 1) {
       ctx.translate(WIDTH / 2, HEIGHT - 12);
-      ctx.rotate((pose.body * Math.PI) / 180);
+      ctx.rotate(((pose.body || 0) * Math.PI) / 180);
+      ctx.scale(wide, high);
       ctx.translate(-WIDTH / 2, -(HEIGHT - 12));
+    }
+    if (pose.spin) {
+      ctx.translate(WIDTH / 2, HEIGHT / 2);
+      ctx.rotate((pose.spin * Math.PI) / 180);
+      ctx.translate(-WIDTH / 2, -HEIGHT / 2);
     }
     for (const layer of parts) {
       ctx.save();
+      const away = pose.move?.[layer.part];
+      if (away) ctx.translate(away[0], away[1]);
       const angle = pose[layer.part];
       if (angle) {
         ctx.translate(layer.pivot[0], layer.pivot[1]);
@@ -318,5 +416,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find };
+  window.Avatar = { PARTS, ORDER, ITEMS, MOVES, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, move, walkSpeed };
 })();
