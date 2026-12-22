@@ -142,7 +142,7 @@ sans.addEventListener('click', () => {
   }
 
   // An avatar with the name Mielesgames tries to break the building
-  const sloper = window.Sloper?.({ home, door, street: STREET, walkers, own, add, say, size, isCalm });
+  const sloper = window.Sloper?.({ home, road, door, street: STREET, walkers, own, add, say, size, isCalm });
   for (const person of own) person.lines = sloper?.lines(person.name) || person.lines;
 
   function move(w, dt) {
@@ -200,6 +200,13 @@ sans.addEventListener('click', () => {
     } else {
       ctx.save();
     }
+    if (w.room) { // inside the arcade, seen through the door
+      const unit = size() * w.scale;
+      const height = (up) => 260 + (w.lane + w.lift - up) / unit;
+      ctx.beginPath();
+      ctx.rect((w.room.left - w.x) / unit, height(w.room.high), (w.room.right - w.room.left) / unit, (w.room.high - w.room.low) / unit);
+      ctx.clip();
+    }
     ctx.scale(w.going === 'walk' ? w.dir : 1, 1);
     ctx.translate(-Avatar.WIDTH / 2, 8);
     Avatar.paint(ctx, w.parts, pose);
@@ -214,7 +221,7 @@ sans.addEventListener('click', () => {
     const deep = Math.min(1, Math.max(0, w.deep));
     const lift = w.lift || 0;
     const up = w.lane + (STREET - w.lane) * deep + lift;
-    w.el.classList.toggle('walker-high', lift > STREET);
+    w.el.classList.toggle('walker-high', lift > STREET || w.scale > 1.2 || w.floor === Infinity);
     w.el.style.transform = `translate(${w.x.toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${(1 - deep * 0.14) * (w.scale || 1)})`;
     w.el.style.setProperty('--small', w.scale || 1);
     w.el.style.opacity = Math.min(1, (1 - deep) * 2.5);

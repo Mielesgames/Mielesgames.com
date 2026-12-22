@@ -147,7 +147,8 @@ The focus clock is in `docs/js/focus.js`. It saves the running block (`localStor
 | A loading bar that plays Pong when you click it 3 times | The 404 page and De Kippenschuur | `laadbalk.js` |
 | The head on the roof falls asleep. Click on him and he wakes up. It is the Minecraft skin `docs/assets/Home/skin.png`, and on the day of Gear Fifth `skin-gear5.png` (`skin-gear5-blij.png` when he is awake) | Homepage | `wakker.js` |
 | The moon grows and somebody in Gear Fifth dances in front of it. Click on him | Homepage, now and then. Or `mieles.luffy()` in the console | `luffy.js` |
-| An avatar with the name Mielesgames tries to break the building, and one with the name Bartjebro or Mcgibble is not surprised | Homepage, now and then. Or `mieles.sloop()` in the console, with `'dak'`, `'muur'`, `'vloer'`, `'tpose'` or `'achteruit'` | `sloper.js` |
+| An avatar with the name Mielesgames tries to break the building, and one with the name Bartjebro or Mcgibble is not surprised | Homepage, now and then. Or `mieles.sloop()` in the console, with `'dak'`, `'muur'`, `'vloer'`, `'tpose'`, `'achteruit'`, `'binnen'`, `'tool'`, `'plat'`, `'zitten'` or `'lag'` | `sloper.js` |
+| More friends: an avatar with the name Melvin, MineMax176, Max or Sir Maxalot does memes and horror games, Pejoe programs things, and Tomsom999 opens doors. When two friends meet they talk | Homepage, now and then. Or `mieles.bart('bouwen')`, `mieles.max()` with `'jumpscare'`, `'ur'`, `'buit'` or `'filmpje'`, `mieles.pejoe()` with `'kaart'`, `'doolhof'`, `'ei'`, `'code'` or `'uwu'`, `mieles.tomsom()` with `'kast'`, `'deuren'`, `'psst'` or `'zeszeven'`, and `mieles.samen('max', 'pejoe')` | `vrienden.js` |
 | A treasure map in five pieces | `/schat`, from the bottom of `/prestaties` | `schat.js` |
 | A teapot | `/418`, from a riddle in the source of the homepage | `theepot.js` |
 | A button that does not want to be clicked | Bottom of `/about` | `nietklikken.js` |
