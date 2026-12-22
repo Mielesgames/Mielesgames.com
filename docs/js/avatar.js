@@ -332,7 +332,8 @@
   // A completely random avatar, every part from any set, with random moves
   function random(name = '') {
     const avatar = { name, skin: pick(SKINS), parts: {}, moves: {} };
-    for (const kind in MOVES) avatar.moves[kind] = pick(MOVES[kind]).id;
+    // Not the moonwalk: when nobody chose it, it looks like a bug
+    for (const kind in MOVES) avatar.moves[kind] = pick(MOVES[kind].filter((one) => one.id !== 'moonwalk')).id;
     for (const part in PARTS) {
       const item = pick(ITEMS.filter((i) => i.part === part && !i.whole));
       avatar.parts[part] = { item: item.item };

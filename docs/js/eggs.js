@@ -40,6 +40,7 @@
     { id: 'wakker', icon: '👁️', name: ['Goedemorgen', 'Good morning'], text: ['Je maakte de baas van het dak wakker.', 'You woke up the boss of the roof.'], hint: ['Er slaapt iemand op de homepage.', 'Somebody is asleep on the homepage.'] },
     { id: 'sloper', icon: '🔨', name: ['Sloper', 'Demolition expert'], text: ['Je zag iemand de homepage slopen. Met liefde.', 'You saw somebody break the homepage. With love.'], hint: ['Geef een avatar de naam van deze site, en kijk wat hij op de homepage doet.', 'Give an avatar the name of this site, and see what it does on the homepage.'] },
     { id: 'koekje', icon: '🍪', name: ['Koekjesdief', 'Biscuit thief'], text: ['Je stal een koekje van Super Gerit. Hij weet waar je woont: in je browser.', 'You stole a biscuit from Super Gerit. He knows where you live: in your browser.'], hint: ['Iemand op de homepage balanceert soms iets op zijn hoofd. Blijf er vooral af.', 'Somebody on the homepage sometimes balances something on his head. Do not touch it.'] },
+    { id: 'flurps', icon: '🗯️', name: ['Blub blop', 'Blub blop'], text: ['Je koos een taal die niet bestaat.', 'You chose a language that does not exist.'], hint: ['Drie vrienden vinden twee talen te weinig: de baas van deze site, Pejoe en Bartjebro. Hebben ze al een avatar?', 'Three friends think two languages is not enough: the boss of this site, Pejoe and Bartjebro. Do they have an avatar yet?'] },
     { id: 'schat', icon: '🏴‍☠️', name: ['Schatgraver', 'Treasure hunter'], text: ['Je vond de schat. Hij bestaat echt.', 'You found the treasure. It is real.'], hint: ['Onderaan deze pagina ligt een stuk van een kaart.', 'There is a piece of a map at the bottom of this page.'] },
     { id: 'alles', icon: '🏆', name: ['Alles gehaald', 'Completionist'], text: ['Je hebt alles. Je mag nu weer aan het werk.', 'You got everything. You may now go back to work.'], hint: ['Haal ze allemaal.', 'Get them all.'] },
   ];
@@ -93,6 +94,8 @@
     write(KEY, {});
     write('talen', []);
     write('kasten', []);
+    write('flurps', false); // and the tape off the language menu
+    write('flurps-gevonden', false);
   }
 
   // ---------- pop-ups ----------
@@ -267,7 +270,7 @@
   }
 
   // ---------- start ----------
-  window.Eggs = { ACHIEVEMENTS, DAYS, holidays, preview, unlock, has, unlocked, reset, toast, both, t, read, write, easter };
+  window.Eggs = { ACHIEVEMENTS, DAYS, holidays, preview, unlock, has, unlocked, reset, toast, both, t, read, write, easter, load };
   window.mieles = mieles;
 
   function start() {
@@ -281,6 +284,7 @@
     if (document.body.dataset.prestatie) unlock(document.body.dataset.prestatie);
     if (today.getHours() < 5) unlock('nachtuil');
     watchArcade();
+    if (read('flurps-gevonden', false)) load('/js/flurps.js').catch(() => {}); // the language that friends taped on the menu
     celebrate();
     if (preview) toast('🧪', both(['Voorproefje', 'Preview']), both([`Zo ziet de site eruit op ${preview}. mieles.feest() zet hem terug.`, `This is the site on ${preview}. mieles.feest() turns it back.`]));
   }

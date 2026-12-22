@@ -595,6 +595,78 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     { name: ['Een kersenboom.', 'A cherry tree.'], rows: ['....ppqpp....', '..ppqppppqp..', '.pqpppqppppp.', '.ppppqpppqpp.', '..pppptppqp..', '....p.t.p....', '......t......', '.....tt......', '.....tt......', '.GfGGttGGfGG.'] },
     { name: ['Een vuurtoren.', 'A lighthouse.'], rows: ['.....rrr.....', '....ryyyr....', '.....yyy.....', '....sssss....', '.....www.....', '.....rrr.....', '.....www.....', '.....rrr.....', '.....wdw.....', '.GGsswdwssGG.'] },
   ];
+  // What Bart draws on the wall with chalk: lines in a box, drawn one after another. The fill comes when it is finished
+  const CHALK = {
+    amogus: { box: [100, 120], size: [120, 144], lines: ['M28 40C28 4 86 4 86 40V112H64V92H50V112H28Z', 'M28 46H14V88H28', 'M52 26H88C98 26 98 48 88 48H52C42 48 42 26 52 26Z'], fill: '#d8433b' },
+    deur: { box: [100, 160], size: [128, 205], lines: ['M8 158L10 6L92 4L93 158Z', 'M22 22L78 20L77 66L23 68Z', 'M23 86L77 84L78 142L22 143Z', 'M82 88A5 5 0 1 0 82.1 88'], fill: '#8a5a2b' },
+    ladder: { box: [60, 300], size: [84, 420], lines: ['M12 298L15 4', 'M48 298L45 3', ...Array.from({ length: 11 }, (one, i) => `M13 ${278 - i * 26}L47 ${274 - i * 26 + (i % 3) * 4}`)], fill: 'none' },
+    koekje: { box: [100, 100], size: [120, 120], lines: ['M50 6C80 4 96 26 94 52C92 80 72 95 48 94C20 93 5 74 6 48C7 24 24 8 50 6Z', 'M34 34A5 5 0 1 0 34.1 34', 'M64 28A5 5 0 1 0 64.1 28', 'M54 56A5 5 0 1 0 54.1 56', 'M30 66A5 5 0 1 0 30.1 66', 'M72 66A5 5 0 1 0 72.1 66'], fill: '#c98a4b' },
+    kat: { box: [130, 90], size: [156, 108], lines: ['M22 40L20 12L34 24H52L66 12L64 42C64 58 22 58 22 40Z', 'M60 48C80 40 104 44 108 62V86H98V72H64V86H54V56', 'M108 60C124 56 124 34 116 26', 'M34 36V38', 'M52 36V38', 'M40 45L43 48L46 45', 'M30 46L14 42', 'M30 50L14 52'], fill: '#e08a3c' },
+  };
+  const WALL = 74; // where the wall begins, above the street
+  // He draws it next to him, on the wall of the building. Gives the drawing, with its place on the street
+  function* sketch(w, kind) {
+    const { box, size: [wide, tall], lines, fill } = CHALK[kind];
+    const scale = size() / 0.75;
+    const wall = building.getBoundingClientRect();
+    const ground = road.getBoundingClientRect();
+    const [left, right] = [wall.left - ground.left, wall.right - ground.left].map((one) => clamp(one, 0, width()));
+    const entrance = building.querySelector('.door').getBoundingClientRect();
+    const door = (entrance.left + entrance.right) / 2 - ground.left;
+    const half = (wide * scale) / 2;
+    let x = clamp(w.x, left + half + 20, right - half - 20);
+    if (width() > 700 && Math.abs(x - door) < 128 + half) x = door + (x < door ? -1 : 1) * (138 + half); // not on the real door
+    const side = x - half - 60 > 40 ? -1 : 1; // on which side he stands
+    yield* walkTo(w, x + side * (half + 44));
+    w.dir = -side;
+    yield* tell(w, pick([['Deze muur is nog leeg.', 'This wall is still empty.'], ['Ik heb stoepkrijt gevonden.', 'I found some chalk.'], ['Hier mist iets.', 'Something is missing here.']]), 1.8);
+    const el = put(`<svg viewBox="0 0 ${box.join(' ')}">${lines.map((d) => `<path d="${d}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`).join('')}</svg>`, 'friend-chalk');
+    Object.assign(el.style, { width: `${wide * scale}px`, height: `${tall * scale}px` });
+    const at = (px, up, turn = 0) => { el.style.transform = `translate(${px}px, ${-up}px) translate(-50%, 0) rotate(${turn}deg)`; };
+    at(x, WALL);
+    const paths = [...el.querySelectorAll('path')];
+    yield* during(1.2 + paths.length * 0.32, (t, time) => {
+      paths.forEach((path, i) => path.setAttribute('stroke-dashoffset', 1 - clamp(t * paths.length - i, 0, 1)));
+      w.pose = { rightArm: -110 + Math.sin(time * 17) * 22 - (kind === 'ladder' ? 40 * t : 0), leftArm: -8, head: -6 };
+    });
+    paths[0].style.fill = fill;
+    if (kind === 'amogus') paths[2].style.fill = '#bfe8f5';
+    return { el, x, at, high: tall * scale, remove() {
+      el.classList.add('is-gone');
+      setTimeout(() => el.remove(), 900);
+    } };
+  }
+  // Somebody to react to it, best one of ids. Nobody there? Then the first of them comes to have a look
+  function* audience(w, ids) {
+    const find = () => {
+      const others = free(w).filter((one) => !stunts?.isWanted(one.person));
+      return ids.map((id) => others.find((one) => idOf(one.person) === id)).find(Boolean) || others[0];
+    };
+    let one = find();
+    if (!one && !walkers.some((other) => idOf(other.person) === ids[0])) invite(ids[0], w.x < width() / 2 ? 'right' : 'left');
+    for (let time = 0; !one && time < 11; time += yield) {
+      w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
+      one = find();
+    }
+    if (one) {
+      one.plan = null;
+      begin(one, stealing(one, 60));
+      yield* during(0.1, () => {}); // he listens now
+    }
+    return one;
+  }
+  function* send(w, one, x) {
+    one.goal = x;
+    for (let time = 0; one.goal !== null && time < 14; time += yield) w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
+  }
+  // From the street to the wall (1 is inside), and back
+  function* stepBack(w, one, from, to, seconds) {
+    yield* during(seconds, (t, time) => {
+      one.deep = mix(from, to, t);
+      w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
+    });
+  }
+
   const bart = {
     id: 'bart',
     names: ['bartjebro', 'mcgibble'],
@@ -675,6 +747,169 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
           }
         }
         box.remove();
+      },
+
+      // Chalk on the wall. Pejoe sees what it is from the other side of the street
+      * amogus(w) {
+        const art = yield* sketch(w, 'amogus');
+        yield* tell(w, ['Een astronaut. Met een rugzak.', 'An astronaut. With a backpack.'], 2);
+        const fan = yield* audience(w, ['pejoe', 'tomsom']);
+        if (fan) {
+          yield* send(w, fan, clamp(art.x + (art.x < w.x ? -1 : 1) * 95, 45, width() - 45));
+          fan.dir = Math.sign(art.x - fan.x) || 1;
+          const isFan = ['pejoe', 'tomsom'].includes(idOf(fan.person));
+          if (isFan) {
+            fan.order = (time) => ({ rightArm: -95 + Math.sin(time * 20) * 8, leftArm: -150, y: -Math.abs(Math.sin(time * 9)) * 18 });
+            say(fan, idOf(fan.person) === 'pejoe' ? ['AMOGUS! Ik zei het toch! OVERAL!', 'AMOGUS! I told you! EVERYWHERE!'] : ['AMOGUS! Hij snapt het!', 'AMOGUS! He gets it!'], 2.8);
+          } else say(fan, ['Leuk mannetje.', 'Nice little man.'], 2.8);
+          yield* idle(w, 2.9);
+          yield* tell(w, ['Het is een astronaut.', 'It is an astronaut.'], 2);
+          say(fan, isFan ? ['Dat is precies wat de impostor zou zeggen.', 'That is exactly what the impostor would say.'] : ['Een beetje sus wel.', 'A bit sus, though.'], 2.6);
+          yield* idle(w, 2.6);
+          fan.isDone = true;
+        } else yield* tell(w, ['Niemand? Jammer.', 'Nobody? Pity.'], 2);
+        setTimeout(art.remove, 20000);
+      },
+
+      // It looks so real that somebody wants to go in
+      * deur(w) {
+        const art = yield* sketch(w, 'deur');
+        yield* tell(w, ['Lijkt net echt.', 'Looks almost real.'], 1.8);
+        const guest = yield* audience(w, ['tomsom', 'max', 'mieles', 'gerit', 'pejoe']);
+        if (!guest) {
+          yield* tell(w, ['Ik ben te goed. Ik wilde zelf naar binnen.', 'I am too good. I wanted to go in myself.'], 2.6);
+          setTimeout(art.remove, 12000);
+          return;
+        }
+        const id = idOf(guest.person);
+        yield* send(w, guest, art.x);
+        say(guest, id === 'tomsom' ? ['Deur 101. Die kende ik nog niet.', 'Door 101. That one is new.'] : ['Hé, een deur.', 'Hey, a door.'], 1.6);
+        yield* idle(w, 1.6);
+        guest.order = (time) => walking(guest, time);
+        if (id === 'mieles') { // for him it does work
+          yield* stepBack(w, guest, 0, 1, 1.1);
+          yield* tell(w, ['Dat was een tekening.', 'That was a drawing.'], 2);
+          const real = building.querySelector('.door').getBoundingClientRect();
+          guest.x = (real.left + real.right) / 2 - road.getBoundingClientRect().left;
+          yield* stepBack(w, guest, 1, 0, 1.1);
+          guest.deep = 0;
+          guest.order = null;
+          w.dir = Math.sign(guest.x - w.x) || 1;
+          say(guest, ['Hij klemt een beetje.', 'It sticks a little.'], 2.4);
+          yield* idle(w, 2.5);
+          yield* tell(w, ['...', '...'], 1.6);
+        } else {
+          yield* stepBack(w, guest, 0, 0.45, 0.6);
+          shake();
+          const words = put('BONK', 'friend-words');
+          words.style.transform = `translate(${art.x}px, ${-WALL - art.high - 10}px)`;
+          let fell = 0;
+          guest.order = () => pose('death', 'omvallen', Math.min(1, fell / 0.7));
+          yield* during(1.7, (t, time) => {
+            fell = time;
+            guest.deep = 0.45 * Math.max(0, 1 - time / 0.3);
+            w.pose = { head: 8 };
+          });
+          words.remove();
+          guest.deep = 0;
+          guest.order = null;
+          const LINES = {
+            tomsom: ['Deur 101 was nep. Dat doet het spel ook.', 'Door 101 was fake. The game does that too.'],
+            max: ['Au. Ur.', 'Ouch. Ur.'],
+            gerit: ['Ik wilde kloppen. Maar ja. Handen.', 'I wanted to knock. But, well. Hands.'],
+            pejoe: ['Geen deurklink-event. Slordig. UwU', 'No doorknob event. Sloppy. UwU'],
+          };
+          say(guest, LINES[id] || ['Wie zet daar nou een muur achter?', 'Who puts a wall behind that?'], 2.8);
+          yield* idle(w, 2.9);
+          yield* tell(w, pick([['Dank je. Dat is een compliment.', 'Thank you. I take that as a compliment.'], ['Ik zet er wel een bordje bij.', 'I will add a sign.']]), 2.4);
+        }
+        guest.isDone = true;
+        setTimeout(art.remove, 15000);
+      },
+
+      // Where there is a ladder, somebody climbs it. Nobody knows why
+      * ladder(w) {
+        const art = yield* sketch(w, 'ladder');
+        const climber = yield* audience(w, ['max', 'mieles', 'tomsom', 'gerit', 'pejoe']);
+        if (!climber) {
+          yield* tell(w, ['Niet op klimmen. Oh, er is niemand.', 'Do not climb it. Oh, there is nobody.'], 2.2);
+          setTimeout(art.remove, 12000);
+          return;
+        }
+        yield* send(w, climber, art.x);
+        climber.order = (time) => ({ rightArm: 160 + Math.sin(time * 9) * 16, leftArm: -160 + Math.sin(time * 9) * 16, rightLeg: Math.sin(time * 9) * 20, leftLeg: -Math.sin(time * 9) * 20, body: Math.sin(time * 9) * 3 });
+        const top = WALL + art.high - climber.lane - 150 * size();
+        yield* during(3.2, (t) => {
+          climber.lift = top * (Math.floor(t * 11) / 11);
+          w.pose = { head: -14 * t };
+        });
+        climber.lift = top;
+        climber.order = () => ({ rightArm: 40, leftArm: -40 });
+        yield* tell(w, ['Waarom klim je daarop?', 'Why are you climbing that?'], 2);
+        say(climber, idOf(climber.person) === 'gerit' ? ['Er was een ladder. Kijk, zonder handen.', 'There was a ladder. Look, no hands.'] : ['Er was een ladder.', 'There was a ladder.'], 2.2);
+        yield* idle(w, 2.3);
+        yield* tell(w, ['Dat is krijt.', 'That is chalk.'], 1.5);
+        climber.talk = 0;
+        art.remove();
+        climber.order = () => ({ rightArm: 20, leftArm: -20, head: 14 }); // looks down first
+        say(climber, ['Oh.', 'Oh.'], 1);
+        yield* during(1, () => { w.pose = { head: -14 }; });
+        climber.order = (time) => ({ rightArm: 160 + snap(time, 0.05) * 14, leftArm: -160 + snap(time, 0.05, 1) * 14 });
+        yield* during(0.55, (t) => { climber.lift = top * (1 - t * t); });
+        climber.lift = 0;
+        shake();
+        climber.order = (time) => pose('death', 'pannenkoek', Math.min(1, 0.3 + time));
+        yield* idle(w, 1.3);
+        climber.order = null;
+        say(climber, pick([['Toch leuk uitzicht.', 'Nice view, though.'], ['Teken er nog een.', 'Draw another one.']]), 2.2);
+        yield* idle(w, 2.3);
+        climber.isDone = true;
+      },
+
+      // Art is safe from everybody except one
+      * koekje(w) {
+        const art = yield* sketch(w, 'koekje');
+        yield* tell(w, ['Een stilleven. Met koekje.', 'A still life. With a biscuit.'], 2);
+        const eater = yield* audience(w, ['gerit']);
+        if (eater && idOf(eater.person) === 'gerit') {
+          say(eater, ['KOEKJE?', 'BISCUIT?'], 1.6);
+          yield* send(w, eater, art.x);
+          yield* stepBack(w, eater, 0, 0.3, 0.3);
+          eater.order = (time) => ({ head: Math.sin(time * 25) * 8, body: Math.sin(time * 12) * 3 });
+          yield* during(1.8, (t) => { art.el.style.clipPath = `inset(0 0 0 ${Math.ceil(t * 4) * 25}%)`; });
+          art.el.remove();
+          yield* stepBack(w, eater, 0.3, 0, 0.3);
+          eater.order = null;
+          eater.deep = 0;
+          say(eater, pick([['Smaakt naar baksteen. Nog een.', 'Tastes like brick. Another one.'], ['Beetje droog. Wel een koekje.', 'A bit dry. Still a biscuit.']]), 2.6);
+          yield* idle(w, 2.7);
+          yield* tell(w, ['Dat was kunst.', 'That was art.'], 2.2);
+        } else {
+          if (eater) say(eater, ['Laat Gerit dit niet zien.', 'Do not let Gerit see this.'], 2.4);
+          yield* idle(w, 2.5);
+          setTimeout(art.remove, 12000);
+        }
+        if (eater) eater.isDone = true;
+      },
+
+      // Drawn too well
+      * kat(w) {
+        const art = yield* sketch(w, 'kat');
+        yield* tell(w, ['Wat een lieve kat.', 'What a sweet cat.'], 1.8);
+        yield* during(0.8, (t, time) => { art.at(art.x, WALL, snap(time, 0.07) * 4); });
+        const words = put(both(['Miauw.', 'Meow.']), 'friend-words');
+        words.style.transform = `translate(${art.x}px, ${-WALL - art.high - 10}px)`;
+        yield* idle(w, 1.2);
+        words.remove();
+        say(w, ['Hé. HÉ. Blijf op de muur!', 'Hey. HEY. Stay on the wall!'], 2.4);
+        yield* during(2.6, (t, time) => { // the drawing looks to the left, so that is where it goes
+          const run = (art.x + 180) * t * t;
+          art.at(art.x - run, mix(WALL, w.lane, Math.min(1, t * 3)) + Math.abs(Math.sin(time * 13)) * 24, Math.sin(time * 13) * 8);
+          w.dir = art.x - run < w.x ? -1 : 1;
+          w.pose = { rightArm: -96, leftArm: -90, head: -4 };
+        });
+        art.el.remove();
+        yield* tell(w, pick([['Al mijn tekeningen lopen weg.', 'All my drawings walk away.'], ['Volgende keer teken ik een riem.', 'Next time I will draw a leash.']]), 2.4);
       },
 
       * bouwen(w) {
@@ -816,10 +1051,10 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     rest: [['Het is maar één koekje.', 'It is just one biscuit.'], ['Lag dit hier gewoon?', 'Was this just lying here?']],
   };
   // The thief goes where Gerit's act sends him: goal is a place, order is a pose
-  function* stealing(b) {
+  function* stealing(b, most = 45) {
     const { dir } = b;
     Object.assign(b, { goal: null, order: null, isDone: false });
-    for (let time = 0; !b.isDone && time < 45; time += yield) {
+    for (let time = 0; !b.isDone && time < most; time += yield) {
       if (b.goal !== null) {
         yield* walkTo(b, b.goal, 170);
         b.goal = null;
@@ -1203,6 +1438,14 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     }
   }
 
+  // Comes to the street, as your own avatar with that name or as a new one
+  const CALLED = { mieles: 'Mielesgames', bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999', gerit: 'Super Gerit' };
+  function invite(id, from) {
+    const name = CALLED[id];
+    const { lines = [['Hoi.', 'Hi.']], avatar = Avatar.random(name) } = PEOPLE.find((friend) => friend.id === id) || {};
+    add(own.find((person) => idOf(person) === id) || { avatar, name, lines }, from).catch(() => {}); // on the way already
+  }
+
   window.mieles.samen = (one, two) => {
     unlock('console');
     const pair = [`${one} ${two}`, `${two} ${one}`].find((name) => MEETINGS[name]);
@@ -1212,16 +1455,14 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     forced = pair;
     pair.split(' ').forEach((id, i) => {
       const here = walkers.find((w) => idOf(w.person) === id);
-      if (here) {
-        here.plan = null; // first this
-        return;
-      }
-      const name = { mieles: 'Mielesgames', bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999', gerit: 'Super Gerit' }[id];
-      const { lines = [['Hoi.', 'Hi.']], avatar = Avatar.random(name) } = PEOPLE.find((friend) => friend.id === id) || {};
-      add(own.find((person) => idOf(person) === id) || { avatar, name, lines }, i ? 'right' : 'left').catch(() => {}); // on the way already
+      if (here) here.plan = null; // first this
+      else invite(id, i ? 'right' : 'left');
     });
     return '👋';
   };
+
+  // When the right ones are together they do something to the site itself
+  const stunts = window.Stunts?.({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet: stealing, idOf, invite, gerit: { bake, eat, serve, furious, calm } });
 
   const wanted = {}; // asked for in the console
   const last = {}; // not the same twice in a row
@@ -1252,13 +1493,15 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
 
   return {
     lines: (person) => who(person)?.lines,
+    isBusy: (w) => Boolean(stunts?.isWanted(w.person)), // waits for the others of a stunt
     meet(w) {
       const friend = who(w.person);
-      if (!friend || forced?.split(' ').includes(friend.id) || (!wanted[friend.id] && Math.random() > CHANCE)) return;
+      if (!friend || stunts?.isWanted(w.person) || forced?.split(' ').includes(friend.id) || (!wanted[friend.id] && Math.random() > CHANCE)) return;
       plan(w, friend, wanted[friend.id]?.kind);
       delete wanted[friend.id];
     },
     move(w) {
+      if (stunts?.check(w) || stunts?.isWanted(w.person)) return;
       greet(w);
       if (w.act || !w.plan || w.going !== 'walk' || w.wait > 0 || !isInside(w) || (w.x - w.plan.x) * w.dir < 0) return;
       const friend = who(w.person);

@@ -473,6 +473,7 @@
 .friend-rifle,
 .friend-cork,
 .friend-paper,
+.friend-chalk,
 .friend-egg {
     position: absolute;
     bottom: 0;
@@ -695,6 +696,32 @@
     background: #d9a867;
 }
 
+.friend-chalk {
+    z-index: 40; /* on the wall, behind everybody */
+    transition: opacity 0.8s;
+}
+
+.friend-chalk.is-gone {
+    opacity: 0;
+}
+
+.friend-chalk svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: transparent;
+    stroke: #fdfbf2;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 2px rgb(18 11 36 / 90%));
+}
+
+.friend-chalk path {
+    transition: fill 0.5s;
+}
+
 .friend-paper {
     z-index: 101;
 }
@@ -881,4 +908,100 @@
             url("../assets/Arcade/carpet.png"),
             none;
     }
+}
+
+/* ---------- stunts: js/stunts.js ---------- */
+.stunt-stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: none;
+    color: inherit;
+    pointer-events: none;
+}
+
+.stunt-stage .walkers {
+    right: auto;
+    bottom: auto;
+}
+
+.stunt-crooked {
+    rotate: -2deg;
+}
+
+.stunt-paper {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 103;
+    padding: 6px 20px;
+    font-size: 26px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.stunt-memes-paper,
+.stunt-memes {
+    background: #fbf7ec;
+    color: #d0271d;
+    font-family: "Comic Sans MS", "Comic Neue", "Marker Felt", cursive;
+    text-shadow: none;
+}
+
+.stunt-memes {
+    display: inline-block;
+    padding: 0 0.12em;
+    line-height: 1;
+    rotate: -4deg;
+    box-shadow: 4px 5px 0 rgb(0 0 0 / 45%);
+}
+
+.stunt-banner {
+    position: fixed;
+    right: 0;
+    bottom: 24px;
+    left: 0;
+    z-index: 200;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: fit-content;
+    max-width: min(760px, calc(100vw - 56px));
+    margin: 0 auto;
+    padding: 14px 20px;
+    border: 4px solid var(--gold);
+    background: #fff6dc;
+    color: #1d1336;
+    font: 18px/1.35 var(--pixel-font);
+    animation: stunt-banner 0.4s ease-out;
+}
+
+.stunt-banner[hidden] {
+    display: none;
+}
+
+.stunt-banner p {
+    margin: 0;
+}
+
+.stunt-banner button {
+    padding: 8px 14px;
+    border: 0;
+    background: var(--yellow);
+    color: black;
+    font: 18px var(--pixel-font);
+    cursor: pointer;
+}
+
+@keyframes stunt-banner {
+    from { translate: 0 140%; }
 }

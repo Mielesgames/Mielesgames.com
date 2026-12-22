@@ -913,9 +913,10 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     },
     // Every frame. True: this file moves him now
     move(w, dt) {
+      if (others?.isBusy(w)) w.plan = null;
       if (!w.act && w.plan && isBreaker(w.person) && w.going === 'walk' && w.wait <= 0 && (w.x - w.plan.x) * w.dir >= 0 && isInside(w)) start(w, w.plan);
       if (!w.act && isFriend(w.person) && w.going === 'walk' && w.wait <= 0) join(w);
-      if (!isBreaker(w.person)) others?.move(w);
+      others?.move(w);
       if (!w.act) return false;
       if (w.act.next(dt).done) Object.assign(w, { act: null, pose: null, lift: 0, scale: 1, wall: null, floor: null, poke: null, room: null });
       return true;

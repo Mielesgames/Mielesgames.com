@@ -1,0 +1,63 @@
+/* A language that was stuck on the menu with tape: js/flurps.js and js/stunts.js */
+.language-choice .flurps-sticker,
+.menu .language-choice .flurps-sticker,
+.flurps-paper {
+    position: relative;
+    background: #fff6b8;
+    color: #1b3fa8;
+    font-family: "Comic Sans MS", "Comic Neue", "Marker Felt", cursive;
+    font-weight: bold;
+    rotate: -3deg;
+    box-shadow: 3px 4px 0 rgb(0 0 0 / 35%);
+}
+
+.language-choice .flurps-sticker {
+    width: 82%;
+    margin: 10px 0 4px 26px;
+    font-size: 32px;
+}
+
+.language-choice .flurps-sticker:hover,
+.language-choice .flurps-sticker[aria-pressed="true"],
+.menu .language-choice .flurps-sticker[aria-pressed="true"] {
+    background: #ffe95c;
+    color: #c0201a;
+}
+
+/* The tape, not very straight */
+.flurps-sticker::before,
+.flurps-sticker::after,
+.flurps-paper::before,
+.flurps-paper::after {
+    content: "";
+    position: absolute;
+    top: -9px;
+    left: -20px;
+    width: 58px;
+    height: 20px;
+    background: rgb(222 210 170 / 80%);
+    rotate: -34deg;
+}
+
+.flurps-sticker::after,
+.flurps-paper::after {
+    top: auto;
+    right: -18px;
+    bottom: -7px;
+    left: auto;
+    rotate: -22deg;
+}
+
+@media (max-width: 700px) {
+    .menu .language-choice .flurps-sticker {
+        width: auto;
+        margin: 0 14px;
+        font-size: 18px;
+    }
+
+    .flurps-sticker::before,
+    .flurps-sticker::after {
+        width: 32px;
+        height: 12px;
+    }
+}
