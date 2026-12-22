@@ -13,10 +13,15 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/gerepareerd.html` | `/gerepareerd`, the game Gerepareerd! (Fixed It!) |
 | `docs/tantekijktniet.html` | `/tantekijktniet`, the game Tante Kijkt Niet (Auntie's Not Looking) |
 | `docs/wormpjesjournaal.html` | `/wormpjesjournaal`, the game Het Wormpjesjournaal (The Little Worm News) |
+| `docs/puntkomma.html` | `/puntkomma`, the game Puntkomma! (Semicolon!) |
 | `docs/about.html` | `/about` |
 | `docs/avatar.html` | `/avatar`, the fitting room where you build your avatar |
+| `docs/gereedschap.html` | `/gereedschap`, the toolbox for developers |
+| `docs/status.html` | `/status`, a status page. The list of pages is real, the rest is not |
+| `docs/patchnotes.html` | `/patchnotes`, the commits of this site from GitHub, with a score |
 | `docs/404.html` | Shown for every unknown URL, with a chicken to catch |
 | `docs/prestaties.html` | `/prestaties`, the achievements. Not in the menu |
+| `docs/schat.html` | `/schat`, the treasure hunt. Not in the menu |
 | `docs/418.html` | `/418`, a teapot. Not in the menu |
 | `docs/cv.html` | `/cv`, a CV that still has to be filled in. Not in the menu |
 
@@ -102,6 +107,7 @@ Every game uses the avatar in its own way:
 | Gerepareerd! | The hero. When it crashes, *your name*.exe has stopped working |
 | Tante Kijkt Niet | The photo on the wall. You can draw a moustache on it, and Auntie turns it around when she catches you |
 | Het Wormpjesjournaal | The reporter, who says your name in the news. Without an avatar the game has a reporter of its own |
+| Puntkomma! | The developer behind the laptop, with the bug coming closer |
 | The chicken on the 404 page | The one who holds up the chicken |
 
 **Add a part.**
@@ -109,6 +115,14 @@ Every game uses the avatar in its own way:
 1. Draw a PNG in the same frame as the Template part: heads are 200 by 200 pixels with the neck at the bottom, the rest is 300 by 300. Open the Template PNG of that body part to see where the arm or leg starts. Arms and legs have their own folder for left and right, so a part can look different on each side.
 2. Put it in the folder of that body part in `docs/assets/AvatarItems/`.
 3. Add a line to `ITEMS` in `docs/js/avatar.js`. `set` puts it in a set, for example `Sans` or `Kip`: a set with all 6 parts gets a "Whole set" button. With `color: '#rrggbb'` visitors can change that colour in your PNG, with `skin: '#rrggbb'` that colour follows the skin colour. Does an arm or leg turn around the wrong point? `pivot: [x, y]` gives that part its own joint, in the box of 130 by 260.
+
+## The toolbox
+
+`/gereedschap` has small tools for during work: JSON, Base64 and URL, JWT, UUID, Unix time, regex, colours with a contrast check, cron, a focus clock, "May I deploy?" and a rubber duck. Everything happens in the browser, nothing is sent. With `/gereedschap#cron` you link straight to a tool.
+
+To add a tool, make a link in `<nav class="tool-list">` and a `<section class="tool" id="…">` with the same name in `docs/gereedschap.html`, and put the code in `docs/js/gereedschap.js`. `started.id` runs every time that tool is opened.
+
+The focus clock is in `docs/js/focus.js`. It saves the running block (`localStorage`, key `focus`) and the punch card (`focus-kaart`, the last 500 blocks), so it is still right after a reload or in a second tab.
 
 ## Easter eggs
 
@@ -119,8 +133,11 @@ Every game uses the avatar in its own way:
 | Achievements | `/prestaties` | `prestaties.js`, the list is in `eggs.js` |
 | A chicken to catch | Every page that does not exist | `kip404.js` |
 | A loading bar that plays Pong when you click it 3 times | The 404 page and De Kippenschuur | `laadbalk.js` |
+| A treasure map in five pieces | `/schat`, from the bottom of `/prestaties` | `schat.js` |
 | A teapot | `/418`, from a riddle in the source of the homepage | `theepot.js` |
 | A button that does not want to be clicked | Bottom of `/about` | `nietklikken.js` |
+| A duck that throws a party when you type "it works", and a shiny UUID (1 in 1000) | `/gereedschap` | `gereedschap.js` |
+| A wanted poster of your avatar, with a reward in cookies | The button on `/avatar` | `gezocht.js` |
 | A text adventure | The console: `mieles.start()` | `avontuur.js` |
 
 **Add an achievement.** Add a line to `ACHIEVEMENTS` in `eggs.js`, and call `Eggs.unlock('id')` in the place where you earn it. To give it for opening a page, write `<body data-prestatie="id">`.
@@ -146,6 +163,7 @@ On these days the site looks different. Try one on any day: open the console of 
 | `koningsdag` | 27 April | Orange, with bunting |
 | `sinterklaas` | 5 December | A poem with the name of your avatar |
 | `programmeur` | Day 256 of the year | `<Mielesgames />` |
+| `piraat` | 19 September | The site talks like a pirate |
 | `gear2` | 23 July | Steam, and everything turns pink |
 | `gear3` | 8 April | What you click gets huge |
 | `gear4` | 17 January | Everything bounces |

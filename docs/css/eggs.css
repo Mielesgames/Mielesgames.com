@@ -159,6 +159,56 @@
     font: 15px/1.4 Helvetica Neue, Helvetica, Arial, sans-serif;
 }
 
+/* The treasure hunt */
+.treasure-map {
+    position: relative;
+    height: 260px;
+    margin-bottom: 20px;
+    border: 8px solid #7a4f25;
+    background: repeating-linear-gradient(115deg, #0000 0 38px, #c9a46655 38px 42px), #e3c48d;
+}
+
+.treasure-map span {
+    position: absolute;
+    translate: -50% -50%;
+    color: #a5814d;
+    font-size: 34px;
+}
+
+.treasure-map .found {
+    color: #b3261e;
+    font-size: 64px;
+    font-weight: 600;
+}
+
+.treasure-list {
+    margin: 0 0 24px;
+    padding-left: 28px;
+    font-size: 20px;
+    line-height: 1.7;
+}
+
+.treasure-list .found {
+    color: var(--yellow);
+}
+
+.treasure {
+    padding: 20px;
+    border: 4px solid var(--gold);
+    background: var(--purple);
+    font-size: 20px;
+}
+
+.treasure h2 {
+    margin: 0;
+    color: var(--yellow);
+    font-size: 34px;
+}
+
+#treasure-open[hidden] {
+    display: none;
+}
+
 /* The escaped chicken on the 404 page */
 .chicken-game {
     position: relative;

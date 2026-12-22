@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Status - Mielesgames" data-nl="Status - Mielesgames">Status - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The site is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/eggs.js" defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/status.css">
+  <script src="js/status.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="header-name" href="/"><img src="assets/Icons/mielesgames.png" alt="" width="200" height="200">Mielesgames</a>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"></button>
+    <nav class="menu" id="menu" aria-label="Main" popover>
+      <a href="/">Home</a>
+      <a href="/games">Games</a>
+      <a href="/avatar">Avatar</a>
+      <a href="/gereedschap">Tools</a>
+      <a href="/about"><span lang="en">About</span><span lang="nl">Over</span></a>
+      <button class="language-button" popovertarget="language" aria-label="Language / Taal"><span lang="en">EN</span><span lang="nl">NL</span></button>
+      <div class="window language" id="language" aria-labelledby="language-title" popover>
+        <div class="window-title">
+          <h2 id="language-title"><span lang="en">Language</span><span lang="nl">Taal</span></h2>
+          <button class="window-close" popovertarget="language" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+        </div>
+        <div class="language-choice">
+          <button data-language="nl" popovertarget="language" popovertargetaction="hide">Nederlands</button>
+          <button data-language="en" popovertarget="language" popovertargetaction="hide">English</button>
+        </div>
+        <p><span lang="en">For the whole site and all games.</span><span lang="nl">Voor de hele site en alle games.</span></p>
+      </div>
+      <div class="menu-socials">
+        <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="Youtube"></a>
+        <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="Twitch"></a>
+        <a href="https://twitter.com/mielesgames"><img src="assets/Icons/twitter.png" alt="Twitter"></a>
+        <a href="https://www.roblox.com/users/529495773/profile"><img src="assets/Icons/roblox.png" alt="Roblox"></a>
+      </div>
+    </nav>
+  </header>
+  <main class="report">
+    <h1>Status</h1>
+    <p class="status-banner" id="status-all" role="status"><span lang="en">Checking…</span><span lang="nl">Even kijken…</span></p>
+
+    <!-- Real: js/status.js asks for every page -->
+    <h2><span lang="en">Pages</span><span lang="nl">Pagina's</span></h2>
+    <ul class="status-list" id="status-real"></ul>
+
+    <!-- Not real -->
+    <h2><span lang="en">Other systems</span><span lang="nl">Overige systemen</span></h2>
+    <ul class="status-list">
+      <li class="status-slow"><span><span lang="en">Coffee machine</span><span lang="nl">Koffieautomaat</span></span><b><span lang="en">Degraded performance</span><span lang="nl">Verminderde prestaties</span></b></li>
+      <li class="status-up"><span><span lang="en">Teapot</span><span lang="nl">Theepot</span></span><b><span lang="en">Refuses coffee, as designed</span><span lang="nl">Weigert koffie, zoals bedoeld</span></b></li>
+      <li class="status-down"><span><span lang="en">Knees of Sans</span><span lang="nl">Knieën van Sans</span></span><b><span lang="en">Never delivered</span><span lang="nl">Nooit geleverd</span></b></li>
+      <li class="status-up"><span><span lang="en">Chicken</span><span lang="nl">Kip</span></span><b><span lang="en">Escaped, but in good health</span><span lang="nl">Ontsnapt, maar in goede gezondheid</span></b></li>
+      <li class="status-slow"><span><span lang="en">Motivation on Monday</span><span lang="nl">Motivatie op maandag</span></span><b><span lang="en">Back around 11:00</span><span lang="nl">Terug rond 11:00</span></b></li>
+    </ul>
+
+    <h2><span lang="en">Past incidents</span><span lang="nl">Eerdere incidenten</span></h2>
+    <article class="incident">
+      <h3><span lang="en">Chicken on the lawn mower</span><span lang="nl">Kip op de grasmaaier</span></h3>
+      <p><span lang="en">Cause: chicken.</span><span lang="nl">Oorzaak: kip.</span></p>
+      <p><span lang="en">Action: fence.</span><span lang="nl">Maatregel: hek.</span></p>
+    </article>
+    <article class="incident">
+      <h3><span lang="en">Fence out of order</span><span lang="nl">Hek buiten gebruik</span></h3>
+      <p><span lang="en">Cause: chicken on the lawn mower.</span><span lang="nl">Oorzaak: kip op de grasmaaier.</span></p>
+      <p><span lang="en">Action: second fence.</span><span lang="nl">Maatregel: tweede hek.</span></p>
+    </article>
+    <article class="incident">
+      <h3><span lang="en">Site was down for 0 minutes</span><span lang="nl">Site lag er 0 minuten uit</span></h3>
+      <p><span lang="en">Cause: none. We just like writing reports.</span><span lang="nl">Oorzaak: geen. Wij schrijven gewoon graag verslagen.</span></p>
+      <p><span lang="en">Action: a meeting about it.</span><span lang="nl">Maatregel: een vergadering erover.</span></p>
+    </article>
+  </main>
+</body>
+</html>

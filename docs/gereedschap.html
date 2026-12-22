@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Toolbox - Mielesgames" data-nl="Gereedschap - Mielesgames">Toolbox - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The site is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="A toolbox for developers: JSON, Base64, JWT, UUID, Unix time, regex, colours and cron. Everything stays in your browser.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/eggs.js" defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/gereedschap.css">
+  <script src="js/gereedschap.js" defer></script>
+  <script src="js/focus.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="header-name" href="/"><img src="assets/Icons/mielesgames.png" alt="" width="200" height="200">Mielesgames</a>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"></button>
+    <nav class="menu" id="menu" aria-label="Main" popover>
+      <a href="/">Home</a>
+      <a href="/games">Games</a>
+      <a href="/avatar">Avatar</a>
+      <a href="/gereedschap" aria-current="page">Tools</a>
+      <a href="/about"><span lang="en">About</span><span lang="nl">Over</span></a>
+      <button class="language-button" popovertarget="language" aria-label="Language / Taal"><span lang="en">EN</span><span lang="nl">NL</span></button>
+      <div class="window language" id="language" aria-labelledby="language-title" popover>
+        <div class="window-title">
+          <h2 id="language-title"><span lang="en">Language</span><span lang="nl">Taal</span></h2>
+          <button class="window-close" popovertarget="language" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+        </div>
+        <div class="language-choice">
+          <button data-language="nl" popovertarget="language" popovertargetaction="hide">Nederlands</button>
+          <button data-language="en" popovertarget="language" popovertargetaction="hide">English</button>
+        </div>
+        <p><span lang="en">For the whole site and all games.</span><span lang="nl">Voor de hele site en alle games.</span></p>
+      </div>
+      <div class="menu-socials">
+        <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="Youtube"></a>
+        <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="Twitch"></a>
+        <a href="https://twitter.com/mielesgames"><img src="assets/Icons/twitter.png" alt="Twitter"></a>
+        <a href="https://www.roblox.com/users/529495773/profile"><img src="assets/Icons/roblox.png" alt="Roblox"></a>
+      </div>
+    </nav>
+  </header>
+  <main class="toolbox">
+    <header>
+      <h1><span lang="en">Toolbox</span><span lang="nl">Gereedschapskist</span></h1>
+      <p><span lang="en">For during work. Everything stays in your browser: nothing is sent. Only the focus clock remembers something, on this computer.</span><span lang="nl">Voor tijdens het werk. Alles blijft in je browser: er wordt niks verstuurd. Alleen de focusklok onthoudt iets, op deze computer.</span></p>
+    </header>
+
+    <!-- To add a tool: a link here, a <section class="tool"> below, and the code in js/gereedschap.js -->
+    <nav class="tool-list" aria-label="Tools">
+      <a href="#json">JSON</a>
+      <a href="#coderen">Base64 &amp; URL</a>
+      <a href="#jwt">JWT</a>
+      <a href="#uuid">UUID</a>
+      <a href="#tijd"><span lang="en">Unix time</span><span lang="nl">Unix-tijd</span></a>
+      <a href="#regex">Regex</a>
+      <a href="#kleur"><span lang="en">Colours</span><span lang="nl">Kleuren</span></a>
+      <a href="#cron">Cron</a>
+      <a href="#focus"><span lang="en">Focus clock</span><span lang="nl">Focusklok</span></a>
+      <a href="#deployen"><span lang="en">May I deploy?</span><span lang="nl">Mag ik deployen?</span></a>
+      <a href="#badeend"><span lang="en">Rubber duck</span><span lang="nl">Badeend</span></a>
+    </nav>
+
+    <div>
+      <section class="tool" id="json">
+        <h2>JSON</h2>
+        <label for="json-in"><span lang="en">Your JSON</span><span lang="nl">Jouw JSON</span></label>
+        <textarea id="json-in" spellcheck="false"></textarea>
+        <div class="tool-buttons">
+          <button class="pixel-button" id="json-format" type="button"><span lang="en">Make it neat</span><span lang="nl">Netjes maken</span></button>
+          <button class="pixel-button gold" id="json-small" type="button"><span lang="en">Make it small</span><span lang="nl">Klein maken</span></button>
+        </div>
+        <p class="tool-message" id="json-message" role="status"></p>
+        <label for="json-out"><span lang="en">Result</span><span lang="nl">Resultaat</span></label>
+        <textarea id="json-out" spellcheck="false" readonly></textarea>
+        <button class="pixel-button gold" type="button" data-copy="json-out"><span lang="en">Copy</span><span lang="nl">Kopiëren</span></button>
+      </section>
+
+      <section class="tool" id="coderen" hidden>
+        <h2>Base64 &amp; URL</h2>
+        <label for="code-in"><span lang="en">Your text</span><span lang="nl">Jouw tekst</span></label>
+        <textarea id="code-in" spellcheck="false"></textarea>
+        <div class="tool-buttons">
+          <button class="pixel-button" id="to-base64" type="button"><span lang="en">To Base64</span><span lang="nl">Naar Base64</span></button>
+          <button class="pixel-button" id="from-base64" type="button"><span lang="en">From Base64</span><span lang="nl">Uit Base64</span></button>
+          <button class="pixel-button gold" id="to-url" type="button"><span lang="en">To URL</span><span lang="nl">Naar URL</span></button>
+          <button class="pixel-button gold" id="from-url" type="button"><span lang="en">From URL</span><span lang="nl">Uit URL</span></button>
+        </div>
+        <p class="tool-message" id="code-message" role="status"></p>
+        <label for="code-out"><span lang="en">Result</span><span lang="nl">Resultaat</span></label>
+        <textarea id="code-out" spellcheck="false" readonly></textarea>
+        <button class="pixel-button gold" type="button" data-copy="code-out"><span lang="en">Copy</span><span lang="nl">Kopiëren</span></button>
+      </section>
+
+      <section class="tool" id="jwt" hidden>
+        <h2>JWT</h2>
+        <p><span lang="en">Your token goes nowhere. I do not even need the internet for this.</span><span lang="nl">Je token gaat nergens heen. Ik heb hier niet eens internet voor nodig.</span></p>
+        <label for="jwt-in">Token</label>
+        <textarea id="jwt-in" spellcheck="false" autocomplete="off"></textarea>
+        <p class="tool-message" id="jwt-message" role="status"></p>
+        <h3>Header</h3>
+        <pre><code id="jwt-header"></code></pre>
+        <h3>Payload</h3>
+        <pre><code id="jwt-payload"></code></pre>
+      </section>
+
+      <section class="tool" id="uuid" hidden>
+        <h2>UUID</h2>
+        <div class="tool-row">
+          <div class="tool-small">
+            <label for="uuid-count"><span lang="en">How many</span><span lang="nl">Hoeveel</span></label>
+            <input id="uuid-count" type="number" min="1" max="100" value="5">
+          </div>
+        </div>
+        <div class="tool-buttons">
+          <button class="pixel-button" id="uuid-make" type="button"><span lang="en">Make new ones</span><span lang="nl">Nieuwe maken</span></button>
+          <button class="pixel-button gold" type="button" data-copy="uuid-out"><span lang="en">Copy</span><span lang="nl">Kopiëren</span></button>
+        </div>
+        <pre><code id="uuid-out"></code></pre>
+      </section>
+
+      <section class="tool" id="tijd" hidden>
+        <h2><span lang="en">Unix time</span><span lang="nl">Unix-tijd</span></h2>
+        <label for="time-in"><span lang="en">Unix time or a date</span><span lang="nl">Unix-tijd of een datum</span></label>
+        <input id="time-in" spellcheck="false" autocomplete="off">
+        <div class="tool-buttons">
+          <button class="pixel-button" id="time-now" type="button"><span lang="en">Now</span><span lang="nl">Nu</span></button>
+        </div>
+        <p class="tool-message" id="time-message" role="status"></p>
+        <dl id="time-out"></dl>
+        <p class="tool-message" id="time-end"></p>
+      </section>
+
+      <section class="tool" id="regex" hidden>
+        <h2>Regex</h2>
+        <div class="tool-row">
+          <div>
+            <label for="regex-pattern"><span lang="en">Pattern</span><span lang="nl">Patroon</span></label>
+            <input id="regex-pattern" spellcheck="false" autocomplete="off" value="Gear (\d)">
+          </div>
+          <div class="tool-small">
+            <label for="regex-flags">Flags</label>
+            <input id="regex-flags" spellcheck="false" autocomplete="off" value="g">
+          </div>
+        </div>
+        <label for="regex-text"><span lang="en">Text to search in</span><span lang="nl">Tekst om in te zoeken</span></label>
+        <textarea id="regex-text" spellcheck="false">Gear 2, Gear 3, Gear 4, Gear 5</textarea>
+        <p class="tool-message" id="regex-message" role="status"></p>
+        <pre><code id="regex-out"></code></pre>
+        <ol id="regex-groups"></ol>
+      </section>
+
+      <section class="tool" id="kleur" hidden>
+        <h2><span lang="en">Colours</span><span lang="nl">Kleuren</span></h2>
+        <div class="tool-row">
+          <div>
+            <label for="color-front"><span lang="en">Text</span><span lang="nl">Tekst</span></label>
+            <div class="color-input">
+              <input id="color-front-picker" type="color" value="#c4cd26" aria-label="Kleur van de tekst / Text colour">
+              <input id="color-front" spellcheck="false" autocomplete="off" value="#c4cd26">
+            </div>
+          </div>
+          <div>
+            <label for="color-back"><span lang="en">Background</span><span lang="nl">Achtergrond</span></label>
+            <div class="color-input">
+              <input id="color-back-picker" type="color" value="#372759" aria-label="Kleur van de achtergrond / Background colour">
+              <input id="color-back" spellcheck="false" autocomplete="off" value="#372759">
+            </div>
+          </div>
+        </div>
+        <div class="color-example" id="color-example"><span lang="en">Can you read this without squinting?</span><span lang="nl">Kun je dit lezen zonder je ogen dicht te knijpen?</span></div>
+        <p class="tool-message" id="color-message" role="status"></p>
+        <dl id="color-out"></dl>
+      </section>
+
+      <section class="tool" id="cron" hidden>
+        <h2>Cron</h2>
+        <label for="cron-in"><span lang="en">Minute, hour, day, month, weekday</span><span lang="nl">Minuut, uur, dag, maand, weekdag</span></label>
+        <input id="cron-in" spellcheck="false" autocomplete="off" value="0 9 * * 1">
+        <p class="tool-message" id="cron-message" role="status"></p>
+        <h3><span lang="en">The next times, in your time zone</span><span lang="nl">De volgende keren, in jouw tijdzone</span></h3>
+        <ul id="cron-next"></ul>
+      </section>
+
+      <!-- The focus clock has its own file: js/focus.js -->
+      <section class="tool" id="focus" hidden>
+        <h2><span lang="en">Focus clock</span><span lang="nl">Focusklok</span></h2>
+        <div class="focus-face">
+          <canvas class="focus-clock" id="focus-clock" width="48" height="48" aria-hidden="true"></canvas>
+          <div>
+            <p class="focus-phase" id="focus-phase" role="status"></p>
+            <p class="focus-time" id="focus-time" role="timer"></p>
+          </div>
+        </div>
+        <form id="focus-form">
+          <label for="focus-task"><span lang="en">What are you going to do?</span><span lang="nl">Wat ga je doen?</span></label>
+          <input id="focus-task" maxlength="80" autocomplete="off">
+          <div class="tool-buttons">
+            <button class="pixel-button" id="focus-start"><span lang="en">Clock in</span><span lang="nl">Inklokken</span></button>
+            <button class="pixel-button gold" id="focus-pause" type="button" hidden></button>
+            <button class="pixel-button gold" id="focus-stop" type="button" hidden></button>
+          </div>
+        </form>
+        <div class="tool-row">
+          <div class="tool-small">
+            <label for="focus-work"><span lang="en">Work (min)</span><span lang="nl">Werk (min)</span></label>
+            <input id="focus-work" type="number" min="1" max="180">
+          </div>
+          <div class="tool-small">
+            <label for="focus-rest"><span lang="en">Break (min)</span><span lang="nl">Pauze (min)</span></label>
+            <input id="focus-rest" type="number" min="1" max="60">
+          </div>
+          <div class="focus-checks">
+            <label><input id="focus-sound" type="checkbox"><span lang="en">Factory whistle</span><span lang="nl">Fabrieksfluit</span></label>
+            <label><input id="focus-notify" type="checkbox"><span lang="en">Notification when I am in another tab</span><span lang="nl">Melding als ik in een ander tabblad zit</span></label>
+          </div>
+        </div>
+        <p><span lang="en">Every fourth break is three times as long. You earned it.</span><span lang="nl">Elke vierde pauze duurt drie keer zo lang. Verdiend.</span></p>
+        <h3><span lang="en">Punch card</span><span lang="nl">Prikkaart</span></h3>
+        <table class="focus-card"><tbody id="focus-card"></tbody></table>
+        <p id="focus-total"></p>
+        <div class="tool-buttons" id="focus-tools">
+          <button class="pixel-button gold" type="button" data-copy="focus-card"><span lang="en">Copy today</span><span lang="nl">Vandaag kopiëren</span></button>
+          <button class="focus-clear" id="focus-clear" type="button"></button>
+        </div>
+      </section>
+
+      <section class="tool deploy" id="deployen" hidden>
+        <h2><span lang="en">May I deploy?</span><span lang="nl">Mag ik deployen?</span></h2>
+        <p id="deploy-time"></p>
+        <p class="deploy-answer" id="deploy-answer"></p>
+        <p class="deploy-reason" id="deploy-reason"></p>
+      </section>
+
+      <section class="tool" id="badeend" hidden>
+        <h2><span lang="en">Rubber duck</span><span lang="nl">Badeend</span></h2>
+        <canvas class="duck" id="duck" width="16" height="12" role="img" aria-label="Badeend / Rubber duck"></canvas>
+        <ul class="duck-talk" id="duck-talk" role="log">
+          <li class="duck-duck"><span lang="en">Quack. Tell me what is wrong. Type "it works" when you have found it.</span><span lang="nl">Kwak. Vertel maar wat er mis is. Typ "het werkt" als je het gevonden hebt.</span></li>
+        </ul>
+        <form id="duck-form">
+          <label for="duck-in"><span lang="en">Your problem</span><span lang="nl">Jouw probleem</span></label>
+          <textarea id="duck-in"></textarea>
+          <button class="pixel-button"><span lang="en">Tell the duck</span><span lang="nl">Vertel het de eend</span></button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

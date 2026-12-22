@@ -13,6 +13,7 @@
   <meta name="description" content="Build your own avatar. The games on mielesgames.nl use it.">
   <link rel="stylesheet" href="css/avatar.css">
   <script src="js/avatar.js" defer></script>
+  <script src="js/gezocht.js" defer></script>
   <script src="js/avatar-editor.js" defer></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
       <a href="/">Home</a>
       <a href="/games">Games</a>
       <a href="/avatar" aria-current="page">Avatar</a>
+      <a href="/gereedschap">Tools</a>
       <a href="/about"><span lang="en">About</span><span lang="nl">Over</span></a>
       <button class="language-button" popovertarget="language" aria-label="Language / Taal"><span lang="en">EN</span><span lang="nl">NL</span></button>
       <div class="window language" id="language" aria-labelledby="language-title" popover>
@@ -89,6 +91,7 @@
       <div class="actions">
         <button class="pixel-button" id="random" type="button"><span lang="en">Random</span><span lang="nl">Willekeurig</span></button>
         <button class="pixel-button gold" id="photo" type="button"><span lang="en">Photo</span><span lang="nl">Foto</span></button>
+        <button class="pixel-button gold" id="wanted" type="button"><span lang="en">Wanted</span><span lang="nl">Gezocht</span></button>
         <button class="pixel-button gold" id="export" type="button"><span lang="en">Export</span><span lang="nl">Exporteren</span></button>
         <button class="pixel-button gold" id="import" type="button"><span lang="en">Import</span><span lang="nl">Importeren</span></button>
         <input id="import-file" type="file" accept=".json,application/json" hidden>

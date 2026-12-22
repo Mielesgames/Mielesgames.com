@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Semicolon! - Mielesgames" data-nl="Puntkomma! - Mielesgames">Semicolon! - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="A typing game with real code. A bug is coming for you, and only clean code stops it.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/avatar.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/puntkomma.css">
+  <script src="js/puntkomma.js" defer></script>
+</head>
+<body>
+  <main class="game" id="game" data-screen="title">
+    <canvas id="scene" width="960" height="540" role="img" aria-label="Je avatar en een bug / Your avatar and a bug"></canvas>
+
+    <div class="hud" aria-hidden="true">
+      <span><span lang="en">Lines</span><span lang="nl">Regels</span> <b id="lines">0</b></span>
+      <span><span lang="en">Words per minute</span><span lang="nl">Woorden per minuut</span> <b id="wpm">0</b></span>
+      <span><span lang="en">In a row</span><span lang="nl">Op rij</span> <b id="streak">0</b></span>
+    </div>
+
+    <section class="screen" id="title">
+      <h1><span lang="en">Semicolon<i>;</i></span><span lang="nl">Puntkomma<i>;</i></span></h1>
+      <p><span lang="en">There is a bug, and it is coming your way. Type the code. Exactly the code.</span><span lang="nl">Er is een bug, en hij komt jouw kant op. Typ de code over. Precies de code.</span></p>
+      <div class="levels">
+        <button class="pixel-button" data-level="junior">Junior</button>
+        <button class="pixel-button" data-level="medior">Medior</button>
+        <button class="pixel-button" data-level="senior">Senior</button>
+      </div>
+      <p class="record" id="record"></p>
+      <a class="back" href="/games"><span lang="en">Back to the arcade</span><span lang="nl">Terug naar de arcade</span></a>
+    </section>
+
+    <section class="play">
+      <p class="code" id="code"></p>
+      <p class="next" id="next"></p>
+      <!-- A real text field, so phones show a keyboard and accents on a Dutch or US International keyboard work -->
+      <input id="typed" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Typ de code / Type the code">
+    </section>
+
+    <section class="screen paused" id="paused">
+      <h2><span lang="en">Paused</span><span lang="nl">Pauze</span></h2>
+      <p><span lang="en">The bug is waiting too. Very polite.</span><span lang="nl">De bug wacht ook even. Heel beleefd.</span></p>
+      <button class="pixel-button" id="continue"><span lang="en">Continue</span><span lang="nl">Verder</span></button>
+    </section>
+
+    <section class="screen" id="over">
+      <h2><span lang="en">The bug is in production now.</span><span lang="nl">De bug staat nu in productie.</span></h2>
+      <dl id="stats"></dl>
+      <p id="verdict"></p>
+      <div class="levels">
+        <button class="pixel-button" id="again"><span lang="en">Hotfix (again)</span><span lang="nl">Hotfix (nog een keer)</span></button>
+        <button class="pixel-button gold" id="menu-back"><span lang="en">Other level</span><span lang="nl">Ander niveau</span></button>
+      </div>
+      <a class="back" href="/games"><span lang="en">Back to the arcade</span><span lang="nl">Terug naar de arcade</span></a>
+    </section>
+  </main>
+</body>
+</html>

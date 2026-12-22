@@ -109,6 +109,13 @@ a:focus-visible {
     color: black;
 }
 
+/* Between a phone and a computer there is no room for the name next to all links */
+@media (min-width: 701px) and (max-width: 820px) {
+    .header-name {
+        font-size: 0;
+    }
+}
+
 /* Phone turned sideways while the menu was open */
 .menu:popover-open {
     position: absolute;

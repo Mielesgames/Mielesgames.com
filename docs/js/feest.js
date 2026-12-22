@@ -80,6 +80,39 @@
     }
   }
 
+  // Changes every text on the page with change(text, language), and gives a button to turn it off and on.
+  // onHuman runs when somebody goes back to the normal language
+  function otherLanguage(change, name, onHuman) {
+    const changed = [];
+    const translate = () => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: (node) => (node.nodeValue.trim() && !node.parentElement.closest('script, style, code, .feest-human, .eggs-toasts, .language-choice') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+      });
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (changed.some(([n]) => n === node)) continue;
+        changed.push([node, node.nodeValue]);
+        const language = node.parentElement.closest('[lang]').lang === 'nl' ? 'nl' : 'en';
+        node.nodeValue = change(node.nodeValue, language);
+      }
+    };
+    translate();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'feest-button feest-human';
+    let human = false;
+    const label = () => { button.innerHTML = both(human ? name : ['🧍 Mensentaal', '🧍 Human language']); };
+    label();
+    button.addEventListener('click', () => {
+      human = !human;
+      if (human) for (const [node, text] of changed.splice(0)) node.nodeValue = text;
+      else translate();
+      label();
+      if (human) onHuman?.();
+    });
+    document.body.append(button);
+  }
+
   const PARTY = {
     kerst() {
       once('kerst', '🎄', ['Fijne kerst!', 'Merry Christmas!'], ['De arcade is versierd. De kalkoen heeft vrij, de kip ook.', 'The arcade is decorated. The turkey has the day off, and so does the chicken.']);
@@ -154,7 +187,6 @@
 
     // The whole site in chicken language
     aprilfools() {
-      const changed = [];
       const cluck = (word, i) => {
         const letters = word.length;
         let out = letters < 3 ? 'to' : ['tok', 'pok', 'bok', 'kok'][i % 4];
@@ -163,35 +195,28 @@
         if (word === word.toUpperCase() && letters > 1) return out.toUpperCase();
         return word[0] === word[0].toUpperCase() && /\p{L}/u.test(word[0]) ? out[0].toUpperCase() + out.slice(1) : out;
       };
-      const translate = () => {
-        let i = 0;
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-          acceptNode: (node) => (node.nodeValue.trim() && !node.parentElement.closest('script, style, code, .feest-human, .eggs-toasts, .language-choice') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
-        });
-        while (walker.nextNode()) {
-          const node = walker.currentNode;
-          if (changed.some(([n]) => n === node)) continue;
-          changed.push([node, node.nodeValue]);
-          node.nodeValue = node.nodeValue.replace(/\p{L}+/gu, (word) => cluck(word, i++));
-        }
-      };
-      translate();
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'feest-button feest-human';
-      let human = false;
-      const label = () => { button.innerHTML = human ? both(['🐔 Kippentaal', '🐔 Chicken language']) : both(['🧍 Mensentaal', '🧍 Human language']); };
-      label();
-      button.addEventListener('click', () => {
-        human = !human;
-        if (human) for (const [node, text] of changed.splice(0)) node.nodeValue = text;
-        else translate();
-        label();
-        if (human) toast('🐔', both(['1 april!', 'April Fools!']), both(['De kip had even de beheerdersrechten.', 'The chicken had admin rights for a moment.']));
-      });
-      document.body.append(button);
+      let i = 0;
+      otherLanguage((text) => text.replace(/\p{L}+/gu, (word) => cluck(word, i++)), ['🐔 Kippentaal', '🐔 Chicken language'],
+        () => toast('🐔', both(['1 april!', 'April Fools!']), both(['De kip had even de beheerdersrechten.', 'The chicken had admin rights for a moment.'])));
     },
 
+    // Talk Like a Pirate Day
+    piraat() {
+      once('piraat', '🏴‍☠️', ['Ahoi!', 'Ahoy!'], ['Het is Praat als een piraat-dag. De hele site doet mee.', 'It is Talk Like a Pirate Day. The whole site joins in.']);
+      const WORDS = {
+        nl: { home: 'dek', games: 'schatten', game: 'schat', spel: 'schat', avatar: 'maat', avatars: 'maten', speel: 'val aan', ja: 'aye', nee: 'overboord ermee', hallo: 'ahoi', hoi: 'ahoi', site: 'schuit', website: 'schuit', pagina: 'kaart', computer: 'kompas', browser: 'verrekijker', jij: 'gij', je: 'gij', jouw: 'uw', prestaties: 'buit', arcade: 'haven', werk: 'plundertocht', bug: 'zeemonster', video: 'verhaal', 'video\'s': 'verhalen', maatje: 'maat', taal: 'zeemanstaal' },
+        en: { home: 'deck', games: 'treasures', game: 'treasure', avatar: 'matey', avatars: 'mateys', play: 'attack', yes: 'aye', no: 'nay', hello: 'ahoy', hey: 'ahoy', hi: 'ahoy', you: 'ye', your: 'yer', my: 'me', is: 'be', are: 'be', the: 'th\'', site: 'ship', website: 'ship', page: 'map', computer: 'compass', browser: 'spyglass', achievements: 'booty', arcade: 'harbour', work: 'plunderin\'', bug: 'sea monster', video: 'tale', videos: 'tales', language: 'sailor talk' },
+      };
+      let sentences = 0;
+      otherLanguage((text, language) => text
+        .replace(/^(\s*)(Over mij|Over|About me|About)(\s*)$/, language === 'nl' ? '$1Logboek$3' : '$1Captain’s log$3')
+        .replace(/\p{L}+(?:'\p{L}+)*/gu, (word) => {
+          const other = Object.hasOwn(WORDS[language], word.toLowerCase()) ? WORDS[language][word.toLowerCase()] : word;
+          return word[0] === word[0].toLowerCase() ? other : other[0].toUpperCase() + other.slice(1);
+        })
+        // Every second sentence ends the way it should
+        .replace(/(\p{L})([.!])(?=\s|$)/gu, (all, letter, end) => (sentences++ % 2 ? all : `${letter}, arrr${end}`)), ['🏴‍☠️ Piratentaal', '🏴‍☠️ Pirate language']);
+    },
     // Seven eggs, on seven pages
     pasen() {
       const PLACES = {

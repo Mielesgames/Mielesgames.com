@@ -328,6 +328,15 @@
     photo.toBlob((blob) => download(blob, fileName('.png')));
   });
 
+  $('wanted').addEventListener('click', async () => {
+    const poster = await Gezocht.draw(avatar, getLanguage());
+    poster.toBlob((blob) => {
+      download(blob, fileName(getLanguage() === 'nl' ? '-gezocht.png' : '-wanted.png'));
+      say(both('De poster staat in je downloads. Hang hem niet op bij de politie.', 'The poster is in your downloads. Do not hang it up at the police station.'));
+      Eggs.unlock('gezocht');
+    });
+  });
+
   $('import').addEventListener('click', () => $('import-file').click());
   $('import-file').addEventListener('change', async (event) => {
     const file = event.target.files[0];

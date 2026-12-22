@@ -1,0 +1,212 @@
+/* The typing game Puntkomma!, see js/puntkomma.js */
+body {
+    display: grid;
+    place-items: center;
+    background: #120b24;
+}
+
+.game {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: min(100vw, 177.78dvh);
+    height: min(100dvh, max(56.25vw, 540px));
+    overflow: hidden;
+    font-family: var(--pixel-font);
+}
+
+#scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+}
+
+.hud {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    font-size: 20px;
+}
+
+.hud b {
+    color: var(--yellow);
+}
+
+.game:not([data-screen="play"], [data-screen="paused"]) :is(.hud, .play) {
+    visibility: hidden;
+}
+
+.play {
+    position: relative;
+    padding: 18px 24px 22px;
+    border-top: 6px solid var(--gold);
+    background: #1d1336;
+}
+
+.play p {
+    margin: 0;
+    font-family: Consolas, Menlo, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.code {
+    min-height: 2.8em;
+    font-size: clamp(20px, 3vw, 30px);
+    line-height: 1.4;
+}
+
+.code .done {
+    color: #7f8a2a;
+}
+
+.code .now {
+    background: var(--yellow);
+    color: black;
+}
+
+.code .now.wrong {
+    background: #ff5e62;
+}
+
+.next {
+    color: #8f80bd;
+    font-size: 16px;
+}
+
+/* The field itself is invisible, you type in the line above. It covers the area, so a tap opens the keyboard */
+#typed {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    opacity: 0;
+    font-size: 16px;
+}
+
+.screen {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 20px;
+    background: #120b24cc;
+    text-align: center;
+    overflow-y: auto;
+}
+
+/* The title screen shows more of the scene, it is also the picture on the machine */
+#title {
+    justify-content: flex-start;
+    padding-top: 24px;
+    background: #120b2466;
+}
+
+#title p {
+    text-shadow: 0 2px 0 black, 0 0 8px black;
+}
+
+[data-screen="title"] #title,
+[data-screen="paused"] #paused,
+[data-screen="over"] #over {
+    display: flex;
+}
+
+.screen h1 {
+    margin: 0;
+    color: var(--yellow);
+    font: 600 clamp(48px, 11vw, 110px)/1 var(--pixel-font);
+}
+
+.screen h1 i {
+    color: #ff5e62;
+    font-style: normal;
+}
+
+.screen h2 {
+    margin: 0;
+    font: 600 clamp(28px, 5vw, 44px)/1.1 var(--pixel-font);
+}
+
+.screen p {
+    max-width: 640px;
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.4;
+}
+
+.levels {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.screen .pixel-button {
+    min-width: 150px;
+    min-height: 60px;
+    padding: 6px 20px 16px;
+    font-size: 24px;
+}
+
+.back {
+    font-size: 18px;
+}
+
+#stats {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 6px 24px;
+    margin: 0;
+    font-size: 22px;
+    text-align: left;
+}
+
+#stats dd {
+    margin: 0;
+    color: var(--yellow);
+    text-align: right;
+}
+
+/* A phone upright: the scene on top at its full width, and the code below it */
+@media (max-aspect-ratio: 4/3) {
+    body {
+        place-items: start stretch;
+    }
+
+    .game {
+        justify-content: flex-start;
+        width: 100%;
+        height: 100dvh;
+    }
+
+    #scene {
+        position: static;
+        flex: none;
+        height: auto;
+        aspect-ratio: 960 / 380;
+    }
+
+    .hud {
+        position: static;
+        order: -1;
+        padding: 10px 14px;
+        font-size: 16px;
+    }
+
+    .play {
+        padding: 14px;
+    }
+}

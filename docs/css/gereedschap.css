@@ -1,0 +1,410 @@
+/* The toolbox, see js/gereedschap.js */
+.toolbox {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 5% 64px;
+}
+
+.toolbox > header {
+    grid-column: 1 / -1;
+}
+
+.toolbox h1 {
+    margin: 0 0 8px;
+    font: 600 44px/1.1 var(--pixel-font);
+}
+
+.toolbox h2 {
+    margin: 0 0 16px;
+    font: 600 30px/1.1 var(--pixel-font);
+}
+
+.toolbox h3 {
+    margin: 20px 0 8px;
+    font: 600 20px var(--pixel-font);
+}
+
+.toolbox p {
+    margin: 0 0 16px;
+    line-height: 1.5;
+}
+
+.tool-list {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    background: var(--purple);
+    font: 20px var(--pixel-font);
+}
+
+.tool-list a {
+    padding: 12px 16px;
+    text-decoration: none;
+}
+
+.tool-list a:hover {
+    background: var(--dark-purple);
+}
+
+.tool-list a[aria-current] {
+    background: var(--yellow);
+    color: black;
+}
+
+.tool {
+    padding: 24px;
+    background: var(--purple);
+}
+
+.tool[hidden] {
+    display: none;
+}
+
+.tool label {
+    display: block;
+    margin: 0 0 6px;
+    font-weight: bold;
+}
+
+.tool textarea,
+.tool input:not([type="color"]) {
+    display: block;
+    width: 100%;
+    margin: 0 0 16px;
+    padding: 12px;
+    border: 3px solid #6b56a0;
+    border-radius: 0;
+    background: #1d1336;
+    color: white;
+    font: 16px/1.5 Consolas, Menlo, monospace;
+}
+
+.tool textarea {
+    min-height: 170px;
+    resize: vertical;
+}
+
+.tool :is(textarea, input):focus-visible {
+    border-color: var(--yellow);
+    outline: none;
+}
+
+.tool-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.toolbox .pixel-button {
+    min-height: 52px;
+    padding: 6px 18px 14px;
+    font-size: 20px;
+}
+
+.tool-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+}
+
+.tool-row > div {
+    flex: 1 1 220px;
+}
+
+.tool-row > .tool-small {
+    flex: 0 1 120px;
+}
+
+.tool-message {
+    min-height: 1.5em;
+    color: #e6dfff;
+}
+
+.tool-message.tool-error {
+    padding: 10px 14px;
+    border-left: 6px solid #ff9966;
+    background: var(--red);
+    color: white;
+}
+
+.tool-message.tool-big {
+    font-size: 22px;
+}
+
+.tool pre {
+    min-height: 3em;
+    margin: 0 0 16px;
+    padding: 12px;
+    background: #1d1336;
+    font: 16px/1.5 Consolas, Menlo, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.tool mark {
+    background: var(--yellow);
+    color: black;
+}
+
+.tool dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 10px 20px;
+    margin: 0 0 16px;
+}
+
+.tool dt {
+    font-weight: bold;
+}
+
+.tool dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.tool code {
+    margin-right: 16px;
+    font: 16px/1.5 Consolas, Menlo, monospace;
+}
+
+.tool li {
+    margin-bottom: 6px;
+}
+
+/* UUID */
+.shiny {
+    color: #ffe45c;
+    font-weight: bold;
+    text-shadow: 0 0 8px #ffe45c;
+}
+
+.shiny::after {
+    content: " ✨";
+}
+
+/* Colours */
+.color-input {
+    display: flex;
+    gap: 8px;
+}
+
+.color-input input[type="color"] {
+    flex: none;
+    width: 52px;
+    height: 54px;
+    padding: 4px;
+    border: 3px solid #6b56a0;
+    background: #1d1336;
+    cursor: pointer;
+}
+
+.color-example {
+    margin-bottom: 16px;
+    padding: 20px;
+    font-size: 18px;
+}
+
+/* Focus clock */
+.focus-face {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 32px;
+    margin-bottom: 20px;
+}
+
+.focus-clock {
+    width: 192px;
+    height: 192px;
+    image-rendering: pixelated;
+}
+
+.toolbox .focus-phase {
+    margin: 0;
+    color: var(--yellow);
+    font: 600 24px var(--pixel-font);
+}
+
+.toolbox .focus-time {
+    margin: 0;
+    font: 600 clamp(64px, 10vw, 104px)/1.1 var(--pixel-font);
+}
+
+.focus-checks {
+    display: grid;
+    align-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.tool .focus-checks label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-weight: normal;
+}
+
+.tool .focus-checks input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--yellow);
+}
+
+.focus-card {
+    width: 100%;
+    margin-bottom: 12px;
+    border-collapse: collapse;
+    background: #f4e6c0;
+    color: black;
+}
+
+.focus-card td {
+    padding: 8px 12px;
+    border-bottom: 2px dashed #c9a466;
+    white-space: nowrap;
+}
+
+.focus-card td:nth-child(2) {
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.focus-clear {
+    border: 0;
+    background: none;
+    color: #ffb0a0;
+    font: 600 17px var(--pixel-font);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.toolbox [hidden] {
+    display: none;
+}
+
+/* May I deploy? */
+.deploy {
+    text-align: center;
+}
+
+.toolbox .deploy-answer {
+    margin: 24px 0 8px;
+    font: 600 clamp(64px, 12vw, 130px)/1 var(--pixel-font);
+}
+
+.deploy-yes {
+    color: var(--yellow);
+}
+
+.deploy-maybe {
+    color: #ffc04d;
+}
+
+.deploy-no {
+    color: #ff8f7a;
+}
+
+.toolbox .deploy-reason {
+    font-size: 24px;
+}
+
+/* Rubber duck */
+.duck {
+    display: block;
+    width: 160px;
+    height: 120px;
+    margin: 0 auto 16px;
+    image-rendering: pixelated;
+}
+
+.duck-party {
+    animation: duck-party 0.5s steps(4) 6;
+}
+
+@keyframes duck-party {
+    25% {
+        transform: translateY(-24px) rotate(-12deg);
+    }
+
+    75% {
+        transform: translateY(-24px) rotate(12deg);
+    }
+}
+
+.duck-talk {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 340px;
+    margin: 0 0 16px;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.duck-talk li {
+    max-width: 80%;
+    margin: 0;
+    padding: 10px 14px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.duck-duck {
+    align-self: start;
+    background: #f1c40f;
+    color: black;
+}
+
+.duck-you {
+    align-self: end;
+    background: #1d1336;
+}
+
+.tool #duck-in {
+    min-height: 90px;
+}
+
+@media (max-width: 700px) {
+    .toolbox {
+        grid-template-columns: minmax(0, 1fr);
+        padding-top: 20px;
+    }
+
+    .toolbox h1 {
+        font-size: 34px;
+    }
+
+    .tool-list {
+        flex-flow: row wrap;
+        font-size: 18px;
+    }
+
+    .tool {
+        padding: 18px 14px;
+    }
+
+    .tool dl {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    .tool dd {
+        margin-bottom: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .duck-party {
+        animation: none;
+    }
+}

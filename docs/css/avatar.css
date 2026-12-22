@@ -295,8 +295,18 @@
 
 .actions {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
+}
+
+/* Three buttons, and two below them */
+.actions .pixel-button {
+    grid-column: span 2;
+}
+
+.actions #export,
+.actions #import {
+    grid-column: span 3;
 }
 
 .actions .pixel-button {
@@ -357,7 +367,7 @@
         font-size: 20px;
     }
 
-    .actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .actions .pixel-button {
+        font-size: 18px;
     }
 }
