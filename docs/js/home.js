@@ -56,9 +56,10 @@ sans.addEventListener('click', () => {
     const skin = Avatar.ITEMS.find((item) => item.set === set && item.part === 'head').skin;
     return { avatar: { skin, parts }, name: set === 'Super Gerit' ? set : '', lines: SET_LINES[set] || LINES }; // Gerit has his own acts in js/vrienden.js
   });
-  let queue = shuffle(own);
+  let queue = shuffle([...own, ...residents.filter((one) => one.name)]); // Super Gerit always comes by, also when you did not make him
   const coming = new Set(); // their images are still loading
-  const isHere = (person) => [...coming, ...walkers.map((w) => w.person)].some((one) => one === person || (one.name && one.name === person.name));
+  const look = (person) => JSON.stringify([person.name, person.avatar.parts]);
+  const isHere = (person) => [...coming, ...walkers.map((w) => w.person)].some((one) => one === person || (person.name && look(one) === look(person)));
   function nextPerson() {
     if (queue.every(isHere)) queue = shuffle([...own, ...residents, ...Array.from({ length: 4 }, () => ({ avatar: Avatar.random(), lines: LINES }))]);
     return queue.splice(queue.findIndex((person) => !isHere(person)), 1)[0]; // nobody walks here twice at the same time
@@ -144,7 +145,7 @@ sans.addEventListener('click', () => {
 
   // An avatar with the name Mielesgames tries to break the building
   const sloper = window.Sloper?.({ home, road, door, street: STREET, walkers, own, add, say, size, isCalm });
-  for (const person of [...own, ...residents.filter((one) => one.name)]) person.lines = sloper?.lines(person.name) || person.lines;
+  for (const person of [...own, ...residents.filter((one) => one.name)]) person.lines = sloper?.lines(person) || person.lines;
 
   function move(w, dt) {
     w.talk -= dt;

@@ -1025,7 +1025,10 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   }
 
   // ---------- who does what, and when ----------
-  const who = (name) => PEOPLE.find((one) => one.names.includes((name || '').trim().toLowerCase()));
+  const nameOf = (person) => (person.name || '').trim().toLowerCase();
+  // There is only one real Super Gerit: the name alone is not enough, he has to look like it too
+  const isReal = (id, { avatar }) => id !== 'gerit' || Object.values(avatar.parts).every((part) => part.item === 'Super Gerit');
+  const who = (person) => PEOPLE.find((one) => one.names.includes(nameOf(person)) && isReal(one.id, person));
 
   function* acting(w, friend, kind) {
     const { dir } = w;
@@ -1132,7 +1135,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   const PEOPLE = [bart, max, pejoe, tomsom, gerit];
   const NAMES = { mieles: ['mielesgames'] };
   for (const one of PEOPLE) NAMES[one.id] = one.names;
-  const idOf = (person) => Object.keys(NAMES).find((id) => NAMES[id].includes((person.name || '').trim().toLowerCase()));
+  const idOf = (person) => Object.keys(NAMES).find((id) => NAMES[id].includes(nameOf(person)) && isReal(id, person));
 
   // Mostly both do the same: [seconds, pose]
   const ENDS = {
@@ -1235,22 +1238,22 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       const kinds = Object.keys(friend.acts);
       if (kind && !kinds.includes(kind)) return kinds.join(', ');
       if (isCalm) return '🧘';
-      const w = walkers.find((one) => who(one.person.name) === friend && one.going !== 'in');
+      const w = walkers.find((one) => who(one.person) === friend && one.going !== 'in');
       if (w) {
         if (!w.act) plan(w, friend, kind);
       } else {
         wanted[friend.id] = { kind };
         const name = { bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999', gerit: 'Super Gerit' }[friend.id];
-        add(own.find((person) => who(person.name) === friend) || { avatar: friend.avatar || Avatar.random(name), name, lines: friend.lines }, 'left').catch(() => {}); // on the way already
+        add(own.find((person) => who(person) === friend) || { avatar: friend.avatar || Avatar.random(name), name, lines: friend.lines }, 'left').catch(() => {}); // on the way already
       }
       return '👋';
     };
   }
 
   return {
-    lines: (name) => who(name)?.lines,
+    lines: (person) => who(person)?.lines,
     meet(w) {
-      const friend = who(w.person.name);
+      const friend = who(w.person);
       if (!friend || forced?.split(' ').includes(friend.id) || (!wanted[friend.id] && Math.random() > CHANCE)) return;
       plan(w, friend, wanted[friend.id]?.kind);
       delete wanted[friend.id];
@@ -1258,7 +1261,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     move(w) {
       greet(w);
       if (w.act || !w.plan || w.going !== 'walk' || w.wait > 0 || !isInside(w) || (w.x - w.plan.x) * w.dir < 0) return;
-      const friend = who(w.person.name);
+      const friend = who(w.person);
       if (!friend) return;
       const { kind } = w.plan;
       w.plan = null;

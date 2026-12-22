@@ -902,8 +902,8 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
   const others = window.Vrienden?.({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width });
 
   return {
-    // The lines for this name, or nothing
-    lines: (name) => (isBreaker({ name }) ? BREAKER_LINES : isFriend({ name }) ? FRIEND_LINES : others?.lines(name)),
+    // The lines for this person, or nothing
+    lines: (person) => (isBreaker(person) ? BREAKER_LINES : isFriend(person) ? FRIEND_LINES : others?.lines(person)),
     // Somebody new on the street
     meet(w) {
       others?.meet(w);

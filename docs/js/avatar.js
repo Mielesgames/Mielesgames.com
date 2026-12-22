@@ -312,7 +312,7 @@
     const avatar = { name, skin: pick(SKINS), parts: {}, moves: {} };
     for (const kind in MOVES) avatar.moves[kind] = pick(MOVES[kind]).id;
     for (const part in PARTS) {
-      const item = pick(ITEMS.filter((i) => i.part === part));
+      const item = pick(ITEMS.filter((i) => i.part === part && !i.frame)); // the parts of Super Gerit only fit each other
       avatar.parts[part] = { item: item.item };
       if (item.color && Math.random() < 0.7) avatar.parts[part].color = pick(COLORS);
     }
