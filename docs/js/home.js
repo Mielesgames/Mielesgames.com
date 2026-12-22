@@ -40,6 +40,17 @@ sans.addEventListener('click', () => {
     ['Niet je cookies wissen, alsjeblieft.', 'Please do not clear your browser data.'],
     ['Krijg ik ook eens andere schoenen?', 'Could I get other shoes some day?'],
   ];
+  // Somebody who was put together wrong: see random() in js/avatar.js
+  const ODD_LINES = [
+    ['Ik ben in elkaar gezet zonder handleiding.', 'I was put together without the manual.'],
+    ['Wie heeft mijn andere been?', 'Who has my other leg?'],
+    ['Er waren onderdelen over. Dat ben ik.', 'There were spare parts. That is me.'],
+    ['Niet lachen. Oké, een beetje.', 'Do not laugh. Okay, a little.'],
+    ['Van links ben ik best knap.', 'From the left I am quite handsome.'],
+    ['Eén arm zit in mijn zak. Welke zak? Geen idee.', 'One arm is in my pocket. Which pocket? No idea.'],
+    ['Dit is geen bug. Zo ben ik.', 'This is not a bug. This is me.'],
+  ];
+  const stranger = () => { const avatar = Avatar.random(); return { avatar, lines: avatar.odd ? ODD_LINES : LINES }; };
   const SET_LINES = {
     Kip: [['Tok.', 'Bawk.'], ['Tok tok. Tok? Tok!', 'Bawk bawk. Bawk? Bawk!'], ['Ik ben niet ontsnapt. Tok.', 'I did not escape. Bawk.']],
     'Boer Harm': [['Moi.', 'Howdy.'], ['Heb jij mijn kip gezien? Die loopt hier ergens.', 'Have you seen my chicken? It is around here somewhere.'], ['Ik lijk op Gerit? Gerit lijkt op míj.', 'I look like Gerit? Gerit looks like ME.'], ['Mooi weertje voor de bieten.', 'Nice weather for the beets.'], ['Mijn trekker staat dubbel geparkeerd.', 'My tractor is double-parked.']],
@@ -61,7 +72,7 @@ sans.addEventListener('click', () => {
   const look = (person) => JSON.stringify([person.name, person.avatar.parts]);
   const isHere = (person) => [...coming, ...walkers.map((w) => w.person)].some((one) => one === person || (person.name && look(one) === look(person)));
   function nextPerson() {
-    if (queue.every(isHere)) queue = shuffle([...own, ...residents, ...Array.from({ length: 4 }, () => ({ avatar: Avatar.random(), lines: LINES }))]);
+    if (queue.every(isHere)) queue = shuffle([...own, ...residents, ...Array.from({ length: 4 }, stranger)]);
     return queue.splice(queue.findIndex((person) => !isHere(person)), 1)[0]; // nobody walks here twice at the same time
   }
 

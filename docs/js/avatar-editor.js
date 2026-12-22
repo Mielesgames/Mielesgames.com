@@ -361,7 +361,7 @@
       label.innerHTML = both(...(item.name || [item.item, item.item]));
       button.append(thumbs[i], label);
       button.addEventListener('click', () => {
-        avatar.parts[part] = { item: item.item };
+        Avatar.wear(avatar, part, item.item);
         changed();
       });
       list.append(button);

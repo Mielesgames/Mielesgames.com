@@ -55,6 +55,7 @@
   // pivot: only for a part whose joint is somewhere else than in PARTS, such as the shoulders of a very broad character.
   // frame: only for a PNG that is not in the frame of PARTS. pockets: an arm with the hand in the pocket, and there it stays:
   // only the elbow moves. short: how much shorter a leg is. With two short legs the whole avatar stands lower.
+  // whole: only fits together with the same item on the other parts of its group, see TOGETHER.
   const SKIN = '#eecf98';
   const WHITE_FEATHERS = '#f4f1ea';
   const ITEMS = [
@@ -70,33 +71,33 @@
     { part: 'torso', item: 'Template', file: 'TemplateTorso.png', set: 'Template', color: '#343434' },
     { part: 'torso', item: 'Sans', file: 'SansTorso.png', set: 'Sans' },
     { part: 'torso', item: 'Kip', file: 'KipTorso.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
-    { part: 'torso', item: 'Super Gerit', file: 'SuperGeritTorso.png', set: 'Super Gerit', frame: { x: 20.9, y: 81.3, size: 85.2 }, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'torso', item: 'Super Gerit', file: 'SuperGeritTorso.png', set: 'Super Gerit', whole: true, frame: { x: 20.9, y: 81.3, size: 85.2 }, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'torso', item: 'Toaf', file: 'ToafTorso.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'torso', item: 'Boer Harm', file: 'BoerHarmTorso.png', set: 'Boer Harm', name: ['Boer Harm', 'Farmer Harm'] },
 
     { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'rightArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
-    { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', frame: { x: 10.2, y: 79.9, size: 72.2 }, pivot: [37, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', whole: true, frame: { x: 10.2, y: 79.9, size: 72.2 }, pivot: [37, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'rightArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [30, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'rightArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
     { part: 'leftArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'leftArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'leftArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
-    { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', frame: { x: 79.8, y: 79.9, size: 72.2 }, pivot: [88, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', whole: true, frame: { x: 79.8, y: 79.9, size: 72.2 }, pivot: [88, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [98, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'leftArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
 
     { part: 'rightLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'rightLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'rightLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
-    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', frame: { x: 14.5, y: 151.2, size: 53.6 }, pivot: [48, 156], short: 47, name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', whole: true, frame: { x: 14.5, y: 151.2, size: 53.6 }, pivot: [48, 156], short: 47, name: ['Super Gerit', 'Super Gerit'] },
     { part: 'rightLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [50, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'rightLeg', item: 'Boer Harm', file: 'BoerHarmLeg.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
     { part: 'leftLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'leftLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'leftLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
-    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', frame: { x: 61.8, y: 151.2, size: 50.4 }, pivot: [82, 156], short: 47, name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', whole: true, frame: { x: 61.8, y: 151.2, size: 50.4 }, pivot: [82, 156], short: 47, name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [77, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'leftLeg', item: 'Boer Harm', file: 'BoerHarmLeg.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
   ];
@@ -233,6 +234,20 @@
   const isColor = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   const find = (part, item) => ITEMS.find((i) => i.part === part && i.item === item);
 
+  // Hands in the pockets are fixed to the trousers, so those arms and that body are one. Two short legs are a pair
+  const TOGETHER = [['torso', 'rightArm', 'leftArm'], ['rightLeg', 'leftLeg']];
+
+  // Puts one item on an avatar. What cannot stay with it changes along
+  function wear(avatar, part, item) {
+    const chosen = find(part, item);
+    avatar.parts[part] = { item };
+    for (const other of TOGETHER.find((group) => group.includes(part)) || []) {
+      if (other === part) continue;
+      if (chosen.whole) avatar.parts[other] = { item };
+      else if (find(other, avatar.parts[other].item).whole) avatar.parts[other] = { item: (ITEMS.find((i) => i.part === other && i.set === chosen.set) || find(other, 'Template')).item };
+    }
+  }
+
   // Turns anything (old saves, imported files, other people's JSON) into a valid avatar
   function clean(avatar) {
     const input = avatar && typeof avatar === 'object' ? avatar : {};
@@ -249,6 +264,12 @@
       const item = chosen && find(part, chosen.item) ? chosen.item : 'Template';
       out.parts[part] = { item };
       if (chosen && isColor(chosen.color) && find(part, item).color) out.parts[part].color = chosen.color.toLowerCase();
+    }
+    // Somebody who once wore a single arm or leg of Super Gerit has the drawing of then, and that one is called Boer Harm now
+    if (input.odd === true) out.odd = true; // put together wrong, on purpose: see random()
+    else for (const group of TOGETHER) {
+      const wholes = group.filter((part) => find(part, out.parts[part].item).whole);
+      if (wholes.length < group.length) for (const part of wholes) out.parts[part] = { item: 'Boer Harm' };
     }
     return out;
   }
@@ -307,14 +328,22 @@
 
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
+  const ODD = 0.15; // how often a random avatar is put together wrong
   // A completely random avatar, every part from any set, with random moves
   function random(name = '') {
     const avatar = { name, skin: pick(SKINS), parts: {}, moves: {} };
     for (const kind in MOVES) avatar.moves[kind] = pick(MOVES[kind]).id;
     for (const part in PARTS) {
-      const item = pick(ITEMS.filter((i) => i.part === part && !i.frame)); // the parts of Super Gerit only fit each other
+      const item = pick(ITEMS.filter((i) => i.part === part && !i.whole));
       avatar.parts[part] = { item: item.item };
       if (item.color && Math.random() < 0.7) avatar.parts[part].color = pick(COLORS);
+    }
+    if (Math.random() < ODD) { // one or two parts of Super Gerit where they do not belong
+      avatar.odd = true;
+      avatar.parts[pick(TOGETHER[0])] = { item: 'Super Gerit' };
+      avatar.parts[pick(TOGETHER[1])] = { item: 'Super Gerit' };
+    } else {
+      for (const [part] of TOGETHER) if (Math.random() < 1 / 6) wear(avatar, part, 'Super Gerit');
     }
     return clean(avatar);
   }
@@ -479,5 +508,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, move, walkSpeed };
+  window.Avatar = { PARTS, ORDER, ITEMS, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed };
 })();

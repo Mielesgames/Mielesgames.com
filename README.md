@@ -126,7 +126,7 @@ Every game uses the avatar in its own way:
 
 1. Draw a PNG in the same frame as the Template part: heads are 200 by 200 pixels with the neck at the bottom, the rest is 300 by 300. Open the Template PNG of that body part to see where the arm or leg starts. Arms and legs have their own folder for left and right, so a part can look different on each side.
 2. Put it in the folder of that body part in `docs/assets/AvatarItems/`.
-3. Add a line to `ITEMS` in `docs/js/avatar.js`. `set` puts it in a set, for example `Sans` or `Kip`: a set with all 6 parts gets a "Whole set" button. With `color: '#rrggbb'` visitors can change that colour in your PNG, with `skin: '#rrggbb'` that colour follows the skin colour. Does an arm or leg turn around the wrong point? `pivot: [x, y]` gives that part its own joint, in the box of 130 by 260. Super Gerit has three more: `frame` for a PNG that does not fit the Template frame, `pockets` for arms that stay in the pockets, and `short` for short legs.
+3. Add a line to `ITEMS` in `docs/js/avatar.js`. `set` puts it in a set, for example `Sans` or `Kip`: a set with all 6 parts gets a "Whole set" button. With `color: '#rrggbb'` visitors can change that colour in your PNG, with `skin: '#rrggbb'` that colour follows the skin colour. Does an arm or leg turn around the wrong point? `pivot: [x, y]` gives that part its own joint, in the box of 130 by 260. Super Gerit has three more: `frame` for a PNG that does not fit the Template frame, `pockets` for arms that stay in the pockets, `short` for short legs, and `whole` for parts that only go together (body with arms, or both legs).
 
 ## The toolbox
 
