@@ -362,7 +362,7 @@ function drawVIP(c, p) {
  for (const L of AVL) {
   const pv = L.pivot, arm = L.part === 'rightArm' || L.part === 'leftArm', leg = L.part === 'rightLeg' || L.part === 'leftLeg';
   c.save();
-  if (arm || leg) {
+  if ((arm && !L.pockets) || leg) {
    const q = loc(arm ? Hn : L.part === 'rightLeg' ? FL : FR), dx = q.x - pv[0] + (arm ? (L.part === 'rightArm' ? -45 : 45) : 0), dy = q.y - pv[1];
    c.translate(pv[0], pv[1]); c.rotate(Math.atan2(-dx, dy)); if (leg) c.scale(1, clamp(Math.hypot(dx, dy) / 92, 0.6, 1.15)); c.translate(-pv[0], -pv[1]);
   }

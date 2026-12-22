@@ -26,6 +26,9 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     return el;
   }
 
+  // Not drawn with a letter: not every phone has that one
+  const SUS = '<svg viewBox="0 0 20 24" aria-hidden="true"><path fill="currentColor" d="M5 8a7 7 0 0 1 14 0v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-3h-2v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-4H3a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h2z"/><rect x="10" y="5" width="10" height="6" rx="3" fill="#bfe8f5"/></svg>';
+
   // ---------- Max ----------
   const max = {
     id: 'max',
@@ -148,12 +151,14 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       ['Volgens mijn regels heb jij verloren. :3', 'By my rules, you lost. :3'],
       ['UwU', 'UwU'],
       ['Ik heb een app gemaakt die alleen :3 zegt. Hij is af.', 'I made an app that only says :3. It is finished.'],
+      ['Ik zie echt niet overal amogus in. Wel daar. En daar.', 'I do not see amogus in everything. Just there. And there.'],
     ],
     replies: {
       kaart: [['Die kaart bestaat niet.', 'That card does not exist.'], ['Wie heeft deze regels bedacht?', 'Who came up with these rules?']],
       doolhof: [['En waar is de uitgang?', 'And where is the exit?'], ['Ik loop er wel omheen.', 'I will just walk around it.']],
       ei: [['Weer een? Dat is de tiende.', 'Another one? That makes ten.'], ['Niemand vindt dat ooit.', 'Nobody will ever find that.']],
       code: [['Het deed het in één keer? Verdacht.', 'It worked the first time? Suspicious.'], ['Wat doet het? Oh. Niks.', 'What does it do? Oh. Nothing.']],
+      amogus: [['Nu zie ik het ook. Bedankt.', 'Now I see it too. Thanks.'], ['Dat is gewoon een gebouw.', 'That is just a building.']],
     },
     acts: {
       // His own card game, with his own rules. Somebody on the street has to do what the card says
@@ -252,6 +257,70 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         yield* tell(w, pick([['Zo. Dat vindt niemand. :3', 'There. Nobody will find that. :3'], ['Ik zeg niks. Maar klik eens rond.', 'I am not saying anything. But click around.']]));
       },
 
+      // He made a scanner that recognises one thing, and sees it in everything
+      * amogus(w) {
+        yield* walkTo(w, clamp(w.x, 160, width() - 160));
+        yield* tell(w, pick([['Mijn scanner is af. Hij herkent één ding.', 'My scanner is finished. It recognises one thing.'], ['Wacht. Ik zie iets.', 'Wait. I see something.']]), 2.2);
+        const boxes = [];
+        const mark = (left, low, wide, high, score) => {
+          const box = put(`${SUS}<b>AMOGUS ${score}%</b>`, 'friend-scan');
+          Object.assign(box.style, { width: `${wide}px`, height: `${high}px`, translate: `${left}px ${-low}px` });
+          box.firstChild.style.height = `${Math.min(wide, high) * 0.62}px`;
+          boxes.push(box);
+          return box;
+        };
+        const scan = (el, score) => {
+          const box = el.getBoundingClientRect();
+          const ground = road.getBoundingClientRect();
+          mark(box.left - ground.left, ground.bottom - box.bottom, box.width, box.height, score);
+          return [(box.left + box.right) / 2 - ground.left, ground.bottom - (box.top + box.bottom) / 2];
+        };
+        // The arm points at it
+        const pointing = (x, up) => {
+          w.dir = Math.sign(x - w.x) || 1;
+          const arm = -90 - (Math.atan2(up - w.lane - 170 * size(), Math.abs(x - w.x)) * 180) / Math.PI;
+          return (t, time) => { w.pose = { rightArm: arm + Math.sin(time * 12) * 4, leftArm: -6, head: -8 }; };
+        };
+        const things = [
+          ['.door', 'Die deur? Amogus.', 'That door? Amogus.'],
+          ['.sans', 'Capuchon, geen nek. Amogus.', 'Hood, no neck. Amogus.'],
+          ['.sign', 'Houd je hoofd scheef. Amogus.', 'Tilt your head. Amogus.'],
+          ['.about-me', 'Dat oog is een visor. Amogus.', 'That eye is a visor. Amogus.'],
+          ['.now-playing', 'Daar zit er ook een in. Amogus.', 'There is one in there too. Amogus.'],
+          ['.windows li:nth-child(1) a', 'Zet er beentjes onder. Amogus.', 'Put little legs under it. Amogus.'],
+        ].map(([one, ...line]) => [building.querySelector(one), line]).filter(([el]) => el && !el.matches('.held'));
+        for (let i = 0; i < 3; i++) {
+          const [[el, line]] = things.splice(Math.floor(Math.random() * things.length), 1);
+          const draw = pointing(...scan(el, 91 + i * 3));
+          say(w, line, 1.9);
+          yield* during(2, draw);
+        }
+        // Somebody on the street is one too
+        const other = pick(free(w));
+        if (other) {
+          other.wait = 4.4;
+          const wide = 130 * size();
+          mark(other.x - wide / 2, other.lane, wide, 262 * size(), 99).style.zIndex = 99; // in front of this one
+          say(w, ['En jij. Jij zeker.', 'And you. Definitely you.'], 1.9);
+          yield* during(2, pointing(other.x, other.lane + 130 * size()));
+          const answers = {
+            mieles: [['Ik ben niet sus. Ik ben stuk. :3', 'I am not sus. I am broken. :3']],
+            bart: [['Ik ben Bart.', 'I am Bart.']],
+            max: [['Oké, ik was het. Ur.', 'Okay, it was me. Ur.']],
+            tomsom: [['EINDELIJK. Iemand die het snapt.', 'FINALLY. Somebody who gets it.']],
+            rest: [['Ik liep hier gewoon.', 'I was just walking here.']],
+          };
+          w.talk = 0;
+          say(other, pick(answers[idOf(other.person)] || answers.rest), 2.2);
+          yield* idle(w, 2.3);
+        }
+        const draw = pointing(...scan(building, 100));
+        say(w, ['Wacht. Het hele gebouw...', 'Wait. The whole building...'], 2.2);
+        yield* during(2.4, draw);
+        for (const box of boxes) box.remove();
+        yield* tell(w, pick([['Honderd procent. Dus geen bugs. UwU', 'A hundred percent. So no bugs. UwU'], ['Ik kan het niet meer niet zien.', 'I cannot unsee it.']]), 2.6);
+      },
+
       // He starts, and whoever is on the street does it too. Except one
       * uwu(w) {
         const { dir } = w;
@@ -309,6 +378,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       ['Als het licht flikkert: kast in.', 'When the lights flicker: into the closet.'],
       ['Ik ben bij deur 100 geweest. Echt.', 'I made it to door 100. Really.'],
       ['Zes... zeven.', 'Six... seven.'],
+      ['Sus.', 'Sus.'],
       [':3', ':3'],
       ['Psst. Nee, dat was ik niet.', 'Psst. No, that was not me.'],
       ['Deze deur telt niet. Er staat geen nummer op.', 'This door does not count. It has no number.'],
@@ -317,7 +387,6 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       kast: [['Wat was DAT?', 'What was THAT?'], ['Waar haalt hij die kast vandaan?', 'Where does he get that closet?']],
       deuren: [['Er is hier maar één deur nodig.', 'You only need one door here.'], ['Hoeveel deuren heeft hij nog?', 'How many doors does he have left?']],
       psst: [['Ik heb niks gehoord. En dat houd ik zo.', 'I heard nothing. And I will keep it that way.'], ['Kijk nou gewoon om!', 'Just look behind you!']],
-      zeszeven: [['Zeven. Nee! Nu doe ik het ook.', 'Seven. No! Now I am doing it too.'], ['Ik ben hier te oud voor.', 'I am too old for this.']],
     },
     acts: {
       // The lights go, something comes, and he knows where to be
@@ -416,22 +485,107 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         yield* tell(w, pick([['HA. Ik zag je.', 'HA. I saw you.'], ['Altijd omkijken. Regel één.', 'Always look back. Rule one.']]));
       },
 
-      // Nobody knows what it means. That is the joke
+      // Nobody likes it. He goes on until they do
       * zeszeven(w) {
         yield* tell(w, ['Hoe laat is het?', 'What time is it?'], 1.6);
-        for (let i = 0; i < 3; i++) {
-          for (const [word, side] of [[['Zes...', 'Six...'], 1], [['ZEVEN!', 'SEVEN!'], -1]]) {
-            say(w, word, 0.7);
-            yield* during(0.6, (t, time) => {
-              const up = Math.sin(time * 10) * 14 * side;
-              w.pose = { rightArm: -78 + up, leftArm: 78 + up, body: side * 4, head: side * 7 };
-            });
-          }
-        }
-        yield* tell(w, pick([['Ik weet ook niet wat het betekent.', 'I do not know what it means either.'], ['Tien uur, trouwens.', 'Ten o\'clock, by the way.']]));
+        yield* sixSeven(w, 2);
+        const others = free(w).slice(0, 3);
+        yield* grumble(w, others, {
+          mieles: [['Nee. Niet deze weer.', 'No. Not this one again.'], ['Ik glitch liever door de vloer.', 'I would rather glitch through the floor.']],
+          bart: [['Ik ga naar huis.', 'I am going home.'], ['Waarom ben ik hier.', 'Why am I here.']],
+          max: [['En ze zeggen dat ur dom is.', 'And they say ur is dumb.'], ['Die is zó niet grappig.', 'That is so not funny.']],
+          pejoe: [['Dat is dertien. Klaar.', 'That is thirteen. Done.'], ['Ik programmeer daar een filter voor.', 'I will program a filter for that.']],
+          rest: [['Hou op.', 'Stop it.'], ['Niet weer.', 'Not again.']],
+        });
+        if (!others.length) return yield* tell(w, ['Ik weet ook niet wat het betekent.', 'I do not know what it means either.']);
+        say(w, ['Nog één keer dan.', 'One more time then.'], 1.6);
+        yield* idle(w, 1.7);
+        others.filter((one) => !one.act && one.going === 'walk').forEach((one, i) => begin(one, givesIn(one, i)));
+        yield* sixSeven(w, 5);
+        yield* tell(w, pick([['Zie je? Iedereen wordt er blij van.', 'See? It makes everybody happy.'], ['Uiteindelijk doet iedereen mee.', 'In the end everybody joins in.']]));
+      },
+
+      // One of them is the impostor. They vote, and it is always him
+      * amogus(w) {
+        yield* walkTo(w, clamp(w.x, width() * 0.25, width() * 0.75));
+        yield* tell(w, pick([['Eén van ons is de impostor.', 'One of us is the impostor.'], ['Die prullenbak lijkt op een amogus.', 'That bin looks like an amogus.']]), 2.2);
+        const small = put(SUS, 'friend-sus');
+        const { dir } = w;
+        say(w, ['AMOGUS!', 'AMOGUS!'], 1.8);
+        yield* during(2.2, (t, time) => {
+          small.style.transform = `translate(${w.x + dir * mix(40, 260, t)}px, ${-w.lane - Math.abs(Math.sin(time * 9)) * 7}px) rotate(${Math.sin(time * 9) * 7}deg)`;
+          w.pose = { rightArm: -92, head: Math.sin(time * 9) * 6 };
+        });
+        small.remove();
+        const others = free(w).slice(0, 3);
+        yield* grumble(w, others, {
+          mieles: [['Ik stem op jou.', 'I vote for you.'], ['Jij doet wel heel verdacht.', 'You are acting very sus.']],
+          bart: [['Weg ermee.', 'Out with him.'], ['Ik stem. Nu.', 'I vote. Now.']],
+          max: [['Die meme is uit 2020.', 'That meme is from 2020.'], ['Eruit.', 'Out.']],
+          pejoe: [['Die zag ik al. Daar staat er nog een.', 'I saw that one already. There is another one.'], ['Ik heb een stemknop gemaakt. Hij lijkt op een amogus.', 'I made a vote button. It looks like an amogus.']],
+          rest: [['Eruit.', 'Out.'], ['Ik was bij de elektra. Hij niet.', 'I was in electrical. He was not.']],
+        });
+        if (!others.length) return yield* tell(w, ['Ik ben alleen. Dus ik ben het.', 'I am alone. So it is me.']);
+        // Out into space, and back, because there is gravity here
+        const words = put('', 'friend-words friend-vote');
+        const from = w.x;
+        const high = Math.min(home.clientHeight * 0.62, 620);
+        words.style.transform = `translate(${width() / 2}px, ${-Math.min(home.clientHeight * 0.42, 420)}px)`;
+        const nameTag = w.person.name.trim();
+        const text = [`${nameTag} was niet de impostor.`, `${nameTag} was not the impostor.`];
+        others.filter((one) => !one.act && one.going === 'walk').forEach((one) => begin(one, laughing(one)));
+        yield* during(4, (t, time) => {
+          const typed = Math.ceil(Math.min(1, time / 2.2) * 40);
+          words.innerHTML = both(text.map((one) => one.slice(0, typed)));
+          w.lift = high * Math.sin(Math.min(1, t * 1.4) * Math.PI * 0.5);
+          w.pose = { spin: time * 130, rightArm: 40, leftArm: -30, rightLeg: 18, leftLeg: -24 };
+        });
+        words.remove();
+        yield* during(0.6, (t) => {
+          w.x = from;
+          w.lift = high * (1 - t * t);
+          w.pose = { rightArm: 160, leftArm: -160 };
+        });
+        w.lift = 0;
+        shake();
+        yield* land(w);
+        yield* tell(w, pick([['Ik zei toch dat ik het niet was.', 'I told you it was not me.'], ['Jullie lachten wel.', 'You did laugh, though.']]));
       },
     },
   };
+
+  // The hands go up and down
+  const weighing = (time) => { const up = Math.sin(time * 10) * 24; return { rightArm: -78 + up, leftArm: 78 + up, head: up * 0.3 }; };
+  function* sixSeven(w, times) {
+    for (let i = 0; i < times; i++) {
+      for (const word of [['Zes...', 'Six...'], ['ZEVEN!', 'SEVEN!']]) {
+        say(w, word, 0.7);
+        yield* during(0.6, (t, time) => { w.pose = weighing(time + i); });
+      }
+    }
+  }
+  // One by one they say what they think of it
+  function* grumble(w, others, lines) {
+    for (const one of others) {
+      if (one.act || !isInside(one)) continue;
+      w.talk = 0;
+      w.dir = Math.sign(one.x - w.x) || 1;
+      say(one, pick(lines[idOf(one.person)] || lines.rest), 2);
+      one.wait = others.length * 2.1 + 2; // they stay to complain
+      yield* idle(w, 2.1);
+    }
+  }
+  const grumpy = (time) => ({ rightArm: -46, leftArm: 40, head: 12 + Math.sin(time * 5) * 7, body: 3 });
+  function* givesIn(w, i) {
+    yield* during(1.4 + i * 0.9, (t, time) => { w.pose = grumpy(time); });
+    say(w, pick([['Zes... nee! Oké, zeven.', 'Six... no! Okay, seven.'], ['Oké, die is best leuk.', 'Okay, it is quite fun.'], ['Nu zit het in mijn armen.', 'Now it is in my arms.'], ['ZEVEN! Sorry.', 'SEVEN! Sorry.']]), 2.4);
+    yield* during(4.6 - i * 0.9, (t, time) => { w.pose = { ...weighing(time), y: -Math.abs(Math.sin(time * 10)) * 9 }; });
+  }
+  function* laughing(w) {
+    yield* during(1.2, (t, time) => { w.pose = grumpy(time); });
+    say(w, pick([['Hahaha!', 'Hahaha!'], ['Oké, dát is grappig.', 'Okay, THAT is funny.']]), 2.4);
+    yield* during(3.4, (t, time) => { w.pose = { body: Math.sin(time * 14) * 3 - 5, head: -16 + Math.sin(time * 17) * 7, rightArm: -38, leftArm: -30 }; });
+  }
 
   // ---------- Bart ----------
   // When Mielesgames breaks something, js/sloper.js has him. On his own he builds, and it always turns out beautiful
@@ -446,9 +600,83 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     names: ['bartjebro', 'mcgibble'],
     lines: [['Ik bouw even iets.', 'Let me build something.']],
     replies: {
+      tekenen: [['Kun je mij ook tekenen? Met spieren?', 'Can you draw me too? With muscles?'], ['Ik kan alleen een poppetje met streepjes.', 'I can only do stick figures.']],
       bouwen: [['Wauw. Hoe doe je dat toch?', 'Wow. How do you do that?'], ['Die is mooier dan mijn huis.', 'That one is nicer than my house.'], ['Mag ik erin wonen?', 'Can I live in it?']],
     },
     acts: {
+      // In real life he is the one who designed Super Gerit. Here he draws him again, and it is so good that it walks away
+      * tekenen(w) {
+        yield* walkTo(w, clamp(w.x, 160, width() - 160));
+        yield* tell(w, pick([['Even iemand tekenen.', 'Let me draw somebody.'], ['Niet bewegen. Oh, er staat niemand.', 'Do not move. Oh, there is nobody.']]), 2);
+        const box = put('<canvas width="300" height="300"></canvas>', 'friend-paper');
+        box.style.transform = `translate(${w.x}px, ${-above(w)}px)`;
+        const ctx = box.firstChild.getContext('2d');
+        let picture = null;
+        Avatar.draw(gerit.avatar, { scale: 1.45, margin: 20 }).then((canvas) => { picture = canvas; }).catch(() => {});
+        // Strokes of the pencil, from top to bottom. The drawing is only there where he has been
+        const strokes = document.createElement('canvas');
+        strokes.width = strokes.height = 300;
+        const pencil = strokes.getContext('2d');
+        pencil.lineWidth = 26;
+        pencil.lineCap = 'round';
+        let [px, py] = [40, 20];
+        yield* during(6, (t, time) => {
+          const [x, y] = [150 + Math.sin(time * 11) * 135, 10 + 285 * t];
+          pencil.beginPath();
+          pencil.moveTo(px, py);
+          pencil.lineTo(x, y);
+          pencil.stroke();
+          [px, py] = [x, y];
+          if (picture) {
+            ctx.globalCompositeOperation = 'copy';
+            ctx.drawImage(strokes, 0, 0);
+            ctx.globalCompositeOperation = 'source-in';
+            ctx.drawImage(picture, 150 - picture.width / 2, 285 - picture.height + 40);
+          }
+          w.pose = { rightArm: -150 + Math.sin(time * 11) * 16, leftArm: -6, head: -12 };
+        });
+        yield* tell(w, ['Super Gerit. Die heb ik bedacht.', 'Super Gerit. I came up with him.'], 2.4);
+        const here = walkers.find((one) => idOf(one.person) === 'gerit');
+        if (here) {
+          if (!here.act) {
+            say(here, pick([['Hé! Dat ben ik!', 'Hey! That is me!'], ['Mooi. Er mist alleen een koekje.', 'Nice. It only needs a biscuit.']]), 2.6);
+            here.wait = 2.8;
+          }
+          yield* idle(w, 2.6);
+        } else {
+          yield* during(0.9, (t, time) => { // the paper moves
+            box.style.rotate = `${snap(time, 0.06) * 5 * t}deg`;
+            w.pose = { head: -14 };
+          });
+          const side = w.x < width() / 2 ? 1 : -1;
+          let isBorn = false;
+          add(own.find((person) => idOf(person) === 'gerit') || { avatar: gerit.avatar, name: 'Super Gerit', lines: gerit.lines }, w.x + side * 150).then((baby) => {
+            isBorn = true;
+            Object.assign(baby, { dir: side, visits: false });
+            const high = above(w) - baby.lane + 10;
+            begin(baby, (function* () { // out of the paper, onto the street
+              yield* during(0.6, (t) => {
+                baby.x = w.x + side * 150 * t;
+                baby.lift = high * (1 - t * t);
+                baby.pose = { spin: 360 * t };
+              });
+              baby.lift = 0;
+              shake();
+              yield* land(baby);
+              yield* tell(baby, pick([['Super. Waar zijn de koekjes?', 'Super. Where are the biscuits?'], ['Ik leef! Heb je een koekje?', 'I am alive! Do you have a biscuit?']]), 2.6);
+            })());
+          }).catch(() => {}); // on his way already
+          for (let time = 0; !isBorn && time < 2; time += yield) w.pose = { head: -14 };
+          if (isBorn) {
+            ctx.clearRect(0, 0, 300, 300); // an empty sheet
+            box.style.rotate = '';
+            yield* during(4.4, () => { w.pose = { head: -8 }; }); // first the new one has something to say
+            yield* tell(w, pick([['Dat gebeurt nou altijd.', 'That happens every time.'], ['Hij is wel heel goed gelukt.', 'He turned out a little too well.']]), 2.4);
+          }
+        }
+        box.remove();
+      },
+
       * bouwen(w) {
         const { dir } = w;
         const block = size() > 0.7 ? 16 : 12;
@@ -501,6 +729,292 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     },
   };
 
+  // ---------- Super Gerit ----------
+  // He loves biscuits, and his hands never leave his pockets. So the biscuit goes on his head, and somebody can steal it: a
+  // person on the street, or the visitor with a click
+  const MOUTH = 131; // above his feet, in avatar units
+  const HAIR = 190;
+  const POCKET = 57;
+  function bake() {
+    const el = put('<button type="button" tabindex="-1">🍪</button>', 'friend-egg friend-cookie');
+    const cookie = {
+      el, isLoose: false, isStolen: false, x: 0, up: 0,
+      at(x, up, turn = 0, scale = 1) {
+        Object.assign(cookie, { x, up });
+        el.style.transform = `translate(${x}px, ${-up}px) rotate(${turn}deg) scale(${scale})`;
+      },
+    };
+    el.firstChild.addEventListener('click', (event) => { if (cookie.isLoose) Object.assign(cookie, { isStolen: true, hand: [event.clientX, event.clientY] }); });
+    return cookie;
+  }
+  // In an arc to a place that can move
+  function* toss(cookie, seconds, high, to, draw = () => {}) {
+    const from = [cookie.x, cookie.up];
+    yield* during(seconds, (t, time) => {
+      const [x, up] = to();
+      draw(t, time);
+      cookie.at(mix(from[0], x, t), mix(from[1], up, t) + high * 4 * t * (1 - t), 360 * t);
+    });
+  }
+  const onHead = (w, tilt = 0) => [w.x + w.dir * tilt * 1.6, w.lane + HAIR * size() * w.scale];
+  function* serve(w) {
+    const cookie = bake();
+    cookie.at(w.x - w.dir * 28 * size(), w.lane + POCKET * size());
+    yield* toss(cookie, 0.7, 70, () => onHead(w), (t) => { w.pose = { body: Math.sin(t * Math.PI) * -7, y: -Math.sin(t * Math.PI) * 10 }; });
+    return cookie;
+  }
+  function* balance(w, cookie, seconds) {
+    for (let time = 0; time < seconds && !cookie.isStolen; time += yield) {
+      const tilt = Math.sin(time * 3) * 6;
+      w.pose = { head: tilt, rightLeg: tilt * 0.6, leftLeg: -tilt * 0.6 };
+      const [x, up] = onHead(w, tilt);
+      cookie.at(x, up, tilt);
+    }
+  }
+  function* eat(w, cookie) {
+    cookie.isLoose = false;
+    const mouth = () => [w.x + w.dir * 4, w.lane + MOUTH * size() * w.scale - 12];
+    yield* toss(cookie, 0.6, 60, mouth, () => { w.pose = { head: -10 }; });
+    yield* during(1.5, (t, time) => { // three bites
+      const [x, up] = mouth();
+      cookie.at(x, up, 0, Math.max(0.01, 1 - Math.ceil(t * 3) / 3));
+      w.pose = { head: Math.sin(time * 25) * 4, high: 1 + Math.sin(time * 25) * 0.015 };
+    });
+    cookie.el.remove();
+  }
+  const raging = (time) => ({ x: snap(time, 0.04) * 4, head: snap(time, 0.05, 1) * 9, rightArm: 90, leftArm: -90, rightLeg: -Math.max(0, Math.sin(time * 16)) * 34, leftLeg: Math.max(0, -Math.sin(time * 16)) * 34 });
+  // First very quiet. Then not
+  function* furious(w, lines) {
+    w.talk = 0;
+    yield* during(1.1, () => { w.pose = { head: 0 }; });
+    say(w, ['...', '...'], 0.9);
+    yield* during(1, () => { w.pose = { head: 6 }; });
+    w.el.classList.add('is-furious');
+    for (const line of lines) {
+      shake();
+      say(w, line, 1.9);
+      yield* during(1.9, (t, time) => {
+        w.scale = Math.min(1.18, w.scale + 0.01);
+        w.pose = raging(time);
+      });
+    }
+  }
+  function calm(w) {
+    w.scale = 1;
+    w.el.classList.remove('is-furious');
+  }
+  const RAGE = [
+    [['WIE.', 'WHO.'], ['HEEFT.', 'TOOK.'], ['MIJN KOEKJE.', 'MY BISCUIT.']],
+    [['DAT WAS MIJN KOEKJE.', 'THAT WAS MY BISCUIT.'], ['MIJN. KOEKJE.', 'MY. BISCUIT.']],
+  ];
+  const LOOT = {
+    mieles: [['Ik wilde alleen testen of het kon. :3', 'I only wanted to test if it was possible. :3']],
+    bart: [['Bouwen maakt hongerig.', 'Building makes you hungry.']],
+    max: [['Dit is loot. Voor de quota.', 'This is loot. For the quota.']],
+    pejoe: [['Er stond: cookies accepteren? Ja dus.', 'It said: accept cookies? So yes.']],
+    tomsom: [['Die stukjes chocola vormen een amogus.', 'Those chocolate chips look like an amogus.']],
+    rest: [['Het is maar één koekje.', 'It is just one biscuit.'], ['Lag dit hier gewoon?', 'Was this just lying here?']],
+  };
+  // The thief goes where Gerit's act sends him: goal is a place, order is a pose
+  function* stealing(b) {
+    const { dir } = b;
+    Object.assign(b, { goal: null, order: null, isDone: false });
+    for (let time = 0; !b.isDone && time < 45; time += yield) {
+      if (b.goal !== null) {
+        yield* walkTo(b, b.goal, 170);
+        b.goal = null;
+      }
+      b.pose = b.order ? b.order(time) : Avatar.move(b.person.avatar, 'idle', time / 2.6);
+    }
+    Object.assign(b, { dir, order: null });
+  }
+
+  // Stealing a biscuit is a serious crime. His hands are in his pockets, so the gun lies on his head. It shoots a cork
+  const RIFLE = '<svg viewBox="0 0 120 30" aria-hidden="true"><path fill="#7a4a24" stroke="#000" stroke-width="3" stroke-linejoin="round" d="M3 10l34-4h22v11H44l-6 4-32 6z"/><path fill="none" stroke="#000" stroke-width="3" d="M42 18c0 9 12 9 12 0"/><path fill="#59606b" stroke="#000" stroke-width="3" d="M56 5h52v9H56z"/><path fill="#d9a867" stroke="#000" stroke-width="3" d="M108 4h9v11h-9z"/></svg>';
+  function* shoot(w, target, count, aimed) {
+    const gun = put(RIFLE, 'friend-rifle');
+    const wide = 150 * size();
+    gun.style.width = `${wide}px`;
+    const from = () => onHead(w);
+    const aim = (scale = 1, back = 0) => {
+      const [gx, gup] = from();
+      const [x, up] = target();
+      const angle = Math.atan2(up - gup, x - gx);
+      gun.style.transform = `translate(${gx - Math.cos(angle) * back}px, ${-gup + Math.sin(angle) * back}px) translate(-50%, 50%) rotate(${-angle}rad) scale(${scale}, ${Math.cos(angle) < 0 ? -scale : scale})`;
+      return angle;
+    };
+    yield* during(0.35, (t) => {
+      w.pose = { y: -Math.sin(t * Math.PI) * 14 };
+      aim(Math.max(0.01, t));
+    });
+    for (const line of count) {
+      say(w, line, 1);
+      yield* during(1, (t, time) => {
+        w.pose = { head: snap(time, 0.06) * 2 };
+        aim();
+        aimed?.();
+      });
+    }
+    const angle = aim();
+    const [gx, gup] = from();
+    const start = [gx + Math.cos(angle) * wide * 0.5, gup + Math.sin(angle) * wide * 0.5];
+    const end = target();
+    const cork = put('', 'friend-cork');
+    const words = put('PLOP', 'friend-words');
+    words.style.transform = `translate(${start[0]}px, ${-start[1] - 34}px)`;
+    yield* during(0.28, (t) => {
+      cork.style.transform = `translate(${mix(start[0], end[0], t)}px, ${-mix(start[1], end[1], t)}px) rotate(${t * 500}deg)`;
+      aim(1, 16 * (1 - t));
+      w.pose = { body: -8 * (1 - t) };
+    });
+    shake();
+    // It bounces off, and rolls away
+    const roll = Math.sign(end[0] - start[0]) || 1;
+    const falling = (t) => { cork.style.transform = `translate(${end[0] - roll * 60 * t}px, ${-mix(end[1], w.lane + 6, t * t)}px) rotate(${-t * 700}deg)`; };
+    return { falling, clear() { for (const el of [gun, cork, words]) el.remove(); } };
+  }
+
+  const gerit = {
+    id: 'gerit',
+    names: ['super gerit', 'supergerit', 'gerit'],
+    avatar: { skin: '#efe4b0', parts: Object.fromEntries(Object.keys(Avatar.PARTS).map((part) => [part, { item: 'Super Gerit' }])) },
+    lines: [
+      ['Super.', 'Super.'],
+      ['Ik ben Gerit. Die van super.', 'I am Gerit. The super one.'],
+      ['Ik zwaai wel. In mijn zakken.', 'I am waving. In my pockets.'],
+      ['Mijn superkracht? Die zit in mijn zakken.', 'My superpower? It is in my pockets.'],
+      ['Kun jij die deur even opendoen? Ik heb mijn handen vol. Met zakken.', 'Could you get that door? My hands are full. Of pockets.'],
+      ['Wat er in mijn zakken zit? Koekjes. En handen.', 'What is in my pockets? Biscuits. And hands.'],
+      ['Deze site gebruikt geen cookies. Ik wel. Veel.', 'This site uses no cookies. I do. Many.'],
+      ['Eén koekje per dag. Per zak. Per uur.', 'One biscuit a day. Per pocket. Per hour.'],
+    ],
+    replies: {
+      koekje: [['Krijg ik er ook een? Nee? Oké.', 'Can I have one too? No? Okay.'], ['Hij at het zonder handen.', 'He ate it without hands.']],
+      dief: [['Nooit aan zijn koekjes komen.', 'Never touch his biscuits.'], ['Ik heb niks gezien.', 'I saw nothing.']],
+    },
+    acts: {
+      // A biscuit, without hands. Click on it and it is yours. That is not a good idea
+      * koekje(w) {
+        yield* walkTo(w, clamp(w.x, 140, width() - 140));
+        yield* tell(w, pick([['Koekjestijd.', 'Biscuit time.'], ['Ik heb het verdiend.', 'I have earned this.']]), 1.8);
+        const cookie = yield* serve(w);
+        cookie.isLoose = true;
+        say(w, pick([['Afblijven. Deze is van mij.', 'Hands off. This one is mine.'], ['Niet op klikken. Echt niet.', 'Do not click on it. Really.']]), 3);
+        yield* balance(w, cookie, 5.5);
+        if (!cookie.isStolen) {
+          yield* eat(w, cookie);
+          say(w, pick([['Mmm. Super.', 'Mmm. Super.'], ['Nog één dan. Morgen. Of straks.', 'One more then. Tomorrow. Or soon.']]), 2.4);
+          yield* during(2.4, (t, time) => { w.pose = pose('win', 'juichen', time); });
+          return;
+        }
+        yield* toss(cookie, 0.5, 40, () => [w.x, home.clientHeight + 60], () => { w.pose = { head: -14 }; });
+        cookie.el.remove();
+        // Where the mouse is now
+        const hand = ({ clientX, clientY }) => { cookie.hand = [clientX, clientY]; };
+        document.addEventListener('pointermove', hand);
+        const target = () => {
+          const ground = road.getBoundingClientRect();
+          const [x, up] = [cookie.hand[0] - ground.left, ground.bottom - cookie.hand[1]];
+          w.dir = Math.sign(x - w.x) || 1;
+          return [x, up];
+        };
+        const isTouch = matchMedia('(pointer: coarse)').matches;
+        yield* furious(w, [['JIJ.', 'YOU.'], isTouch ? ['JA, JIJ. MET DIE VINGER.', 'YES, YOU. WITH THAT FINGER.'] : ['JA, JIJ. MET DIE MUIS.', 'YES, YOU. WITH THAT MOUSE.']]);
+        const shot = yield* shoot(w, target, [['DAT WAS MIJN KOEKJE.', 'THAT WAS MY BISCUIT.'], ['DRIE.', 'THREE.'], ['TWEE.', 'TWO.']]);
+        document.removeEventListener('pointermove', hand);
+        unlock('koekje');
+        yield* during(0.9, (t) => {
+          shot.falling(t);
+          w.pose = { head: 0 };
+        });
+        shot.clear();
+        calm(w);
+        yield* tell(w, ['...', '...'], 1.4);
+        yield* tell(w, pick([['Eén heb ik niet meer afgewacht.', 'I did not wait for one.'], ['Ik heb er nog één. In mijn andere zak.', 'I have another one. In my other pocket.'], ['Je had het ook kunnen vragen. Dan had ik nee gezegd.', 'You could have asked. I would have said no.']]), 3);
+      },
+
+      // Somebody on the street takes it. Nobody there? Then it is a mystery
+      * dief(w) {
+        yield* walkTo(w, clamp(w.x, width() * 0.3, width() * 0.7));
+        yield* tell(w, pick([['Deze bewaar ik voor straks.', 'I am saving this one for later.'], ['Het laatste koekje. Het beste koekje.', 'The last biscuit. The best biscuit.']]), 2);
+        const cookie = yield* serve(w);
+        const thief = pick(free(w));
+        if (!thief) {
+          yield* balance(w, cookie, 1.6);
+          yield* eat(w, cookie);
+          yield* tell(w, ['Waar is mijn koekje?', 'Where is my biscuit?'], 1.8);
+          yield* furious(w, pick(RAGE));
+          calm(w);
+          yield* tell(w, ['Oh. Ik had het zelf al op.', 'Oh. I ate it myself.'], 2.8);
+          return;
+        }
+        begin(thief, stealing(thief));
+        const side = thief.x < w.x ? -1 : 1;
+        w.dir = -side; // he looks the other way
+        yield* balance(w, cookie, 0.1);
+        const arrive = function* (goal, draw) { // until the thief is there
+          thief.goal = goal;
+          for (let time = 0; thief.goal !== null && time < 9; time += yield) draw(time);
+        };
+        yield* arrive(w.x + side * 75, (time) => {
+          const tilt = Math.sin(time * 3) * 6;
+          w.pose = { head: tilt };
+          cookie.at(...onHead(w, tilt), tilt);
+        });
+        thief.dir = -side;
+        thief.order = () => ({ rightArm: -140 });
+        const held = () => [thief.x + thief.dir * 52 * size(), thief.lane + 175 * size()];
+        yield* toss(cookie, 0.45, 25, held);
+        thief.order = null;
+        // Away with it, to the side with the most room
+        const away = clamp(w.x + side * 260, 70, width() - 70);
+        yield* arrive(away, () => {
+          cookie.at(...held());
+          w.pose = { head: 0 };
+        });
+        thief.dir = -side;
+        thief.order = () => ({ rightArm: -95 });
+        cookie.at(...held());
+        say(thief, pick(LOOT[idOf(thief.person)] || LOOT.rest), 2.6);
+        yield* idle(w, 1.4);
+        w.dir = side;
+        thief.order = (time) => ({ rightArm: -95, head: snap(time, 0.06) * 4, x: snap(time, 0.05, 1) * 2 }); // oh no
+        yield* furious(w, pick(RAGE));
+        // Hands up. The biscuit too
+        thief.order = (time) => ({ rightArm: 168 + snap(time, 0.06) * 4, leftArm: -168 + snap(time, 0.06, 1) * 4 });
+        const top = () => [thief.x, thief.lane + 238 * size()];
+        yield* toss(cookie, 0.3, 10, top, (t, time) => { w.pose = raging(time); });
+        const face = () => [thief.x, thief.lane + 205 * size()];
+        let isSorry = false;
+        let time = 0;
+        const shot = yield* shoot(w, face, [['GEEF. TERUG.', 'GIVE. IT. BACK.'], ['DRIE.', 'THREE.'], ['TWEE.', 'TWO.']], () => {
+          time += 1;
+          if (isSorry || time < 60) return;
+          isSorry = true;
+          say(thief, pick([['Oké! Oké! Sorry!', 'Okay! Okay! Sorry!'], ['Ik had nog niet gehapt! Bijna niet!', 'I had not taken a bite! Almost!']]), 1.8);
+        });
+        // The cork hits him, and he makes a lot of drama of it. The biscuit comes home
+        let fell = 0;
+        thief.order = () => pose('death', 'omvallen', Math.min(1, fell / 0.7));
+        yield* toss(cookie, 0.9, 60, () => onHead(w), (t, at) => {
+          fell = at;
+          shot.falling(t);
+          w.pose = { head: 0 };
+        });
+        shot.clear();
+        calm(w);
+        yield* eat(w, cookie);
+        say(thief, pick([['Au. Oh. Het was een kurk.', 'Ouch. Oh. It was a cork.'], ['Zeg maar tegen mijn moeder... oh, ik leef nog.', 'Tell my mother... oh, I am still alive.']]), 2.6);
+        yield* idle(w, 1.6);
+        thief.order = null;
+        yield* idle(w, 1);
+        thief.talk = 0;
+        yield* tell(w, pick([['Mmm. Weer super.', 'Mmm. Super again.'], ['Niks aan de hand. Fijne avond.', 'All is well. Have a nice evening.']]), 2.4);
+        thief.isDone = true;
+      },
+    },
+  };
+
   // For somebody who got the card
   function dance() {
     return function* (w) {
@@ -548,9 +1062,9 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       [[0, 'Je doolhof is oneindig, toch?', 'Your maze is infinite, right?'], [1, 'Ja?', 'Yes?'], [0, 'Ik ben aan het eind geweest.', 'I have been to the end.'], 'schrik'],
     ],
     'mieles tomsom': [
-      [[1, 'UwU', 'UwU'], [0, ':3', ':3'], [1, 'Zes. :3', 'Six. :3'], [0, 'Zeven. UwU', 'Seven. UwU'], 'zeszeven'],
+      [[1, 'UwU', 'UwU'], [0, ':3', ':3'], [1, 'Zes...', 'Six...'], [0, 'En weg is het moment.', 'And the moment is gone.'], 'mopper'],
       [[1, 'Ik ben bij deur 100.', 'I am at door 100.'], [0, 'Ik ook. Ik ging door de muur.', 'Me too. I went through the wall.'], 'schrik'],
-      [[0, 'Welke deur is dit?', 'Which door is this?'], [1, 'Zes...', 'Six...'], [0, 'Niet doen.', 'Do not.'], [1, 'ZEVEN!', 'SEVEN!'], 'zeszeven'],
+      [[0, 'Welke deur is dit?', 'Which door is this?'], [1, 'Zes...', 'Six...'], [0, 'Niet doen.', 'Do not.'], [1, 'ZEVEN!', 'SEVEN!'], 'mopper'],
     ],
     'bart max': [
       [[1, 'Mooi gebouwd.', 'Nicely built.'], [0, 'Dank je.', 'Thanks.'], [1, 'Ik zat op de bank.', 'I sat on the couch.'], [0, 'Dat was de trap.', 'Those were the stairs.'], 'stil'],
@@ -569,7 +1083,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     'bart tomsom': [
       [[1, 'Mooi huis. Hoeveel deuren?', 'Nice house. How many doors?'], [0, 'Eén.', 'One.'], [1, 'Zonde.', 'What a waste.'], 'stil'],
       [[1, 'Als ik KAST roep, dan ren je.', 'When I shout CLOSET, you run.'], [0, 'Er is hier geen kast.', 'There is no closet here.'], [1, 'Dan ren je harder.', 'Then you run faster.'], 'schrik'],
-      [[0, 'Alles goed?', 'All good?'], [1, 'Zes op zeven.', 'Six out of seven.'], 'zeszeven'],
+      [[0, 'Alles goed?', 'All good?'], [1, 'Zes. Zeven.', 'Six. Seven.'], [0, 'Ik vroeg het niet eens.', 'I did not even ask that.'], 'mopper'],
     ],
     'max pejoe': [
       // About technical things Max is serious. Until the end
@@ -579,22 +1093,48 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       [[1, 'UwU', 'UwU'], [0, 'UwUr.', 'UwUr.'], [1, 'Goed. En nu over die database.', 'Good. Now, about that database.'], 'knik'],
     ],
     'max tomsom': [
-      [[0, 'Ur ur ur.', 'Ur ur ur.'], [1, 'Zes zeven.', 'Six seven.'], [0, 'Ur ur?', 'Ur ur?'], [1, 'Goed gesprek.', 'Good talk.'], 'dansen'],
+      [[1, 'Amogus.', 'Amogus.'], [0, 'Nee.', 'No.'], [1, 'Beetje sus dat je nee zegt.', 'Bit sus that you say no.'], 'mopper'],
+      [[0, 'Ur ur ur.', 'Ur ur ur.'], [1, 'Zes zeven.', 'Six seven.'], [0, 'Dat is een domme meme.', 'That is a dumb meme.'], [1, 'Jij zei net drie keer ur.', 'You just said ur three times.'], 'mopper'],
       [[1, 'Hoorde je dat?', 'Did you hear that?'], [0, 'Dat was mijn maag.', 'That was my stomach.'], 'schrik'],
       [[0, 'Ik heb een nieuwe meme.', 'I have a new meme.'], [1, 'Die is van gisteren.', 'That is from yesterday.'], [0, 'Dus hij is klassiek.', 'So it is a classic.'], 'lachen'],
     ],
+    // Never about his biscuits
+    'mieles gerit': [
+      [[0, 'Ik kan door muren heen. Jij?', 'I can go through walls. You?'], [1, 'Ik kan een koekje eten zonder handen.', 'I can eat a biscuit without hands.'], [0, 'Oké, jij wint.', 'Okay, you win.'], 'dansen'],
+      [[0, 'Wat gebeurt er als ik je koekje aanraak?', 'What happens if I touch your biscuit?'], [1, 'Dan gaat er iets stuk. Jij.', 'Then something breaks. You.'], 'boos'],
+    ],
+    'bart gerit': [
+      [[1, 'Jij hebt mij getekend, toch?', 'You drew me, right?'], [0, 'Klopt.', 'Correct.'], [1, 'Waarom zitten mijn handen in mijn zakken?', 'Why are my hands in my pockets?'], [0, 'Handen zijn moeilijk.', 'Hands are hard.'], 'stil'],
+      [[1, 'Teken eens een koekje.', 'Draw me a biscuit.'], [0, 'Die at je vorige keer op. Met papier.', 'You ate the last one. Paper and all.'], 'lachen'],
+      [[0, 'Ik heb een huisje van koek gebouwd.', 'I built a gingerbread house.'], [1, 'Had.', 'You had.'], [0, 'Wat bedoel je, had?', 'What do you mean, had?'], 'stil'],
+      [[1, 'Kun jij een kluis bouwen?', 'Can you build a safe?'], [0, 'Voor goud?', 'For gold?'], [1, 'Voor koekjes.', 'For biscuits.'], [0, 'Dus ja. Voor goud.', 'So yes. For gold.'], 'knik'],
+    ],
+    'max gerit': [
+      [[0, 'High five!', 'High five!'], [1, 'Mijn handen zitten in mijn zakken.', 'My hands are in my pockets.'], [0, 'Low five?', 'Low five?'], [1, 'Nog lager.', 'Even lower.'], 'stil'],
+      [[0, 'Ur.', 'Ur.'], [1, 'Is dat een koekje?', 'Is that a biscuit?'], [0, 'Nee.', 'No.'], [1, 'Dan niet.', 'Never mind then.'], 'stil'],
+    ],
+    'pejoe gerit': [
+      [[0, 'Accepteer je alle cookies?', 'Do you accept all cookies?'], [1, 'JA.', 'YES.'], [0, 'Ik bedoel op websites.', 'I mean on websites.'], [1, 'Hebben ze DAAR ook koekjes?', 'They have cookies THERE too?'], 'dansen'],
+      [[0, 'Ik heb je cookies gewist. Je browser was traag.', 'I cleared your cookies. Your browser was slow.'], [1, 'Je hebt WAT?', 'You did WHAT?'], 'boos'],
+    ],
+    'tomsom gerit': [
+      [[0, 'Hoeveel koekjes heb je?', 'How many biscuits do you have?'], [1, 'Zes. Of zeven.', 'Six. Or seven.'], [0, 'ZES ZEVEN!', 'SIX SEVEN!'], [1, 'Nu heb ik er zes. WIE WAS DAT?', 'Now I have six. WHO DID THAT?'], 'boos'],
+      [[0, 'Achter deur 50 ligt een koekje.', 'There is a biscuit behind door 50.'], [1, 'Welke kant op?', 'Which way?'], 'schrik'],
+    ],
     'pejoe tomsom': [
+      [[1, 'Zie jij hem ook?', 'Do you see it too?'], [0, 'In die deur? Ja. En in de maan.', 'In that door? Yes. And in the moon.'], [1, 'Eindelijk iemand die het snapt.', 'Finally somebody who gets it.'], 'lachen'],
+      [[1, 'Hoeveel bugs heb je nog?', 'How many bugs are left?'], [0, 'Zevenenzestig. Oh nee.', 'Sixty-seven. Oh no.'], [1, 'ZES ZEVEN!', 'SIX SEVEN!'], 'mopper'],
       [[0, ':3', ':3'], [1, 'UwU', 'UwU'], [0, 'Dat is het wachtwoord. Deur open.', 'That is the password. Door open.'], 'dansen'],
       [[0, 'Hoeveel deuren zitten er in dat spel?', 'How many doors does that game have?'], [1, 'Honderd.', 'A hundred.'], [0, 'Ik maak er oneindig.', 'I will make it infinite.'], 'schrik'],
       [[1, 'Kun jij een kast programmeren?', 'Can you program a closet?'], [0, 'Wat moet hij doen?', 'What should it do?'], [1, 'Dicht.', 'Close.'], 'vijf'],
     ],
   };
-  const PEOPLE = [bart, max, pejoe, tomsom];
+  const PEOPLE = [bart, max, pejoe, tomsom, gerit];
   const NAMES = { mieles: ['mielesgames'] };
   for (const one of PEOPLE) NAMES[one.id] = one.names;
   const idOf = (person) => Object.keys(NAMES).find((id) => NAMES[id].includes((person.name || '').trim().toLowerCase()));
 
-  // Both do the same: [seconds, pose]
+  // Mostly both do the same: [seconds, pose]
   const ENDS = {
     stil: [2.2, () => ({ rightArm: 4, leftArm: -4 })], // nothing more to say
     knik: [1.8, (t, time) => ({ rightArm: -34, leftArm: 4, head: 7 + Math.sin(time * 9) * 8 })],
@@ -603,7 +1143,8 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     dansen: [3.4, (t, time) => pose('idle', 'dansen', time * 0.9)],
     schrik: [1.5, (t, time) => ({ y: time < 0.35 ? -40 * Math.sin((time / 0.35) * Math.PI) : 0, rightArm: 140 + snap(time, 0.06) * 8, leftArm: -140 + snap(time, 0.06, 1) * 8, head: snap(time, 0.06, 2) * 5 })],
     ur: [2.4, (t, time) => { const beat = Math.abs(Math.sin(time * 7)); return { head: -16 * beat, high: 1 - 0.05 * beat, rightArm: 22 * beat, leftArm: -22 * beat }; }],
-    zeszeven: [2.4, (t, time) => { const up = Math.sin(time * 9) * 24; return { rightArm: -78 + up, leftArm: 78 + up, head: up * 0.3 }; }],
+    boos: [2.4, (t, time, who) => (who ? raging(time) : { rightArm: 140 + snap(time, 0.06) * 6, leftArm: -140 + snap(time, 0.06, 1) * 6, body: -8 })], // Gerit, and somebody who is sorry
+    mopper: [3, (t, time, who) => (who ? weighing(time) : grumpy(time))], // only Tomsom likes it
   };
 
   function* together(a, b, script) {
@@ -623,8 +1164,8 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     }
     const [seconds, draw] = ENDS[script[script.length - 1]];
     yield* during(seconds, (t, time) => {
-      a.pose = draw(t, time);
-      b.order = draw(t, time);
+      a.pose = draw(t, time, 0);
+      b.order = draw(t, time, 1);
     });
     a.dir = back;
     b.order = null;
@@ -672,9 +1213,9 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         here.plan = null; // first this
         return;
       }
-      const name = { mieles: 'Mielesgames', bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999' }[id];
-      const lines = PEOPLE.find((friend) => friend.id === id)?.lines || [['Hoi.', 'Hi.']];
-      add(own.find((person) => idOf(person) === id) || { avatar: Avatar.random(name), name, lines }, i ? 'right' : 'left').catch(() => {}); // on the way already
+      const name = { mieles: 'Mielesgames', bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999', gerit: 'Super Gerit' }[id];
+      const { lines = [['Hoi.', 'Hi.']], avatar = Avatar.random(name) } = PEOPLE.find((friend) => friend.id === id) || {};
+      add(own.find((person) => idOf(person) === id) || { avatar, name, lines }, i ? 'right' : 'left').catch(() => {}); // on the way already
     });
     return '👋';
   };
@@ -682,7 +1223,8 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   const wanted = {}; // asked for in the console
   const last = {}; // not the same twice in a row
   function plan(w, friend, kind) {
-    last[friend.id] = kind || pick(Object.keys(friend.acts).filter((one) => one !== last[friend.id]));
+    const kinds = Object.keys(friend.acts);
+    last[friend.id] = kind || pick(kinds.length > 1 ? kinds.filter((one) => one !== last[friend.id]) : kinds);
     w.plan = { kind: last[friend.id], x: width() * (0.22 + Math.random() * 0.56) };
     w.visits = false;
   }
@@ -698,8 +1240,8 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         if (!w.act) plan(w, friend, kind);
       } else {
         wanted[friend.id] = { kind };
-        const name = { bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999' }[friend.id];
-        add(own.find((person) => who(person.name) === friend) || { avatar: Avatar.random(name), name, lines: friend.lines }, 'left').catch(() => {}); // on the way already
+        const name = { bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999', gerit: 'Super Gerit' }[friend.id];
+        add(own.find((person) => who(person.name) === friend) || { avatar: friend.avatar || Avatar.random(name), name, lines: friend.lines }, 'left').catch(() => {}); // on the way already
       }
       return '👋';
     };

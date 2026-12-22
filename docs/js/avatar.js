@@ -53,6 +53,8 @@
   // Every part you can choose. name is [Dutch, English].
   // color: the colour in the PNG that the player may change. skin: the skin colour in the PNG.
   // pivot: only for a part whose joint is somewhere else than in PARTS, such as the shoulders of a very broad character.
+  // frame: only for a PNG that is not in the frame of PARTS. pockets: an arm with the hand in the pocket, and there it stays:
+  // only the elbow moves. short: how much shorter a leg is. With two short legs the whole avatar stands lower.
   const SKIN = '#eecf98';
   const WHITE_FEATHERS = '#f4f1ea';
   const ITEMS = [
@@ -61,36 +63,42 @@
     { part: 'head', item: 'Kip', file: 'KipHead.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
     { part: 'head', item: 'Gehaktbal', file: 'GehaktbalHead.png', set: 'Extra', name: ['Gehaktbal', 'Meatball'] },
     { part: 'head', item: 'Doos', file: 'DoosHead.png', set: 'Extra', skin: SKIN, name: ['Doos', 'Box'] },
-    { part: 'head', item: 'Super Gerit', file: 'SuperGeritHead.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'head', item: 'Super Gerit', file: 'SuperGeritHead.png', set: 'Super Gerit', frame: { x: -13.3, y: 14.4, size: 158.6 }, pivot: [65, 83], skin: '#efe4b0', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'head', item: 'Toaf', file: 'ToafHead.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
+    { part: 'head', item: 'Boer Harm', file: 'BoerHarmHead.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
 
     { part: 'torso', item: 'Template', file: 'TemplateTorso.png', set: 'Template', color: '#343434' },
     { part: 'torso', item: 'Sans', file: 'SansTorso.png', set: 'Sans' },
     { part: 'torso', item: 'Kip', file: 'KipTorso.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
-    { part: 'torso', item: 'Super Gerit', file: 'SuperGeritTorso.png', set: 'Super Gerit', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'torso', item: 'Super Gerit', file: 'SuperGeritTorso.png', set: 'Super Gerit', frame: { x: 20.9, y: 81.3, size: 85.2 }, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'torso', item: 'Toaf', file: 'ToafTorso.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
+    { part: 'torso', item: 'Boer Harm', file: 'BoerHarmTorso.png', set: 'Boer Harm', name: ['Boer Harm', 'Farmer Harm'] },
 
     { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'rightArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
-    { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', frame: { x: 10.2, y: 79.9, size: 72.2 }, pivot: [37, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'rightArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [30, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
+    { part: 'rightArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
     { part: 'leftArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'leftArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'leftArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
-    { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', frame: { x: 79.8, y: 79.9, size: 72.2 }, pivot: [88, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [98, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
+    { part: 'leftArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
 
     { part: 'rightLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'rightLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'rightLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
-    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', frame: { x: 14.5, y: 151.2, size: 53.6 }, pivot: [48, 156], short: 47, name: ['Super Gerit', 'Super Gerit'] },
     { part: 'rightLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [50, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
+    { part: 'rightLeg', item: 'Boer Harm', file: 'BoerHarmLeg.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
     { part: 'leftLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'leftLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'leftLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
-    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', skin: '#e0b16e', name: ['Super Gerit', 'Super Gerit'] },
+    { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', frame: { x: 61.8, y: 151.2, size: 50.4 }, pivot: [82, 156], short: 47, name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [77, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
+    { part: 'leftLeg', item: 'Boer Harm', file: 'BoerHarmLeg.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
   ];
 
   // Colours to choose from in the editor. Other colours are allowed too.
@@ -205,9 +213,11 @@
 
   const findMove = (kind, id) => MOVES[kind].find((move) => move.id === id);
 
+  const FISTS = ['stoot', 'rubber', 'uppercut']; // somebody with his hands in his pockets kicks instead
   // The pose of this avatar at one moment of its walk, jump and so on: see MOVES
   function move(avatar, kind, t) {
-    const chosen = findMove(kind, avatar?.moves?.[kind]) || MOVES[kind][0];
+    let chosen = findMove(kind, avatar?.moves?.[kind]) || MOVES[kind][0];
+    if (kind === 'attack' && FISTS.includes(chosen.id) && find('rightArm', avatar?.parts?.rightArm?.item)?.pockets) chosen = findMove(kind, 'trap');
     return chosen.pose(LOOPS.includes(kind) ? t : between(t, 0, 1));
   }
 
@@ -374,9 +384,11 @@
   async function layers(avatar) {
     avatar = clean(avatar);
     const pics = await Promise.all(ORDER.map((part) => picture(avatar, part)));
+    const itemOf = (part) => find(part, avatar.parts[part].item);
+    const lower = Math.min(itemOf('rightLeg').short || 0, itemOf('leftLeg').short || 0);
     return ORDER.map((part, i) => {
-      const { pivot = PARTS[part].pivot } = find(part, avatar.parts[part].item);
-      return { part, picture: pics[i], ...PARTS[part], pivot };
+      const { pivot = PARTS[part].pivot, frame = PARTS[part], pockets = false, short = 0 } = itemOf(part);
+      return { part, picture: pics[i], ...PARTS[part], x: frame.x, y: frame.y + lower, size: frame.size, pivot: [pivot[0], pivot[1] + lower], pockets, short };
     });
   }
 
@@ -405,8 +417,13 @@
       ctx.save();
       const away = pose.move?.[layer.part];
       if (away) ctx.translate(away[0], away[1]);
-      const angle = pose[layer.part];
-      const longer = pose.stretch?.[layer.part];
+      let angle = pose[layer.part];
+      let longer = pose.stretch?.[layer.part];
+      if (layer.pockets) {
+        angle = Math.max(-4, Math.min(4, (angle || 0) * 0.04));
+        longer = 0;
+      }
+      if (layer.short && angle) angle *= 0.6; // short legs, small steps
       if (angle || longer) {
         ctx.translate(layer.pivot[0], layer.pivot[1]);
         ctx.rotate(((angle || 0) * Math.PI) / 180);

@@ -468,6 +468,11 @@
 .friend-rush,
 .friend-psst,
 .friend-words,
+.friend-sus,
+.friend-scan,
+.friend-rifle,
+.friend-cork,
+.friend-paper,
 .friend-egg {
     position: absolute;
     bottom: 0;
@@ -607,6 +612,55 @@
     translate: -50% 0;
 }
 
+.friend-sus {
+    z-index: 101;
+    color: #e0312b;
+    translate: -50% 0;
+}
+
+.friend-sus svg {
+    display: block;
+    height: 48px;
+}
+
+.friend-scan {
+    z-index: 60; /* behind the people */
+    display: grid;
+    place-items: center;
+    border: 3px dashed #ff4438;
+    background: rgb(224 49 43 / 12%);
+    animation: friend-scan 0.3s steps(3);
+}
+
+.friend-scan svg {
+    color: #ff4438;
+    opacity: 0.75;
+}
+
+.friend-scan b {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 2px 6px;
+    background: #ff4438;
+    color: #1a0505;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+@keyframes friend-scan {
+    from { scale: 1.3; opacity: 0; }
+}
+
+.friend-vote {
+    width: max-content;
+    max-width: 90vw;
+    border-color: #5b4790;
+    background: #05020c;
+    color: white;
+    font-size: 22px;
+}
+
 .friend-egg {
     z-index: 101;
 }
@@ -621,6 +675,45 @@
     transform-origin: 50% 100%;
     cursor: pointer;
     pointer-events: auto;
+}
+
+.friend-rifle,
+.friend-cork {
+    z-index: 102;
+}
+
+.friend-rifle svg {
+    display: block;
+    width: 100%;
+}
+
+.friend-cork {
+    width: 12px;
+    height: 10px;
+    border: 2px solid black;
+    border-radius: 3px;
+    background: #d9a867;
+}
+
+.friend-paper {
+    z-index: 101;
+}
+
+.friend-paper canvas {
+    display: block;
+    width: 190px;
+    height: 190px;
+    border: 5px solid #8a5a2b;
+    background: #fbf7ec;
+    translate: -50% 0;
+}
+
+.friend-cookie button {
+    font-size: 30px;
+}
+
+.is-furious canvas {
+    filter: drop-shadow(0 0 5px #ff2a1a) drop-shadow(0 0 12px #ff2a1a);
 }
 
 .home .held {

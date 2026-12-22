@@ -42,7 +42,7 @@ sans.addEventListener('click', () => {
   ];
   const SET_LINES = {
     Kip: [['Tok.', 'Bawk.'], ['Tok tok. Tok? Tok!', 'Bawk bawk. Bawk? Bawk!'], ['Ik ben niet ontsnapt. Tok.', 'I did not escape. Bawk.']],
-    'Super Gerit': [['Super.', 'Super.'], ['Ik ben Gerit. Die van super.', 'I am Gerit. The super one.']],
+    'Boer Harm': [['Moi.', 'Howdy.'], ['Heb jij mijn kip gezien? Die loopt hier ergens.', 'Have you seen my chicken? It is around here somewhere.'], ['Ik lijk op Gerit? Gerit lijkt op míj.', 'I look like Gerit? Gerit looks like ME.'], ['Mooi weertje voor de bieten.', 'Nice weather for the beets.'], ['Mijn trekker staat dubbel geparkeerd.', 'My tractor is double-parked.']],
   };
 
   // Everybody who can come by. Your own avatars are the first ones
@@ -54,11 +54,12 @@ sans.addEventListener('click', () => {
     const parts = Object.fromEntries(PARTS.map((part) => [part, { item: Avatar.ITEMS.find((item) => item.set === set && item.part === part).item }]));
     // The skin colour of the drawing itself
     const skin = Avatar.ITEMS.find((item) => item.set === set && item.part === 'head').skin;
-    return { avatar: { skin, parts }, lines: SET_LINES[set] || LINES };
+    return { avatar: { skin, parts }, name: set === 'Super Gerit' ? set : '', lines: SET_LINES[set] || LINES }; // Gerit has his own acts in js/vrienden.js
   });
   let queue = shuffle(own);
   const coming = new Set(); // their images are still loading
-  const isHere = (person) => coming.has(person) || walkers.some((w) => w.person === person);  function nextPerson() {
+  const isHere = (person) => [...coming, ...walkers.map((w) => w.person)].some((one) => one === person || (one.name && one.name === person.name));
+  function nextPerson() {
     if (queue.every(isHere)) queue = shuffle([...own, ...residents, ...Array.from({ length: 4 }, () => ({ avatar: Avatar.random(), lines: LINES }))]);
     return queue.splice(queue.findIndex((person) => !isHere(person)), 1)[0]; // nobody walks here twice at the same time
   }
@@ -143,7 +144,7 @@ sans.addEventListener('click', () => {
 
   // An avatar with the name Mielesgames tries to break the building
   const sloper = window.Sloper?.({ home, road, door, street: STREET, walkers, own, add, say, size, isCalm });
-  for (const person of own) person.lines = sloper?.lines(person.name) || person.lines;
+  for (const person of [...own, ...residents.filter((one) => one.name)]) person.lines = sloper?.lines(person.name) || person.lines;
 
   function move(w, dt) {
     w.talk -= dt;
@@ -251,6 +252,7 @@ sans.addEventListener('click', () => {
     if (!isVisible || now === last) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    requestAnimationFrame(frame); // first, so one mistake in an act does not stop the whole street
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i];
       move(w, dt);
@@ -267,6 +269,5 @@ sans.addEventListener('click', () => {
       isBusy = true;
       add(nextPerson(), pick(['left', 'right', 'left', 'right', 'door'])).catch(() => {}).finally(() => { isBusy = false; });
     }
-    requestAnimationFrame(frame);
   }
 })();

@@ -68,7 +68,7 @@
   }
 
   // ---------- parts that belong to somebody else ----------
-  const OWNER = { Template: ['een paspop', 'a dummy'], Sans: ['Sans', 'Sans'], Kip: ['de kip', 'the chicken'], 'Super Gerit': ['Super Gerit', 'Super Gerit'], Toaf: ['Toaf', 'Toaf'] };
+  const OWNER = { Template: ['een paspop', 'a dummy'], Sans: ['Sans', 'Sans'], Kip: ['de kip', 'the chicken'], 'Super Gerit': ['Super Gerit', 'Super Gerit'], 'Boer Harm': ['boer Harm', 'farmer Harm'], Toaf: ['Toaf', 'Toaf'] };
   // [Dutch, Dutch for "it", English]
   const LOOT = {
     torso: ['de romp', 'hem', 'the body'], rightArm: ['de rechterarm', 'hem', 'the right arm'], leftArm: ['de linkerarm', 'hem', 'the left arm'],
@@ -124,9 +124,16 @@
       ['Staat op alle 1-aprilgrappen van deze site', 'Is behind every April Fools\' joke on this site'] ] },
     { when: (f) => f.full === 'Super Gerit', weight: 40, texts: [
       ['Was super zonder vergunning', 'Was super without a permit'],
+      ['Haalde de handen niet uit de zakken. Ook niet bij de arrestatie', 'Would not take the hands out of the pockets. Not even when arrested'],
+      ['Redde een kat uit een boom. Zonder handen', 'Saved a cat from a tree. Without hands'],
       ['Redde de wereld, maar vergat de afwas', 'Saved the world, but forgot the dishes'],
       ['Kwam door het raam. De deur was open', 'Came in through the window. The door was open'],
       ['Droeg een tuinbroek op een bruiloft', 'Wore dungarees to a wedding'] ] },
+    { when: (f) => f.full === 'Boer Harm', weight: 40, texts: [
+      ['Reed met de trekker door de drive-in', 'Took the tractor through the drive-in'],
+      ['Deed zich jarenlang voor als Super Gerit', 'Pretended to be Super Gerit for years'],
+      ['Verkocht dezelfde kip drie keer', 'Sold the same chicken three times'],
+      ['Liet een spoor van modder achter. Daarom weten we het', 'Left a trail of mud. That is how we know'] ] },
     { when: (f) => f.full === 'Toaf', weight: 40, texts: [
       ['Tilde een auto op. Er zat nog iemand in', 'Lifted a car. Somebody was still in it'],
       ['Sloeg nooit de beendag over. Behalve gisteren', 'Never skipped leg day. Except yesterday'],
@@ -425,6 +432,7 @@
     Gehaktbal: [['De Gehaktbal', 'The Meatball'], ['De Bal', 'The Ball'], ['Het Hapje', 'The Snack']],
     Doos: [['De Doos', 'The Box'], ['Het Pakketje', 'The Parcel'], ['De Verhuisdoos', 'The Moving Box']],
     'Super Gerit': [['De Grijnzer', 'The Smiler'], ['De Tuinbroek', 'The Dungarees'], ['De Held', 'The Hero']],
+    'Boer Harm': [['De Boer', 'The Farmer'], ['De Trekker', 'The Tractor'], ['De Modderlaars', 'The Muddy Boot']],
     Toaf: [['De Paddenstoel', 'The Mushroom'], ['De Stip', 'The Dot'], ['De Hoed', 'The Hat']],
   };
 

@@ -33,6 +33,7 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     ['UwU. Oeps, muur stuk.', 'UwU. Oops, broke a wall.'],
   ];
   const FRIEND_LINES = [
+    ['Super Gerit? Die heb ik ontworpen. De handen komen nog.', 'Super Gerit? I designed him. The hands will come later.'],
     ['Is hij hier al langs geweest? Alles is nog heel.', 'Has he been here yet? Nothing is broken.'],
     ['Ik ken iemand die hier zo doorheen loopt. Letterlijk.', 'I know somebody who walks right through this. Literally.'],
     ['Ik bouw iets moois. Hij test of het mooi blijft.', 'I build something beautiful. He tests if it stays that way.'],
