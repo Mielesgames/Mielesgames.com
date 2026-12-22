@@ -436,6 +436,50 @@
     text-align: center;
 }
 
+/* js/sloper.js: somebody up on the building. No room above him, and the links behind him still work */
+.walker-high i {
+    pointer-events: none;
+}
+
+.walker-high b {
+    display: none;
+}
+
+.walker.walker-high p {
+    bottom: auto;
+    top: 12px;
+    /* He is drawn smaller there, his words are not */
+    scale: calc(1 / var(--small, 1));
+    transform-origin: 50% 0;
+}
+
+.sign,
+.case {
+    transition: rotate 0.25s;
+}
+
+.case.crooked {
+    rotate: 4deg;
+}
+
+.sign.crooked {
+    rotate: -2.5deg;
+}
+
+.shaking {
+    animation: shaking 0.3s;
+}
+
+@keyframes shaking {
+    20%, 60% {
+        translate: -4px 1px;
+    }
+
+    40%, 80% {
+        translate: 4px -1px;
+    }
+}
+
 @media (max-width: 700px) {
     .walker i {
         left: -28px;

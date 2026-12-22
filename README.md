@@ -95,15 +95,17 @@ const parts = await Avatar.layers(Avatar.load());
 Avatar.paint(ctx, parts, {leftLeg: 20, rightLeg: -20});
 ```
 
-**Walking, jumping and game over.** Visitors choose on `/avatar` how their avatar walks, jumps and is game over. That is saved in the avatar, under `moves`. A game asks for the pose of one moment:
+**Moves.** Visitors choose on `/avatar` how their avatar stands still (`idle`), walks (`walk`), jumps (`jump`), flies (`fly`), swims (`swim`), attacks (`attack`), wins (`win`) and is game over (`death`). That is saved in the avatar, under `moves`. A game asks for the pose of one moment:
 
 ```js
 Avatar.paint(ctx, parts, Avatar.move(avatar, 'walk', steps));   // 1 is a left and a right step
+Avatar.paint(ctx, parts, Avatar.move(avatar, 'fly', time));     // idle, fly, swim and win go on forever too
 Avatar.paint(ctx, parts, Avatar.move(avatar, 'jump', part));    // from 0 to 1, the game does the height itself
+Avatar.paint(ctx, parts, Avatar.move(avatar, 'attack', part));  // from 0 to 1, it hits at about 0.5
 Avatar.paint(ctx, parts, Avatar.move(avatar, 'death', part));   // from 0 to 1
 ```
 
-The people on the homepage use `walk` and `jump`. No game uses `death` yet. A new move is one entry in `MOVES` in `docs/js/avatar.js`: a function that gives the pose at moment `t`. `Avatar.walkSpeed(avatar)` tells how fast a walk is: a ninja is faster than a zombie. Leave some room around the avatar: somebody who falls over is 260 wide.
+The people on the homepage use `idle`, `walk` and `jump`. No game uses the others yet. A new move is one entry in `MOVES` in `docs/js/avatar.js`: a function that gives the pose at moment `t`. `Avatar.walkSpeed(avatar)` tells how fast a walk is: a ninja is faster than a zombie. Leave some room around the avatar: somebody who falls over is 260 wide.
 
 `Avatar.outline(parts, '#ffffff', 6)` gives the parts an edge, so a small avatar stands out from the background.
 
@@ -145,11 +147,12 @@ The focus clock is in `docs/js/focus.js`. It saves the running block (`localStor
 | A loading bar that plays Pong when you click it 3 times | The 404 page and De Kippenschuur | `laadbalk.js` |
 | The head on the roof falls asleep. Click on him and he wakes up. It is the Minecraft skin `docs/assets/Home/skin.png`, and on the day of Gear Fifth `skin-gear5.png` (`skin-gear5-blij.png` when he is awake) | Homepage | `wakker.js` |
 | The moon grows and somebody in Gear Fifth dances in front of it. Click on him | Homepage, now and then. Or `mieles.luffy()` in the console | `luffy.js` |
+| An avatar with the name Mielesgames tries to break the building, and one with the name Bartjebro or Mcgibble is not surprised | Homepage, now and then. Or `mieles.sloop()` in the console, with `'dak'`, `'muur'`, `'vloer'`, `'tpose'` or `'achteruit'` | `sloper.js` |
 | A treasure map in five pieces | `/schat`, from the bottom of `/prestaties` | `schat.js` |
 | A teapot | `/418`, from a riddle in the source of the homepage | `theepot.js` |
 | A button that does not want to be clicked | Bottom of `/about` | `nietklikken.js` |
 | A duck that throws a party when you type "it works", and a shiny UUID (1 in 1000) | `/gereedschap` | `gereedschap.js` |
-| A wanted poster of your avatar, with a reward in cookies | The button on `/avatar` | `gezocht.js` |
+| A wanted poster of your avatar, with a reward in cookies. The nickname, the crime and the warning fit the parts, colours, name and moves of the avatar | The button on `/avatar` | `gezocht.js`, the texts are in `gezocht-teksten.js` |
 | A text adventure | The console: `mieles.start()` | `avontuur.js` |
 
 **Add an achievement.** Add a line to `ACHIEVEMENTS` in `eggs.js`, and call `Eggs.unlock('id')` in the place where you earn it. To give it for opening a page, write `<body data-prestatie="id">`.

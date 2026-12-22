@@ -117,7 +117,7 @@ a:focus-visible {
 }
 
 /* The longest link is only a cup when there is not much room. Screen readers still read the word */
-.menu-achievements i {
+.menu-cup {
     display: none;
 }
 
@@ -126,7 +126,7 @@ a:focus-visible {
         font-size: 0;
     }
 
-    .menu-achievements i {
+    .menu-cup {
         display: block;
         font: 22px/1 var(--pixel-font);
     }

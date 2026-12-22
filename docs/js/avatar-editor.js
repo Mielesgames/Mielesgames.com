@@ -17,7 +17,7 @@
   let part = 'head';
   const canvas = $('avatar-canvas');
   const SCALE = canvas.width / Avatar.WIDTH;
-  const MARGIN = 26; // room for arms that go up, in avatar units. .stage-avatar in avatar.css counts on it
+  const MARGIN = 80; // room for arms that go up, in avatar units. .stage-avatar in avatar.css counts on it
 
   // ---------- saving ----------
   function store() {
@@ -44,19 +44,18 @@
 
   function pose(time) {
     if (still.matches) return {};
-    const sway = Math.sin(time / 700);
-    const p = { leftArm: -3 + sway * 2, rightArm: 3 - sway * 2, head: sway * 1.5 };
+    const p = Avatar.move(avatar, 'idle', time / 1000 / TIMES.idle[0]);
     if (cheer > 0) {
       // happy flapping, and the canvas hops (see .hop in avatar.css)
       const flap = Math.min(1, (0.8 - cheer) * 8, cheer * 5) * (20 + Math.sin(time / 60) * 6);
-      p.rightArm += flap;
-      p.leftArm -= flap;
+      p.rightArm = (p.rightArm || 0) + flap;
+      p.leftArm = (p.leftArm || 0) - flap;
     }
     return p;
   }
 
   // Seconds that a move takes, and the seconds after it before it starts again in the little pictures
-  const TIMES = { walk: [1.1, 0], jump: [0.8, 0.5], death: [1.8, 1] };
+  const TIMES = { idle: [2.6, 0], walk: [1.1, 0], jump: [0.8, 0.5], fly: [1.2, 0], swim: [1.7, 0], attack: [0.7, 0.6], win: [1, 0], death: [1.8, 0.7] };
   const JUMP = 80; // how high, in avatar units
   let playing = null; // {kind, start}: the move you just chose, on the stage
 
@@ -78,9 +77,11 @@
     ctx.translate(-Avatar.WIDTH / 2, -FEET);
     // Falls to one side: then the middle of the avatar moves to the middle of the picture
     if (p.body) ctx.translate(-Math.sin((p.body * Math.PI) / 180) * 120 * Math.min(1, Math.abs(p.body) / 80), 0);
+    if (p.stretch) ctx.translate(-(p.stretch.rightArm - 1) * 48, 0); // room for the long arm
     Avatar.paint(ctx, parts, p);
   }
 
+  const WIDE_IDLES = ['rondkijken', 'dansen', 'telefoon']; // with an arm that would not fit on the stage
   let zoom = 1;
   async function frame(time) {
     requestAnimationFrame(frame);
@@ -91,14 +92,14 @@
     try {
       const parts = await Avatar.layers(avatar);
       let p = pose(time);
-      let goal = 1;
+      let goal = WIDE_IDLES.includes(avatar.moves.idle) && !still.matches ? 0.74 : 1;
       if (playing) {
         const seconds = Math.max(0, (time - playing.start) / 1000);
         const [length, rest] = TIMES[playing.kind];
-        if (seconds > (playing.kind === 'walk' ? length * 3 : length + rest)) playing = null;
+        if (seconds > (Avatar.LOOPS.includes(playing.kind) ? length * (length > 2 ? 1 : 3) : length + rest)) playing = null;
         else {
           p = movePose(playing.kind, seconds);
-          goal = playing.kind === 'death' ? 0.62 : 0.72;
+          goal = ['death', 'fly', 'swim', 'attack'].includes(playing.kind) ? 0.55 : 0.64;
         }
       }
       zoom += (goal - zoom) * 0.3;
@@ -110,8 +111,11 @@
   }
 
   // ---------- how it moves ----------
-  const KINDS = { walk: ['Lopen', 'Walking'], jump: ['Springen', 'Jumping'], death: ['Game over', 'Game over'] };
-  let kind = 'walk';
+  const KINDS = {
+    idle: ['Stilstaan', 'Idle'], walk: ['Lopen', 'Walking'], jump: ['Springen', 'Jumping'], fly: ['Vliegen', 'Flying'],
+    swim: ['Zwemmen', 'Swimming'], attack: ['Aanvallen', 'Attack'], win: ['Winnen', 'Winning'], death: ['Game over', 'Game over'],
+  };
+  let kind = 'idle';
   let movesStart = 0;
 
   for (const k in KINDS) {
@@ -165,7 +169,7 @@
       avatar.moves[kind] = button.dataset.move;
       const p = movePose(kind, seconds);
       avatar.moves[kind] = worn;
-      paintOn(button.firstChild, parts, p, kind === 'jump' ? 0.41 : 0.5, 1, 72, 138);
+      paintOn(button.firstChild, parts, p, kind === 'jump' || kind === 'attack' ? 0.38 : 0.43, 1, 72, 134);
     }
   }
 
@@ -292,8 +296,10 @@
   // Clicking the avatar chooses the body part under the pointer
   canvas.addEventListener('click', async (event) => {
     const box = canvas.getBoundingClientRect();
-    const x = ((event.clientX - box.left) / box.width) * (Avatar.WIDTH + MARGIN * 2) - MARGIN;
-    const y = ((event.clientY - box.top) / box.height) * (Avatar.HEIGHT + MARGIN * 2) - MARGIN;
+    let x = ((event.clientX - box.left) / box.width) * (Avatar.WIDTH + MARGIN * 2) - MARGIN;
+    let y = ((event.clientY - box.top) / box.height) * (Avatar.HEIGHT + MARGIN * 2) - MARGIN;
+    x = Avatar.WIDTH / 2 + (x - Avatar.WIDTH / 2) / zoom;
+    y = FEET + (y - FEET) / zoom;
     const layers = await Avatar.layers(avatar);
     for (const layer of layers.reverse()) {
       const px = Math.floor(((x - layer.x) / layer.size) * layer.picture.width);

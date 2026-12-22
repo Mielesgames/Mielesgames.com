@@ -55,6 +55,8 @@
     const canvas = document.createElement('canvas');
     button.append(canvas);
     building.prepend(button);
+    // Just after an update a browser can still have the old css/home.css: then only the logo
+    if (getComputedStyle(button).position !== 'absolute') return button.remove();
     building.classList.add('has-head');
     const ctx = canvas.getContext('2d');
 
@@ -77,8 +79,10 @@
     let time = 0;
     let quiet = 0; // seconds since something happened
     let awake = 0; // seconds left standing up
-    let up = 0; // 0: only his head, 1: standing
+    let up = 0; // 0: only his head, 1: standing with his hands on the roof
+    let wave = 0; // 0: hand on the roof, 1: arm up
     let lid = 0; // 0: eye open, 1: closed
+    let isSleepy = false; // his eye also closes when he blinks
     let line = -1;
     let look = { x: 4, y: 3 };
 
@@ -117,26 +121,50 @@
       ctx.imageSmoothingEnabled = false;
       // As far up as fits under the header, but always his whole head
       const most = Math.min(17, Math.max(7.5, (roof - 4) / unit));
-      const smooth = up * up * (3 - 2 * up);
+      // First his hands come over the edge, then he pulls himself up
+      const grip = Math.min(1, up / 0.3);
+      const rise = Math.max(0, up - 0.2) / 0.8;
+      const smooth = rise * rise * (3 - 2 * rise);
       const top = Math.round(roof - (PEEK + (most - PEEK) * smooth) * unit);
       const left = ((WIDE - 8) / 2) * unit;
       const shoulder = top + 8 * unit;
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, canvas.width, roof);
-      ctx.clip();
-
-      // The arm that waves, from behind the roof when there is not much sky
-      const isWaving = awake > 1.2 && awake < AWAKE - 1.4;
-      if (isWaving) {
-        const swing = isCalm ? 0 : Math.sin(time * 9) * 0.22;
+      const behindRoof = () => {
         ctx.save();
-        ctx.translate(left + 9 * unit, Math.min(shoulder + unit, roof + 5 * unit));
-        ctx.rotate(-2.55 + swing);
-        layers(36, 52, 52, 52, 4, 12, -2 * unit, -unit);
+        ctx.beginPath();
+        ctx.rect(0, 0, canvas.width, roof);
+        ctx.clip();
+      };
+
+      // An arm with the hand on the roof. The hand comes up behind the edge and then hooks over it. The sleeve goes
+      // from there to his shoulder, so it gets longer when he stands up
+      const armOnRoof = (sx, sx2, sy, sy2, x, much) => {
+        if (much <= 0) return;
+        const isBehind = much < 0.5;
+        const bottom = Math.round(roof + (isBehind ? 2 - much * 4 : (much - 0.5) * 4) * unit);
+        const rows = Math.min(12, Math.max(2, (bottom - shoulder) / unit));
+        if (isBehind) behindRoof();
+        for (const [fromX, fromY] of [[sx, sy], [sx2, sy2]]) {
+          ctx.drawImage(skin, fromX, fromY + 12 - rows, 4, rows, x, bottom - rows * unit, 4 * unit, rows * unit);
+        }
+        if (isBehind) ctx.restore();
+      };
+
+      // The arm that waves turns around his shoulder. With a low sky his shoulder is behind the roof: then the arm
+      // comes up from there
+      const raised = wave * wave * (3 - 2 * wave);
+      const hasShoulder = shoulder + 4 * unit < roof;
+      const swing = isCalm ? 0 : Math.sin(time * 9) * 0.22 * raised;
+      const armUp = () => {
+        ctx.save();
+        ctx.translate(left + 9.7 * unit, hasShoulder ? shoulder + 2 * unit : roof + (4 + 12 * (1 - raised)) * unit);
+        ctx.rotate(-2.55 * (hasShoulder ? raised : 1) + swing);
+        layers(36, 52, 52, 52, 4, 12, -2 * unit, -2 * unit);
         ctx.restore();
-      }
+      };
+
+      behindRoof();
+      if (wave > 0 && !hasShoulder) armUp();
       layers(20, 20, 20, 36, 8, 12, left, shoulder);
       const isHappy = happy && awake > 0 && up > 0.3;
       if (isHappy) ctx.drawImage(happy, 8, 8, 8, 8, left, top, 8 * unit, 8 * unit);
@@ -158,19 +186,12 @@
       }
       ctx.restore();
 
-      // His hands over the edge of the roof
-      const hands = Math.max(0, up - 0.45) / 0.55;
-      if (hands > 0) {
-        const bottom = roof + 2 * unit;
-        const height = Math.round(Math.min(12, Math.max(2, (bottom - shoulder) / unit)) * hands);
-        if (height > 0) {
-          layers(44, 32 - height, 44, 48 - height, 4, height, left - 4 * unit, bottom - height * unit);
-          if (!isWaving) layers(36, 64 - height, 52, 64 - height, 4, height, left + 8 * unit, bottom - height * unit);
-        }
-      }
+      armOnRoof(44, 44, 20, 36, left - 4 * unit, grip);
+      if (wave > 0 && hasShoulder) armUp();
+      else armOnRoof(36, 52, 52, 52, left + 8 * unit, grip * (1 - raised));
 
       // Zzz
-      if (lid === 1 && !isCalm) {
+      if (lid === 1 && isSleepy) {
         ctx.fillStyle = 'white';
         for (let i = 0; i < 3; i++) {
           const t = (time * 0.35 + i / 3) % 1;
@@ -200,6 +221,7 @@
     // The end of a movement right away, for people who do not want things to move
     function settle() {
       up = awake > 0 ? 1 : 0;
+      wave = up;
       lid = awake > 0 ? 0 : 1;
       if (awake > 0) awake = 3; // with his hand up
       draw();
@@ -222,10 +244,12 @@
       quiet += dt;
       awake = Math.max(0, awake - dt);
       if (home.querySelector('.big-moon')) quiet = 0; // nobody sleeps through that
-      const isUp = awake > 0.9;
+      const isUp = awake > 0.9 || wave > 0; // first his arm down
       up = isUp ? Math.min(1, up + dt * 1.6) : Math.max(0, up - dt * 1.1);
       if (awake > 0) quiet = 0;
-      const isSleepy = quiet > SLEEPY;
+      const isWaving = up === 1 && awake > 1.6;
+      wave = isWaving ? Math.min(1, wave + dt * 2.6) : Math.max(0, wave - dt * 2.6);
+      isSleepy = quiet > SLEEPY;
       const isBlinking = !isSleepy && time % 4.3 < 0.14;
       if (isBlinking) lid = 1;
       else if (isSleepy) lid = Math.min(1, lid + dt * 0.45);

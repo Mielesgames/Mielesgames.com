@@ -1,0 +1,578 @@
+// An avatar with the name Mielesgames does not always just walk past the arcade: he tries to break it. And his best
+// friend, an avatar with the name Bartjebro or Mcgibble, is not surprised at all.
+// js/home.js moves the people on the street, and gives them to this file. In the console: mieles.sloop('muur').
+//
+// Every glitch is a generator: it changes w (the walker) and then waits for the next frame with yield, which gives the
+// seconds since the last one. What it can change, besides x and dir: lift (pixels above the street), scale, pose (see
+// Avatar.paint), wall (he disappears behind this x), poke (the parts
+// that stick out of that wall) and floor (he disappears below this height).
+window.Sloper = function ({ home, door, street, walkers, own, add, say, size, isCalm }) {
+  const building = document.querySelector('.building');
+  const { unlock } = window.Eggs;
+  const between = (a, b) => a + Math.random() * (b - a);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smooth = (t) => t * t * (3 - 2 * t);
+
+  const CHANCE = 0.4; // that he breaks something on his way
+  const nameOf = (person) => (person.name || '').trim().toLowerCase();
+  const isBreaker = (person) => nameOf(person) === 'mielesgames';
+  const isFriend = (person) => ['bartjebro', 'mcgibble'].includes(nameOf(person));
+
+  // ---------- what they say: [Dutch, English] ----------
+  // When you click on them
+  const BREAKER_LINES = [
+    ['Ik sloop niks. Ik test.', 'I am not breaking anything. I am testing.'],
+    ['Zie je die muur? Die heeft vast een gaatje.', 'See that wall? I bet it has a gap.'],
+    ['Als het kapot kan, was het al kapot.', 'If it can break, it was already broken.'],
+    ['Ik heb deze site gemaakt. Dus ik mag dit.', 'I made this site. So I am allowed to do this.'],
+  ];
+  const FRIEND_LINES = [
+    ['Is hij hier al langs geweest? Alles is nog heel.', 'Has he been here yet? Nothing is broken.'],
+    ['Ik ken iemand die hier zo doorheen loopt. Letterlijk.', 'I know somebody who walks right through this. Literally.'],
+    ['Geef hem een spel en hij vindt de bug.', 'Give him a game and he finds the bug.'],
+    ['Ik loop wel gewoon over de stoep.', 'I will just use the pavement.'],
+  ];
+  // What the breaker says
+  const SAYS = {
+    dakBegin: [['Eromheen lopen is voor beginners.', 'Walking around it is for beginners.'], ['Dit is gewoon een wallhop.', 'This is just a wallhop.'], ['Hier kun je vast overheen.', 'I bet you can climb over this.']],
+    dakBoven: [['Nieuwe route gevonden. Scheelt vier seconden.', 'New route found. Saves four seconds.'], ['Hier hoor ik niet te kunnen komen.', 'I should not be able to get up here.']],
+    muurBegin: [['Volgens mij zit hier geen collision.', 'I do not think this has collision.'], ['Als je hier schuin tegenaan loopt...', 'If you walk into this at an angle...']],
+    muurVast: [['Oké. Ik zit vast.', 'Okay. I am stuck.'], ['Hm. Verder dan dit had ik niet bedacht.', 'Hm. I had not planned beyond this.']],
+    muurFeature: [['Nee hoor. Dit is een feature.', 'Not at all. This is a feature.'], ['Vast? Ik ben er half doorheen!', 'Stuck? I am halfway through!']],
+    muurKlaar: [['Zie je wel? Kortere weg.', 'See? A shortcut.'], ['Precies zoals gepland.', 'Exactly as planned.']],
+    vloerBegin: [['Deze stoeptegel klinkt hol.', 'This paving stone sounds hollow.'], ['Even kijken of de vloer echt is.', 'Let me check if the floor is real.']],
+    vloerKlaar: [['De vloer is dus niet echt.', 'So the floor is not real.'], ['Wereldrecord vallen.', 'World record in falling.']],
+    tposeBegin: [['Wat gebeurt er als ik twee knoppen tegelijk indruk?', 'What happens if I press two buttons at once?'], ['Even de animaties overslaan.', 'Let me skip the animations.']],
+    tposeKlaar: [['Lopen is ook maar een animatie.', 'Walking is just an animation.'], ['Het is geen bug. Het is mijn stijl.', 'It is not a bug. It is my style.']],
+    achteruitBegin: [['Achterstevoren ga je sneller. Let op.', 'You go faster backwards. Watch this.']],
+    achteruitHop: [['JA-JA-JA-JA-JAHOE!', 'YA-YA-YA-YA-YAHOO!']],
+    achteruitKlaar: [['Rondje om de wereld. Twee seconden.', 'Around the world. Two seconds.']],
+    antwoord: [['Jij wilde het ook weten.', 'You wanted to know too.'], ['Het ging bijna helemaal goed!', 'It almost went completely right!'], ['Jij mag de volgende.', 'You can do the next one.'], ['Ik heb niks aangeraakt. Bijna niks.', 'I touched nothing. Almost nothing.']],
+  };
+  // What the friend says about it. Never surprised
+  const FRIEND_SAYS = {
+    dak: [['Hij is weer aan het wallhoppen.', 'He is wallhopping again.'], ['Er is ook een stoep.', 'There is a pavement, you know.'], ['Daar gaat hij weer. Het dak op.', 'There he goes. Up on the roof.']],
+    muur: [['Zit je nou vast?', 'Are you stuck now?'], ['Zit je nou alweer vast?', 'Are you stuck again?']],
+    vloer: [['En daar gaat hij door de vloer.', 'And there he goes, through the floor.'], ['Hij komt zo wel weer naar beneden.', 'He will come down again in a moment.']],
+    tpose: [['Je animaties zijn weer stuk.', 'Your animations are broken again.'], ['Hoe krijg je dat steeds voor elkaar?', 'How do you keep doing that?']],
+    achteruit: [['Je kunt ook gewoon vooruit.', 'You could just go forwards.'], ['Wacht maar. Hij komt zo aan de andere kant.', 'Just wait. He will be on the other side soon.']],
+    klaar: [['Heb je het nou alweer geflikt?', 'Did you do it again?'], ['Natuurlijk krijgt hij dat weer voor elkaar.', 'Of course he managed to do that again.'], ['Eén dag niks slopen. Eén dag.', 'One day without breaking things. One day.'], ['Ik kijk er niet eens meer van op.', 'I am not even surprised any more.'], ['Nooit veranderen, jij.', 'Never change, you.']],
+    recht: [['Ik hang hem wel weer recht.', 'I will hang it straight again.'], ['Zo. Alsof er niks gebeurd is.', 'There. As if nothing happened.']],
+  };
+  const lastSaid = {};
+  function choose(lists, key) {
+    const list = lists[key];
+    const line = pick(list.length > 1 ? list.filter((one) => one !== lastSaid[key]) : list);
+    lastSaid[key] = line;
+    return line;
+  }
+
+  // ---------- the places ----------
+  const width = () => home.clientWidth;
+  const tall = () => 248 * size(); // of an avatar, in pixels
+  const place = (el) => {
+    const box = el.getBoundingClientRect();
+    const around = home.getBoundingClientRect();
+    return { left: box.left - around.left, right: box.right - around.left, low: around.bottom - box.bottom, high: around.bottom - box.top };
+  };
+
+  // Damage: it hangs crooked until the friend puts it right, or until nobody did
+  function crook(el) {
+    if (el.classList.contains('crooked')) return;
+    el.classList.add('crooked');
+    setTimeout(() => el.classList.remove('crooked'), 40000);
+  }
+  function shake() {
+    building.classList.remove('shaking');
+    void building.offsetWidth; // so it starts again
+    building.classList.add('shaking');
+  }
+
+  // ---------- small steps ----------
+  function* during(seconds, draw) {
+    for (let time = 0; ; time += yield) {
+      draw(Math.min(1, time / seconds), time);
+      if (time >= seconds) return;
+    }
+  }
+  function* idle(w, seconds) {
+    yield* during(seconds, (t, time) => { w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6); });
+  }
+  function* walkTo(w, x, speed = w.speed * 1.5) {
+    if (Math.abs(x - w.x) < 1) return;
+    w.dir = Math.sign(x - w.x);
+    while ((x - w.x) * w.dir > 0) {
+      stride(w, speed, yield);
+    }
+    w.x = x;
+  }
+  function stride(w, speed, dt) {
+    w.x += w.dir * speed * dt;
+    w.step += dt * speed * 0.115;
+    w.pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
+  }
+  // One of them talks, so the balloons are never on top of each other
+  function talk(w, line, seconds = 2.6) {
+    for (const other of walkers) {
+      if (other !== w && other.act) other.talk = 0;
+    }
+    say(w, line, seconds);
+  }
+  function* tell(w, key, seconds = 2.4) {
+    talk(w, choose(SAYS, key), seconds);
+    yield* idle(w, seconds);
+  }
+  // A bug is never smooth: a number from -1 to 1 that jumps to another one every few frames
+  const snap = (time, every, seed = 0) => {
+    const x = Math.sin((Math.floor(time / every) + 1) * 127.1 + seed * 311.7) * 43758.5453;
+    return (x - Math.floor(x)) * 2 - 1;
+  };
+  const walking = (w, time) => ({ ...Avatar.move(w.person.avatar, 'walk', time * 2) });
+  // Everything that can turn, turns
+  const loose = (time, much = 1) => ({ rightArm: snap(time, 0.07, 1) * 180 * much, leftArm: snap(time, 0.07, 2) * 180 * much, rightLeg: snap(time, 0.07, 3) * 90 * much, leftLeg: snap(time, 0.07, 4) * 90 * much, head: snap(time, 0.07, 5) * 60 * much });
+  // The jump of a Roblox character: arms up, and the rest does nothing
+  const BLOCKY = { rightArm: 172, leftArm: -172, rightLeg: 4, leftLeg: -4 };
+
+  function* land(w) {
+    yield* during(0.16, () => { w.pose = { high: 0.93, rightArm: 12, leftArm: -12 }; });
+  }
+  // He lands like a doll, slides on, and then stands up in one frame
+  function* ragdoll(w) {
+    shake();
+    const from = w.x;
+    const far = clamp(from + w.dir * 70, 50, width() - 50) - from;
+    yield* during(1.5, (t, time) => {
+      const wild = Math.max(0, 1 - time / 0.7);
+      w.x = from + far * (1 - (1 - t) ** 3);
+      w.pose = { body: -88 + snap(time, 0.06) * 16 * wild, y: -34 - Math.abs(snap(time, 0.06, 6)) * 26 * wild, rightArm: -120 + snap(time, 0.06, 1) * 90 * wild, leftArm: 40 + snap(time, 0.06, 2) * 90 * wild, rightLeg: 24 + snap(time, 0.06, 3) * 50 * wild, leftLeg: -16, head: 20 };
+    });
+    yield* during(0.3, (t, time) => {
+      w.lift = 30 * 4 * t * (1 - t);
+      w.pose = { ...BLOCKY, body: time < 0.08 ? 38 : 0 };
+    });
+    w.lift = 0;
+  }
+  const news = (w, kind) => { w.news = kind; };
+
+  // ---------- the glitches ----------
+  const GLITCHES = {
+    // Not past the building but over it
+    * dak(w) {
+      const box = place(building);
+      const middle = (box.left + box.right) / 2;
+      // Not up at the head on the roof, he jumps over that
+      let x = clamp(w.x, box.left + 50, box.right - 50);
+      if (Math.abs(x - middle) < 130) x = middle - w.dir * 130;
+      const { dir } = w;
+      yield* walkTo(w, x);
+      w.dir = dir;
+      yield* tell(w, 'dakBegin');
+      news(w, 'dak');
+      const roof = box.high - w.lane;
+      const small = clamp((building.offsetTop - 6) / tall(), 0.55, 1); // so he fits under the header
+      const things = [...building.querySelectorAll('.case, .sign')].map((el) => ({ el, ...place(el) }));
+      const flick = function* () { // a quarter turn and back, and for a moment he stands on nothing
+        for (const [wide, x] of [[0.38, 9], [-0.38, -9]]) yield* during(0.07, () => { w.pose = { ...BLOCKY, wide, x }; });
+      };
+      const wallhop = function* (from, to) {
+        yield* during(0.4, (t) => {
+          w.lift = mix(from, to, t) + 46 * 4 * t * (1 - t); // over it, and then back down on the edge
+          w.scale = mix(1, small, clamp(w.lift / roof, 0, 1));
+          w.pose = { ...BLOCKY };
+        });
+        const hands = w.lane + w.lift + tall() * 0.8;
+        for (const thing of things) {
+          if (w.x > thing.left && w.x < thing.right && hands > thing.high && w.lane + w.lift < thing.high) crook(thing.el);
+        }
+        yield* flick();
+      };
+      const hops = Math.max(4, Math.round(roof / 84));
+      const height = (hop) => (roof * hop) / hops;
+      const missed = Math.round(hops * 0.6);
+      for (let hop = 0; hop < hops; hop++) {
+        yield* wallhop(height(hop), height(hop + 1));
+        if (hop + 1 !== missed) continue;
+        // One flick too late: he slides down, and catches himself
+        const from = w.lift;
+        yield* during(0.42, (t, time) => {
+          w.lift = mix(from, height(hop - 1), t * t);
+          w.pose = { ...BLOCKY, wide: Math.floor(time / 0.07) % 2 ? 0.38 : 1 };
+        });
+        yield* wallhop(height(hop - 1), height(hop));
+        yield* wallhop(height(hop), height(hop + 1));
+      }
+      w.lift = roof;
+      w.scale = small;
+      yield* tell(w, 'dakBoven', 2.6);
+      // Along the roof, and with a jump over the head
+      const end = clamp(dir > 0 ? box.right - 20 : box.left + 20, 40, width() - 40);
+      const speed = 150;
+      while ((end - w.x) * dir > 0) {
+        const before = (middle - w.x) * dir;
+        stride(w, speed, yield);
+        if (before > 105 && (middle - w.x) * dir <= 105) {
+          const from = w.x;
+          yield* during(1.1, (t) => {
+            w.x = from + dir * 210 * t;
+            w.lift = roof + 100 * 4 * t * (1 - t);
+            w.pose = Avatar.move(w.person.avatar, 'jump', t);
+          });
+        }
+      }
+      const from = w.x;
+      const to = clamp(from + dir * 130, 50, width() - 50);
+      yield* during(1.15, (t) => {
+        w.x = mix(from, to, t);
+        w.lift = roof * (1 - t * t) + 70 * 4 * t * (1 - t);
+        w.scale = mix(small, 1, t);
+        w.pose = { ...BLOCKY };
+      });
+      yield* land(w);
+    },
+
+    // Through the wall next to the door. Halfway it goes wrong
+    * muur(w) {
+      const gate = place(door);
+      const side = w.x < (gate.left + gate.right) / 2 ? 1 : -1;
+      const wall = side > 0 ? gate.left - 12 : gate.right + 12;
+      const reach = 34 * size() / 0.75; // from his middle to his nose
+      yield* walkTo(w, wall - side * (reach + 60));
+      w.dir = side;
+      const base = street - w.lane;
+      yield* during(0.4, (t) => { w.lift = base * t; });
+      yield* tell(w, 'muurBegin');
+      const start = w.x;
+      for (let i = 0; i < 3; i++) {
+        yield* during(0.38, (t) => {
+          w.x = mix(start, wall - side * reach, t * t);
+          w.pose = { body: 14 * t, rightArm: -40 * t, leftArm: 30 * t, rightLeg: 28 * Math.sin(t * 9), leftLeg: -28 * Math.sin(t * 9) };
+        });
+        shake();
+        if (i === 1) {
+          const poster = building.querySelector(side > 0 ? '.now-playing' : '.about-me');
+          crook(poster);
+        }
+        if (i < 2) yield* during(0.45, (t) => {
+          w.x = mix(wall - side * reach, start, smooth(t));
+          w.pose = { body: -12 * (1 - t), rightArm: 60 * (1 - t), leftArm: -60 * (1 - t), head: -14 * (1 - t) };
+        });
+      }
+      // Half in: the wall pushes him out, and he keeps walking. They do not agree
+      w.wall = { x: wall, side };
+      yield* during(1.5, (t, time) => {
+        const isIn = snap(time, 0.08) < t * 1.6 - 0.6;
+        w.x = wall - side * (isIn ? 6 : reach * (0.7 + 0.3 * snap(time, 0.05, 1)));
+        w.pose = { ...walking(w, time * 1.6), body: snap(time, 0.08, 2) * 14 };
+      });
+      const middle = wall - side * 6;
+      const stuck = (t, time) => {
+        const isWild = time % 1.7 > 1.4;
+        w.x = middle + snap(time, 0.05) * (isWild ? 7 : 1.5);
+        w.pose = isWild ? { ...loose(time, 0.6), body: snap(time, 0.06, 6) * 32 } : walking(w, time); // he still walks
+        // What the wall forgets to hide
+        w.poke = [['rightArm'], [], ['rightLeg', 'head'], ['leftArm']][Math.floor(time / 0.85) % 4];
+      };
+      yield* during(1, stuck);
+      talk(w, choose(SAYS, 'muurVast'), 2.6);
+      yield* during(2.6, stuck);
+      news(w, 'muur');
+      w.isAnswered = false;
+      const patience = w.friends.length || w.isCalled ? 11 : 1.5;
+      for (let time = 0; time < patience && !w.isAnswered; time += yield) stuck(0, time);
+      if (w.isAnswered) {
+        talk(w, choose(SAYS, 'muurFeature'), 2.4);
+        yield* during(2.4, stuck);
+      }
+      // The wall wins: he is flung away, out of the roof and out of the screen
+      yield* during(0.8, (t, time) => {
+        w.x = middle + snap(time, 0.04) * 16 * t;
+        w.pose = { ...loose(time, t), spin: snap(time, 0.05, 7) * 180 * t };
+        w.poke = t > 0.4 ? ['rightArm', 'head', 'leftLeg'] : [];
+      });
+      w.wall = null;
+      w.poke = null;
+      w.floor = Infinity; // nobody to be seen
+      yield* during(0.45, () => {});
+      shake();
+      const roof = place(building).high - w.lane;
+      const x = clamp(wall + side * 150, 60, width() - 60);
+      const to = clamp(x + side * 150, 60, width() - 60);
+      const gone = home.clientHeight + 40;
+      w.floor = roof;
+      yield* during(0.32, (t, time) => {
+        w.x = x;
+        w.lift = mix(roof - tall(), gone, t);
+        w.pose = { ...loose(time), spin: time * 2600 };
+      });
+      w.floor = null;
+      yield* during(1.3, () => {}); // still up there
+      let isOut = false;
+      yield* during(0.75, (t, time) => {
+        w.x = mix(x, to, t);
+        w.lift = gone * (1 - t * t);
+        w.pose = { ...loose(time, 0.5), spin: time * 1500 };
+        if (!isOut && t > 0.5) {
+          isOut = true;
+          crook(building.querySelector('.sign'));
+        }
+      });
+      w.lift = 0;
+      yield* ragdoll(w);
+      yield* tell(w, 'muurKlaar', 2.2);
+    },
+
+    // Through the floor, and down from the sky again. A few times
+    * vloer(w) {
+      yield* walkTo(w, clamp(w.x, 60, width() - 60));
+      yield* tell(w, 'vloerBegin');
+      // A foot goes through, the floor puts him back, and so on
+      w.floor = 0;
+      yield* during(2, (t, time) => {
+        w.lift = snap(time, 0.11) < t * 1.5 - 0.7 ? -tall() * (0.12 + 0.3 * t) : 0;
+        w.pose = { ...walking(w, time), body: snap(time, 0.11, 1) * 7 };
+      });
+      news(w, 'vloer');
+      let speed = 60;
+      for (let round = 0; round < 4; round++) {
+        const isLast = round === 3;
+        while (w.lift > (isLast ? 0 : -tall() - 30)) {
+          const dt = yield;
+          speed = Math.min(1500, speed + 1100 * dt);
+          w.lift -= speed * dt;
+          w.pose = { ...BLOCKY };
+        }
+        if (isLast) break;
+        yield* during(round ? 0.15 : 0.9, () => {});
+        w.lift = home.clientHeight;
+      }
+      // The floor holds, but only from his knees
+      shake();
+      yield* during(1.9, (t, time) => {
+        w.lift = -tall() * 0.24 + snap(time, 0.05) * 2.5;
+        w.pose = time % 0.9 > 0.65 ? { ...loose(time, 0.4), body: snap(time, 0.06, 6) * 20 } : walking(w, time);
+      });
+      w.floor = null;
+      yield* during(0.4, (t, time) => { // and it spits him out
+        w.lift = 90 * 4 * t * (1 - t);
+        w.pose = { ...BLOCKY, spin: snap(time, 0.05) * 40 };
+      });
+      w.lift = 0;
+      yield* land(w);
+      yield* tell(w, 'vloerKlaar', 2.2);
+    },
+
+    // The animations stop, and then the model goes wrong too
+    * tpose(w) {
+      const { dir } = w;
+      yield* tell(w, 'tposeBegin');
+      news(w, 'tpose');
+      const room = dir > 0 ? width() - 70 - w.x : w.x - 70;
+      const from = w.x;
+      const far = clamp(room, 0, 420);
+      yield* during(5, (t, time) => {
+        w.x = from + dir * far * t;
+        // No animation, he just slides. Then the parts forget where they belong
+        const isWrong = time > 1.5 && time < 4.4;
+        const part = (seed, much) => (isWrong && snap(time, 0.16, seed + 20) > -0.2 ? [snap(time, 0.16, seed) * much, snap(time, 0.16, seed + 9) * much] : [0, 0]);
+        w.lift = 10;
+        w.pose = {
+          rightArm: 90, leftArm: -90, wide: isWrong && snap(time, 0.35, 3) > 0.6 ? -1 : 1, head: isWrong && snap(time, 0.45, 4) > 0.3 ? 180 : 0,
+          stretch: isWrong && snap(time, 0.3, 5) > 0 ? { rightArm: 1.8, leftLeg: 0.4 } : {},
+          move: { head: part(1, 44), rightArm: part(2, 34), leftArm: part(3, 34), rightLeg: part(4, 26), leftLeg: part(5, 26) },
+        };
+      });
+      w.lift = 0;
+      yield* land(w);
+      yield* tell(w, 'tposeKlaar', 2.2);
+    },
+
+    // The backwards long jump. Off the street on one side, and back on the other
+    * achteruit(w) {
+      const out = w.dir;
+      yield* tell(w, 'achteruitBegin');
+      w.dir = -out;
+      news(w, 'achteruit');
+      let speed = 130;
+      let time = 0;
+      const hop = (dt) => {
+        time += dt;
+        const t = (time / 0.3) % 1;
+        w.x += out * speed * dt;
+        w.lift = 26 * 4 * t * (1 - t);
+        w.pose = { body: 16, rightLeg: -48 + 20 * t, leftLeg: -38 + 20 * t, rightArm: 66, leftArm: 58, head: -10 };
+      };
+      yield* during(0.9, () => { w.pose = { body: 10, high: 0.88, rightArm: 50, leftArm: 44 }; });
+      talk(w, choose(SAYS, 'achteruitHop'), 1.4);
+      while (w.x > -110 && w.x < width() + 110) {
+        const dt = yield;
+        speed = Math.min(1300, speed * (1 + 1.5 * dt));
+        hop(dt);
+      }
+      yield* during(0.8, () => {});
+      w.x = out > 0 ? -100 : width() + 100;
+      const stop = out > 0 ? width() * 0.3 : width() * 0.7;
+      while ((stop - w.x) * out > 0) {
+        speed = Math.max(150, Math.min(900, Math.abs(stop - w.x) * 3));
+        hop(yield);
+      }
+      w.lift = 0;
+      yield* land(w);
+      yield* tell(w, 'achteruitKlaar', 2.4);
+    },
+  };
+
+  // ---------- the friend ----------
+  const isInside = (w) => w.x > 40 && w.x < width() - 40;
+
+  function* watch(b, w) {
+    const { dir } = b;
+    const speed = b.speed * 1.9;
+    let time = 0;
+    let quiet = 0; // seconds that he has been talking
+    let isWalking = !isInside(b);
+    while (w.act && !w.isFree && !b.isLast) {
+      const dt = yield;
+      time += dt;
+      const goal = clamp(w.x, 60, width() - 60);
+      const away = Math.abs(goal - b.x);
+      if (quiet > 0) {
+        quiet -= dt;
+        if (quiet <= 0) w.isAnswered = true;
+      }
+      if (away > 260) isWalking = true;
+      if (away < 150 || quiet > 0) isWalking = false;
+      if (away > 1) b.dir = Math.sign(goal - b.x);
+      if (isWalking) {
+        stride(b, speed, dt);
+      } else {
+        b.pose = { ...Avatar.move(b.person.avatar, 'idle', time / 2.6) };
+        if (w.lift > 100) b.pose.head = -20; // looks up at him
+      }
+      if (w.news && quiet <= 0 && isInside(b) && w.talk <= 0) {
+        talk(b, choose(FRIEND_SAYS, w.news), 2.6);
+        w.news = null;
+        quiet = 2.6;
+      }
+    }
+
+    // Afterwards. He is his best friend, so it ends with a high five
+    if (b.isLast && w.act) {
+      let side = b.x < w.x ? -1 : 1;
+      if (!isInside({ x: w.x + side * 84 })) side = -side;
+      yield* walkTo(b, w.x + side * 84, speed);
+      b.dir = -side;
+      w.dir = side;
+      talk(b, choose(FRIEND_SAYS, 'klaar'), 2.8);
+      yield* idle(b, 2.9);
+      talk(w, choose(SAYS, 'antwoord'), 2.3);
+      yield* idle(b, 2.4);
+      yield* during(0.8, (t) => {
+        const up = Math.sin(Math.min(1, t * 1.25) * Math.PI);
+        b.lift = w.lift = up * 26;
+        b.pose = { rightArm: -128 * up, leftArm: 20 * up, leftLeg: 20 * up, head: -6 * up };
+        w.order = b.pose;
+      });
+      b.lift = w.lift = 0;
+      w.order = null;
+      w.isFree = true;
+    }
+
+    // And he cleans up
+    for (const el of building.querySelectorAll('.crooked')) {
+      if (!el.classList.contains('crooked')) continue; // somebody else was first
+      const box = place(el);
+      yield* walkTo(b, clamp((box.left + box.right) / 2, 60, width() - 60), speed);
+      talk(b, choose(FRIEND_SAYS, 'recht'), 2.4);
+      yield* during(1, (t) => { b.pose = { rightArm: 160 * smooth(Math.min(1, t * 2)), leftArm: -160 * smooth(Math.min(1, t * 2)), head: -10 }; });
+      el.classList.remove('crooked');
+      yield* during(0.7, (t) => { b.pose = { rightArm: 160 * (1 - t), leftArm: -160 * (1 - t) }; });
+      yield* idle(b, 0.7);
+    }
+    b.dir = dir;
+  }
+
+  // A friend on the street comes to look as soon as there is something to see
+  function join(b) {
+    const w = walkers.find((one) => one.friends && one.act && !one.isFree && !one.friends.includes(b));
+    if (!w) return;
+    w.friends.push(b);
+    begin(b, watch(b, w));
+  }
+
+  // ---------- start and stop ----------
+  function begin(w, act) {
+    Object.assign(w, { act, lift: 0, scale: 1, wall: null, floor: null, poke: null, wait: 0, jump: 0, wave: 0, talk: 0, visits: false, isLast: false });
+    w.pose = Avatar.move(w.person.avatar, 'idle', 0);
+  }
+
+  function* breaking(w, kind) {
+    const { dir } = w;
+    yield* GLITCHES[kind](w);
+    unlock('sloper');
+    // The friend has the last word
+    const friend = w.friends[0];
+    if (friend) {
+      friend.isLast = true;
+      for (let time = 0; time < 22 && !w.isFree; time += yield) w.pose = w.order || Avatar.move(w.person.avatar, 'idle', time / 2.6);
+    }
+    w.isFree = true;
+    w.dir = dir;
+  }
+
+  function start(w, kind) {
+    Object.assign(w, { friends: [], news: null, order: null, isFree: false, isAnswered: false, isCalled: false });
+    begin(w, breaking(w, kind));
+    w.plan = null;
+    // Not on the street? He hears it, and comes
+    const friends = own.filter(isFriend);
+    w.isCalled = friends.length > 0;
+    if (w.isCalled && !walkers.some((other) => isFriend(other.person))) {
+      add(pick(friends), w.x < width() / 2 ? 'left' : 'right').catch(() => {}); // he was on his way already
+    }
+  }
+
+  const kinds = Object.keys(GLITCHES);
+  let wanted = null; // asked for in the console
+  let last; // not the same glitch twice in a row
+  function plan(w, kind) {
+    last = kind || pick(kinds.filter((one) => one !== last));
+    w.plan = { kind: last, x: width() * between(0.22, 0.78) };
+    w.visits = false;
+  }
+
+  window.mieles.sloop = (kind) => {
+    unlock('console');
+    if (kind && !kinds.includes(kind)) return kinds.join(', ');
+    if (isCalm) return '🧘';
+    const w = walkers.find((one) => isBreaker(one.person) && one.going !== 'in');
+    if (w) {
+      if (!w.act) plan(w, kind);
+    } else {
+      wanted = { kind };
+      const person = own.find(isBreaker) || { avatar: Avatar.load(), name: 'Mielesgames', lines: BREAKER_LINES };
+      add(person, 'left').catch(() => {}); // he was on his way already
+    }
+    return '🔨';
+  };
+
+  return {
+    // The lines for this name, or nothing
+    lines: (name) => (isBreaker({ name }) ? BREAKER_LINES : isFriend({ name }) ? FRIEND_LINES : null),
+    // Somebody new on the street
+    meet(w) {
+      if (!isBreaker(w.person) || (!wanted && Math.random() > CHANCE)) return;
+      plan(w, wanted?.kind);
+      wanted = null;
+    },
+    // Every frame. True: this file moves him now
+    move(w, dt) {
+      if (!w.act && w.plan && w.going === 'walk' && w.wait <= 0 && (w.x - w.plan.x) * w.dir >= 0 && isInside(w)) start(w, w.plan.kind);
+      if (!w.act && isFriend(w.person) && w.going === 'walk' && w.wait <= 0) join(w);
+      if (!w.act) return false;
+      if (w.act.next(dt).done) Object.assign(w, { act: null, pose: null, lift: 0, scale: 1, wall: null, floor: null, poke: null });
+      return true;
+    },
+  };
+};

@@ -57,9 +57,10 @@ sans.addEventListener('click', () => {
     return { avatar: { skin, parts }, lines: SET_LINES[set] || LINES };
   });
   let queue = shuffle(own);
-  function nextPerson() {
-    if (!queue.length) queue = shuffle([...own, ...residents, ...Array.from({ length: 4 }, () => ({ avatar: Avatar.random(), lines: LINES }))]);
-    return queue.shift();
+  const coming = new Set(); // their images are still loading
+  const isHere = (person) => coming.has(person) || walkers.some((w) => w.person === person);  function nextPerson() {
+    if (queue.every(isHere)) queue = shuffle([...own, ...residents, ...Array.from({ length: 4 }, () => ({ avatar: Avatar.random(), lines: LINES }))]);
+    return queue.splice(queue.findIndex((person) => !isHere(person)), 1)[0]; // nobody walks here twice at the same time
   }
 
   const road = document.createElement('div');
@@ -69,15 +70,18 @@ sans.addEventListener('click', () => {
 
   const JUMP = 0.8; // seconds
   // Room around the avatar for swinging arms and legs, in avatar units
-  const SIDE = 70;
-  const TOP = 40;
+  const SIDE = 140;
+  const TOP = 100;
+  const BOTTOM = 40;
   const size = () => (home.clientWidth > 700 ? 0.75 : 0.6); // pixels per avatar unit
   const doorX = () => door.offsetLeft + door.offsetWidth / 2 + door.offsetParent.offsetLeft;
   const walkers = [];
 
   // from: 'left', 'right', 'door' or a place on the street in pixels
   async function add(person, from) {
-    const parts = await Avatar.layers(person.avatar);
+    if (isHere(person)) throw new Error('Already on the street');
+    coming.add(person);
+    const parts = await Avatar.layers(person.avatar).finally(() => coming.delete(person));
     const el = document.createElement('div');
     el.className = 'walker';
     el.innerHTML = '<canvas></canvas><i></i>';
@@ -85,11 +89,12 @@ sans.addEventListener('click', () => {
     const scale = size();
     const dpr = Math.min(2, devicePixelRatio || 1);
     const width = (Avatar.WIDTH + SIDE * 2) * scale;
-    const height = (Avatar.HEIGHT + TOP) * scale;
+    const height = (Avatar.HEIGHT + TOP + BOTTOM) * scale;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
+    canvas.style.bottom = `${-BOTTOM * scale}px`;
     if (person.name) {
       const name = document.createElement('b');
       name.textContent = person.name;
@@ -108,33 +113,44 @@ sans.addEventListener('click', () => {
     el.style.zIndex = 100 - Math.round(w.lane);
     el.querySelector('i').addEventListener('click', () => speak(w));
     walkers.push(w);
+    sloper?.meet(w);
     show(w, 0);
     road.append(el);
+    return w;
   }
 
-  function speak(w) {
-    if (w.going !== 'walk') return;
+  function say(w, line, seconds) {
     w.el.querySelector('p')?.remove();
     const bubble = document.createElement('p');
-    let line = pick(w.person.lines);
-    while (line === w.line && w.person.lines.length > 1) line = pick(w.person.lines);
-    w.line = line;
     bubble.innerHTML = both(line);
     w.el.append(bubble);
     // Not over the edge of the screen
     const half = bubble.offsetWidth / 2 + 8;
     bubble.style.translate = `calc(-50% + ${Math.round(Math.max(half - w.x, 0) + Math.min(home.clientWidth - half - w.x, 0))}px) 0`;
+    w.talk = seconds;
+  }
+
+  function speak(w) {
+    if (w.going !== 'walk' || w.act) return;
+    let line = pick(w.person.lines);
+    while (line === w.line && w.person.lines.length > 1) line = pick(w.person.lines);
+    w.line = line;
+    say(w, line, 2.6);
     w.wait = 2.6;
-    w.talk = 2.6;
     w.jump = isCalm ? 0 : JUMP; // first a jump, then it waves
     w.wave = isCalm ? 0 : 1.1;
   }
+
+  // An avatar with the name Mielesgames tries to break the building
+  const sloper = window.Sloper?.({ home, door, street: STREET, walkers, own, add, say, size, isCalm });
+  for (const person of own) person.lines = sloper?.lines(person.name) || person.lines;
 
   function move(w, dt) {
     w.talk -= dt;
     if (w.jump > 0) w.jump = Math.max(0, w.jump - dt);
     else w.wave = Math.max(0, w.wave - dt);
     if (w.talk <= 0) w.el.querySelector('p')?.remove();
+    if (sloper?.move(w, dt)) return;
     if (w.wait > 0) {
       w.wait -= dt;
       return;
@@ -164,19 +180,43 @@ sans.addEventListener('click', () => {
     // Everybody walks and jumps in the way that was chosen in the fitting room
     const air = 1 - w.jump / JUMP;
     if (w.jump > 0) pose = Avatar.move(w.person.avatar, 'jump', air);
-    else if (w.wave > 0) pose.rightArm = 140 + Math.sin(time * 16) * 16;
     else if (isWalking && !isCalm && w.going === 'walk') pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
+    else if (!isWalking && !isCalm) pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
+    if (w.wave > 0 && w.jump <= 0) pose.rightArm = 140 + Math.sin(time * 16) * 16;
+    if (w.pose) pose = w.pose; // js/sloper.js
     ctx.canvas.style.transform = w.jump > 0 ? `translateY(${(-4 * 46 * air * (1 - air)).toFixed(1)}px)` : '';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.scale(w.zoom, w.zoom);
     ctx.translate(SIDE + Avatar.WIDTH / 2, TOP);
+    if (w.wall || typeof w.floor === 'number') { // a part of him is in the wall or in the floor
+      const unit = size() * w.scale;
+      const edge = w.wall ? (w.wall.x - w.x) / unit : 0;
+      const ground = typeof w.floor === 'number' ? 256 + (w.lift - w.floor) / unit : 999;
+      ctx.beginPath();
+      ctx.rect(w.wall?.side < 0 ? edge : -999, -999, w.wall ? (w.wall.side < 0 ? 999 : 999 + edge) : 1998, Math.max(0, 999 + ground));
+      ctx.save();
+      ctx.clip();
+    } else {
+      ctx.save();
+    }
     ctx.scale(w.going === 'walk' ? w.dir : 1, 1);
     ctx.translate(-Avatar.WIDTH / 2, 8);
     Avatar.paint(ctx, w.parts, pose);
+    ctx.restore();
+    if (w.poke?.length) { // these parts stick out of the wall
+      ctx.save();
+      ctx.scale(w.dir, 1);
+      ctx.translate(-Avatar.WIDTH / 2, 8);
+      Avatar.paint(ctx, w.parts.filter((layer) => w.poke.includes(layer.part)), pose);
+      ctx.restore();
+    }
     const deep = Math.min(1, Math.max(0, w.deep));
-    const up = w.lane + (STREET - w.lane) * deep;
-    w.el.style.transform = `translate(${w.x.toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${1 - deep * 0.14})`;
+    const lift = w.lift || 0;
+    const up = w.lane + (STREET - w.lane) * deep + lift;
+    w.el.classList.toggle('walker-high', lift > STREET);
+    w.el.style.transform = `translate(${w.x.toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${(1 - deep * 0.14) * (w.scale || 1)})`;
+    w.el.style.setProperty('--small', w.scale || 1);
     w.el.style.opacity = Math.min(1, (1 - deep) * 2.5);
   }
 
@@ -207,7 +247,7 @@ sans.addEventListener('click', () => {
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i];
       move(w, dt);
-      if (w.x < -100 || w.x > home.clientWidth + 100 || (w.going === 'in' && w.deep >= 1)) {
+      if (!w.act && (w.x < -100 || w.x > home.clientWidth + 100 || (w.going === 'in' && w.deep >= 1))) {
         w.el.remove();
         walkers.splice(i, 1);
       } else {

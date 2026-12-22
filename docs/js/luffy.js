@@ -16,8 +16,9 @@
   const GROW = 1.2;
   const JUMP = 0.8;
   const DANCE = 5;
+  const LEAVE = 1.3;
   const BEAT = 0.55;
-  const END = GROW + JUMP + DANCE + JUMP + GROW;
+  const END = GROW + JUMP + DANCE + LEAVE + GROW;
   // The blue light around the moon: [size, how strong]
   const GLOW = [[1.7, 0.1], [1.42, 0.16], [1.22, 0.28], [1.08, 0.6]];
 
@@ -79,6 +80,8 @@
     canvas.style.width = `${canvas.width * pixel}px`;
     canvas.style.height = `${canvas.height * pixel}px`;
     home.prepend(canvas); // behind the building
+    // Just after an update a browser can still have the old css/home.css: then no big moon
+    if (getComputedStyle(canvas).position !== 'absolute') return canvas.remove();
     home.style.setProperty('--moon', '0px');
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
@@ -90,6 +93,10 @@
         ctx.fillRect(Math.round(x) - half, Math.round(y) + row, half * 2, 1);
       }
     }
+
+    // In half moons from the middle of the moon: he comes from outside the screen, and lands behind the roof
+    const outside = (width - big.x + luffy.width * pixel) / (size / 2);
+    const behind = (roof + luffy.height * pixel * 0.7 - big.y) / (size / 2);
 
     let laugh = 0;
 
@@ -170,7 +177,7 @@
         draw(smooth(time / GROW));
       } else if (dance < 0) { // from the right, he runs to the left
         const t = (time - GROW) / JUMP;
-        draw(1, { x: mix(2.6, 0, t), y: 1.2 * (1 - t) - 2.4 * t * (1 - t), turn: (1 - t) * 0.5 });
+        draw(1, { x: mix(outside, 0, t), y: 1.2 * (1 - t) - 2.4 * t * (1 - t), turn: (1 - t) * 0.5 });
       } else if (laugh > 0) {
         draw(1, { x: 0, y: -0.1, turn: Math.sin(now / 45) * 0.12 });
       } else if (out < 0) { // on the beat: up, and flat like rubber when he lands
@@ -178,11 +185,11 @@
         const flat = Math.max(0, Math.abs(t - 0.5) * 2 - 0.7) / 0.3;
         const step = Math.floor(dance / BEAT) % 2 ? 1 : -1;
         draw(1, { x: Math.sin((dance / DANCE) * Math.PI * 4) * 0.16, y: 0.12 - Math.sin(t * Math.PI) * 0.34, turn: step * Math.sin(t * Math.PI) * 0.16, wide: 1 + flat * 0.22, high: 1 - flat * 0.28 });
-      } else if (out < JUMP) {
-        const t = out / JUMP;
-        draw(1, { x: -2.6 * t, y: 0.12 + 1.1 * t - 2.4 * t * (1 - t), turn: -t * 0.5 });
+      } else if (out < LEAVE) {
+        const t = out / LEAVE;
+        draw(1, { x: -2.8 * t, y: mix(0.12, behind, t) - 3.2 * t * (1 - t), turn: -t * 0.5 });
       } else {
-        draw(smooth(1 - (out - JUMP) / GROW));
+        draw(smooth(1 - (out - LEAVE) / GROW));
       }
       requestAnimationFrame(frame);
     });
@@ -193,10 +200,10 @@
     setTimeout(() => {
       const isSeen = !document.hidden && home.getBoundingClientRect().top > -MOON_Y;
       if (isSeen) come();
-      wait(isSeen ? between(60, 150) : 5);
+      wait(isSeen ? between(240, 480) : 5);
     }, seconds * 1000);
   }
-  wait(holidays.includes('gear5') ? 4 : between(12, 35)); // it is his day
+  wait(holidays.includes('gear5') ? 4 : between(40, 90)); // it is his day
 
   window.mieles.luffy = () => {
     unlock('console');
