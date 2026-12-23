@@ -1,0 +1,191 @@
+/* Het Licht Komt Later. The sea is on the canvas, the words and buttons are HTML. js/lichtkomtlater.js places them */
+body {
+    overflow: hidden;
+    background: #0a1a2c;
+}
+
+#game {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    font-family: "Pixelify Sans", system-ui, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#sea {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.hud {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    display: flex;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.hud > span {
+    padding: 5px 10px 6px;
+    border: 2px solid #f3e6c433;
+    border-radius: 8px;
+    background: #07131fd9;
+    color: #f3e6c4;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.hud b {
+    margin-left: 4px;
+    color: #ffd866;
+    font: 700 20px/1 system-ui, sans-serif; /* the pixel font has a 2 that looks like an 8 */
+    font-variant-numeric: tabular-nums;
+}
+
+.hud .clock.is-late b {
+    color: #ff9a6b;
+}
+
+.hint {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(680px, calc(100% - 270px));
+    margin: 0;
+    padding: 8px 16px 9px;
+    border-radius: 10px;
+    background: #f3e6c4;
+    box-shadow: 0 4px 0 #07131f88;
+    color: #14263a;
+    font-size: 18px;
+    line-height: 1.2;
+    text-align: center;
+    transform: translateX(-50%);
+    transition: opacity 0.25s;
+    pointer-events: none;
+}
+
+.hint:empty,
+.hint.is-off {
+    opacity: 0;
+}
+
+.shouts {
+    position: absolute;
+    top: 64px;
+    left: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.shouts button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-sizing: border-box;
+    width: 72px;
+    height: 58px;
+    padding: 2px;
+    border: 2px solid #f3e6c455;
+    border-radius: 10px;
+    background: #102b45e6;
+    color: #f3e6c4;
+    font: 600 15px/1 "Pixelify Sans", system-ui, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.shouts button:hover {
+    background: #1d4468;
+}
+
+.shouts button:active {
+    transform: translateY(2px);
+}
+
+.shouts button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 2px;
+}
+
+/* On its way, so you cannot shout again yet */
+.shouts button.is-sent {
+    border-color: #ffd866;
+    color: #ffd866;
+    opacity: 0.6;
+}
+
+.shouts svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.2;
+}
+
+#mute {
+    height: 44px;
+}
+
+#mute .off,
+#mute[aria-pressed="true"] .on {
+    display: none;
+}
+
+#mute[aria-pressed="true"] .off {
+    display: inline;
+}
+
+.is-tall .shouts {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    flex-direction: row;
+}
+
+.is-tall .shouts button {
+    flex: 1;
+    width: auto;
+    height: 56px;
+}
+
+.is-tall #mute {
+    flex: 0 0 52px;
+}
+
+.is-tall .hint {
+    bottom: 70px; /* the sea stops above it */
+    width: calc(100% - 16px);
+    max-width: 460px;
+    padding: 4px 8px 5px;
+    font-size: 16px;
+}
+
+/* The poster and the pictures: only the scene */
+.is-poster :is(.hud, .shouts),
+.is-poster ~ .quit {
+    display: none !important;
+}
+
+.is-poster #sea {
+    cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hint {
+        transition: none;
+    }
+}

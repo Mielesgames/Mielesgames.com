@@ -11,7 +11,7 @@ export function cleanAvatar(input) {
     const color = text(input.parts[part].color);
     if (color) avatar.parts[part].color = color;
   }
-  for (const kind of ['idle', 'walk', 'jump']) {
+  for (const kind of ['idle', 'walk', 'jump', 'fly', 'swim', 'attack', 'win', 'death']) {
     const move = text(input.moves?.[kind]);
     if (move) avatar.moves[kind] = move;
   }

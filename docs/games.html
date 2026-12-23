@@ -56,11 +56,20 @@
     <div class="arcade-room">
       <h1>Games</h1>
 
+      <div class="game-kinds" role="group" aria-label="Categories / Categorieën">
+        <button type="button" data-kind="" aria-pressed="true"><span lang="en">All</span><span lang="nl">Alles</span></button>
+        <button type="button" data-kind="alleen" aria-pressed="false">Singleplayer</button>
+        <button type="button" data-kind="samen" aria-pressed="false">Multiplayer</button>
+        <button type="button" data-kind="actie" aria-pressed="false"><span lang="en">Action</span><span lang="nl">Actie</span></button>
+        <button type="button" data-kind="spannend" aria-pressed="false"><span lang="en">Suspense</span><span lang="nl">Spannend</span></button>
+        <button type="button" data-kind="raar" aria-pressed="false"><span lang="en">Weird</span><span lang="nl">Raar</span></button>
+      </div>
+
       <!-- How to add a game is in README.md -->
       <div class="machines">
         <div class="covered"></div>
 
-        <article class="machine" id="kippenschuur">
+        <article class="machine" id="kippenschuur" data-kind="alleen spannend">
           <div class="cabinet">
             <h2><span lang="en">The Chicken Barn</span><span lang="nl">De Kippenschuur</span></h2>
             <div class="machine-screen">
@@ -78,7 +87,7 @@
           </div>
         </article>
 
-        <article class="machine" id="komeetlus">
+        <article class="machine" id="komeetlus" data-kind="alleen actie">
           <div class="cabinet">
             <h2><span lang="en">Comet Loop</span><span lang="nl">Komeetlus</span></h2>
             <div class="machine-screen">
@@ -96,7 +105,7 @@
           </div>
         </article>
 
-        <article class="machine" id="bungelbrigade">
+        <article class="machine" id="bungelbrigade" data-kind="alleen actie">
           <div class="cabinet">
             <h2><span lang="en">The Dangle Brigade</span><span lang="nl">De Bungelbrigade</span></h2>
             <div class="machine-screen">
@@ -114,7 +123,7 @@
           </div>
         </article>
 
-        <article class="machine" id="gerepareerd">
+        <article class="machine" id="gerepareerd" data-kind="alleen raar">
           <div class="cabinet">
             <h2><span lang="en">Fixed It!</span><span lang="nl">Gerepareerd!</span></h2>
             <div class="machine-screen">
@@ -132,7 +141,7 @@
           </div>
         </article>
 
-        <article class="machine" id="tantekijktniet">
+        <article class="machine" id="tantekijktniet" data-kind="alleen spannend">
           <div class="cabinet">
             <h2><span lang="en">Auntie's Not Looking</span><span lang="nl">Tante Kijkt Niet</span></h2>
             <div class="machine-screen">
@@ -150,7 +159,7 @@
           </div>
         </article>
 
-        <article class="machine" id="wormpjesjournaal">
+        <article class="machine" id="wormpjesjournaal" data-kind="alleen raar">
           <div class="cabinet">
             <h2><span lang="en">The Little Worm News</span><span lang="nl">Het Wormpjesjournaal</span></h2>
             <div class="machine-screen">
@@ -168,7 +177,7 @@
           </div>
         </article>
 
-        <article class="machine" id="puntkomma">
+        <article class="machine" id="puntkomma" data-kind="alleen actie">
           <div class="cabinet">
             <h2><span lang="en">Semicolon!</span><span lang="nl">Puntkomma!</span></h2>
             <div class="machine-screen">
@@ -186,6 +195,131 @@
           </div>
         </article>
 
+        <article class="machine" id="lagmijnliefste" data-kind="samen actie">
+          <div class="cabinet">
+            <h2><span lang="en">Lag, My Love</span><span lang="nl">Lag, Mijn Liefste</span></h2>
+            <div class="machine-screen">
+              <img lang="en" src="assets/Featured/lagmijnliefste-en.jpg" alt="" width="960" height="540" loading="lazy">
+              <img lang="nl" src="assets/Featured/lagmijnliefste.jpg" alt="" width="960" height="540" loading="lazy">
+            </div>
+            <div class="machine-controls">
+              <img src="assets/Arcade/joystick.svg" alt="" width="60" height="78">
+              <a class="pixel-button" href="/lagmijnliefste"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+              <button class="pixel-button gold" popovertarget="lagmijnliefste-info"><span lang="en">What is this?</span><span lang="nl">Wat is dit?</span></button>
+            </div>
+            <div class="machine-text">
+              <p><span lang="en">Secretly draw your route to the crown and twist the frozen knights of your friends.</span><span lang="nl">Teken in het geheim je route naar de kroon en verdraai de bevroren ridders van je vrienden.</span></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="machine" id="wiensbenen" data-kind="samen raar">
+          <div class="cabinet">
+            <h2><span lang="en">Whose Legs Are These?</span><span lang="nl">Wiens Benen Heb Ik Aan?</span></h2>
+            <div class="machine-screen">
+              <img lang="en" src="assets/Featured/wiensbenen-en.jpg" alt="" width="960" height="540" loading="lazy">
+              <img lang="nl" src="assets/Featured/wiensbenen.jpg" alt="" width="960" height="540" loading="lazy">
+            </div>
+            <div class="machine-controls">
+              <img src="assets/Arcade/joystick.svg" alt="" width="60" height="78">
+              <a class="pixel-button" href="/wiensbenen"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+              <button class="pixel-button gold" popovertarget="wiensbenen-info"><span lang="en">What is this?</span><span lang="nl">Wat is dit?</span></button>
+            </div>
+            <div class="machine-text">
+              <p><span lang="en">You are a seagull in disguise. Everybody sees as whom, except you.</span><span lang="nl">Je bent een meeuw in vermomming. Iedereen ziet als wie, behalve jij.</span></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="machine" id="voordringen" data-kind="samen actie">
+          <div class="cabinet">
+            <h2><span lang="en">Jumping the Queue</span><span lang="nl">Voordringen met Vergunning</span></h2>
+            <div class="machine-screen">
+              <img lang="en" src="assets/Featured/voordringen-en.jpg" alt="" width="960" height="540" loading="lazy">
+              <img lang="nl" src="assets/Featured/voordringen.jpg" alt="" width="960" height="540" loading="lazy">
+            </div>
+            <div class="machine-controls">
+              <img src="assets/Arcade/joystick.svg" alt="" width="60" height="78">
+              <a class="pixel-button" href="/voordringen"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+              <button class="pixel-button gold" popovertarget="voordringen-info"><span lang="en">What is this?</span><span lang="nl">Wat is dit?</span></button>
+            </div>
+            <div class="machine-text">
+              <p><span lang="en">Be second in the queue, exactly when the stamp comes down.</span><span lang="nl">Sta tweede in de rij, precies als het loket stempelt.</span></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="machine" id="tantetouw" data-kind="samen actie">
+          <div class="cabinet">
+            <h2><span lang="en">Auntie on a String</span><span lang="nl">Tante Aan Een Touwtje</span></h2>
+            <div class="machine-screen">
+              <img lang="en" src="assets/Featured/tantetouw-en.jpg" alt="" width="960" height="540" loading="lazy">
+              <img lang="nl" src="assets/Featured/tantetouw.jpg" alt="" width="960" height="540" loading="lazy">
+            </div>
+            <div class="machine-controls">
+              <img src="assets/Arcade/joystick.svg" alt="" width="60" height="78">
+              <a class="pixel-button" href="/tantetouw"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+              <button class="pixel-button gold" popovertarget="tantetouw-info"><span lang="en">What is this?</span><span lang="nl">Wat is dit?</span></button>
+            </div>
+            <div class="machine-text">
+              <p><span lang="en">Drag your sleeping friends to the right rug with an elastic.</span><span lang="nl">Sleep je slapende vrienden aan een elastiek naar het goede kleedje.</span></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="machine" id="destekker" data-kind="samen spannend">
+          <div class="cabinet">
+            <h2><span lang="en">You Are the Plug</span><span lang="nl">De Stekker Ben Jij</span></h2>
+            <div class="machine-screen">
+              <img lang="en" src="assets/Featured/destekker-en.jpg" alt="" width="960" height="540" loading="lazy">
+              <img lang="nl" src="assets/Featured/destekker.jpg" alt="" width="960" height="540" loading="lazy">
+            </div>
+            <div class="machine-controls">
+              <img src="assets/Arcade/joystick.svg" alt="" width="60" height="78">
+              <a class="pixel-button" href="/destekker"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+              <button class="pixel-button gold" popovertarget="destekker-info"><span lang="en">What is this?</span><span lang="nl">Wat is dit?</span></button>
+            </div>
+            <div class="machine-text">
+              <p><span lang="en">Keep your friend in the socket. Somebody is holding you too, but who?</span><span lang="nl">Hou je vriend aan het stopcontact. Iemand houdt jou ook vast, maar wie?</span></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="machine" id="lichtkomtlater" data-kind="samen actie">
+          <div class="cabinet">
+            <h2><span lang="en">The Light Comes Later</span><span lang="nl">Het Licht Komt Later</span></h2>
+            <div class="machine-screen">
+              <img lang="en" src="assets/Featured/lichtkomtlater-en.jpg" alt="" width="960" height="540" loading="lazy">
+              <img lang="nl" src="assets/Featured/lichtkomtlater.jpg" alt="" width="960" height="540" loading="lazy">
+            </div>
+            <div class="machine-controls">
+              <img src="assets/Arcade/joystick.svg" alt="" width="60" height="78">
+              <a class="pixel-button" href="/lichtkomtlater"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+              <button class="pixel-button gold" popovertarget="lichtkomtlater-info"><span lang="en">What is this?</span><span lang="nl">Wat is dit?</span></button>
+            </div>
+            <div class="machine-text">
+              <p><span lang="en">Guide each other's boats home with light that comes four seconds late.</span><span lang="nl">Loods elkaars bootjes naar huis met licht dat vier tellen te laat komt.</span></p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Only when there is no game yet in the category you choose -->
+        <article class="machine is-building" id="inaanbouw" hidden>
+          <div class="cabinet">
+            <h2><span lang="en">Under construction</span><span lang="nl">In aanbouw</span></h2>
+            <div class="machine-screen">
+              <p class="building-screen">???</p>
+            </div>
+            <div class="machine-controls">
+              <img src="assets/Arcade/joystick.svg" alt="" width="60" height="78">
+              <a class="pixel-button" href="/vrienden"><span lang="en">Friends</span><span lang="nl">Vrienden</span></a>
+            </div>
+            <div class="machine-text">
+              <p><span lang="en">Games that you play together will come here. Put your friends on your list already!</span><span lang="nl">Hier komen games die je samen speelt. Zet je vrienden alvast in je lijst!</span></p>
+            </div>
+          </div>
+        </article>
+
         <div class="covered"></div>
       </div>
 
@@ -197,6 +331,13 @@
         <li><a href="#tantekijktniet"><span lang="en">Auntie's Not Looking</span><span lang="nl">Tante Kijkt Niet</span></a></li>
         <li><a href="#wormpjesjournaal"><span lang="en">The Little Worm News</span><span lang="nl">Het Wormpjesjournaal</span></a></li>
         <li><a href="#puntkomma"><span lang="en">Semicolon!</span><span lang="nl">Puntkomma!</span></a></li>
+        <li><a href="#lagmijnliefste"><span lang="en">Lag, My Love</span><span lang="nl">Lag, Mijn Liefste</span></a></li>
+        <li><a href="#wiensbenen"><span lang="en">Whose Legs Are These?</span><span lang="nl">Wiens Benen Heb Ik Aan?</span></a></li>
+        <li><a href="#voordringen"><span lang="en">Jumping the Queue</span><span lang="nl">Voordringen met Vergunning</span></a></li>
+        <li><a href="#tantetouw"><span lang="en">Auntie on a String</span><span lang="nl">Tante Aan Een Touwtje</span></a></li>
+        <li><a href="#destekker"><span lang="en">You Are the Plug</span><span lang="nl">De Stekker Ben Jij</span></a></li>
+        <li><a href="#lichtkomtlater"><span lang="en">The Light Comes Later</span><span lang="nl">Het Licht Komt Later</span></a></li>
+        <li class="is-building" hidden><a href="#inaanbouw"><span lang="en">Under construction</span><span lang="nl">In aanbouw</span></a></li>
         <li>???</li>
       </ul>
     </div>
@@ -506,6 +647,288 @@
       <div class="slide-dots"></div>
       <button class="slide-next"><span lang="en">Next</span><span lang="nl">Volgende</span></button>
       <a class="pixel-button" href="/puntkomma"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+    </div>
+  </div>
+
+  <div class="window game-info" id="lagmijnliefste-info" role="dialog" aria-labelledby="lagmijnliefste-info-title" popover>
+    <div class="window-title">
+      <h2 id="lagmijnliefste-info-title"><span lang="en">Lag, My Love</span><span lang="nl">Lag, Mijn Liefste</span></h2>
+      <button class="window-close" popovertarget="lagmijnliefste-info" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+    </div>
+    <div class="slides">
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/lagmijnliefste-route-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/lagmijnliefste-route.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Your secret route</span><span lang="nl">Je geheime route</span></h3>
+          <p><span lang="en">Draw how you walk to the crown. Nobody sees your plan.</span><span lang="nl">Teken hoe je naar de kroon loopt. Niemand ziet je plan.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/lagmijnliefste-plagen-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/lagmijnliefste-plagen.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Lag!</span><span lang="nl">Lag!</span></h3>
+          <p><span lang="en">Everybody freezes. Push, turn and bend the others: their route turns along with their body.</span><span lang="nl">Iedereen bevriest. Schuif, draai en knik de anderen: hun route draait mee met hun lijf.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/lagmijnliefste-plons-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/lagmijnliefste-plons.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Connection restored</span><span lang="nl">Verbinding hersteld</span></h3>
+          <p><span lang="en">All plans play at once. If your victim ends up in the water, you get a point.</span><span lang="nl">Alle plannen spelen tegelijk af. Belandt je slachtoffer in het water, dan krijg jij een punt.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/lagmijnliefste-kroon-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/lagmijnliefste-kroon.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">The crown</span><span lang="nl">De kroon</span></h3>
+          <p><span lang="en">Whoever gets there first scores three points. After six rounds the knight with the most points wins.</span><span lang="nl">Wie er het eerst is, krijgt drie punten. Na zes rondes wint de ridder met de meeste punten.</span></p>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="slide-controls">
+      <button class="slide-previous"><span lang="en">Previous</span><span lang="nl">Vorige</span></button>
+      <div class="slide-dots"></div>
+      <button class="slide-next"><span lang="en">Next</span><span lang="nl">Volgende</span></button>
+      <a class="pixel-button" href="/lagmijnliefste"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+    </div>
+  </div>
+
+  <div class="window game-info" id="wiensbenen-info" role="dialog" aria-labelledby="wiensbenen-info-title" popover>
+    <div class="window-title">
+      <h2 id="wiensbenen-info-title"><span lang="en">Whose Legs Are These?</span><span lang="nl">Wiens Benen Heb Ik Aan?</span></h2>
+      <button class="window-close" popovertarget="wiensbenen-info" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+    </div>
+    <div class="slides">
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/wiensbenen-tips-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/wiensbenen-tips.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Who am I?</span><span lang="nl">Wie ben ik?</span></h3>
+          <p><span lang="en">You see yourself as a seagull. The others see your disguise, and point at who you look like. You will find out if they are honest.</span><span lang="nl">Jij ziet jezelf als meeuw. De anderen zien je vermomming, en wijzen aan op wie je lijkt. Of ze eerlijk zijn, merk je vanzelf.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/wiensbenen-liegen-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/wiensbenen-liegen.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Truth or lie</span><span lang="nl">Eerlijk of liegen</span></h3>
+          <p><span lang="en">Show somebody who they look like. If they believe the truth you get 2 loot. If they fall for a lie, 1.</span><span lang="nl">Wijs een ander aan op wie hij lijkt. Gelooft hij de waarheid, dan krijg je 2 buit. Trapt hij in een leugen, dan 1.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/wiensbenen-klap-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/wiensbenen-klap.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Wrong bag</span><span lang="nl">Verkeerde tas</span></h3>
+          <p><span lang="en">Steal from somebody you do not look like, and they jump up and whack you.</span><span lang="nl">Steel je van iemand op wie je niet lijkt, dan springt hij op en krijg je een klap.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/wiensbenen-einde-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/wiensbenen-einde.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Beaks off!</span><span lang="nl">Snavels af!</span></h3>
+          <p><span lang="en">After two and a half minutes the disguises come off. Whoever has the most loot wins.</span><span lang="nl">Na tweeënhalve minuut gaan de vermommingen af. Wie de meeste buit heeft, wint.</span></p>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="slide-controls">
+      <button class="slide-previous"><span lang="en">Previous</span><span lang="nl">Vorige</span></button>
+      <div class="slide-dots"></div>
+      <button class="slide-next"><span lang="en">Next</span><span lang="nl">Volgende</span></button>
+      <a class="pixel-button" href="/wiensbenen"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+    </div>
+  </div>
+
+  <div class="window game-info" id="voordringen-info" role="dialog" aria-labelledby="voordringen-info-title" popover>
+    <div class="window-title">
+      <h2 id="voordringen-info-title"><span lang="en">Jumping the Queue</span><span lang="nl">Voordringen met Vergunning</span></h2>
+      <button class="window-close" popovertarget="voordringen-info" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+    </div>
+    <div class="slides">
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/voordringen-stempel-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/voordringen-stempel.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Be second</span><span lang="nl">Wees tweede</span></h3>
+          <p><span lang="en">When the clock hits 0, the second in the queue gets the stamp. The front one gets a form.</span><span lang="nl">Staat de klok op 0, dan krijgt de tweede in de rij de stempel. De voorste krijgt een formulier.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/voordringen-loket-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/voordringen-loket.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">The counter moves</span><span lang="nl">Het loket verhuist</span></h3>
+          <p><span lang="en">There are three counters and one is open. Your secret memo says where it will not be next.</span><span lang="nl">Er zijn drie loketten en er is er één open. Jouw geheime memo zegt waar het straks niet is.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/voordringen-schrap-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/voordringen-schrap.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Stand firm</span><span lang="nl">Zet je schrap</span></h3>
+          <p><span lang="en">Who pushes you falls over. But two at once will still get you out.</span><span lang="nl">Wie tegen je aan duwt, valt om. Maar met z'n tweeën krijgen ze je toch weg.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/voordringen-regel-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/voordringen-regel.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">More and more rules</span><span lang="nl">Steeds meer regels</span></h3>
+          <p><span lang="en">Who was helped chooses a new rule. The last three are all in force at once.</span><span lang="nl">Wie geholpen is, kiest een nieuwe regel. De laatste drie gelden allemaal tegelijk.</span></p>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="slide-controls">
+      <button class="slide-previous"><span lang="en">Previous</span><span lang="nl">Vorige</span></button>
+      <div class="slide-dots"></div>
+      <button class="slide-next"><span lang="en">Next</span><span lang="nl">Volgende</span></button>
+      <a class="pixel-button" href="/voordringen"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+    </div>
+  </div>
+
+  <div class="window game-info" id="tantetouw-info" role="dialog" aria-labelledby="tantetouw-info-title" popover>
+    <div class="window-title">
+      <h2 id="tantetouw-info-title"><span lang="en">Auntie on a String</span><span lang="nl">Tante Aan Een Touwtje</span></h2>
+      <button class="window-close" popovertarget="tantetouw-info" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+    </div>
+    <div class="slides">
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/tantetouw-trekken-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/tantetouw-trekken.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Start pulling</span><span lang="nl">Trekken maar</span></h3>
+          <p><span lang="en">You are the nephew with the elastic. Only you know who goes to which rug.</span><span lang="nl">Jij bent het neefje met het elastiek. Alleen jij weet wie naar welk kleedje moet.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/tantetouw-omdraaien-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/tantetouw-omdraaien.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Turn over</span><span lang="nl">Omdraaien</span></h3>
+          <p><span lang="en">Are they dragging your avatar away? Turn over in your sleep, and all the nephews fly off.</span><span lang="nl">Slepen ze jouw avatar weg? Draai je om in je slaap, en alle neefjes vliegen eraf.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/tantetouw-wakker-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/tantetouw-wakker.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Awake and angry</span><span lang="nl">Wakker en boos</span></h3>
+          <p><span lang="en">After a hard bump a sleeper stomps back to his place. Whoever is still hooked on comes along.</span><span lang="nl">Na een harde bots stampt een slaper terug naar zijn plek. Wie nog vastzit, gaat mee.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/tantetouw-kleedje-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/tantetouw-kleedje.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Parked</span><span lang="nl">Geparkeerd</span></h3>
+          <p><span lang="en">Standing still on the right rug? A point for you. Auntie Toos is worth two.</span><span lang="nl">Staat hij stil op het goede kleedje? Punt voor jou. Tante Toos is er twee waard.</span></p>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="slide-controls">
+      <button class="slide-previous"><span lang="en">Previous</span><span lang="nl">Vorige</span></button>
+      <div class="slide-dots"></div>
+      <button class="slide-next"><span lang="en">Next</span><span lang="nl">Volgende</span></button>
+      <a class="pixel-button" href="/tantetouw"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+    </div>
+  </div>
+
+  <div class="window game-info" id="destekker-info" role="dialog" aria-labelledby="destekker-info-title" popover>
+    <div class="window-title">
+      <h2 id="destekker-info-title"><span lang="en">You Are the Plug</span><span lang="nl">De Stekker Ben Jij</span></h2>
+      <button class="window-close" popovertarget="destekker-info" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+    </div>
+    <div class="slides">
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/destekker-vasthouden-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/destekker-vasthouden.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Hold on</span><span lang="nl">Hou vast</span></h3>
+          <p><span lang="en">Your friend hangs from your socket. Keep your finger on him, and tap the crumbs away.</span><span lang="nl">Je vriend hangt aan jouw stopcontact. Hou je vinger op hem en tik de kruimels weg.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/destekker-vangen-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/destekker-vangen.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Catch them</span><span lang="nl">Vang ze</span></h3>
+          <p><span lang="en">When somebody lets go, a friend falls through every screen. You have five seconds to catch him.</span><span lang="nl">Laat iemand los, dan valt er een vriend door ieders scherm. Je hebt vijf seconden om hem te vangen.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/destekker-donker-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/destekker-donker.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Dark</span><span lang="nl">Donker</span></h3>
+          <p><span lang="en">When somebody drops you, your light goes out. You can not save yourself. You can scream.</span><span lang="nl">Word je zelf losgelaten, dan gaat je licht uit. Jezelf redden kan niet. Gillen wel.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/destekker-wie-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/destekker-wie.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Who was it?</span><span lang="nl">Wie was het?</span></h3>
+          <p><span lang="en">Only at the end you see who was holding you all that time.</span><span lang="nl">Pas aan het eind zie je wie jou al die tijd vasthield.</span></p>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="slide-controls">
+      <button class="slide-previous"><span lang="en">Previous</span><span lang="nl">Vorige</span></button>
+      <div class="slide-dots"></div>
+      <button class="slide-next"><span lang="en">Next</span><span lang="nl">Volgende</span></button>
+      <a class="pixel-button" href="/destekker"><span lang="en">Play</span><span lang="nl">Speel</span></a>
+    </div>
+  </div>
+
+  <div class="window game-info" id="lichtkomtlater-info" role="dialog" aria-labelledby="lichtkomtlater-info-title" popover>
+    <div class="window-title">
+      <h2 id="lichtkomtlater-info-title"><span lang="en">The Light Comes Later</span><span lang="nl">Het Licht Komt Later</span></h2>
+      <button class="window-close" popovertarget="lichtkomtlater-info" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+    </div>
+    <div class="slides">
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/lichtkomtlater-later-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/lichtkomtlater-later.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">The light is on its way</span><span lang="nl">Het licht is onderweg</span></h3>
+          <p><span lang="en">You are a lighthouse. Where you aim now, your light shines in four seconds.</span><span lang="nl">Jij bent een vuurtoren. Waar je nu mikt, schijnt je licht pas over vier tellen.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/lichtkomtlater-rots-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/lichtkomtlater-rots.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Meant well</span><span lang="nl">Goed bedoeld</span></h3>
+          <p><span lang="en">A boat follows your light wherever it goes. Onto a rock, too.</span><span lang="nl">Een bootje volgt je licht, waar het ook heen gaat. Ook naar een rots.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/lichtkomtlater-geheim-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/lichtkomtlater-geheim.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Only you can see it</span><span lang="nl">Alleen jij ziet het</span></h3>
+          <p><span lang="en">The red rocks are only on your screen. Shout "look out!", that will surely arrive in time.</span><span lang="nl">De rode rotsen staan alleen op jouw scherm. Roep "kijk uit!", dat komt vast op tijd aan.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/lichtkomtlater-thuis-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/lichtkomtlater-thuis.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Home together</span><span lang="nl">Samen thuis</span></h3>
+          <p><span lang="en">Your own boat cannot see your light. So you need each other.</span><span lang="nl">Je eigen bootje ziet jouw licht niet. Jullie hebben elkaar dus nodig.</span></p>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="slide-controls">
+      <button class="slide-previous"><span lang="en">Previous</span><span lang="nl">Vorige</span></button>
+      <div class="slide-dots"></div>
+      <button class="slide-next"><span lang="en">Next</span><span lang="nl">Volgende</span></button>
+      <a class="pixel-button" href="/lichtkomtlater"><span lang="en">Play</span><span lang="nl">Speel</span></a>
     </div>
   </div>
 </body>

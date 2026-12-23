@@ -1,0 +1,73 @@
+/* De Stekker Ben Jij, see js/destekker.js. Everything in the kitchen is on the canvas, only the buttons to shout are here */
+body {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #16302f;
+}
+
+#keuken {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.roepen {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    width: 46%;
+    padding: 0 10px 8px;
+}
+
+.roepen[hidden] {
+    display: none;
+}
+
+.roepen button {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 12px;
+    border: 3px solid #3a1d10;
+    border-radius: 12px;
+    background: #fff1d0;
+    color: #3a1d10;
+    font: 600 16px/1 var(--pixel-font);
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.roepen button:active {
+    background: #ffc94d;
+}
+
+.roepen button:focus-visible {
+    outline: 3px solid white;
+}
+
+@media (max-aspect-ratio: 10/11) {
+    .roepen {
+        width: 100%;
+    }
+}
+
+@media (max-height: 420px) {
+    .roepen {
+        gap: 5px;
+        padding: 0 4px 6px;
+    }
+
+    .roepen button {
+        padding: 0 7px;
+        font-size: 14px;
+    }
+}

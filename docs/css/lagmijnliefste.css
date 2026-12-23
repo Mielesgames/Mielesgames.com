@@ -1,0 +1,285 @@
+/* Lag, Mijn Liefste. The canvas fills the window, #spot is where the field goes */
+body {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    overflow: hidden;
+    background: #2a2145;
+}
+
+.lag {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: "bar bar" 58px "spot side" 1fr "spot tools" auto / 1fr 172px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: white;
+    font-family: var(--pixel-font);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.lag canvas#scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
+.lag > :not(canvas) {
+    position: relative;
+    pointer-events: none;
+}
+
+.lag button {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.lag[data-phase="none"] > :not(canvas) {
+    visibility: hidden;
+}
+
+.lag-bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px 0 62px;
+    background: #1d1336;
+    border-bottom: 4px solid #ad7600;
+}
+
+.lag-bar p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    text-align: center;
+    line-height: 1.1;
+}
+
+.lag-bar b {
+    display: block;
+    color: #ffd964;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.lag-bar p > span {
+    font-size: 16px;
+}
+
+#clock {
+    min-width: 34px;
+    font-size: 32px;
+    text-align: center;
+}
+
+#clock.is-late {
+    color: #ff9d8a;
+}
+
+#mute {
+    width: 40px;
+    height: 40px;
+    border: 2px solid #ffffff44;
+    border-radius: 10px;
+    background: none;
+    color: white;
+    font-size: 20px;
+}
+
+#mute.is-off {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+#spot {
+    grid-area: spot;
+    margin: 6px;
+}
+
+.lag-side {
+    grid-area: side;
+    padding: 8px 10px 0 0;
+}
+
+#round {
+    margin: 0 0 4px;
+    color: #d5cbee;
+    font-size: 16px;
+    text-align: center;
+}
+
+#scores {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#scores li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 27px;
+    padding-right: 8px;
+    border-left: 6px solid var(--mine);
+    background: #1d1336cc;
+    font-size: 16px;
+}
+
+#scores li.is-me {
+    background: #4c3a82;
+}
+
+#scores li.is-away {
+    opacity: 0.5;
+}
+
+#scores canvas {
+    width: 27px;
+    height: 27px;
+}
+
+#scores span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#scores b {
+    color: #ffd964;
+    font-size: 19px;
+}
+
+.lag-tools {
+    grid-area: tools;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 10px 10px 0;
+}
+
+.lag-tools button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 0 6px;
+    border: 3px solid #7f6cb8;
+    border-bottom-width: 6px;
+    background: #3a2c66;
+    color: white;
+    font: 600 18px/1 var(--pixel-font);
+}
+
+.lag-tools [lang] {
+    white-space: nowrap;
+}
+
+.lag-tools i {
+    font-style: normal;
+}
+
+.lag-tools .is-on {
+    border-color: #ffd964;
+    background: #7a5200;
+}
+
+.lag-tools button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.lag-tools #ready {
+    border-color: #9fd06a;
+    background: #2f6a33;
+}
+
+.lag:not([data-phase="meddle"]) [data-tool],
+.lag[data-phase="film"] #ready {
+    visibility: hidden;
+}
+
+.lag button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 1px;
+}
+
+/* The same field, turned a quarter */
+@media (orientation: portrait) {
+    .lag {
+        grid-template: "bar" 72px "side" auto "spot" 1fr "tools" auto / 100%;
+    }
+
+    .lag-bar {
+        gap: 6px;
+        padding: 0 6px 0 58px;
+    }
+
+    .lag-bar b {
+        font-size: 19px;
+    }
+
+    .lag-bar p > span {
+        font-size: 15px;
+    }
+
+    #mute {
+        width: 36px;
+        height: 36px;
+    }
+
+    #spot {
+        margin: 2px 4px;
+    }
+
+    .lag-side {
+        padding: 4px;
+    }
+
+    #round {
+        display: none;
+    }
+
+    #scores {
+        flex-direction: row;
+    }
+
+    #scores li {
+        flex: 1;
+        justify-content: center;
+        gap: 2px;
+        height: 30px;
+        min-width: 0;
+        padding: 0;
+        border-bottom: 4px solid var(--mine);
+        border-left: 0;
+    }
+
+    #scores span {
+        display: none;
+    }
+
+    .lag-tools {
+        flex-direction: row;
+        gap: 4px;
+        padding: 2px 6px 8px;
+    }
+
+    .lag-tools button {
+        flex: 1 1 auto;
+        min-height: 50px;
+        gap: 4px;
+        padding: 0 4px;
+        font-size: 16px;
+    }
+}

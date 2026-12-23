@@ -6,9 +6,13 @@ function mark(element, isCurrent) {
 // The row of arcade machines. /games#name starts at the machine with id="name", without a name at the first one
 const arcade = document.querySelector('.arcade');
 const row = arcade.querySelector('.machines');
-const machines = [...row.querySelectorAll('.machine')];
 const list = arcade.querySelector('.game-list');
-const links = machines.map((machine) => list.querySelector(`a[href="#${machine.id}"]`));
+const everything = [...row.querySelectorAll('.machine')].map((machine) => ({ machine, link: list.querySelector(`a[href="#${machine.id}"]`) }));
+const isBuilding = ({ machine }) => machine.classList.contains('is-building');
+const kinds = arcade.querySelectorAll('.game-kinds button');
+// The machines of the category you chose, and their names in the list: choose() changes what is in here
+const machines = everything.filter((one) => !isBuilding(one)).map((one) => one.machine);
+const links = everything.filter((one) => !isBuilding(one)).map((one) => one.link);
 const isCalm = matchMedia('(prefers-reduced-motion: reduce)');
 
 let current; // The number of the machine in the middle
@@ -197,14 +201,36 @@ document.addEventListener('keydown', (event) => {
   else walkTo((goal ?? current) + direction);
 });
 
-links.forEach((link, i) => link.addEventListener('click', (event) => {
+for (const { machine, link } of everything) link.addEventListener('click', (event) => {
   if (event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
-  walkTo(i);
+  walkTo(machines.indexOf(machine));
   row.scrollIntoView({ block: 'nearest', behavior: isCalm.matches ? 'instant' : 'smooth' });
-}));
+});
+
+// The categories: data-kind of a machine has one or more of them. '' is everything. Nothing there yet? Then the machine that
+// is under construction stands there
+function choose(kind) {
+  const before = machines[goal ?? current];
+  let shown = everything.filter((one) => !isBuilding(one) && (!kind || one.machine.dataset.kind.split(' ').includes(kind)));
+  if (!shown.length) shown = everything.filter(isBuilding);
+  for (const one of everything) {
+    one.machine.hidden = one.link.parentElement.hidden = !shown.includes(one);
+    mark(one.machine, false);
+    mark(one.link, false);
+  }
+  list.querySelector('li:not(:has(a))').hidden = Boolean(kind);
+  machines.splice(0, machines.length, ...shown.map((one) => one.machine));
+  links.splice(0, links.length, ...shown.map((one) => one.link));
+  for (const button of kinds) button.setAttribute('aria-pressed', button.dataset.kind === kind);
+  current = undefined;
+  delete row.dataset.direction;
+  arrive(Math.max(0, machines.indexOf(before)));
+}
+for (const button of kinds) button.addEventListener('click', () => choose(button.dataset.kind));
 
 window.Arcade = {
+  machines,
   walk(on) {
     isWalking = on;
     if (on) stop();
@@ -212,7 +238,11 @@ window.Arcade = {
   },
 };
 
-const fromAddress = () => inRow(machines.findIndex((machine) => `#${machine.id}` === location.hash));
+function fromAddress() {
+  const one = everything.find(({ machine }) => `#${machine.id}` === location.hash);
+  if (one && !machines.includes(one.machine)) choose(isBuilding(one) ? 'samen' : ''); // it is in another category
+  return inRow(machines.indexOf(one?.machine));
+}
 window.addEventListener('hashchange', () => walkTo(fromAddress()));
 
 arrive(fromAddress());
@@ -225,7 +255,7 @@ window.addEventListener('load', () => {
 
 // Another size of the screen, or other names in the list
 const sizes = new ResizeObserver(() => arrive(goal ?? current));
-for (const element of [row, ...links]) sizes.observe(element);
+for (const element of [row, ...everything.map((one) => one.link)]) sizes.observe(element);
 
 // "What is this?": screenshots you can swipe. They change by themselves until you touch something
 for (const info of document.querySelectorAll('.game-info')) {

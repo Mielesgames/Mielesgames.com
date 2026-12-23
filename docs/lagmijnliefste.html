@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Lag, My Love - Mielesgames" data-nl="Lag, Mijn Liefste - Mielesgames">Lag, My Love - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="A knights' tournament with a terrible connection. Draw a secret route, twist the frozen statues of your friends, and watch every plan go wrong at once.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/kamer.js"></script>
+  <script src="js/stoppen.js" data-style="top:8px;left:8px"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/kamer.css">
+  <link rel="stylesheet" href="css/lagmijnliefste.css">
+  <script src="js/eggs.js" defer></script>
+  <script src="js/lagmijnliefste.js" defer></script>
+</head>
+<body>
+  <main class="lag" id="game" data-phase="none">
+    <canvas id="scene" role="img" aria-label="Een toernooiveld vol bevroren ridders / A tournament field full of frozen knights"></canvas>
+    <header class="lag-bar">
+      <p><b id="what"></b><span id="hint"></span></p>
+      <strong id="clock"></strong>
+      <button type="button" id="mute" aria-label="Geluid / Sound">♪</button>
+    </header>
+    <div id="spot"></div>
+    <aside class="lag-side">
+      <p id="round"></p>
+      <ol id="scores"></ol>
+    </aside>
+    <div class="lag-tools">
+      <button type="button" data-tool="push"><i>✥</i><span lang="nl">Schuif</span><span lang="en">Push</span></button>
+      <button type="button" data-tool="turn"><i>↻</i><span lang="nl">Draai</span><span lang="en">Turn</span></button>
+      <button type="button" data-tool="bend"><i>⚡</i><span lang="nl">Knik been</span><span lang="en">Bend leg</span></button>
+      <button type="button" id="ready"><span lang="nl">Klaar!</span><span lang="en">Ready!</span></button>
+    </div>
+  </main>
+</body>
+</html>

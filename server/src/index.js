@@ -11,7 +11,9 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import { cleanAvatar } from './avatar.js';
+import { SPELLEN } from './spellen/index.js';
 
+export { Kamer } from './kamer.js';
 export { Leden } from './leden.js';
 
 const SITES = ['https://mielesgames.nl', 'https://www.mielesgames.nl', 'http://localhost:8765', 'http://localhost:8766'];
@@ -31,6 +33,12 @@ export default {
     }
     if (url.pathname === '/discord/start') return discordStart(request, env, url);
     if (url.pathname === '/discord/terug') return discordBack(env, url);
+    const [, isGame, game, code] = url.pathname.match(/^\/(spel)\/([a-z]{1,30})\/([A-Z0-9]{5})$/) || [];
+    if (isGame && Object.hasOwn(SPELLEN, game)) { // a room of a multiplayer game: spelkamer.js
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket, please', { status: 426 });
+      if (!SITES.includes(request.headers.get('Origin'))) return new Response('Not from this website', { status: 403 });
+      return env.KAMER.get(env.KAMER.idFromName(`${game} ${code}`)).fetch(request);
+    }
     if (url.pathname !== '/straat') return new Response('mielesgames: de server doet het. 🐔\n');
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket, please', { status: 426 });
     if (!SITES.includes(request.headers.get('Origin'))) return new Response('Not from this website', { status: 403 });

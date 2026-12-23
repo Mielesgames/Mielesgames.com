@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Auntie on a String - Mielesgames" data-nl="Tante Aan Een Touwtje - Mielesgames">Auntie on a String - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page has its own colours already, so the Dark Reader extension does not have to change them -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="A multiplayer game about heavy sleepers on wheels. Hook your elastic to a friend's avatar and park it on the right rug, without waking it up.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/kamer.js"></script>
+  <script src="js/stoppen.js" data-style="top:8px;left:8px"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/kamer.css">
+  <link rel="stylesheet" href="css/tantetouw.css">
+  <script src="js/eggs.js" defer></script>
+  <script src="js/tantetouw.js" defer></script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" role="img" aria-label="Een plein vol slapende avatars op wieltjes / A square full of sleeping avatars on wheels"></canvas>
+
+    <div id="hud" hidden>
+      <div class="task" id="task">
+        <canvas id="who" width="120" height="120"></canvas>
+        <p><small><span lang="nl">Geheime opdracht</span><span lang="en">Secret task</span></small><b id="what"></b><i id="wait"></i></p>
+        <canvas id="rug" width="120" height="120"></canvas>
+      </div>
+      <b class="clock" id="clock"></b>
+      <button type="button" class="sound" id="sound"></button>
+      <ol class="points" id="points"></ol>
+      <p class="hint" id="hint" role="status"></p>
+      <button type="button" class="action turn" id="turn">
+        <canvas id="own" width="120" height="120"></canvas>
+        <span><b id="turn-text"></b><small id="turn-wait"></small></span>
+      </button>
+      <button type="button" class="action hook" id="hook"><span><b id="hook-text"></b><small id="hook-who"></small></span></button>
+    </div>
+  </main>
+</body>
+</html>

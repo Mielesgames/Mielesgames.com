@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Whose Legs Are These? - Mielesgames" data-nl="Wiens Benen Heb Ik Aan? - Mielesgames">Whose Legs Are These? - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page has its own colours, so the Dark Reader extension does not have to change them -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="A multiplayer game for 2 to 8 seagulls in disguise. Everybody sees who you look like, except you.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/kamer.js"></script>
+  <script src="js/stoppen.js" data-style="top:8px;left:8px"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/kamer.css">
+  <link rel="stylesheet" href="css/wiensbenen.css">
+  <script src="js/eggs.js" defer></script>
+  <script src="js/wiensbenen.js" defer></script>
+</head>
+<body>
+  <canvas id="beach" role="img" aria-label="Een strand vol meeuwen in vermomming / A beach full of seagulls in disguise"></canvas>
+
+  <div class="top" id="top" hidden>
+    <b class="clock" id="clock">2:30</b>
+    <div class="gulls" id="gulls"></div>
+  </div>
+
+  <div class="planks" id="planks" hidden>
+    <p id="hint" role="status"></p>
+    <div class="shouts">
+      <button type="button" data-shout="0"><span lang="nl">Ha ha!</span><span lang="en">Ha ha!</span></button>
+      <button type="button" data-shout="1"><span lang="nl">Echt waar!</span><span lang="en">Honestly!</span></button>
+      <button type="button" data-shout="2"><span lang="nl">Leugenaar!</span><span lang="en">Liar!</span></button>
+      <button type="button" id="mute" aria-label="Geluid / Sound" aria-pressed="false">♪</button>
+    </div>
+  </div>
+
+  <div class="rules" id="rules" hidden></div>
+</body>
+</html>

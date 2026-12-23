@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Jumping the Queue - Mielesgames" data-nl="Voordringen met Vergunning - Mielesgames">Jumping the Queue - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page has its own colours, so the Dark Reader extension does not have to change them -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="A multiplayer game in a waiting queue: the counter keeps moving, the rules pile up, and only who stands second gets the stamp.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/kamer.js"></script>
+  <script src="js/stoppen.js" data-style="top:8px;left:8px"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/kamer.css">
+  <link rel="stylesheet" href="css/voordringen.css">
+  <script src="js/eggs.js" defer></script>
+  <script src="js/voordringen.js" defer></script>
+</head>
+<body>
+  <main class="office" id="office">
+    <canvas id="scene" role="img" aria-label="Een wachtrij voor drie loketten / A queue in front of three counters"></canvas>
+
+    <div class="top">
+      <div class="clock" id="clock"><b id="left">0</b><small id="turn"></small></div>
+      <ul class="rules" id="rules"></ul>
+      <button type="button" class="mute" id="mute" aria-label="Geluid / Sound">♪</button>
+    </div>
+    <p class="now" id="now" role="status"></p>
+    <p class="news" id="news"></p>
+    <p class="memo" id="memo" hidden></p>
+
+    <section class="choose" id="choose" hidden></section>
+
+    <div class="keys" id="keys">
+      <div class="points" id="points">
+        <button type="button" data-wijs="0" aria-label="Loket / Counter 1">👉 1</button>
+        <button type="button" data-wijs="1" aria-label="Loket / Counter 2">👉 2</button>
+        <button type="button" data-wijs="2" aria-label="Loket / Counter 3">👉 3</button>
+        <button type="button" data-wijs="3" aria-label="Geen idee / No idea">🤷</button>
+      </div>
+      <div class="big">
+        <button type="button" id="to-left" data-ruil="-1" aria-label="Ruil naar links / Swap left">◀ <span lang="nl">Ruil</span><span lang="en">Swap</span></button>
+        <button type="button" id="brace"><span lang="nl">Schrap zetten</span><span lang="en">Stand firm</span><i id="power"></i></button>
+        <button type="button" id="to-right" data-ruil="1" aria-label="Ruil naar rechts / Swap right"><span lang="nl">Ruil</span><span lang="en">Swap</span> ▶</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

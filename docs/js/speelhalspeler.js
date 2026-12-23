@@ -15,7 +15,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     ['Ik sta niet in de weg. Ik sta in de rij.', 'I am not in the way. I am in the queue.'],
   ];
   const keys = { left: false, right: false, jump: false };
-  const machines = [...row.querySelectorAll('.machine')];
+  const { machines } = window.Arcade; // only those of the category that is chosen
   let player = null;
   let panel;
 

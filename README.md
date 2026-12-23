@@ -14,6 +14,12 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/tantekijktniet.html` | `/tantekijktniet`, the game Tante Kijkt Niet (Auntie's Not Looking) |
 | `docs/wormpjesjournaal.html` | `/wormpjesjournaal`, the game Het Wormpjesjournaal (The Little Worm News) |
 | `docs/puntkomma.html` | `/puntkomma`, the game Puntkomma! (Semicolon!) |
+| `docs/lagmijnliefste.html` | `/lagmijnliefste`, the game Lag, Mijn Liefste (Lag, My Love), multiplayer |
+| `docs/wiensbenen.html` | `/wiensbenen`, the game Wiens Benen Heb Ik Aan? (Whose Legs Are These?), multiplayer |
+| `docs/voordringen.html` | `/voordringen`, the game Voordringen met Vergunning (Jumping the Queue), multiplayer |
+| `docs/tantetouw.html` | `/tantetouw`, the game Tante Aan Een Touwtje (Auntie on a String), multiplayer |
+| `docs/destekker.html` | `/destekker`, the game De Stekker Ben Jij (You Are the Plug), multiplayer |
+| `docs/lichtkomtlater.html` | `/lichtkomtlater`, the game Het Licht Komt Later (The Light Comes Later), multiplayer |
 | `docs/about.html` | `/about` |
 | `docs/avatar.html` | `/avatar`, the fitting room where you build your avatar |
 | `docs/gereedschap.html` | `/gereedschap`, the toolbox for developers |
@@ -53,12 +59,24 @@ On a first visit the site follows the language of the browser. A choice in the m
 | Part | Change |
 | --- | --- |
 | `<li><a href="#kippenschuur">` in the list | `#mygame`. Put it in the place of a `???`, in the same order as the machines |
-| `<article class="machine" id="kippenschuur">` | `id="mygame"`, and `popovertarget="mygame-info"` on the gold button |
+| `<article class="machine" id="kippenschuur">` | `id="mygame"`, its categories in `data-kind` (`alleen` or `samen`, and `actie`, `spannend` or `raar`), and `popovertarget="mygame-info"` on the gold button |
 | `<div class="window game-info" id="kippenschuur-info">` | `id="mygame-info"`, also in `aria-labelledby`, the title and the close button |
 
 The window can have any number of screenshots: copy or remove a `<figure class="slide">`. With `/games#mygame` you link straight to a game.
 
-The machines stand in a row that you scroll through (`docs/js/games.js`). The covered machines with a `?` before the first and after the last game fill the rest of the screen by themselves.
+The machines stand in a row that you scroll through (`docs/js/games.js`). The buttons in `game-kinds` show one category (`data-kind`). While a category has no game, the machine `inaanbouw` stands there: the first game with `samen` takes its place by itself. The covered machines with a `?` before the first and after the last game fill the rest of the screen by themselves.
+
+## Multiplayer games
+
+Friends play together in a room with a code of five letters, or alone with computer players. A room is a Durable Object at Cloudflare that only lives in the memory: when everybody is gone, nothing is left. The names of the avatars go to the others in that room, and to nobody else.
+
+| Part | Does |
+| --- | --- |
+| `docs/js/kamer.js`, `docs/css/kamer.css` | The lobby, the connection, the avatars of the others and the end screen. The same for every game, see the top of the file |
+| `server/src/spelkamer.js` | The room: people, bots, dropping out and coming back. The top of the file explains the rules of a game |
+| `server/src/spellen/mygame.js` | The rules of one game. The server is the referee. New: also a line in `server/src/spellen/index.js` |
+
+After a change in `server/`: `npx wrangler deploy` in that folder. To try it on your own pc: `npx wrangler dev` there, and open `localhost:8765/mygame?server=ws://localhost:8787`.
 
 ## The homepage
 
@@ -133,6 +151,12 @@ Every game uses the avatar in its own way:
 | Tante Kijkt Niet | The photo on the wall. You can draw a moustache on it, and Auntie turns it around when she catches you |
 | Het Wormpjesjournaal | The reporter, who says your name in the news. Without an avatar the game has a reporter of its own |
 | Puntkomma! | The developer behind the laptop, with the bug coming closer |
+| Lag, Mijn Liefste | Your avatar is a knight frozen into a statue by the lag: your friends push it, turn it and bend its legs, and then it has to walk your route like that. |
+| Wiens Benen Heb Ik Aan? | Your avatar sunbathes on the beach next to its bag, while thieving seagulls walk around dressed up as it. |
+| Voordringen met Vergunning | Your avatar waits in the queue, falls over in its own way when somebody stands firm, works behind the counter with a moustache after it was helped, and turns into cardboard when you drop out. |
+| Tante Aan Een Touwtje | Your avatar sleeps in a heavy armchair on wheels while the others drag it around, and stomps home in its own way when a bump wakes it up. |
+| De Stekker Ben Jij | Your avatar is the cord of a kitchen appliance: it hangs from the socket on the screen of a friend, with arms that stretch when the grip gets worse. |
+| Het Licht Komt Later | Your avatar is twice in the game: as a giant lighthouse with a lamp in its hand, and as the little captain who has to wait for the light of the others. |
 | The chicken on the 404 page | The one who holds up the chicken |
 
 **Add a part.**

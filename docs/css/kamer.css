@@ -1,0 +1,170 @@
+/* The lobby and the end screen of the multiplayer games: js/kamer.js. Needs css/style.css */
+.lobby {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    overflow: auto;
+    padding: 16px;
+    background: rgb(18 11 36 / 72%);
+    color: white;
+    font-variant-ligatures: none; /* the f and i of the pixel font look like an A together */
+}
+
+.lobby[hidden] {
+    display: none;
+}
+
+.lobby-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: min(720px, 100%);
+    margin: auto;
+    padding: 24px;
+    border: 8px solid var(--gold);
+    background: #1d1336;
+    text-align: center;
+}
+
+.lobby :is(h1, p, ul) {
+    margin: 0;
+}
+
+.lobby h1 {
+    color: var(--yellow);
+    font: 600 clamp(32px, 7vw, 52px)/1 var(--pixel-font);
+}
+
+.lobby-how {
+    padding: 0;
+    list-style: none;
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.lobby-buttons,
+.lobby-code,
+.lobby-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.lobby .pixel-button {
+    min-height: 60px;
+    padding: 6px 18px 14px;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.lobby .pixel-button[disabled] {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.lobby input {
+    box-sizing: border-box;
+    height: 52px;
+    padding: 0 12px;
+    border: 4px solid #5b4790;
+    background: #120b24;
+    color: white;
+    font: 20px/1 var(--pixel-font);
+}
+
+.lobby-code input {
+    width: 130px;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.lobby-link input {
+    width: min(330px, 74vw);
+    font-size: 15px;
+}
+
+.lobby :is(input, a):focus-visible {
+    outline: 3px solid white;
+    outline-offset: 2px;
+}
+
+.lobby-room b {
+    color: var(--yellow);
+    font: 600 34px/1 var(--pixel-font);
+    letter-spacing: 4px;
+}
+
+.lobby-people {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.lobby-people li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 120px;
+}
+
+.lobby-people canvas {
+    width: 100px;
+    height: 140px;
+}
+
+.lobby-people b {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lobby-people small {
+    color: #c9c2da;
+    font-size: 14px;
+}
+
+.is-result .lobby-people li:first-child b {
+    color: var(--yellow);
+}
+
+.lobby-note {
+    color: #ffb4a8;
+}
+
+.lobby-note:empty {
+    display: none;
+}
+
+.lobby .back {
+    padding: 8px;
+    color: #c9c2da;
+}
+
+@media (max-width: 500px), (max-height: 500px) {
+    .lobby {
+        padding: 6px;
+    }
+
+    .lobby-box {
+        gap: 10px;
+        padding: 14px 10px;
+        border-width: 4px;
+    }
+
+    .lobby-people li {
+        width: 84px;
+    }
+
+    .lobby-people canvas {
+        width: 70px;
+        height: 98px;
+    }
+}
