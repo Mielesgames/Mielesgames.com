@@ -52,6 +52,7 @@
     { id: 'destekker', icon: '🔌', name: ['Ding!', 'Ding!'], text: ['Je ving drie vallende vrienden in één ronde De Stekker Ben Jij.', 'You caught three falling friends in one round of You Are the Plug.'], hint: ['In de keuken valt er weleens iemand uit het stopcontact.', 'In the kitchen, somebody falls out of the socket now and then.'] },
     { id: 'lichtkomtlater', icon: '🗼', name: ['Op tijd te laat', 'Late, on Time'], text: ['Je bracht in één nacht vijf bootjes thuis met jouw licht.', 'You brought five boats home with your light in one night.'], hint: ['Schijn niet waar iemand is, maar waar hij straks zal zijn.', 'Do not shine where somebody is, but where they will be.'] },
     { id: 'aardbeving', icon: '🌋', name: ['Natuurramp', 'Natural disaster'], text: ['Je schudde het venster tot alles omviel.', 'You shook the window until everything fell over.'], hint: ['Het venster kan breder en smaller. Ook heel snel, heen en weer.', 'The window can be wider and narrower. Also very fast, back and forth.'] },
+    { id: 'introvert', icon: '📦', name: ['Gevonden', 'Found you'], text: ['Je klikte op iemand die zich net had verstopt.', 'You clicked on somebody who was hiding.'], hint: ['Die doos stond hier net nog niet.', 'That box was not here a moment ago.'] },
     { id: 'lancering', icon: '🚀', name: ['Lancering', 'Lift-off'], text: ['Je lanceerde iemand tot boven het scherm uit.', 'You launched somebody right off the top of the screen.'], hint: ['Pak het venster aan de onderkant. En dan heel snel omhoog.', 'Grab the window at the bottom. And then up, very fast.'] },
     { id: 'deur99', icon: '🗝️', name: ['Deur 99', 'Door 99'], text: ['De sleutel zat in een koekje.', 'The key was in a biscuit.'], hint: ['Speler 1 heeft tien muntjes en trek in iets lekkers.', 'Player 1 has ten coins and is hungry.'] },
     { id: 'kuiken', icon: '🐣', name: ['Uitgebroed', 'Hatched'], text: ['Er zat een kuiken in het ei.', 'There was a chick in the egg.'], hint: ['De kip op de homepage laat soms iets liggen.', 'The chicken on the homepage sometimes leaves something behind.'] },
@@ -110,6 +111,8 @@
     write('kasten', []);
     write('flurps', false); // and the tape off the language menu
     write('flurps-gevonden', false);
+    write('memes', false); // and the real name back on the sign
+    write('memes-gevonden', false);
   }
 
   // ---------- pop-ups ----------
@@ -203,13 +206,40 @@
     });
   }
 
+  // For mieles.help(): name, example, [Dutch, English]. Only those that exist on this page are shown
+  const COMMANDS = [
+    ['start', '', 'een avontuur, hier in de console', 'an adventure, right here in the console'],
+    ['prestaties', '', 'wat je al gehaald hebt', 'what you have unlocked'],
+    ['feesten', '', 'de feestdagen van de site', 'the holidays of the site'],
+    ['feest', "'kerst'", 'kijk hoe de site er dan uitziet, mieles.feest() zet hem terug', 'see the site on that day, mieles.feest() turns it back'],
+    ['stunt', "'flurps'", 'vrienden doen iets met de site zelf', 'friends do something to the site itself'],
+    ['samen', "'bart', 'max'", 'twee vrienden komen elkaar tegen', 'two friends meet'],
+    ['sloop', "'muur'", 'Mielesgames maakt iets stuk', 'Mielesgames breaks something'],
+    ['bart', "'deur'", 'Bart bouwt of tekent', 'Bart builds or draws'],
+    ['max', "'ur'", 'Max heeft een idee', 'Max has an idea'],
+    ['pejoe', "'doolhof'", 'Pejoe programmeert iets', 'Pejoe programs something'],
+    ['tomsom', "'deuren'", 'Tomsom vindt een deur', 'Tomsom finds a door'],
+    ['gerit', "'koekje'", 'Super Gerit heeft trek', 'Super Gerit is hungry'],
+    ['sans', "'deken'", 'iemand gaat bij Sans langs', 'somebody visits Sans'],
+    ['voorbij', "'rij'", 'gewone voorbijgangers', 'ordinary people'],
+    ['introvert', "'doos'", 'iemand die liever niet praat', 'somebody who would rather not talk'],
+    ['trekje', "'vogel'", 'iemand die denkt dat hij een vogel is', 'somebody who thinks he is a bird'],
+    ['loopje', "'ninja'", 'een bijzonder loopje', 'a special way to walk'],
+    ['luffy', '', 'kijk naar de maan', 'look at the moon'],
+    ['speel', '', 'zelf over straat lopen', 'walk down the street yourself'],
+    ['aardbeving', '7', 'houd je vast', 'hold on'],
+    ['lanceer', '2000', 'iedereen omhoog', 'everybody up'],
+    ['speelhal', "'dans'", 'de bezoekers van de arcade', 'the visitors of the arcade'],
+  ];
+
   const mieles = {
     help() {
       unlock('console');
-      console.log(t([
-        'mieles.start()      een avontuur, hier in de console\nmieles.prestaties() wat je al gehaald hebt\nmieles.feesten()    de feestdagen van de site\nmieles.feest(\'kerst\') kijk hoe de site er op een feestdag uitziet (mieles.feest() zet hem terug)',
-        'mieles.start()      an adventure, right here in the console\nmieles.prestaties() what you have unlocked\nmieles.feesten()    the holidays of the site\nmieles.feest(\'kerst\') see the site as it looks on a holiday (mieles.feest() turns it back)',
-      ]));
+      const rows = COMMANDS.filter(([name]) => mieles[name]).map(([name, example, ...what]) => [`mieles.${name}(${example})`, t(what)]);
+      const wide = Math.max(...rows.map(([command]) => command.length)) + 2;
+      console.log(rows.map(([command, what]) => command.padEnd(wide) + what).join('\n'));
+      if (mieles.stunt) console.log(t(['Zonder iets tussen de haakjes geven de meeste je een lijst.', 'With nothing between the brackets most of them give you a list.']));
+      else console.log(t(['Op de homepage zijn er veel meer.', 'There are many more on the homepage.']));
       return '🥚';
     },
     start() {
@@ -299,6 +329,7 @@
     if (today.getHours() < 5) unlock('nachtuil');
     watchArcade();
     if (read('flurps-gevonden', false)) load('/js/flurps.js').catch(() => {}); // the language that friends taped on the menu
+    if (read('memes-gevonden', false)) load('/js/memes.js').catch(() => {}); // the new name on the sign
     celebrate();
     if (preview) toast('🧪', both(['Voorproefje', 'Preview']), both([`Zo ziet de site eruit op ${preview}. mieles.feest() zet hem terug.`, `This is the site on ${preview}. mieles.feest() turns it back.`]));
   }

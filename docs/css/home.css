@@ -603,6 +603,37 @@
     display: none;
 }
 
+/* He took a shortcut: js/sans.js. The copy stands on the street */
+.sans.is-away img {
+    visibility: hidden;
+}
+
+.sans.sans-copy {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    margin: 0;
+    background: none;
+    z-index: 60;
+}
+
+.sans.sans-copy::before,
+.sans.sans-copy::after {
+    content: none;
+}
+
+.sans-words {
+    font-family: "Comic Sans MS", "Comic Neue", "Marker Felt", cursive;
+}
+
+.sans-blanket {
+    width: 124px;
+}
+
+.sans-bottle {
+    width: 22px;
+}
+
 /* The lamp above him, and its light */
 .sans::before {
     content: "";
@@ -638,6 +669,16 @@
     pointer-events: none;
 }
 
+/* What they say: above everybody, and above what they pull off the wall */
+.walkers.walkers-words {
+    z-index: 4;
+}
+
+.stunt-stage .words {
+    z-index: 150;
+}
+
+.words,
 .walker {
     position: absolute;
     bottom: 0;
@@ -665,7 +706,7 @@
 }
 
 .walker b,
-.walker p {
+.words p {
     position: absolute;
     bottom: 208px;
     left: 0;
@@ -682,7 +723,7 @@
     font-weight: 600;
 }
 
-.walker p {
+.words p {
     max-width: min(240px, 80vw);
     padding: 8px 12px 10px;
     border: 4px solid #1d1336;
@@ -702,7 +743,7 @@
     display: none;
 }
 
-.walker.walker-high p {
+.words.walker-high p {
     bottom: auto;
     top: 12px;
     /* He is drawn smaller there, his words are not */
@@ -710,8 +751,91 @@
     transform-origin: 50% 0;
 }
 
+/* A ninja who sprints leaves something of himself behind: js/loopjes.js */
+.is-fast canvas {
+    filter: drop-shadow(var(--behind) 0 0 rgb(143 183 232 / 45%)) drop-shadow(var(--behind) 0 0 rgb(143 183 232 / 30%));
+}
+
+/* The bench next to the building: js/sloper.js moves it */
+.other-bench {
+    position: absolute;
+    bottom: 28px;
+    left: 0;
+    z-index: 1;
+    width: 128px;
+    transform-origin: 50% 70%;
+    pointer-events: none;
+}
+
+.other-bench[hidden] {
+    display: none;
+}
+
+/* js/introvert.js: he hides */
+.shy-box,
+.shy-tree,
+.shy-card {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    pointer-events: none;
+}
+
+.shy-box svg {
+    display: block;
+    width: calc(44 * var(--pixel));
+}
+
+.shy-eyes {
+    animation: shy-look 2.6s steps(1) infinite;
+}
+
+@keyframes shy-look {
+    0% { transform: translateX(-2px); }
+    45% { transform: translateX(2px); }
+    90% { transform: scaleY(0); }
+}
+
+.shy-tree img {
+    display: block;
+    zoom: 4;
+}
+
+.shy-card {
+    bottom: 104px;
+    width: 34px;
+    height: 24px;
+    border: 3px solid #1d1336;
+    background: linear-gradient(#1d1336 0 0) 50% 6px / 22px 3px no-repeat, linear-gradient(#1d1336 0 0) 50% 13px / 22px 3px no-repeat, white;
+}
+
+.is-boxed canvas,
+.is-boxed b {
+    visibility: hidden;
+}
+
+.words.is-boxed p {
+    bottom: calc(32 * var(--pixel) + 12px);
+}
+
+.is-statue canvas {
+    filter: grayscale(1) contrast(0.7) brightness(1.15);
+}
+
+@media (width <= 700px) {
+    .shy-tree img {
+        zoom: 3;
+    }
+
+    .shy-card {
+        bottom: 82px;
+    }
+}
+
 /* js/hammetje.js: only a moment, over a wall */
-.walker.is-peeking p {
+.words.is-peeking p {
     top: auto;
     bottom: 208px;
 }
@@ -1109,8 +1233,8 @@
     }
 
     .walker b,
-    .walker p,
-    .walker.is-peeking p {
+    .words p,
+    .words.is-peeking p {
         bottom: 166px;
     }
 }
@@ -1276,22 +1400,6 @@
     font-size: 26px;
     line-height: 1.2;
     white-space: nowrap;
-}
-
-.stunt-memes-paper,
-.stunt-memes {
-    background: #fbf7ec;
-    color: #d0271d;
-    font-family: "Comic Sans MS", "Comic Neue", "Marker Felt", cursive;
-    text-shadow: none;
-}
-
-.stunt-memes {
-    display: inline-block;
-    padding: 0 0.12em;
-    line-height: 1;
-    rotate: -4deg;
-    box-shadow: 4px 5px 0 rgb(0 0 0 / 45%);
 }
 
 .stunt-banner {

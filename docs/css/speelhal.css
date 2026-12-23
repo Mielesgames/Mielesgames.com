@@ -13,6 +13,16 @@
     pointer-events: none;
 }
 
+.arcade-floor.arcade-words {
+    z-index: 3;
+}
+
+/* People walk behind the list, and you can still read it */
+.game-list {
+    z-index: 2;
+    text-shadow: 2px 0 var(--wall), -2px 0 var(--wall), 0 2px var(--wall), 0 -2px var(--wall), 2px 2px var(--wall), -2px 2px var(--wall), 2px -2px var(--wall), -2px -2px var(--wall);
+}
+
 .visitor {
     position: absolute;
     bottom: 24px;
@@ -57,7 +67,7 @@
     text-align: center;
 }
 
-.visitor:has(p) b {
+.visitor.is-talking b {
     display: none;
 }
 
@@ -69,6 +79,10 @@
         height: 400px;
         margin-top: -1px;
         background: var(--carpet);
+    }
+
+    .arcade-floor.arcade-words {
+        display: none;
     }
 
     .visitor {

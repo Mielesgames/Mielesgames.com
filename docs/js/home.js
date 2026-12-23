@@ -50,7 +50,7 @@ sans.addEventListener('click', () => {
     ['Eén arm zit in mijn zak. Welke zak? Geen idee.', 'One arm is in my pocket. Which pocket? No idea.'],
     ['Dit is geen bug. Zo ben ik.', 'This is not a bug. This is me.'],
   ];
-  const stranger = () => { const avatar = Avatar.random(); return { avatar, lines: avatar.odd ? ODD_LINES : LINES }; };
+  const stranger = () => { const avatar = Avatar.random(); return { avatar, lines: window.Sans?.superLines(avatar) || (avatar.odd ? ODD_LINES : LINES) }; };
   const SET_LINES = {
     Kip: [['Tok.', 'Bawk.'], ['Tok tok. Tok? Tok!', 'Bawk bawk. Bawk? Bawk!'], ['Ik ben niet ontsnapt. Tok.', 'I did not escape. Bawk.']],
     Toaf: [['Ik ben geen huis.', 'I am not a house.'], ['Niet in de soep, alsjeblieft.', 'Not in the soup, please.'], ['Vochtig, hè? Heerlijk.', 'Damp, is it not? Lovely.']],
@@ -89,7 +89,7 @@ sans.addEventListener('click', () => {
   const look = (person) => JSON.stringify([person.name, person.avatar.parts]);
   const isHere = (person) => [...coming, ...walkers.map((w) => w.person)].some((one) => one === person || (person.name && look(one) === look(person)));
   function nextPerson() {
-    if (queue.every(isHere)) queue = shuffle([...own, ...residents, ...Array.from({ length: 4 }, stranger)]);
+    if (queue.every(isHere)) queue = shuffle([...own, ...residents, ...Array.from({ length: 10 }, stranger)]);
     return queue.splice(queue.findIndex((person) => !isHere(person)), 1)[0]; // nobody walks here twice at the same time
   }
 
@@ -97,6 +97,26 @@ sans.addEventListener('click', () => {
   road.className = 'walkers';
   road.setAttribute('aria-hidden', 'true'); // only decoration
   home.append(road);
+  // What they say is in a layer of its own, so nobody walks in front of a balloon
+  const air = document.createElement('div');
+  air.className = 'walkers walkers-words';
+  air.setAttribute('aria-hidden', 'true');
+  home.append(air);
+  const talkers = new Set();
+  function hush(w) {
+    w.words?.remove();
+    w.words = null;
+    talkers.delete(w);
+  }
+  // The balloon goes where he goes
+  function follow(w) {
+    if (!w.words) return;
+    if (!w.el.isConnected) return hush(w);
+    const name = w.el.className.replace('walker', 'words');
+    if (w.words.className !== name) w.words.className = name;
+    for (const key of ['transform', 'opacity']) w.words.style[key] = w.el.style[key];
+    w.words.style.setProperty('--small', w.scale || 1);
+  }
 
   const JUMP = 0.8; // seconds
   // Room around the avatar for swinging arms and legs, in avatar units
@@ -105,12 +125,30 @@ sans.addEventListener('click', () => {
   const BOTTOM = 40;
   const size = () => (home.clientWidth > 700 ? 0.75 : 0.6); // pixels per avatar unit
   const doorX = () => door.offsetLeft + door.offsetWidth / 2 + door.offsetParent.offsetLeft;
+  // The buildings where people go in and out: the arcade, and the ones of js/wereld.js. at: where the door is in the picture,
+  // 0 is left. who: they come out of here most of the time. lines: what somebody else says who comes out
+  const DOORS = [
+    { at: 0.5, who: [], lines: [['Mijn record staat er nog. Op de laatste plek.', 'My record is still there. In last place.'], ['Nog één potje. Morgen.', 'One more game. Tomorrow.'], ['Het knopje bleef hangen. Echt waar.', 'The button got stuck. I swear.']] },
+    { art: 'bakery', at: 0.77, who: ['Super Gerit'], lines: [['Ik had één koekje besteld. Het is al op.', 'I ordered one biscuit. It is gone already.'], ['Zes koekjes. Voor thuis. Vier koekjes.', 'Six biscuits. To take home. Four biscuits.'], ['Kruimels zijn gratis!', 'Crumbs are free!'], ['Ik kwam voor brood.', 'I came for bread.']] },
+    { art: 'garage', at: 0.88, who: ['bart', 'max'], lines: [['Hij piept niet meer. Hij rijdt ook niet meer.', 'It does not squeak any more. It does not drive any more either.'], ['Ik kreeg een schroef mee. Waar was die van?', 'They gave me a screw. What was it from?'], ['Morgen klaar, zeiden ze.', 'Ready tomorrow, they said.'], ['Ik heb niet eens een auto.', 'I do not even have a car.']] },
+    { art: 'barn', at: 0.5, who: ['Boer Harm', 'Kip'], lines: [['Er zit hooi in mijn sok.', 'There is hay in my sock.'], ['Ik mocht de kip niet wakker maken. Te laat.', 'I was not allowed to wake the chicken. Too late.'], ['Ik zocht de wc.', 'I was looking for the toilet.']] },
+  ];
+  for (const one of DOORS) one.el = one.art && document.querySelector(`.thing[data-art="${one.art}"]`);
+  const placeOf = (one) => {
+    if (!one.art) return doorX();
+    if (!one.el) return NaN; // no world around the homepage
+    const box = one.el.getBoundingClientRect();
+    return box.left + box.width * one.at - home.getBoundingClientRect().left;
+  };
+  const livesIn = (person, one) => one.who.includes(person.avatar.parts.head?.item) || one.who.includes(window.Figuren?.idOf(person.name));
   const walkers = [];
   // What you see of the street now. js/wereld.js scrolls it
   const view = () => window.Wereld?.view() || { left: 0, right: home.clientWidth };
 
-  // from: 'left', 'right', 'door' or a place on the street in pixels
+  // from: 'left', 'right', 'door' (of the arcade), one of DOORS, or a place on the street in pixels
   async function add(person, from) {
+    if (from === 'door') from = DOORS[0];
+    const isOut = typeof from === 'object';
     if (isHere(person)) throw new Error('Already on the street');
     coming.add(person);
     const parts = await Avatar.layers(person.avatar).finally(() => coming.delete(person));
@@ -134,12 +172,13 @@ sans.addEventListener('click', () => {
     }
     const w = {
       el, parts, person, height, ctx: canvas.getContext('2d'), zoom: scale * dpr,
-      x: from === 'left' ? view().left - 80 : from === 'right' ? view().right + 80 : from === 'door' ? doorX() : from,
+      x: from === 'left' ? view().left - 80 : from === 'right' ? view().right + 80 : isOut ? placeOf(from) : from,
       dir: from === 'left' ? 1 : from === 'right' ? -1 : pick([-1, 1]),
       lane: between(6, 30), // how far from the edge of the page
-      deep: from === 'door' ? 1 : 0, // 1: inside the arcade, 0: on the street
-      going: from === 'door' ? 'out' : 'walk',
-      visits: from !== 'door' && Math.random() < 0.3, // goes into the arcade on the way
+      deep: isOut ? 1 : 0, // 1: inside a building, 0: on the street
+      going: isOut ? 'out' : 'walk',
+      door: isOut ? from : null, // the building he was in
+      visits: Math.random() < 0.4, // goes into a building on the way
       speed: between(46, 84) * (scale / 0.62) * Avatar.walkSpeed(person.avatar), step: Math.random() * 6, wait: 0, wave: 0, jump: 0, talk: 0,
     };
     el.style.zIndex = 100 - Math.round(w.lane);
@@ -152,10 +191,16 @@ sans.addEventListener('click', () => {
   }
 
   function say(w, line, seconds) {
-    w.el.querySelector('p')?.remove();
+    hush(w);
     const bubble = document.createElement('p');
     bubble.innerHTML = both(line);
-    w.el.append(bubble);
+    w.words = document.createElement('div');
+    w.words.append(bubble);
+    follow(w);
+    // js/stunts.js has a stage in front of everything
+    if (w.el.isConnected && w.el.parentElement !== road) w.el.parentElement.append(w.words);
+    else air.append(w.words);
+    talkers.add(w);
     // Not over the edge of the screen
     const half = bubble.offsetWidth / 2 + 8;
     const { left, right } = view();
@@ -164,9 +209,12 @@ sans.addEventListener('click', () => {
   }
 
   function speak(w) {
-    if (w.going !== 'walk' || w.act) return;
-    let line = pick(w.person.lines);
-    while (line === w.line && w.person.lines.length > 1) line = pick(w.person.lines);
+    if (w.caught) return w.caught(); // js/introvert.js
+    if (w.going !== 'walk' || w.act || w.lift > 0) return;
+    const lines = w.lines || w.person.lines;
+    let line = pick(lines);
+    while (line === w.line && lines.length > 1) line = pick(lines);
+    w.isClicked = true;
     w.line = line;
     say(w, line, 2.6);
     w.wait = 2.6;
@@ -178,21 +226,26 @@ sans.addEventListener('click', () => {
   const sloper = window.Sloper?.({ home, road, door, street: STREET, walkers, own, add, say, size, isCalm });
   for (const person of [...own, ...residents.filter((one) => one.name)]) person.lines = sloper?.lines(person) || person.lines;
 
+  // The way somebody walks does something: js/loopjes.js
+  const loopjes = window.Loopjes?.({ walkers, add, say, pick, isCalm });
+
   function move(w, dt) {
     w.talk -= dt;
     if (w.jump > 0) w.jump = Math.max(0, w.jump - dt);
     else w.wave = Math.max(0, w.wave - dt);
-    if (w.talk <= 0) w.el.querySelector('p')?.remove();
+    if (w.talk <= 0) hush(w);
     if (sloper?.move(w, dt)) return;
+    loopjes?.move(w, dt);
     if (w.wait > 0) {
       w.wait -= dt;
       return;
     }
-    w.step += dt * w.speed * 0.115;
+    const speed = w.speed * (w.boost || 1);
+    w.step += dt * speed * 0.115;
     if (w.going === 'walk') {
-      const before = Math.sign(doorX() - w.x);
-      w.x += w.dir * w.speed * dt;
-      if (w.visits && Math.sign(doorX() - w.x) !== before) {
+      const before = w.x;
+      w.x += w.dir * speed * dt;
+      if (w.visits && DOORS.some((one) => one !== w.door && (placeOf(one) - before) * (placeOf(one) - w.x) <= 0)) {
         w.going = 'in';
         w.wait = 0.5;
       }
@@ -201,6 +254,8 @@ sans.addEventListener('click', () => {
       if (w.going === 'out' && w.deep <= 0) {
         w.deep = 0;
         w.going = 'walk';
+        const isUsual = w.person.lines === LINES || own.includes(w.person); // a chicken only says bawk
+        if (w.door && isUsual && !livesIn(w.person, w.door) && Math.random() < 0.4) say(w, pick(w.door.lines), 2.8);
       }
     }
   }
@@ -213,8 +268,9 @@ sans.addEventListener('click', () => {
     // Everybody walks and jumps in the way that was chosen in the fitting room
     const air = 1 - w.jump / JUMP;
     if (w.jump > 0) pose = Avatar.move(w.person.avatar, 'jump', air);
-    else if (isWalking && !isCalm && w.going === 'walk') pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
+    else if (isWalking && !isCalm && w.going === 'walk') pose = Avatar.move(w.walkAs ? { moves: { walk: w.walkAs } } : w.person.avatar, 'walk', w.step / (Math.PI * 2));
     else if (!isWalking && !isCalm) pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
+    if (w.isShy && isWalking && w.jump <= 0) pose = { ...pose, head: 15, rightArm: pose.rightArm * 0.3, leftArm: pose.leftArm * 0.3 }; // looks at his shoes
     if (w.wave > 0 && w.jump <= 0) pose.rightArm = 140 + Math.sin(time * 16) * 16;
     if (w.pose) pose = w.pose; // js/sloper.js
     ctx.canvas.style.transform = w.jump > 0 ? `translateY(${(-4 * 46 * air * (1 - air)).toFixed(1)}px)` : '';
@@ -254,13 +310,23 @@ sans.addEventListener('click', () => {
     const deep = Math.min(1, Math.max(0, w.deep));
     const lift = w.lift || 0;
     const up = w.lane + (STREET - w.lane) * deep + lift;
+    const isFast = !w.act && w.boost > 2.2 && isWalking;
+    w.el.classList.toggle('is-fast', isFast);
+    if (isFast) w.el.style.setProperty('--behind', `${-w.dir * 16}px`);
     w.el.classList.toggle('walker-high', lift > STREET || w.scale > 1.2 || w.floor === Infinity);
     w.el.style.transform = `translate(${w.x.toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${(1 - deep * 0.14) * (w.scale || 1)})`;
     w.el.style.setProperty('--small', w.scale || 1);
     w.el.style.opacity = Math.min(1, (1 - deep) * 2.5);
+    follow(w);
   }
 
-  const most = () => (home.clientWidth > 700 ? 3 : 2);
+  const most = () => (home.clientWidth > 700 ? Math.min(8, Math.max(4, Math.round(home.clientWidth / 260))) : 3);
+  function comeFrom(person) {
+    const { left, right } = view();
+    const near = DOORS.filter((one) => placeOf(one) > left + 20 && placeOf(one) < right - 20);
+    const usual = near.find((one) => livesIn(person, one));
+    return usual && Math.random() < 0.7 ? usual : pick(['left', 'right', 'left', 'right', ...near, ...near.filter((one) => one.art)]);
+  }
   const free = () => between(home.clientWidth * 0.1, home.clientWidth * 0.6);
 
   try {
@@ -309,11 +375,15 @@ sans.addEventListener('click', () => {
       if (!w.act && w.going === 'in' && w.deep >= 1) leave(i);
       else show(w, now / 1000);
     }
+    for (const w of talkers) if (!w.el.isConnected) hush(w);
     next -= dt;
-    if (next < 0 && walkers.filter((w) => !w.isPlayer && !w.away).length < most() && !isBusy) {
-      next = between(3, 8);
+    const crowd = walkers.filter((w) => !w.isPlayer && !w.away).length;
+    if (!crowd) next = Math.min(next, 0.6); // you just came here, and it is empty
+    if (next < 0 && crowd < most() && !isBusy) {
+      next = between(2, 5);
       isBusy = true;
-      add(nextPerson(), pick(['left', 'right', 'left', 'right', ...(doorX() > view().left && doorX() < view().right ? ['door'] : [])])).catch(() => {}).finally(() => { isBusy = false; });
+      const person = nextPerson();
+      add(person, comeFrom(person)).catch(() => {}).finally(() => { isBusy = false; });
     }
   }
 })();

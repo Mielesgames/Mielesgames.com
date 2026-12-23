@@ -2,7 +2,6 @@
 .language-choice .flurps-sticker,
 .menu .language-choice .flurps-sticker,
 .flurps-paper {
-    position: relative;
     background: #fff6b8;
     color: #1b3fa8;
     font-family: "Comic Sans MS", "Comic Neue", "Marker Felt", cursive;
@@ -12,6 +11,7 @@
 }
 
 .language-choice .flurps-sticker {
+    position: relative; /* the paper on the street has its own place: .stunt-paper */
     width: 82%;
     margin: 10px 0 4px 26px;
     font-size: 32px;
@@ -22,6 +22,42 @@
 .menu .language-choice .flurps-sticker[aria-pressed="true"] {
     background: #ffe95c;
     color: #c0201a;
+}
+
+/* In the header, instead of EN or NL */
+.flurps .language-button span {
+    display: none;
+}
+
+.flurps .language-button::before {
+    content: attr(data-short);
+}
+
+/* More than one language: smaller, two next to each other */
+.flurps-stickers:has(:nth-child(2)) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 30px;
+    margin: 12px 4px 4px 26px;
+}
+
+.language-choice .flurps-stickers:has(:nth-child(2)) .flurps-sticker {
+    width: calc(50% - 20px);
+    min-height: 48px;
+    margin: 0;
+    padding: 0 8px;
+    font-size: 22px;
+    text-align: center;
+}
+
+.flurps-stickers .flurps-sticker:nth-child(even) {
+    rotate: 2deg;
+}
+
+.flurps-stickers:has(:nth-child(2)) .flurps-sticker::before,
+.flurps-stickers:has(:nth-child(2)) .flurps-sticker::after {
+    width: 34px;
+    height: 13px;
 }
 
 /* The tape, not very straight */
@@ -49,6 +85,27 @@
 }
 
 @media (max-width: 700px) {
+    .flurps-stickers {
+        display: contents;
+    }
+
+    .language-choice:has(.flurps-sticker:nth-child(2)) {
+        flex-wrap: wrap;
+    }
+
+    .flurps-stickers:has(:nth-child(2)) {
+        width: 100%;
+        gap: 12px;
+        margin: 12px 14px;
+    }
+
+    .menu .language-choice .flurps-stickers:has(:nth-child(2)) .flurps-sticker {
+        width: calc(50% - 6px);
+        min-height: 44px;
+        margin: 0;
+        font-size: 18px;
+    }
+
     .menu .language-choice .flurps-sticker {
         width: auto;
         margin: 0 14px;

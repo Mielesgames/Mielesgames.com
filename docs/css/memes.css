@@ -1,0 +1,56 @@
+/* Memes on the sign: js/memes.js and js/stunts.js */
+.stunt-memes-paper,
+.stunt-memes {
+    background: #fbf7ec;
+    color: #d0271d;
+    font-family: "Comic Sans MS", "Comic Neue", "Marker Felt", cursive;
+    text-shadow: none;
+}
+
+.stunt-memes {
+    display: inline-block;
+    padding: 0 0.12em;
+    line-height: 1;
+    rotate: -4deg;
+    box-shadow: 4px 5px 0 rgb(0 0 0 / 45%);
+}
+
+.header-name .stunt-memes {
+    box-shadow: 2px 2px 0 rgb(0 0 0 / 45%);
+}
+
+/* The switch in the language menu */
+.memes-switch {
+    display: block;
+    width: calc(100% - 28px);
+    min-height: 44px;
+    margin: 12px 14px 0;
+    padding: 6px 14px;
+    border: 0;
+    background: #fbf7ec;
+    color: #1d1336;
+    font: 20px var(--pixel-font);
+    cursor: pointer;
+}
+
+.memes-switch small {
+    margin-left: 6px;
+    padding: 1px 8px;
+    background: #1d1336;
+    color: white;
+    font-size: 16px;
+}
+
+.memes-switch[aria-pressed="true"] .memes-on {
+    background: #d0271d;
+}
+
+.memes-switch[aria-pressed="true"] .memes-off,
+.memes-switch[aria-pressed="false"] .memes-on {
+    display: none;
+}
+
+.memes-switch:focus-visible {
+    outline: 3px solid var(--yellow);
+    outline-offset: 2px;
+}

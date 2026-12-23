@@ -30,7 +30,7 @@ window.Wereld = (function () {
     ],
     right: [
       { art: 'tree', at: 4 },
-      { art: 'bakery', at: 46, name: ['Koekjeswinkel van Super Gerit', 'Super Gerit\'s biscuit shop'], does: 'shake', lines: [['Uitverkocht. Door mij.', 'Sold out. By me.'], ['Eén koekje per klant. Ik ben de klant.', 'One biscuit per customer. I am the customer.'], ['Bellen met je elleboog, graag.', 'Please ring with your elbow.'], ['Vandaag: koekjes. Morgen: kruimels.', 'Today: biscuits. Tomorrow: crumbs.']] },
+      { art: 'bakery', isEnglishToo: true, at: 46, name: ['Koekjeswinkel van Super Gerit', 'Super Gerit\'s biscuit shop'], does: 'shake', lines: [['Uitverkocht. Door mij.', 'Sold out. By me.'], ['Eén koekje per klant. Ik ben de klant.', 'One biscuit per customer. I am the customer.'], ['Bellen met je elleboog, graag.', 'Please ring with your elbow.'], ['Vandaag: koekjes. Morgen: kruimels.', 'Today: biscuits. Tomorrow: crumbs.']] },
       { art: 'garage', at: 146, name: ['Garage van Bart en Max', 'Garage of Bart and Max'], lines: [['Kan elk geluid laten verdwijnen. Ook de radio.', 'Can make any noise go away. The radio too.'], ['Er zijn schroeven over. Dat is gratis.', 'There are spare screws. Those are free.'], ['Morgen klaar. Dat zeiden we gisteren ook.', 'Ready tomorrow. We said that yesterday too.']] },
       { art: 'car', at: 158, up: -3, name: ['Auto', 'Car'], does: 'shake', lines: [['Ur ur ur ur ur.', 'Ur ur ur ur ur.'], ['Ur. Ur... pfff.', 'Ur. Ur... pfff.'], ['Toet!', 'Honk!']] },
       { art: 'tree', at: 250 },
@@ -80,7 +80,8 @@ window.Wereld = (function () {
       if (thing.wide) { // repeats
         el.style.width = `calc(${thing.wide} * var(--pixel))`;
       } else {
-        const picture = `<img src="/assets/Home/${thing.art}.png" alt="" draggable="false">`;
+        const image = (name, lang = '') => `<img${lang} src="/assets/Home/${name}.png" alt="" draggable="false">`;
+        const picture = thing.isEnglishToo ? image(thing.art, ' lang="nl"') + image(`${thing.art}-en`, ' lang="en"') : image(thing.art); // text in the picture
         el.innerHTML = thing.name ? `<button type="button"><span class="thing-name">${both(thing.name)}</span>${picture}</button>` : picture;
         el.querySelector('button')?.addEventListener('click', () => speak(thing, el));
       }

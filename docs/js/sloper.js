@@ -69,6 +69,11 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     platKlaar: [['Ik voel me weer mezelf. Ongeveer.', 'I feel like myself again. Roughly.'], ['Zo pas ik wel overal onderdoor.', 'At least I fit under everything like that.']],
     zittenBegin: [['Even zitten.', 'Let me sit down.'], ['Je kunt hier overal zitten. Echt overal.', 'You can sit anywhere here. Really anywhere.']],
     zittenKlaar: [['De stoel was er niet. Het zitten wel.', 'There was no chair. There was sitting.'], ['Comfortabel. Tot het einde.', 'Comfortable. Until the end.']],
+    bankBegin: [['Als je snel genoeg opstaat, gaat het bankje mee.', 'If you stand up fast enough, the bench comes along.'], ['Dit bankje heeft een zwakke plek. De zitting.', 'This bench has a weak spot. The seat.']],
+    bankBijna: [['Te langzaam.', 'Too slow.'], ['Eén poot bewoog!', 'One leg moved!'], ['Nog een keer. Sneller.', 'Again. Faster.'], ['Ik voelde iets.', 'I felt something.']],
+    bankMee: [['HET BANKJE IS MEE! :3', 'THE BENCH CAME ALONG! :3'], ['Zie je? Het zit nu aan mij vast. Zat.', 'See? It is attached to me now. Was.']],
+    bankKlaar: [['Nu staat het beter. Vind ik.', 'It looks better here. I think.'], ['Openbaar vervoer, maar dan zelfgemaakt.', 'Public transport, but homemade.']],
+    bankMis: [['Ik ging. Het bankje niet.', 'I went. The bench did not.'], ['Dit bankje is te goed gebouwd. Irritant.', 'This bench is built too well. Annoying.']],
     lagBegin: [['Mijn ping is 999.', 'My ping is 999.'], ['Loopt het bij jullie ook zo...', 'Is it also so slow for...']],
     lagKlaar: [['...en daarom heb ik gewonnen. Hoorden jullie dat?', '...and that is why I won. Did you hear that?'], ['Het lag niet aan mij. Het was lag.', 'It was not me. It was lag.']],
     antwoord: [['Jij wilde het ook weten.', 'You wanted to know too.'], ['Je lacht wel.', 'You are laughing, though.'], ['Het was wetenschap.', 'It was science.'], ['Morgen weer? :3', 'Same time tomorrow? :3'], ['UwU?', 'UwU?'], ['Het ging bijna helemaal goed!', 'It almost went completely right!'], ['Jij mag de volgende.', 'You can do the next one.'], ['Ik heb niks aangeraakt. Bijna niks.', 'I touched nothing. Almost nothing.']],
@@ -140,6 +145,13 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
       ['Doe je wel je gordel om?', 'Will you wear a seat belt?'],
       ['Zit je lekker? Mooi. Kijk niet naar beneden.', 'Are you comfortable? Good. Do not look down.'],
     ],
+    bank: [
+      ['Dat bankje stond daar goed.', 'That bench was fine where it was.'],
+      ['Zitten. Opstaan. Zitten. Gaat het wel?', 'Sitting. Standing. Sitting. Are you all right?'],
+      ['De bedoeling is dat je blijft zitten.', 'The idea is that you stay seated.'],
+      ['Ik wacht even met zitten. Ik wil hier blijven.', 'I will wait before I sit down. I want to stay here.'],
+      ['Je kunt het ook gewoon optillen.', 'You could also just lift it.'],
+    ],
     lag: [
       ['Je loopt al de hele tijd op dezelfde plek.', 'You have been walking in the same spot all this time.'],
       ['Ligt aan jouw kant.', 'It is on your end.'],
@@ -207,6 +219,30 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     building.classList.remove('shaking');
     void building.offsetWidth; // so it starts again
     building.classList.add('shaking');
+  }
+
+  // The other bench, not the one of Sans. On a narrow screen there is no room next to the building
+  const SEAT = 58; // how high you sit on it
+  const bench = {
+    el: Object.assign(document.createElement('img'), { src: '/assets/Home/bench.png', alt: '', className: 'other-bench' }),
+    x: 66,
+    get isThere() { return width() >= 1360; },
+    at(x, up = 0, turn = 0) {
+      this.x = x;
+      this.el.style.transform = `translate(${x}px, ${-up}px) translateX(-50%) rotate(${turn}deg)`;
+    },
+  };
+  bench.at(bench.x);
+  home.append(bench.el);
+  new ResizeObserver(() => {
+    bench.el.hidden = !bench.isThere;
+    bench.at(clamp(bench.x, 66, Math.max(66, width() - 66)));
+  }).observe(home);
+  // Not in front of the door or of Sans, and not where he is already
+  function freeSpot(from) {
+    const taken = [door, building.querySelector('.sans')].map((el) => { const box = place(el); return (box.left + box.right) / 2; });
+    const spots = Array.from({ length: 24 }, () => between(70, width() - 70));
+    return spots.find((x) => Math.abs(x - from) > width() * 0.2 && taken.every((one) => Math.abs(x - one) > Math.min(170, width() * 0.22))) ?? clamp(width() - from, 70, width() - 70);
   }
 
   // ---------- small steps ----------
@@ -755,6 +791,77 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
       yield* tell(w, 'zittenKlaar', 2.4);
     },
 
+    // Down and up again, faster and faster, until the bench does not know where it is any more. It stays where it ends up
+    * bank(w) {
+      const { dir } = w;
+      const isOwn = !bench.isThere; // no room for it here: then it is only there for this
+      if (isOwn) {
+        const spot = clamp(w.x + dir * 90, 75, width() - 75);
+        bench.el.hidden = false;
+        yield* during(0.45, (t) => { bench.at(spot, 420 * (1 - t * t)); w.pose = { head: -16 }; });
+        shake();
+      }
+      yield* tell(w, 'bankBegin', 2.6);
+      yield* walkTo(w, bench.x);
+      w.dir = bench.x > width() / 2 ? -1 : 1;
+      const sit = { rightLeg: -88, leftLeg: -84, rightArm: -20, leftArm: -14 };
+      const seat = () => SEAT - w.lane - 30 * size();
+      const chances = [0.22, 0.3, 0.35, 0.4]; // together about four in five
+      let isGone = false;
+      for (let i = 0; i < chances.length && !isGone; i++) {
+        const slow = 1 - i * 0.22;
+        yield* during(0.3 * slow, (t) => { w.lift = mix(0, seat(), t); w.pose = { rightLeg: -88 * t, leftLeg: -84 * t }; });
+        yield* during(0.65 * slow, () => { w.lift = seat(); w.pose = sit; });
+        isGone = Math.random() < chances[i];
+        const up = () => during(0.16, (t) => { w.lift = seat() * (1 - t) + 26 * 4 * t * (1 - t); w.pose = { ...BLOCKY, rightLeg: -60 * (1 - t), leftLeg: -60 * (1 - t) }; });
+        if (i > 1) for (let n = 0; n < 3; n++) { // like somebody who hits a key very fast
+          yield* up();
+          yield* during(0.09, () => { w.lift = seat(); w.pose = sit; });
+        }
+        yield* up();
+        w.lift = 0;
+        if (isGone) break;
+        yield* during(0.4, (t, time) => { bench.at(bench.x, 0, snap(time, 0.05) * (2 + i * 3) * (1 - t)); w.pose = { head: 14 }; });
+        bench.at(bench.x);
+        if (i < chances.length - 1) {
+          talk(w, choose(SAYS, 'bankBijna'), 1.3);
+          yield* idle(w, 1.3);
+        }
+        if (i === 1) news(w, 'bank');
+      }
+      const from = w.x;
+      const to = freeSpot(from);
+      const jumps = [mix(from, to, 0.4), from, width() - from, to, from, mix(from, to, 0.7)].map((x) => clamp(x, 75, width() - 75));
+      w.pose = sit;
+      yield* during(0.85, (t, time) => { // everywhere at once, he in any case
+        const i = Math.min(jumps.length - 1, Math.floor(t * jumps.length));
+        const high = Math.abs(snap(time, 0.14, i)) * 150;
+        w.x = jumps[i];
+        w.lift = seat() + high;
+        w.pose = { ...sit, spin: snap(time, 0.14, 4) * 60 };
+        if (isGone) bench.at(jumps[i], high, snap(time, 0.14, 4) * 60);
+      });
+      w.x = to;
+      if (isGone) {
+        yield* during(0.3, (t) => { const high = 110 * (1 - t * t); bench.at(to, high); w.lift = seat() + high; w.pose = sit; });
+        shake();
+        talk(w, choose(SAYS, 'bankMee'), 2.4);
+        yield* during(2.5, (t, time) => { w.pose = { ...sit, rightArm: -150 + Math.sin(time * 12) * 14, head: Math.sin(time * 6) * 6 }; });
+        news(w, 'bank');
+        yield* during(0.25, (t) => { w.lift = seat() * (1 - t); w.pose = { rightLeg: -88 * (1 - t), leftLeg: -84 * (1 - t) }; });
+      } else { // still sitting, on nothing
+        yield* during(0.8, () => { w.lift = seat() + 60; w.pose = sit; });
+        const high = w.lift;
+        yield* during(0.25, (t) => { w.lift = high * (1 - t * t); w.pose = BLOCKY; });
+        w.lift = 0;
+        yield* ragdoll(w);
+      }
+      w.lift = 0;
+      yield* tell(w, isGone ? 'bankKlaar' : 'bankMis', 2.4);
+      w.dir = dir;
+      if (isOwn) setTimeout(() => { if (!bench.isThere) bench.el.hidden = true; }, 12000);
+    },
+
     // The connection is bad. There is no connection
     * lag(w) {
       const { dir } = w;
@@ -907,10 +1014,10 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
 
   const kinds = Object.keys(GLITCHES);
   let wanted = null; // asked for in the console
-  let last; // not the same glitch twice in a row
   function plan(w, { kind, isWatched } = {}) {
-    last = kind || pick(kinds.filter((one) => one !== last));
-    w.plan = { kind: last, isWatched, x: width() * between(0.22, 0.78) };
+    const chosen = kind || window.Afwisseling.choose(kinds, { group: 'sloper' });
+    if (!chosen) return;
+    w.plan = { kind: chosen, isWatched, x: width() * between(0.22, 0.78) };
     w.visits = false;
   }
 

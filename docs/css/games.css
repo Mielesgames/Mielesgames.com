@@ -283,6 +283,16 @@
     font-size: 38px;
 }
 
+/* Player 1 jumps against it with his head: js/speelhalspeler.js */
+.machine-controls .is-bumped {
+    animation: bumped 0.36s;
+}
+
+@keyframes bumped {
+    35% { translate: 0 -18px; filter: brightness(1.35); }
+    70% { translate: 0 3px; }
+}
+
 .machine-text {
     padding: 22px var(--inner) 42px;
     border-bottom: 16px solid #1d1336;

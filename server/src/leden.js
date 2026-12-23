@@ -102,6 +102,15 @@ export class Leden extends DurableObject {
     if (role) this.sql.exec('INSERT INTO roles VALUES (?, ?, ?)', role, member, isYes ? 1 : 0);
   }
 
+  // ---------- the street: whose token is this, and who are his friends? ----------
+  async withFriends(token) {
+    const me = this.one('SELECT m.id, m.name FROM sessions s JOIN members m ON m.id = s.member WHERE s.token = ? AND s.until > ?', await hash(token), Date.now());
+    if (!me) return null;
+    const friends = this.sql.exec(`SELECT m.id, m.name FROM friends f JOIN members m ON m.id = CASE WHEN f.asker = ?1 THEN f.other ELSE f.asker END
+      WHERE (f.asker = ?1 OR f.other = ?1) AND f.isFriend = 1`, me.id).toArray();
+    return { ...me, friends: Object.fromEntries(friends.map((one) => [one.id, one.name])) };
+  }
+
   // ---------- members ----------
   make(name, { recovery = null, discord = null }) {
     const member = { id: crypto.randomUUID(), name, code: random(8) };

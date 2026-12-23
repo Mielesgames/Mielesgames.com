@@ -59,8 +59,11 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'use', s: 'use', e: 'use', Escape: 'stop' };
   function press(event) {
     const key = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-    if (!key || event.ctrlKey || event.metaKey || event.altKey || document.querySelector(':popover-open') || event.target.closest?.('input, textarea')) return;
     const isDown = event.type === 'keydown';
+    if (key in keys && !isDown) keys[key] = false; // letting go always counts, or he walks on forever
+    // The friends of js/stunts.js open a window too, but that one is not for the visitor
+    const isWindow = document.querySelector(':popover-open') && !document.querySelector('.stunt-stage');
+    if (!key || event.ctrlKey || event.metaKey || event.altKey || isWindow || event.target.closest?.('input, textarea')) return;
     event.preventDefault(); // js/wereld.js does not scroll then
     if (key === 'stop') { if (isDown) stop(); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else keys[key] = isDown;
   }
@@ -98,6 +101,23 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   }
 
   const letGo = () => Object.assign(keys, { left: false, right: false, jump: false });
+  // Another program, another tab, or the edge of the window: the key goes up and nobody tells us. When it is still down it
+  // repeats, and he walks on. The others have to know it now, because in a hidden tab there is no next frame
+  function lost() {
+    letGo();
+    if (player) street?.halt();
+  }
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  const resized = () => { if (!isTouch) letGo(); }; // on a phone the address bar does that all the time
+  const hidden = () => { if (document.hidden) lost(); };
+  let act = null;
+  let guard;
+  // Whatever happens on the street, the visitor keeps the controls
+  function watch() {
+    if (!player || player.act === act) return;
+    if (!walkers.includes(player)) return stop();
+    begin(player, act = playing(player));
+  }
 
   function use() {
     if (!player) return;
@@ -270,13 +290,16 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       player = w;
       w.isPlayer = true;
       w.el.classList.add('is-player');
-      begin(w, playing(w));
+      begin(w, act = playing(w));
+      guard = setInterval(watch, 400);
       showPanel();
       layCoins();
       letGo();
       street = window.Samen?.join({ me: w, home, walkers, add, say, size, begin }) || null;
       for (const kind of ['keydown', 'keyup']) window.addEventListener(kind, press, true);
-      window.addEventListener('blur', letGo);
+      window.addEventListener('blur', lost);
+      window.addEventListener('resize', resized);
+      document.addEventListener('visibilitychange', hidden);
       say(w, ['Wacht. Ik kan mezelf besturen?', 'Wait. I can control myself?'], 2.6);
       unlock('speler');
     } catch {
@@ -291,7 +314,10 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     player.el.classList.remove('is-player');
     player = null;
     for (const kind of ['keydown', 'keyup']) window.removeEventListener(kind, press, true);
-    window.removeEventListener('blur', letGo);
+    window.removeEventListener('blur', lost);
+    window.removeEventListener('resize', resized);
+    document.removeEventListener('visibilitychange', hidden);
+    clearInterval(guard);
     for (const { el } of coins) el.remove();
     coins = [];
     isRich = false;

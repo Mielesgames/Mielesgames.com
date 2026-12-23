@@ -1,8 +1,8 @@
 // Walking down the street together: everybody who is player 1 (js/speler.js) sees the others who are. The server is in
 // server/, on Cloudflare. No server, or no connection? Then you walk alone, and nothing else changes.
 //
-// No names and no chat: the others are called "Speler 2" and so on, and can only say one of LINES. The server only passes
-// on its number.
+// No chat: the others can only say one of LINES, and the server only passes on its number. They are called "Speler 2" and so
+// on. Only friends of /vrienden see each other's name, when both are logged in: the server decides that.
 window.Samen = (function () {
   // The address of the server. Empty: everybody walks alone
   const SERVER = 'wss://mielesgames.mielesgames.workers.dev';
@@ -17,6 +17,7 @@ window.Samen = (function () {
     ['Doei!', 'Bye!'],
   ];
   const EVERY = 125; // milliseconds between two messages
+  const SILENT = 1500; // milliseconds: who walks tells so all the time. Nothing heard? Then he stands still
   const ALONE = 3000; // nobody to see it: the free server counts messages
 
   // Every screen has another width. A place is -1 to 0 in the land on the left, 0 to 1 on the homepage, 1 to 2 on the right
@@ -67,7 +68,7 @@ window.Samen = (function () {
         w.dir = goal.d;
         if (w.lift > 4) {
           w.pose = Avatar.move(w.person.avatar, 'jump', 0.5);
-        } else if (goal.w) {
+        } else if (goal.w && performance.now() - one.heard < SILENT) {
           w.step += dt * 13;
           w.pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
         } else {
@@ -76,11 +77,20 @@ window.Samen = (function () {
       }
       w.isPlayer = false; // walks on, and out of sight
       w.el.classList.remove('is-other');
+      w.el.querySelector('b')?.remove(); // or it looks like the player is still here
+    }
+
+    // Only on the label. With the name of the person he would do what js/vrienden.js has for that name
+    function label(one) {
+      const el = one.w?.el.querySelector('b');
+      if (!one.name || !el) return;
+      el.textContent = one.name;
+      one.w.el.classList.add('is-friend');
     }
 
     async function enter({ id, avatar, ...goal }) {
       if (others.has(id)) return;
-      const one = { id, goal, w: null };
+      const one = { id, goal, w: null, heard: performance.now() };
       others.set(id, one);
       number += 1;
       const nl = document.documentElement.lang !== 'en';
@@ -94,6 +104,7 @@ window.Samen = (function () {
         one.w = w;
         w.isPlayer = true;
         w.el.classList.add('is-other');
+        label(one);
         begin(w, following(one));
       } catch {
         others.delete(id);
@@ -103,7 +114,9 @@ window.Samen = (function () {
     socket.addEventListener('open', () => {
       isOpen = true;
       const { skin, parts, moves, odd } = Avatar.clean(me.person.avatar);
-      send({ t: 'hoi', avatar: { skin, parts, moves, odd } }); // not the name
+      let pas;
+      try { pas = localStorage.getItem('mieles-account') || undefined; } catch { /* no storage */ }
+      send({ t: 'hoi', avatar: { skin, parts, moves, odd }, pas }); // not the name. pas: js/profiel.js, for the names of friends
     });
     socket.addEventListener('message', ({ data }) => {
       let message;
@@ -118,14 +131,19 @@ window.Samen = (function () {
         before = 0; // tell the new one right away where I am
         enter(message.wie);
       }
-      else if (message.t === 'ga' && one) one.goal = message;
+      else if (message.t === 'ga' && one) Object.assign(one, { goal: message, heard: performance.now() });
       else if (message.t === 'zin' && one?.w && LINES[message.n]) say(one.w, LINES[message.n], 2.4);
-      else if (message.t === 'weg') others.delete(message.id);
+      else if (message.t === 'naam' && one) {
+        one.name = String(message.naam).slice(0, 20);
+        label(one);
+      } else if (message.t === 'weg') others.delete(message.id);
     });
     socket.addEventListener('close', () => {
       isOpen = false;
       others.clear();
     });
+
+    const tell = (isWalking) => ({ t: 'ga', p: Math.round(toPlace(me.x, home) * 10000) / 10000, h: Math.round(me.lift / size()), d: me.dir, w: isWalking ? 1 : 0 });
 
     return {
       LINES,
@@ -134,11 +152,17 @@ window.Samen = (function () {
       move(isWalking) {
         const now = performance.now();
         if (!isOpen || now - before < (others.size ? EVERY : ALONE)) return;
-        const message = { t: 'ga', p: Math.round(toPlace(me.x, home) * 10000) / 10000, h: Math.round(me.lift / size()), d: me.dir, w: isWalking ? 1 : 0 };
+        const message = tell(isWalking);
         const data = JSON.stringify(message);
         if (data === sent) return; // stands still: nothing to tell
         sent = data;
         before = now;
+        send(message);
+      },
+      // Right now, without waiting for the next frame
+      halt() {
+        const message = { ...tell(false), h: 0 };
+        sent = JSON.stringify(message);
         send(message);
       },
       speak(n) {

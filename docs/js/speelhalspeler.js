@@ -5,7 +5,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
   const { both, unlock } = window.Eggs;
   const FLAG = 'mieles-loopt'; // 'binnen' or 'buiten': where he comes walking in on the next page
   const SPEED = 330; // pixels per second
-  const JUMP = 900;
+  const JUMP = 1020; // high enough to hit a button with his head
   const FALL = 2300;
   const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'use', s: 'use', e: 'use', Enter: 'use', Escape: 'stop' };
   const HELLO = [
@@ -14,6 +14,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     ['Druk op E. Dat zeggen ze altijd.', 'Press E. That is what they always say.'],
     ['Ik sta niet in de weg. Ik sta in de rij.', 'I am not in the way. I am in the queue.'],
   ];
+  const HEAD = Avatar.HEIGHT / (Avatar.HEIGHT + 110); // his part of the canvas, the rest is room for his arms and legs
   const keys = { left: false, right: false, jump: false };
   const { machines } = window.Arcade; // only those of the category that is chosen
   let player = null;
@@ -30,6 +31,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
 
   function press(event) {
     const key = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+    if (key in keys && event.type === 'keyup') keys[key] = false; // letting go always counts
     if (!key || event.ctrlKey || event.metaKey || event.altKey || isBusy()) return;
     // Enter and space on a button of a machine are for that button
     if ((event.key === 'Enter' || event.key === ' ') && document.activeElement?.closest('a, button')) return;
@@ -54,6 +56,24 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     } else {
       say(player, ['Hier is niks. Alleen tapijt.', 'There is nothing here. Only carpet.'], 1.8);
     }
+  }
+
+  // Like a block in an old game: with his head against a button of a machine is a click on it. rise: how much he went up just now
+  function bump(w, rise) {
+    const feet = w.el.getBoundingClientRect();
+    const head = feet.bottom - w.el.querySelector('canvas').offsetHeight * HEAD - rise; // where it is now, js/speelhal.js draws it after this
+    const button = [...room.querySelectorAll('.machine:not([hidden]) .machine-controls .pixel-button')].find((one) => {
+      const box = one.getBoundingClientRect();
+      return feet.left > box.left - 12 && feet.left < box.right + 12 && head <= box.bottom && head + rise > box.bottom - 1;
+    });
+    if (!button || button.classList.contains('is-bumped')) return false;
+    button.classList.add('is-bumped');
+    letGo();
+    setTimeout(() => {
+      button.classList.remove('is-bumped');
+      if (player === w && !isBusy()) button.click();
+    }, 380);
+    return true;
   }
 
   function go(where, to) {
@@ -85,7 +105,9 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
       if (speed || w.lift > 0) {
         speed -= FALL * dt;
         jump += dt;
+        const before = w.lift;
         w.lift = Math.max(0, w.lift + speed * dt);
+        if (speed > 0 && bump(w, w.lift - before)) speed = -160;
         if (w.lift === 0) speed = 0;
         w.pose = Avatar.move(w.person.avatar, 'jump', Math.min(1, jump / ((2 * JUMP) / FALL)));
       } else if (way) {
@@ -105,7 +127,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     panel = document.createElement('div');
     panel.className = 'player-panel';
     panel.innerHTML = `
-      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen. E: spelen. Naar buiten: helemaal links.', 'Arrows: walk. Space: jump. E: play. Outside: all the way to the left.'])}</p>
+      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen, ook tegen een knop. E: spelen. Naar buiten: helemaal links.', 'Arrows: walk. Space: jump, also against a button. E: play. Outside: all the way to the left.'])}</p>
       <button type="button" class="player-stop">Stop</button>
       <div class="player-pad">
         <button type="button" data-key="left" aria-label="←"></button><button type="button" data-key="right" aria-label="→"></button>

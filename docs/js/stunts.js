@@ -9,7 +9,7 @@
 // In the console: mieles.stunt('flurps').
 // To add one: an entry in STUNTS. cast is who has to be there; act gets them in that order. The act of the first one is the
 // generator, the others are puppets: goal is a place to walk to, order is a pose (a function of the time).
-window.Stunts = function ({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet, idOf, invite, gerit }) {
+window.Stunts = function ({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet, idOf, summon, speler, gerit }) {
   const { unlock, toast, both, load } = window.Eggs;
   const canPopover = 'showPopover' in HTMLElement.prototype;
   const BLOCKY = { rightArm: 172, leftArm: -172, rightLeg: 4, leftLeg: -4 };
@@ -32,6 +32,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
   }
 
   // The street in front of everything, also in front of an open window. The walkers move to a layer on top
+  let front = null;
   function frontStage() {
     const stage = document.createElement('div');
     stage.className = 'stunt-stage';
@@ -45,7 +46,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
       Object.assign(street.style, { left: `${ground.left}px`, top: `${ground.bottom}px`, width: `${ground.width}px` });
     };
     follow();
-    return {
+    front = {
       follow,
       street,
       // Again on top, after another window has opened
@@ -57,16 +58,31 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
       down(cast) {
         for (const one of cast) if (walkers.includes(one)) road.append(one.el);
         stage.remove();
+        front = null;
       },
     };
+    return front;
   }
+
+  // Every time another language of js/flurps.js: name, and what Mielesgames, Pejoe and Bart say. The last one is Pejoe
+  const SIGN = ['Dan maak ik het bordje. Iets moois.', 'Then I will make the sign. Something beautiful.'];
+  const NEWS = {
+    flurps: ['Flurps', ['Dat taalmenu. Maar twee talen.', 'That language menu. Only two languages.'], ['Ik heb er een gemaakt. In vijf minuten.', 'I made one. In five minutes.'], SIGN, ['Blub! Dat is Flurps voor hoi. :3', 'Blub! That is Flurps for hi. :3']],
+    flurps2: ['Flurps 2', ['Dat taalmenu. Er is nog plek.', 'That language menu. There is room left.'], ['Flurps 2. Nu met meer flurps.', 'Flurps 2. Now with more flurps.'], ['Dus ik schrijf er een 2 achter. Kunst.', 'So I write a 2 behind it. Art.'], ['Blublub! Dat is Flurps 2 voor hoi. :3', 'Blublub! That is Flurps 2 for hi. :3']],
+    ur: ['Ur', ['Het taalmenu. Max wil ook een taal.', 'The language menu. Max wants a language too.'], ['Ur. Het woordenboek is één bladzijde.', 'Ur. The dictionary is one page.'], ['Twee letters. Eindelijk een kort bordje.', 'Two letters. Finally a short sign.'], ['Ur! Dat is Ur voor hoi. En voor doei.', 'Ur! That is Ur for hi. And for bye.']],
+    uwu: ['UwU', ['Het taalmenu. Wat missen we nog?', 'The language menu. What is still missing?'], ['UwU. Die spreek ik al jaren.', 'UwU. I have been fluent for years.'], ['Ik maak dat bordje. Maar niet van harte.', 'I will make that sign. But not happily.'], ['Het staat ewop! UwU', 'It is on thewe! UwU']],
+    tok: ['Tok', ['Het taalmenu. De kip klaagt. Ze kan niks lezen.', 'The language menu. The chicken complains. She cannot read a thing.'], ['Tok. Ik heb het getest op een echte kip.', 'Tok. I tested it on a real chicken.'], ['En? Wat vond ze?', 'And? What did she think?'], ['Tok! Dat is Tok voor alles.', 'Bawk! That is Tok for everything.']],
+  };
 
   const STUNTS = {
     flurps: {
       cast: ['mieles', 'pejoe', 'bart'],
+      isDone: () => Boolean(window.Flurps && !window.Flurps.next()), // every language is on the menu
       isPossible: () => canPopover && !document.querySelector(':popover-open') && Boolean(document.querySelector('.language-choice')),
       * act(m, p, b) {
         const cast = [m, p, b];
+        const next = window.Flurps?.next() || 'flurps'; // all of them already? Then the first one again
+        const [name, needed, made, sign, hello] = NEWS[next];
         const isPhone = innerWidth <= 700;
         const menu = document.getElementById(isPhone ? 'menu' : 'language');
         const button = document.querySelector(isPhone ? '.menu-button' : '.language-button');
@@ -84,11 +100,11 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         yield* gather(cast, [x, clamp(x + side * step, 45, width() - 45), clamp(x + side * step * 2, 45, width() - 45)]);
         [m.dir, p.dir, b.dir] = [side, -side, -side];
 
-        yield* line(m, cast, m, ['Dat taalmenu. Maar twee talen.', 'That language menu. Only two languages.']);
-        yield* line(m, cast, p, ['Ik heb er een gemaakt. In vijf minuten.', 'I made one. In five minutes.']);
-        yield* line(m, cast, b, ['Dan maak ik het bordje. Iets moois.', 'Then I will make the sign. Something beautiful.']);
+        yield* line(m, cast, m, needed, 2.4);
+        yield* line(m, cast, p, made, 2.4);
+        yield* line(m, cast, b, sign, 2.4);
 
-        const paper = put('Flurps', 'flurps-paper stunt-paper');
+        const paper = put(name, 'flurps-paper stunt-paper');
         const showPaper = (px, up, turn = 0, scale = 1) => { paper.style.transform = `translate(${px}px, ${-up}px) translate(-50%, 50%) rotate(${turn}deg) scale(${scale})`; };
         const inHands = () => [b.x, b.lane + 290 * size()];
         b.order = (time) => ({ rightArm: -110 + snap(time, 0.07) * 40, leftArm: -100 + snap(time, 0.07, 1) * 40, head: 8 });
@@ -117,6 +133,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         });
         m.lift = top;
         yield* during(0.5, (t, time) => { m.pose = { ...BLOCKY, rightArm: 172 + Math.sin(time * 40) * 18 }; }); // stuck
+        window.Flurps?.peel(next); // asked for in the console, and it was there already
         if (!menu.matches(':popover-open')) menu.showPopover();
         stage.up(cast);
         shake();
@@ -125,7 +142,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         // He hangs on the window, next to the languages
         const window2 = place(list);
         const from = [m.x, m.lift];
-        const hang = [clamp(window2.right - 40, 50, width() - 50), Math.max(0, window2.low - m.lane - reach - (isPhone ? 20 : 70))];
+        const hang = [clamp(window2.right - 40, 50, width() - 50), Math.max(0, window2.low - m.lane - reach - (isPhone ? 10 : 44))];
         yield* during(0.5, (t) => {
           m.x = mix(from[0], hang[0], t);
           m.lift = mix(from[1], hang[1], t) + 50 * 4 * t * (1 - t);
@@ -146,7 +163,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         paper.remove();
         b.order = null;
         // From here on it is real
-        load('/js/flurps.js').then(() => window.Flurps.find()).catch(() => {});
+        (window.Flurps ? Promise.resolve() : load('/js/flurps.js')).then(() => window.Flurps.find(next)).catch(() => {});
         shake();
         yield* line(m, cast, m, ['*PLAK*', '*SMACK*'], 1.3, (t, time) => {
           hanging(t, time);
@@ -167,7 +184,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         yield* land(m);
         p.order = cheer;
         b.order = cheer;
-        say(p, ['Blub! Dat is Flurps voor hoi. :3', 'Blub! That is Flurps for hi. :3'], 2.6);
+        say(p, hello, 2.6);
         yield* during(2.8, (t, time) => { m.pose = cheer(time); });
         p.order = null;
         b.order = null;
@@ -179,12 +196,13 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         menu.classList.remove('stunt-crooked');
         if (menu.matches(':popover-open') && !menu.matches(':hover')) menu.hidePopover();
         stage.down(cast);
-        toast('🗯️', both(['Nieuwe taal: Flurps', 'New language: Flurps']), both(['Hij zit nu met plakband op het taalmenu.', 'It is taped on the language menu now.']));
+        toast('🗯️', both([`Nieuwe taal: ${name}`, `New language: ${name}`]), both(['Hij zit nu met plakband op het taalmenu.', 'It is taped on the language menu now.']));
       },
     },
 
     memes: {
       cast: ['max', 'tomsom'],
+      isDone: () => Boolean(window.Memes), // it is a setting now, so nobody else changes it
       isPossible: () => !building.querySelector('.sign').matches('.held') && !building.querySelector('.stunt-memes'),
       * act(m, t0) {
         const cast = [m, t0];
@@ -211,10 +229,11 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
           m.pose = { rightArm: -160 + 120 * t, leftArm: -20 };
         });
         paper.remove();
-        const was = title.innerHTML;
         title.innerHTML = '<span class="stunt-memes">Memes</span>games';
         shake();
-        setTimeout(() => { title.innerHTML = was; }, 45000);
+        // It stays there, and it is a setting now
+        (window.Memes ? Promise.resolve() : load('/js/memes.js')).then(() => window.Memes.find()).catch(() => {});
+        toast('🪧', 'Memesgames', both(['Dat bord blijft zo. Terugzetten kan in het taalmenu.', 'The sign stays like this. You can change it back in the language menu.']));
         t0.order = laugh;
         const owner = walkers.find((one) => idOf(one.person) === 'mieles' && !one.act && isInside(one));
         yield* line(m, cast, t0, ['Zes sterren. Zeven.', 'Six stars. Seven.'], 2.2, (t, time) => { m.pose = laugh(time); });
@@ -355,7 +374,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
   const tried = new Set(); // every stunt gets one chance per visit
   let running = null;
   let wanted = null; // {id, until}: these friends wait for each other
-  const find = (id) => walkers.find((w) => idOf(w.person) === id);
+  const find = (id) => walkers.find((w) => idOf(w.person) === id && !w.away);
 
   function* leading(id, cast) {
     const [lead, ...rest] = cast;
@@ -382,7 +401,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
     wanted = { id, until: performance.now() + 45000 };
     window.Wereld?.center(); // they need the whole screen
     tried.add(id);
-    STUNTS[id].cast.forEach((one, i) => { if (!find(one)) invite(one, i % 2 ? 'right' : 'left'); });
+    summon(STUNTS[id].cast, () => wanted?.id === id && performance.now() < wanted.until);
   }
 
   window.mieles.stunt = (id) => {
@@ -390,6 +409,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
     if (!Object.hasOwn(STUNTS, id || '')) return Object.keys(STUNTS).join(', ');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return '🧘';
     if (running) return '⏳';
+    if (id === 'memes') window.Memes?.set(false); // otherwise there is nothing to improve
     want(id);
     return '🎬';
   };
@@ -403,6 +423,8 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         if (!running.lead.act) { // it went wrong
           running = null;
           window.Wereld?.lock(false);
+          front?.down(walkers.filter((one) => one.el.closest('.stunt-stage')));
+          document.querySelector('.stunt-crooked')?.classList.remove('stunt-crooked');
         }
         else return false;
       }
@@ -428,9 +450,9 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         if (isReady(w)) w.wait = Math.max(w.wait, 0.3); // waits for the others
         return false;
       }
-      if (w.act || w.going !== 'walk' || w.wait > 0 || !isInside(w)) return false;
+      if (w.act || w.going !== 'walk' || w.wait > 0 || !isInside(w) || speler?.isPlaying()) return false; // not while the visitor walks here
       for (const [id, { cast, isPossible }] of Object.entries(STUNTS)) {
-        if (tried.has(id) || !cast.includes(mine)) continue;
+        if (tried.has(id) || !cast.includes(mine) || STUNTS[id].isDone?.()) continue;
         // Two of them is enough: a third one hears it, and comes
         const here = cast.map(find).filter((one) => one && !one.act && one.going === 'walk' && isInside(one));
         if (here.length < 2 || here.some((one) => one.plan?.isAsked) || window.Wereld?.isCentered() === false) continue;

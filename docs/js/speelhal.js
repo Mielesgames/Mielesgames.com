@@ -56,6 +56,11 @@
   floor.className = 'arcade-floor';
   floor.setAttribute('aria-hidden', 'true'); // only decoration
   row.after(floor);
+  // The list of games is in front of the people, and what they say is in front of the list
+  const air = document.createElement('div');
+  air.className = 'arcade-floor arcade-words';
+  air.setAttribute('aria-hidden', 'true');
+  floor.after(air);
 
   const own = Avatar.saved() ? Avatar.loadAll().list.map((avatar) => ({ avatar, name: avatar.name, lines: LINES })) : [];
   const PARTS = Object.keys(Avatar.PARTS);
@@ -115,11 +120,23 @@
     return w;
   }
 
+  function hush(w) {
+    w.words?.remove();
+    w.words = null;
+    w.el.classList.remove('is-talking');
+  }
   function say(w, line, seconds) {
-    w.el.querySelector('p')?.remove();
+    hush(w);
     const bubble = document.createElement('p');
     bubble.innerHTML = both(line);
-    w.el.append(bubble);
+    w.words = document.createElement('div');
+    w.words.className = 'visitor';
+    w.words.style.setProperty('--tall', `${Avatar.HEIGHT * SCALE}px`);
+    w.words.append(bubble);
+    (isNarrow.matches ? floor : air).append(w.words);
+    if (isNarrow.matches) w.words.style.zIndex = 150;
+    w.el.classList.add('is-talking');
+    place(w);
     const half = bubble.offsetWidth / 2 + 8;
     const x = w.x - left();
     bubble.style.translate = `calc(-50% + ${Math.round(Math.max(half - x, 0) + Math.min(floor.clientWidth - half - x, 0))}px) 0`;
@@ -137,7 +154,10 @@
     Avatar.paint(ctx, w.parts, w.pose || {});
     place(w);
   }
-  const place = (w) => { w.el.style.transform = `translate(${(w.x - left()).toFixed(1)}px, ${(-w.lane - w.lift).toFixed(1)}px)`; };
+  function place(w) {
+    w.el.style.transform = `translate(${(w.x - left()).toFixed(1)}px, ${(-w.lane - w.lift).toFixed(1)}px)`;
+    if (w.words) w.words.style.transform = w.el.style.transform;
+  }
 
   // ---------- what they do. Generators: yield gives the seconds since the last frame ----------
   const move = (w, kind, t) => Avatar.move(w.person.avatar, kind, t);
@@ -218,7 +238,7 @@
   }
   function update(w, dt) {
     w.talk -= dt;
-    if (w.talk <= 0) w.el.querySelector('p')?.remove();
+    if (w.talk <= 0) hush(w);
     if (w.act) {
       if (w.act.next(dt).done) {
         w.act = null;
@@ -312,6 +332,7 @@
         w.away += dt;
         if (w.away > 2) {
           if (w.act) for (const one of visitors) one.isDone = true; // nobody waits for him
+          hush(w);
           w.el.remove();
           visitors.splice(i, 1);
         }

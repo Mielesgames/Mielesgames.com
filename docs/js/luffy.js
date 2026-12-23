@@ -12,13 +12,11 @@
   // The small moon of css/home.css
   const MOON = 56;
   const MOON_Y = 48;
-  // Seconds: the moon grows, he jumps in, dances, jumps out, the moon shrinks
+  // Seconds: the moon grows, he jumps in, dances, bounces away, the moon shrinks
   const GROW = 1.2;
   const JUMP = 0.8;
-  const DANCE = 5;
-  const LEAVE = 1.3;
+  const DANCE = 11;
   const BEAT = 0.55;
-  const END = GROW + JUMP + DANCE + LEAVE + GROW;
   // The blue light around the moon: [size, how strong]
   const GLOW = [[1.7, 0.1], [1.42, 0.16], [1.22, 0.28], [1.08, 0.6]];
 
@@ -51,13 +49,29 @@
     }
   }
 
+  // He is black. The white edge is not there on the moon, but next to it, in the dark sky, you still see him
+  function outline(image) {
+    const layer = () => Object.assign(document.createElement('canvas'), { width: image.width + 4, height: image.height + 4 });
+    const white = layer();
+    const brush = white.getContext('2d');
+    brush.drawImage(image, 2, 2);
+    brush.globalCompositeOperation = 'source-in';
+    brush.fillStyle = 'white';
+    brush.fillRect(0, 0, white.width, white.height);
+    const result = layer();
+    const ctx = result.getContext('2d');
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) ctx.drawImage(white, x, y);
+    ctx.drawImage(image, 2, 2);
+    return result;
+  }
+
   let isHere = false;
   async function come() {
     if (isHere) return;
     isHere = true;
     try {
       const [moonImage, luffy] = await Promise.all([load('/assets/Home/moon.png'), load('/assets/Home/luffy.png')]);
-      show(moonImage, luffy);
+      show(moonImage, outline(luffy));
     } catch {
       isHere = false; // no images, no Luffy
     }
@@ -95,9 +109,13 @@
       }
     }
 
-    // In half moons from the middle of the moon: he comes from outside the screen, and lands behind the roof
+    // In half moons from the middle of the moon: he comes from outside the screen on the right, and leaves on the left.
+    // Never behind the roof: when you have scrolled sideways there is no roof there
     const outside = (width - big.x + luffy.width * pixel) / (size / 2);
-    const behind = (roof + luffy.height * pixel * 0.7 - big.y) / (size / 2);
+    const away = (big.x + luffy.width * pixel) / (size / 2);
+    const LEAVE = Math.max(1.6, big.x / 520);
+    const HOPS = Math.max(2, Math.round(LEAVE / 0.6));
+    const END = GROW + JUMP + DANCE + LEAVE + GROW;
 
     let laugh = 0;
 
@@ -139,17 +157,17 @@
       const bubble = document.createElement('p');
       bubble.className = 'moon-laugh';
       bubble.innerHTML = both(['Shishishi!', 'Shishishi!']);
-      bubble.style.left = `${big.x}px`;
+      bubble.style.left = `calc(${big.x}px + var(--sky, 0px))`;
       bubble.style.top = `${big.y + size * 0.3}px`;
       home.append(bubble);
       setTimeout(() => bubble.remove(), 1500);
       drums();
       unlock('luffy');
     }
-    home.addEventListener('pointerdown', click);
+    sky.addEventListener('pointerdown', click); // the moon is above the land next to the homepage too
 
     function leave() {
-      home.removeEventListener('pointerdown', click);
+      sky.removeEventListener('pointerdown', click);
       sky.style.removeProperty('--moon');
       canvas.remove();
       isHere = false;
@@ -186,9 +204,11 @@
         const flat = Math.max(0, Math.abs(t - 0.5) * 2 - 0.7) / 0.3;
         const step = Math.floor(dance / BEAT) % 2 ? 1 : -1;
         draw(1, { x: Math.sin((dance / DANCE) * Math.PI * 4) * 0.16, y: 0.12 - Math.sin(t * Math.PI) * 0.34, turn: step * Math.sin(t * Math.PI) * 0.16, wide: 1 + flat * 0.22, high: 1 - flat * 0.28 });
-      } else if (out < LEAVE) {
+      } else if (out < LEAVE) { // bounces through the air like rubber, until he is really off the screen
         const t = out / LEAVE;
-        draw(1, { x: -2.8 * t, y: mix(0.12, behind, t) - 3.2 * t * (1 - t), turn: -t * 0.5 });
+        const hop = (t * HOPS) % 1;
+        const flat = Math.max(0, Math.abs(hop - 0.5) * 2 - 0.75) / 0.25;
+        draw(1, { x: -away * t, y: 0.12 - Math.sin(hop * Math.PI) * 0.5, turn: -0.12 - Math.sin(hop * Math.PI) * 0.18, wide: 1 + flat * 0.2, high: 1 - flat * 0.25 });
       } else {
         draw(smooth(1 - (out - LEAVE) / GROW));
       }

@@ -20,8 +20,10 @@ function showLanguage(language = getLanguage()) {
   const title = document.querySelector('title')?.dataset[language];
   if (title) document.title = title;
 
+  // Not when js/flurps.js is on: then neither of the two is chosen
+  const isFlurps = document.documentElement.classList.contains('flurps');
   for (const button of document.querySelectorAll('[data-language]')) {
-    button.setAttribute('aria-pressed', button.dataset.language === language);
+    button.setAttribute('aria-pressed', !isFlurps && button.dataset.language === language);
   }
 }
 
