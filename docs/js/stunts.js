@@ -5,6 +5,7 @@
 //   memes        Max and Tomsom improve the sign
 //   koekjes      Pejoe makes a cookie banner, and Super Gerit takes that literally
 //   zwaartekracht  Mielesgames and Max find a switch
+//   and the ones of js/streken.js
 //
 // In the console: mieles.stunt('flurps').
 // To add one: an entry in STUNTS. cast is who has to be there; act gets them in that order. The act of the first one is the
@@ -369,7 +370,15 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
     },
   };
 
+  // To put back what an act changed, also when it goes wrong halfway
+  const undo = [];
+  const later = (fn) => { undo.push(fn); };
+  const putBack = () => { while (undo.length) undo.pop()(); };
+  Object.assign(STUNTS, window.Streken?.({ home, building, road, walkers, say, begin, during, idle, land, snap, shake, isInside, clamp, mix, pick, width, size, put, pose, puppet, line, gather, frontStage, cheer, laugh, BLOCKY, later }));
+
   // ---------- when ----------
+  const PAUSE = 180000; // milliseconds between two of them, when nobody asked for one
+  let over = -Infinity;
   const CHANCE = 0.55;
   const tried = new Set(); // every stunt gets one chance per visit
   let running = null;
@@ -380,11 +389,16 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
     const [lead, ...rest] = cast;
     const { dir } = lead;
     yield* during(0.1, () => {}); // the others are ready then
-    yield* STUNTS[id].act(...cast);
-    for (const one of rest) one.isDone = true;
-    lead.dir = dir;
-    running = null;
-    window.Wereld?.lock(false);
+    try {
+      yield* STUNTS[id].act(...cast);
+    } finally {
+      putBack();
+      for (const one of rest) one.isDone = true;
+      lead.dir = dir;
+      running = null;
+      over = performance.now();
+      window.Wereld?.lock(false);
+    }
   }
 
   function start(id, cast) {
@@ -423,6 +437,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
       if (running) {
         if (!running.lead.act) { // it went wrong
           running = null;
+          putBack();
           window.Wereld?.lock(false);
           front?.down(walkers.filter((one) => one.el.closest('.stunt-stage')));
           document.querySelector('.stunt-crooked')?.classList.remove('stunt-crooked');
@@ -451,9 +466,10 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         if (isReady(w)) w.wait = Math.max(w.wait, 0.3); // waits for the others
         return false;
       }
-      if (w.act || w.going !== 'walk' || w.wait > 0 || !isInside(w) || speler?.isPlaying() || !isEmpty()) return false; // not while the visitor walks here
-      for (const [id, { cast, isPossible }] of Object.entries(STUNTS)) {
-        if (tried.has(id) || !cast.includes(mine) || STUNTS[id].isDone?.()) continue;
+      if (w.act || w.going !== 'walk' || w.wait > 0 || !isInside(w) || speler?.isPlaying() || !isEmpty() || performance.now() - over < PAUSE) return false; // not while the visitor walks here
+      // In another order every time, so the first ones do not always win
+      for (const [id, { cast, isPossible, season }] of Object.entries(STUNTS).sort(() => Math.random() - 0.5)) {
+        if (tried.has(id) || !cast.includes(mine) || STUNTS[id].isDone?.() || (season && !season())) continue;
         // Two of them is enough: a third one hears it, and comes
         const here = cast.map(find).filter((one) => one && !one.act && one.going === 'walk' && isInside(one));
         if (here.length < 2 || here.some((one) => one.plan?.isAsked) || window.Wereld?.isCentered() === false) continue;

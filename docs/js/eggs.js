@@ -113,6 +113,8 @@
     write('flurps-gevonden', false);
     write('memes', false); // and the real name back on the sign
     write('memes-gevonden', false);
+    write('verf', 'paars'); // and the old paint on the building
+    write('verf-gevonden', false);
   }
 
   // ---------- pop-ups ----------
@@ -330,6 +332,7 @@
     watchArcade();
     if (read('flurps-gevonden', false)) load('/js/flurps.js').catch(() => {}); // the language that friends taped on the menu
     if (read('memes-gevonden', false)) load('/js/memes.js').catch(() => {}); // the new name on the sign
+    if (read('verf-gevonden', false)) load('/js/verf.js').catch(() => {}); // the paint of Bartjebro
     celebrate();
     if (preview) toast('🧪', both(['Voorproefje', 'Preview']), both([`Zo ziet de site eruit op ${preview}. mieles.feest() zet hem terug.`, `This is the site on ${preview}. mieles.feest() turns it back.`]));
   }

@@ -187,6 +187,11 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     },
   };
 
+  // And the ones of js/ontmoetingen.js
+  const more = window.Ontmoetingen?.({ road, say, put, size, during, idle, walkTo, snap, shake, clamp, mix, pick, width, pose, tell });
+  Object.assign(ALONE, more?.ALONE);
+  Object.assign(TOGETHER, more?.TOGETHER);
+
   // Farmer Harm has lost a chicken. There it is
   function* chase(a, b) {
     yield* tell(a, ['DAAR ben je!', 'THERE you are!'], 1.6);

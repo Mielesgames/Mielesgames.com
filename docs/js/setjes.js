@@ -151,6 +151,100 @@ window.Setjes = function ({ road, say, size, during, idle, walkTo, snap, shake, 
       yield* tell(w, ['Ze blijven nooit lang.', 'They never stay long.'], 1.9);
     }],
 
+    // His enemy. A drawing of Mielesgames himself, from an old Roblox shirt: assets/Home/shadow-toaf.png
+    schaduw: ['Toaf', function* (w) {
+      const x = clamp(w.x, 130, width() - 130);
+      yield* walkTo(w, x);
+      const side = x < width() / 2 ? 1 : -1; // where he comes from
+      w.dir = side;
+      const dark = document.createElement('div');
+      dark.className = 'schaduw-donker';
+      const villain = document.createElement('div');
+      villain.className = 'set-prop schaduw-toaf';
+      villain.innerHTML = '<img src="/assets/Home/shadow-toaf.png" alt="">';
+      let words = null;
+      const high = 236 * size();
+      const spot = { x: x + side * 620, up: 0, turn: 0, wide: 1, tall: 1 };
+      villain.style.height = `${high}px`;
+      const draw = () => { // he looks to the left on the drawing
+        villain.style.transform = `translate(${spot.x}px, ${-w.lane - spot.up}px) translateX(-50%) rotate(${spot.turn}deg) scale(${side * spot.wide}, ${spot.tall})`;
+        if (words) words.style.transform = `translate(${clamp(spot.x, 110, width() - 110)}px, ${-w.lane - spot.up - high * spot.tall - 16}px)`;
+      };
+      const quiet = () => { words?.remove(); words = null; };
+      const speak = function* (line, seconds) {
+        quiet();
+        w.talk = 0;
+        words = document.createElement('div');
+        words.className = 'friend-words';
+        words.innerHTML = window.Eggs.both(line);
+        road.append(words);
+        yield* during(seconds, (t, time) => { spot.turn = Math.sin(time * 9) * 2; draw(); w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6); });
+        spot.turn = 0;
+        quiet();
+      };
+      try {
+        road.before(dark);
+        road.append(villain);
+        draw();
+        yield* tell(w, ['Wordt het nou donker?', 'Is it getting dark?'], 1.6);
+        yield* during(1.5, (t, time) => { // on tiptoe
+          spot.x = x + side * mix(620, 135, t);
+          spot.up = Math.abs(Math.sin(time * 9)) * 12;
+          spot.turn = Math.sin(time * 9) * 5;
+          draw();
+          w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
+        });
+        spot.up = 0;
+        yield* speak(['Eindelijk. Toaf.', 'At last. Toaf.'], 1.8);
+        yield* tell(w, ['SHADOW TOAF!', 'SHADOW TOAF!'], 1.4);
+        yield* speak(['Ik ben jou. Maar dan met een cape.', 'I am you. But with a cape.'], 2.3);
+        yield* tell(w, ['En een zonnebril. Het is avond.', 'And sunglasses. It is evening.'], 2.2);
+        yield* speak(['GENOEG! Vecht!', 'ENOUGH! Fight!'], 1.4);
+        // The oldest move there is
+        const from = w.x;
+        const top = high * 0.92;
+        yield* during(0.75, (t) => {
+          w.x = mix(from, spot.x, t);
+          w.lift = top * t + 150 * size() * 4 * t * (1 - t);
+          w.pose = Avatar.move(w.person.avatar, 'jump', t);
+        });
+        shake();
+        yield* during(0.5, (t) => {
+          spot.tall = mix(1, 0.16, Math.min(1, t * 3));
+          spot.wide = mix(1, 1.6, Math.min(1, t * 3));
+          draw();
+          w.lift = high * 0.16 + 60 * size() * 4 * t * (1 - t);
+          w.pose = { rightArm: 40, leftArm: -40 };
+        });
+        const back = w.x;
+        yield* during(0.5, (t) => {
+          w.x = mix(back, from, t);
+          w.lift = high * 0.16 * (1 - t) + 50 * 4 * t * (1 - t);
+          w.pose = Avatar.move(w.person.avatar, 'jump', t);
+        });
+        w.lift = 0;
+        w.dir = side;
+        yield* speak(['Au. Mijn cape.', 'Ow. My cape.'], 1.8);
+        yield* during(0.4, (t) => { spot.tall = mix(0.16, 1, t); spot.wide = mix(1.6, 1, t); draw(); });
+        yield* tell(w, ['Volgende week weer?', 'Same time next week?'], 1.8);
+        yield* speak(['Dinsdag kan ik niet. Donderdag?', 'I cannot do Tuesday. Thursday?'], 2.4);
+        yield* tell(w, ['Donderdag is goed.', 'Thursday is fine.'], 1.7);
+        yield* speak(['MWAHAHA! Tot donderdag!', 'MWAHAHA! See you Thursday!'], 1.8);
+        dark.classList.add('is-gone');
+        yield* during(1.5, (t, time) => {
+          spot.x = x + side * mix(135, 640, t);
+          spot.up = Math.abs(Math.sin(time * 9)) * 12;
+          spot.wide = -1; // turns round
+          draw();
+          villain.style.opacity = Math.min(1, (1 - t) * 3);
+          w.pose = { rightArm: 145 + Math.sin(time * 12) * 14 };
+        });
+        yield* tell(w, ['Eigenlijk best een aardige vent.', 'Actually quite a nice guy.'], 2.2);
+      } finally {
+        for (const el of [dark, villain, words]) el?.remove();
+      }
+    }],
+
     // The street is flat. That does not help
     rollen: ['Gehaktbal', function* (w) {
       yield* tell(w, ['O nee. Ik voel een helling.', 'Oh no. I feel a slope.'], 1.8);
