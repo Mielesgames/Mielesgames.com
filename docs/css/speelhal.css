@@ -1,0 +1,89 @@
+/* The visitors of the arcade, js/speelhal.js. They walk behind the machines and below the list */
+.arcade-room {
+    position: relative;
+    isolation: isolate;
+}
+
+.arcade-floor {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1; /* in front of the wall and the carpet, behind everything else */
+    height: 240px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* The buttons of the list go first, but in between you can click on somebody */
+.visitor {
+    position: absolute;
+    bottom: 24px;
+    left: 0;
+    width: 0;
+    font-family: var(--pixel-font);
+}
+
+.visitor canvas {
+    position: absolute;
+    left: 0;
+    translate: -50% 0;
+    image-rendering: auto;
+}
+
+.visitor i {
+    position: absolute;
+    bottom: 0;
+    left: -30px;
+    width: 60px;
+    height: 170px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.visitor b,
+.visitor p {
+    position: absolute;
+    bottom: 188px;
+    left: 0;
+    width: max-content;
+    margin: 0;
+    translate: -50% 0;
+}
+
+.visitor b {
+    padding: 1px 8px 3px;
+    background: rgb(18 11 36 / 75%);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.visitor p {
+    z-index: 1;
+    bottom: 150px;
+    max-width: min(230px, 80vw);
+    padding: 7px 10px 9px;
+    border: 4px solid #1d1336;
+    background: white;
+    color: black;
+    font-size: 17px;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.visitor:has(p) b {
+    display: none;
+}
+
+/* On a small screen the machines fill the width: then they have a carpet of their own, between the machines and the list */
+@media (max-width: 1150px) {
+    .arcade-floor {
+        position: relative;
+        z-index: auto;
+        height: 200px;
+        margin-top: -1px;
+        background: var(--carpet);
+    }
+
+    .visitor {
+        bottom: 12px;
+    }
+}

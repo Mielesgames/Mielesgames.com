@@ -1,0 +1,178 @@
+/* /vrienden: js/vriendenlijst.js */
+.friends-page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+    font-family: var(--pixel-font);
+    font-size: 18px;
+    line-height: 1.4;
+}
+
+.friends-page h1 {
+    margin: 0;
+    color: var(--yellow);
+    font-size: 44px;
+    line-height: 1.1;
+}
+
+.friends-page h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.friends-page p {
+    margin: 0 0 16px;
+}
+
+.friends-page .friends-message {
+    min-height: 26px;
+    margin: 12px 0;
+    color: var(--yellow);
+}
+
+.friends-box {
+    margin-bottom: 20px;
+    padding: 20px;
+    border: 4px solid var(--gold);
+    background: #1d1336;
+}
+
+.friends-box > :last-child {
+    margin-bottom: 0;
+}
+
+.friends-list + h2 {
+    margin-top: 24px;
+}
+
+.friends-page button {
+    min-height: 44px;
+    padding: 6px 16px 8px;
+    border: 0;
+    background: var(--yellow);
+    color: black;
+    font: 18px var(--pixel-font);
+    cursor: pointer;
+}
+
+.friends-page button:hover {
+    filter: brightness(1.1);
+}
+
+.friends-page button:disabled {
+    opacity: 0.5;
+}
+
+.friends-page .friends-discord {
+    background: #5865f2;
+    color: white;
+}
+
+.friends-page .friends-small {
+    background: #4b377a;
+    color: white;
+}
+
+.friends-face {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border: 4px solid #4b377a;
+    background: #372759;
+}
+
+.friends-me {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.friends-me .friends-face {
+    width: 96px;
+    height: 96px;
+    border-color: var(--yellow);
+}
+
+.friends-form {
+    margin: 16px 0;
+}
+
+.friends-form label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.friends-form div,
+.friends-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.friends-form input {
+    flex: 1 1 200px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 12px 8px;
+    border: 4px solid #4b377a;
+    border-radius: 0;
+    background: #120b24;
+    color: white;
+    font: 18px var(--pixel-font);
+}
+
+#field-code,
+#field-recovery {
+    font-family: Consolas, Menlo, monospace;
+    text-transform: uppercase;
+}
+
+.friends-form input::placeholder {
+    color: #8f84b0;
+}
+
+.friends-page .friends-code {
+    color: var(--yellow);
+    font-family: Consolas, Menlo, monospace; /* in the pixel font a Z looks like a 2 */
+    font-size: clamp(20px, 5.4vw, 30px);
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+}
+
+.friends-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.friends-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 4px solid #2e1f51;
+}
+
+.friends-list b {
+    flex: 1 1 140px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.friends-list small {
+    color: #a99fc9;
+    font-size: 16px;
+}
+
+.friends-list .is-online {
+    color: var(--yellow);
+}
+
+.friends-box summary {
+    font-size: 20px;
+    cursor: pointer;
+}

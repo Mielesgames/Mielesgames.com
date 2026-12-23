@@ -1,0 +1,286 @@
+// What ordinary people on the street of the homepage do, those without the name of a friend. So there is something to see
+// too when you did not make an avatar yet. js/vrienden.js loads this and lends its tools.
+//
+// ALONE: one person does something. TOGETHER: two of them who meet. An act is a generator, see the top of js/sloper.js. The
+// other one in TOGETHER is a puppet: goal is a place to walk to, order is a pose (a function of the time).
+// In the console: mieles.voorbij('rij').
+window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet, tell, idOf, add, speler }) {
+  const { unlock, both } = window.Eggs;
+  const ALONE_CHANCE = 0.4;
+  const TOGETHER_CHANCE = 0.6;
+  const setOf = (w) => Avatar.find('head', w.person.avatar.parts.head.item)?.set;
+  const isOrdinary = (w) => !idOf(w.person) && !w.isPlayer;
+  const isReady = (w) => !w.act && !w.away && w.going === 'walk' && w.wait <= 0 && isInside(w) && isSeen(w);
+  const still = (w, time) => Avatar.move(w.person.avatar, 'idle', time / 2.6);
+
+  const ALONE = {
+    // Laces are difficult when you do not have any
+    * veter(w) {
+      yield* tell(w, ['Wacht, mijn veter.', 'Wait, my shoelace.'], 1.6);
+      yield* during(2.4, (t, time) => { w.pose = { body: 34, head: 14, rightArm: -58 + snap(time, 0.12) * 10, leftArm: -50 + snap(time, 0.12, 1) * 10, rightLeg: -34, leftLeg: -20 }; });
+      yield* tell(w, pick([['Ik heb geen veters.', 'I have no shoelaces.'], ['Ik heb niet eens schoenen. Getekend, zijn ze.', 'These are not even shoes. They are drawn on.']]), 2.4);
+    },
+
+    * bellen(w) {
+      const call = pick([
+        [['Hallo? Ja. Nee. Ja.', 'Hello? Yes. No. Yes.'], ['Ik sta op een homepage.', 'I am on a homepage.'], ['Nee, HOMEPAGE. Niet camping.', 'No, a HOMEPAGE. Not a campsite.']],
+        [['Met mij. Ben jij dat?', 'It is me. Is that you?'], ['O. Ik heb mezelf gebeld.', 'Oh. I called myself.'], ['Ik was in gesprek.', 'I was busy.']],
+        [['Ja, ik ben er bijna.', 'Yes, I am almost there.'], ['Ik zie de deur al.', 'I can see the door already.'], ['Ik loop er wel gewoon voorbij.', 'I will just walk past it, though.']],
+      ]);
+      for (const line of call) {
+        say(w, line, 2.3);
+        yield* during(2.4, (t, time) => { w.pose = { ...pose('idle', 'telefoon', time / 2.6), rightArm: -150, head: 6 + Math.sin(time * 3) * 4 }; });
+      }
+    },
+
+    // Sans has the only bench
+    * bankje(w) {
+      const sans = building.querySelector('.sans');
+      const box = sans.getBoundingClientRect();
+      const x = (box.left + box.right) / 2 - road.getBoundingClientRect().left;
+      const side = x > width() / 2 ? -1 : 1;
+      yield* walkTo(w, clamp(x + side * 95, 45, width() - 45));
+      w.dir = -side;
+      yield* tell(w, ['Is deze plek vrij?', 'Is this seat taken?'], 2.2);
+      yield* idle(w, 1.8);
+      yield* tell(w, ['...', '...'], 1.4);
+      sans.click(); // he stands up. Or sits down again
+      yield* tell(w, pick([['O, dank u. Nee, blijf zitten. Nee, sta. Laat maar.', 'Oh, thank you. No, stay seated. No, stand. Never mind.'], ['Rustige buurman. Mag ik wel.', 'Quiet neighbour. I like that.']]), 2.8);
+    },
+
+    // Somebody has glued it to the street
+    * muntje(w) {
+      const coin = put('<img src="/assets/Home/coin.png" alt="" width="24" height="24">', 'friend-coin');
+      const x = clamp(w.x + w.dir * 130, 60, width() - 60);
+      coin.style.transform = `translate(${x}px, ${-w.lane + 4}px)`;
+      yield* walkTo(w, x - w.dir * 34);
+      yield* tell(w, ['Een muntje!', 'A coin!'], 1.4);
+      yield* during(2.4, (t, time) => { w.pose = { body: 38 - Math.abs(Math.sin(time * 7)) * 14, rightArm: -52, leftArm: -46, rightLeg: -24, leftLeg: 12, x: snap(time, 0.07) * 2 }; });
+      yield* tell(w, ['Vastgelijmd. Wie doet dat?', 'Glued down. Who does that?'], 2);
+      yield* during(0.9, (t, time) => { w.pose = { body: 40, rightArm: -52, leftArm: -46, x: snap(time, 0.04) * 4 }; });
+      // It lets go, and so does he
+      yield* during(0.8, (t) => {
+        w.pose = pose('death', 'omvallen', t);
+        coin.style.transform = `translate(${mix(x, x - w.dir * 260, t)}px, ${-w.lane - 700 * t}px)`;
+      });
+      shake();
+      coin.remove();
+      yield* idle(w, 0.6);
+      yield* tell(w, ['Hebbes. Waar is hij?', 'Got it. Where is it?'], 2.2);
+    },
+
+    * dansje(w) {
+      yield* tell(w, ['Niemand kijkt.', 'Nobody is looking.'], 1.5);
+      yield* during(3, (t, time) => { w.pose = pose('win', 'floss', time * 1.6); });
+      yield* during(0.7, () => { w.pose = { head: -4, rightArm: 20, leftArm: -20 }; });
+      yield* tell(w, ['Jij keek.', 'You were looking.'], 2);
+    },
+
+    // Trips over something that does not belong on a homepage
+    * knop(w) {
+      const { dir } = w;
+      yield* walkTo(w, clamp(w.x + dir * 40, 70, width() - 70));
+      speler?.drop(w.x + dir * 70, 60);
+      yield* during(1.1, (t) => { w.pose = pose('death', 'omvallen', t); w.x = clamp(w.x + dir * 0.6, 50, width() - 50); });
+      shake();
+      yield* idle(w, 0.4);
+      yield* tell(w, ['Wie laat hier een knop liggen?', 'Who leaves a button lying around here?'], 2.4);
+      yield* tell(w, ['Niet indrukken. Of wel. Ik ben je moeder niet.', 'Do not press it. Or do. I am not your mother.'], 2.6);
+    },
+  };
+
+  const TOGETHER = {
+    // Both step aside, to the same side
+    * opzij(a, b, side) {
+      for (const line of [['Pardon.', 'Excuse me.'], ['O, sorry.', 'Oh, sorry.'], ['Nee, na jou.', 'No, after you.']]) {
+        const one = line[0] === 'O, sorry.' ? b : a;
+        (one === a ? b : a).talk = 0;
+        say(one, line, 1.3);
+        yield* during(1.4, (t, time) => {
+          const step = Math.sin(t * Math.PI * 2) * 26;
+          a.pose = { x: step * side, body: step * 0.3, rightArm: -20, leftArm: 20 };
+          b.order = () => ({ x: step * side, body: -step * 0.3, rightArm: -20, leftArm: 20 });
+          void time;
+        });
+      }
+      b.order = null;
+      a.talk = 0;
+      say(b, ['Zo komen we er nooit.', 'We will never get there like this.'], 1.8);
+      yield* idle(a, 1.9);
+      // Over him, then
+      const from = a.x;
+      const to = clamp(b.x - side * 95, 45, width() - 45);
+      a.dir = Math.sign(to - from) || 1;
+      b.order = () => ({ high: 0.62, head: 16, rightArm: 40, leftArm: -40 });
+      yield* during(0.95, (t) => {
+        a.x = mix(from, to, t);
+        a.lift = 215 * size() * 4 * t * (1 - t);
+        a.pose = Avatar.move(a.person.avatar, 'jump', t);
+      });
+      a.lift = 0;
+      shake();
+      b.order = null;
+      yield* tell(a, ['Opgelost.', 'Solved.'], 1.6);
+    },
+
+    * groet(a, b) {
+      a.pose = still(a, 0);
+      const wave = (time) => ({ rightArm: 145 + Math.sin(time * 14) * 16 });
+      say(a, ['HOI!', 'HI!'], 1.6);
+      yield* during(1.7, (t, time) => { a.pose = wave(time); });
+      a.talk = 0;
+      say(b, ['Ken ik jou?', 'Do I know you?'], 1.9);
+      yield* idle(a, 2);
+      yield* tell(a, ['Nee. Ik zwaaide naar iemand achter je.', 'No. I was waving at somebody behind you.'], 2.4);
+      a.talk = 0;
+      b.dir *= -1;
+      yield* idle(a, 1);
+      say(b, ['Daar staat niemand.', 'There is nobody there.'], 2);
+      yield* idle(a, 2.1);
+      b.dir *= -1;
+      yield* tell(a, ['Dan zwaait hij straks wel terug.', 'Then he will wave back later.'], 2.4);
+    },
+
+    // Nobody knows what for
+    * rij(a, b, side) {
+      b.dir = side * -1; // with his back to a
+      yield* tell(a, ['Is dit de rij?', 'Is this the queue?'], 1.9);
+      say(b, ['Ja. Achteraan sluiten.', 'Yes. Join the end.'], 2);
+      yield* idle(a, 2.1);
+      yield* during(2, (t, time) => { a.pose = pose('idle', 'ongeduldig', time / 1.6); });
+      yield* tell(a, ['Waar is de rij voor?', 'What is the queue for?'], 2);
+      b.dir = side;
+      say(b, ['Geen idee. Jij kwam achter mij staan.', 'No idea. You came and stood behind me.'], 2.4);
+      yield* idle(a, 2.5);
+      yield* tell(a, ['Dan ben ik de tweede. Mooi.', 'Then I am second. Nice.'], 2.2);
+    },
+
+    // Rock, paper, scissors with hands that cannot do scissors
+    * steen(a, b) {
+      yield* tell(a, ['Steen, papier, schaar?', 'Rock, paper, scissors?'], 1.7);
+      for (const line of [['Eén, twee, drie!', 'One, two, three!'], ['Nog een keer!', 'Again!']]) {
+        say(a, line, 1.4);
+        yield* during(1.5, (t, time) => {
+          const arm = -70 + Math.abs(Math.sin(time * 6.3)) * 40;
+          a.pose = { rightArm: arm };
+          b.order = () => ({ rightArm: arm });
+        });
+        a.talk = 0;
+        say(b, ['Steen. Jij ook.', 'Rock. You too.'], 1.5);
+        yield* idle(a, 1.6);
+      }
+      b.order = null;
+      yield* tell(a, ['Wij kunnen alleen steen, hè?', 'We can only do rock, right?'], 2);
+      say(b, ['Ik heb geen vingers.', 'I have no fingers.'], 2);
+      yield* idle(a, 2.1);
+    },
+
+    * duel(a, b) {
+      yield* tell(a, ['Kun jij dit ook?', 'Can you do this too?'], 1.4);
+      yield* during(2.2, (t, time) => { a.pose = pose('win', 'floss', time * 1.6); });
+      say(b, ['Makkelijk.', 'Easy.'], 1.6);
+      b.order = (time) => pose('win', 'radslag', time * 0.9);
+      yield* idle(a, 2.2);
+      a.talk = 0;
+      say(a, ['Oké. Samen dan.', 'Fine. Together then.'], 1.8);
+      b.order = (time) => pose('win', 'dab', time * 0.9);
+      yield* during(3, (t, time) => { a.pose = pose('win', 'dab', time * 0.9); });
+      b.order = null;
+    },
+  };
+
+  // Farmer Harm has lost a chicken. There it is
+  function* chase(a, b) {
+    yield* tell(a, ['DAAR ben je!', 'THERE you are!'], 1.6);
+    say(b, ['Tok.', 'Bawk.'], 1.2);
+    yield* idle(a, 1.2);
+    say(a, ['Hier blijven! Je moet nog een ei leggen!', 'Come back! You still have to lay an egg!'], 3);
+    const run = a.x < b.x ? 1 : -1;
+    const goals = run > 0 ? [width() - 60, 60] : [60, width() - 60];
+    for (const goal of goals) {
+      b.goal = goal;
+      yield* walkTo(a, goal - Math.sign(goal - a.x) * 110, 165);
+    }
+    yield* tell(a, ['Pfff. Hou dat ei maar.', 'Phew. Keep the egg then.'], 2.2);
+    say(b, ['TOK.', 'BAWK.'], 1.6);
+    yield* idle(a, 1.7);
+  }
+
+  function* alone(w, kind) {
+    const { dir } = w;
+    yield* ALONE[kind](w);
+    w.dir = dir;
+    w.lift = 0;
+  }
+  function* together(a, b, kind) {
+    const { dir } = a;
+    const side = a.x < b.x ? -1 : 1;
+    yield* during(0.1, () => {}); // the other one is ready then
+    b.goal = clamp(b.x, 150, width() - 150);
+    yield* walkTo(a, b.goal + side * 95);
+    for (let time = 0; b.goal !== null && time < 5; time += yield) a.pose = still(a, time);
+    a.dir = -side;
+    b.dir = side;
+    yield* (kind === 'kip' ? chase(a, b) : TOGETHER[kind](a, b, side));
+    b.isDone = true;
+    a.dir = dir;
+  }
+
+  let wanted = null; // asked for in the console
+  let last = null; // not the same twice in a row
+  const choose = (kinds) => {
+    last = pick(kinds.filter((one) => one !== last));
+    return last;
+  };
+  const start = (a, b, kind) => {
+    begin(b, puppet(b, 60));
+    begin(a, together(a, b, kind));
+  };
+
+  window.mieles.voorbij = (kind) => {
+    unlock('console');
+    const all = [...Object.keys(ALONE), ...Object.keys(TOGETHER)];
+    if (!all.includes(kind)) return all.join(', ');
+    if (isCalm) return '🧘';
+    wanted = kind;
+    const here = walkers.filter(isOrdinary).length;
+    for (let i = here; i < (TOGETHER[kind] ? 2 : 1); i++) add({ avatar: Avatar.random(), lines: [['Hoi.', 'Hi.']] }, i % 2 ? 'right' : 'left').catch(() => {});
+    return '👋';
+  };
+
+  return {
+    meet(w) {
+      if (!isOrdinary(w) || Math.random() > ALONE_CHANCE) return;
+      w.whim = width() * (0.2 + Math.random() * 0.6); // there he gets an idea
+      w.visits = false;
+    },
+    // Every frame, for everybody on the street
+    move(w) {
+      if (!isOrdinary(w) || !isReady(w)) return;
+      if (wanted && ALONE[wanted]) {
+        const kind = wanted;
+        wanted = null;
+        begin(w, alone(w, kind));
+        return;
+      }
+      for (const other of walkers) {
+        if (other === w || !isOrdinary(other) || !isReady(other)) continue;
+        if (wanted) {
+          const kind = wanted;
+          wanted = null;
+          start(w, other, kind);
+          return;
+        }
+        w.known ??= new Set();
+        if (Math.abs(other.x - w.x) > 170 || w.known.has(other) || other.known?.has(w)) continue;
+        w.known.add(other);
+        const sets = [setOf(w), setOf(other)];
+        if (sets.includes('Kip') && sets.includes('Boer Harm')) return start(...(sets[0] === 'Kip' ? [other, w] : [w, other]), 'kip');
+        if (Math.random() < TOGETHER_CHANCE) return start(w, other, choose(Object.keys(TOGETHER)));
+      }
+      if (w.whim === undefined || (w.x - w.whim) * w.dir < 0) return;
+      w.whim = undefined;
+      begin(w, alone(w, choose(Object.keys(ALONE).filter((one) => one !== 'knop' || speler?.isFree()))));
+    },
+  };
+};

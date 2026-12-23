@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Friends - Mielesgames" data-nl="Vrienden - Mielesgames">Friends - Mielesgames</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The site is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/eggs.js" defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/eggs.css">
+  <link rel="stylesheet" href="css/vriendenlijst.css">
+  <script src="js/avatar.js" defer></script>
+  <script src="js/profiel.js" defer></script>
+  <script src="js/vriendenlijst.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="header-name" href="/"><img src="assets/Icons/mielesgames.png" alt="" width="200" height="200">Mielesgames</a>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"></button>
+    <nav class="menu" id="menu" aria-label="Main" popover>
+      <a href="/">Home</a>
+      <a href="/games">Games</a>
+      <a href="/avatar">Avatar</a>
+      <a href="/gereedschap">Tools</a>
+      <a class="menu-friends" href="/vrienden" aria-current="page"><span class="menu-icon" aria-hidden="true">👥</span><span lang="en">Friends</span><span lang="nl">Vrienden</span></a>
+      <a class="menu-achievements" href="/prestaties"><span class="menu-cup" aria-hidden="true">🏆</span><span lang="en">Achievements</span><span lang="nl">Prestaties</span></a>
+      <a href="/about"><span lang="en">About</span><span lang="nl">Over</span></a>
+      <button class="language-button" popovertarget="language" aria-label="Language / Taal"><span lang="en">EN</span><span lang="nl">NL</span></button>
+      <div class="window language" id="language" aria-labelledby="language-title" popover>
+        <div class="window-title">
+          <h2 id="language-title"><span lang="en">Language</span><span lang="nl">Taal</span></h2>
+          <button class="window-close" popovertarget="language" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+        </div>
+        <div class="language-choice">
+          <button data-language="nl" popovertarget="language" popovertargetaction="hide">Nederlands</button>
+          <button data-language="en" popovertarget="language" popovertargetaction="hide">English</button>
+        </div>
+        <p><span lang="en">For the whole site and all games.</span><span lang="nl">Voor de hele site en alle games.</span></p>
+      </div>
+      <div class="menu-socials">
+        <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="Youtube"></a>
+        <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="Twitch"></a>
+        <a href="https://twitter.com/mielesgames"><img src="assets/Icons/twitter.png" alt="Twitter"></a>
+        <a href="https://www.roblox.com/users/529495773/profile"><img src="assets/Icons/roblox.png" alt="Roblox"></a>
+      </div>
+    </nav>
+  </header>
+  <main class="friends-page">
+    <h1><span lang="en">Friends</span><span lang="nl">Vrienden</span></h1>
+    <noscript>JavaScript, please.</noscript>
+  </main>
+</body>
+</html>

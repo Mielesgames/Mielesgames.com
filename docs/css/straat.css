@@ -1,0 +1,279 @@
+/* More things on the street of the homepage: the car of Bart and Max (js/vrienden.js), the coin of js/voorbijgangers.js,
+   and player 1 (js/speler.js) */
+.friend-coin,
+.friend-car,
+.friend-smoke,
+.friend-bolt,
+.player-coin,
+.play-egg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+}
+
+.friend-car {
+    z-index: 97; /* somebody can lie under it */
+}
+
+.friend-car img {
+    display: block;
+    width: 100%;
+    image-rendering: pixelated;
+}
+
+.friend-car img + img,
+.friend-car.is-open img {
+    display: none;
+}
+
+.friend-car.is-open img + img {
+    display: block;
+}
+
+.friend-smoke {
+    z-index: 98;
+}
+
+.friend-smoke::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: -14px;
+    width: 28px;
+    height: 28px;
+    background: #8b8798;
+    clip-path: polygon(25% 0, 75% 0, 75% 25%, 100% 25%, 100% 75%, 75% 75%, 75% 100%, 25% 100%, 25% 75%, 0 75%, 0 25%, 25% 25%);
+    animation: friend-smoke 1.1s steps(8) forwards;
+}
+
+@keyframes friend-smoke {
+    to {
+        transform: translateY(-90px) scale(2);
+        opacity: 0;
+    }
+}
+
+.friend-bolt {
+    z-index: 98;
+    width: 12px;
+    height: 12px;
+    border: 4px solid #59606b;
+    background: #1d1336;
+}
+
+.friend-coin img {
+    display: block;
+    translate: -50% 0;
+    image-rendering: pixelated;
+}
+
+/* ---------- player 1 ---------- */
+.play-egg {
+    z-index: 101;
+    transform: translate(var(--x), -16px);
+    animation: play-egg 0.9s;
+}
+
+@keyframes play-egg {
+    0% { transform: translate(var(--x), var(--from)); animation-timing-function: ease-in; }
+    50% { transform: translate(var(--x), -16px); animation-timing-function: ease-out; }
+    70% { transform: translate(var(--x), -70px); animation-timing-function: ease-in; }
+    100% { transform: translate(var(--x), -16px); }
+}
+
+.play-egg button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px 16px;
+    border: 4px solid #1d1336;
+    background: var(--yellow);
+    box-shadow: inset 0 -6px #8f961c;
+    color: black;
+    font: 600 26px/1 var(--pixel-font);
+    translate: -50% 0;
+    pointer-events: auto;
+    cursor: pointer;
+    animation: play-glow 1.2s steps(2) infinite;
+}
+
+.play-egg button::before {
+    content: "";
+    width: 18px;
+    height: 24px;
+    background: black;
+    clip-path: polygon(0 0, 34% 0, 34% 17%, 67% 17%, 67% 34%, 100% 34%, 100% 67%, 67% 67%, 67% 84%, 34% 84%, 34% 100%, 0 100%);
+}
+
+@keyframes play-glow {
+    50% { filter: brightness(1.25); }
+}
+
+.player-coin {
+    z-index: 60;
+    width: 32px;
+    height: 32px;
+    margin-left: -16px;
+    image-rendering: pixelated;
+}
+
+.walker.is-player b {
+    background: var(--yellow);
+    color: black;
+}
+
+.player-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    color: white;
+    font: 600 20px/1 var(--pixel-font);
+    pointer-events: none;
+}
+
+.player-panel p {
+    position: absolute;
+    top: 16px;
+    left: 64px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 8px 12px;
+    background: rgb(18 11 36 / 80%);
+}
+
+.player-panel p img {
+    image-rendering: pixelated;
+}
+
+.player-panel .player-help {
+    top: 64px;
+    font-size: 16px;
+}
+
+.player-panel button {
+    border: 4px solid #1d1336;
+    background: #5b4790;
+    color: white;
+    font: inherit;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.player-panel .player-stop {
+    position: absolute;
+    top: 16px;
+    right: 64px;
+    height: 40px;
+    padding: 0 14px 3px;
+}
+
+.player-pad {
+    display: none;
+    position: fixed;
+    inset: auto 10px 12px;
+    gap: 8px;
+}
+
+.player-pad button {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    background: 50% / 18px 30px no-repeat rgb(91 71 144 / 85%);
+    font-size: 26px;
+}
+
+.player-pad [data-key="left"] {
+    background-image: url("../assets/Icons/arrow-left.svg");
+}
+
+.player-pad [data-key="right"] {
+    margin-right: auto;
+    background-image: url("../assets/Icons/arrow-right.svg");
+}
+
+.player-pad [data-key="jump"]::before {
+    content: "";
+    display: block;
+    height: 30px;
+    background: url("../assets/Icons/arrow-right.svg") 50% / 18px 30px no-repeat;
+    rotate: -90deg;
+}
+
+/* The other players: js/samen.js */
+.walker.is-other b {
+    background: #8fb7e8;
+    color: black;
+}
+
+.player-talk {
+    position: absolute;
+    top: 104px;
+    left: 64px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-width: min(560px, 100% - 128px);
+    font-size: 16px;
+}
+
+.player-talk span {
+    padding: 6px 12px 8px;
+    background: rgb(18 11 36 / 80%);
+}
+
+.player-talk.is-alone button {
+    display: none;
+}
+
+.player-talk button {
+    padding: 5px 10px 7px;
+}
+
+/* One row on a phone, to swipe through */
+@media (max-width: 700px), (pointer: coarse) {
+    .player-talk {
+        top: 2px;
+        left: 8px;
+        right: 8px;
+        flex-wrap: nowrap;
+        max-width: none;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .player-talk > * {
+        flex: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .player-pad {
+        display: flex;
+    }
+
+    .player-panel .player-help {
+        display: none;
+    }
+
+    /* Close to the buttons: the top of the page can be out of sight */
+    .player-panel p,
+    .player-panel .player-stop {
+        position: fixed;
+        top: auto;
+        bottom: 86px;
+    }
+
+    .player-panel p {
+        left: 10px;
+    }
+
+    .player-panel .player-stop {
+        right: 10px;
+    }
+}

@@ -89,6 +89,8 @@ sans.addEventListener('click', () => {
   const size = () => (home.clientWidth > 700 ? 0.75 : 0.6); // pixels per avatar unit
   const doorX = () => door.offsetLeft + door.offsetWidth / 2 + door.offsetParent.offsetLeft;
   const walkers = [];
+  // What you see of the street now. js/wereld.js scrolls it
+  const view = () => window.Wereld?.view() || { left: 0, right: home.clientWidth };
 
   // from: 'left', 'right', 'door' or a place on the street in pixels
   async function add(person, from) {
@@ -115,7 +117,7 @@ sans.addEventListener('click', () => {
     }
     const w = {
       el, parts, person, height, ctx: canvas.getContext('2d'), zoom: scale * dpr,
-      x: from === 'left' ? -80 : from === 'right' ? home.clientWidth + 80 : from === 'door' ? doorX() : from,
+      x: from === 'left' ? view().left - 80 : from === 'right' ? view().right + 80 : from === 'door' ? doorX() : from,
       dir: from === 'left' ? 1 : from === 'right' ? -1 : pick([-1, 1]),
       lane: between(6, 30), // how far from the edge of the page
       deep: from === 'door' ? 1 : 0, // 1: inside the arcade, 0: on the street
@@ -139,7 +141,8 @@ sans.addEventListener('click', () => {
     w.el.append(bubble);
     // Not over the edge of the screen
     const half = bubble.offsetWidth / 2 + 8;
-    bubble.style.translate = `calc(-50% + ${Math.round(Math.max(half - w.x, 0) + Math.min(home.clientWidth - half - w.x, 0))}px) 0`;
+    const { left, right } = view();
+    bubble.style.translate = `calc(-50% + ${Math.round(Math.max(left + half - w.x, 0) + Math.min(right - half - w.x, 0))}px) 0`;
     w.talk = seconds;
   }
 
@@ -258,7 +261,12 @@ sans.addEventListener('click', () => {
   new IntersectionObserver(([entry]) => {
     isVisible = entry.isIntersecting;
     if (isVisible) requestAnimationFrame(frame);
-  }, { rootMargin: '200px' }).observe(document.querySelector('.street'));
+  }, { rootMargin: '200px' }).observe(home.parentElement); // also when you look at the land next to it
+
+  function leave(i) {
+    walkers[i].el.remove();
+    walkers.splice(i, 1);
+  }
 
   function frame(now) {
     if (!isVisible || now === last) return;
@@ -267,19 +275,28 @@ sans.addEventListener('click', () => {
     requestAnimationFrame(frame); // first, so one mistake in an act does not stop the whole street
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i];
-      move(w, dt);
-      if (!w.act && (w.x < -100 || w.x > home.clientWidth + 100 || (w.going === 'in' && w.deep >= 1))) {
-        w.el.remove();
-        walkers.splice(i, 1);
-      } else {
-        show(w, now / 1000);
+      // Out of sight he stands still, and that costs nothing. Back in sight within two seconds: then he has walked on
+      // meanwhile. After that he is gone. Somebody who is busy with something goes on, the others count on him
+      if (!w.act) {
+        const { left, right } = view();
+        const ahead = w.x + (w.going === 'walk' && w.wait <= 0 ? w.dir * w.speed * (w.away || 0) : 0);
+        if (ahead < left - 110 || ahead > right + 110) {
+          w.away = (w.away || 0) + dt;
+          if (w.away > 2) leave(i);
+          continue;
+        }
+        for (; w.away > 0; w.away -= 0.05) if (!w.act) move(w, 0.05);
       }
+      w.away = 0;
+      move(w, dt);
+      if (!w.act && w.going === 'in' && w.deep >= 1) leave(i);
+      else show(w, now / 1000);
     }
     next -= dt;
-    if (next < 0 && walkers.length < most() && !isBusy) {
+    if (next < 0 && walkers.filter((w) => !w.isPlayer && !w.away).length < most() && !isBusy) {
       next = between(3, 8);
       isBusy = true;
-      add(nextPerson(), pick(['left', 'right', 'left', 'right', 'door'])).catch(() => {}).finally(() => { isBusy = false; });
+      add(nextPerson(), pick(['left', 'right', 'left', 'right', ...(doorX() > view().left && doorX() < view().right ? ['door'] : [])])).catch(() => {}).finally(() => { isBusy = false; });
     }
   }
 })();

@@ -365,10 +365,13 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
     for (const one of rest) one.isDone = true;
     lead.dir = dir;
     running = null;
+    window.Wereld?.lock(false);
   }
 
   function start(id, cast) {
     running = { id, lead: cast[0] };
+    window.Wereld?.center(true);
+    window.Wereld?.lock(true);
     wanted = null;
     for (const one of cast) one.plan = null;
     for (const one of cast.slice(1)) begin(one, puppet(one, 90));
@@ -377,6 +380,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
 
   function want(id) {
     wanted = { id, until: performance.now() + 45000 };
+    window.Wereld?.center(); // they need the whole screen
     tried.add(id);
     STUNTS[id].cast.forEach((one, i) => { if (!find(one)) invite(one, i % 2 ? 'right' : 'left'); });
   }
@@ -396,7 +400,10 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
     // Every frame, for everybody on the street
     check(w) {
       if (running) {
-        if (!running.lead.act) running = null; // it went wrong
+        if (!running.lead.act) { // it went wrong
+          running = null;
+          window.Wereld?.lock(false);
+        }
         else return false;
       }
       const mine = idOf(w.person);
@@ -426,7 +433,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         if (tried.has(id) || !cast.includes(mine)) continue;
         // Two of them is enough: a third one hears it, and comes
         const here = cast.map(find).filter((one) => one && !one.act && one.going === 'walk' && isInside(one));
-        if (here.length < 2) continue;
+        if (here.length < 2 || here.some((one) => one.plan?.isAsked) || window.Wereld?.isCentered() === false) continue;
         tried.add(id);
         if (Math.random() < CHANCE && isPossible()) {
           want(id);

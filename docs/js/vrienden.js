@@ -3,7 +3,7 @@
 // they have something to say to each other. js/sloper.js loads this and lends its tools.
 // In the console: mieles.max('ur'), mieles.pejoe('doolhof'), mieles.tomsom('deuren') and mieles.samen('max', 'pejoe').
 // To add a friend: a new entry in PEOPLE, and in MEETINGS what happens when they meet the others. An act is a generator, see the top of js/sloper.js.
-window.Vrienden = function ({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width }) {
+window.Vrienden = function ({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, isSeen, clamp, mix, pick, width, speler }) {
   const { toast, both, unlock } = window.Eggs;
   const CHANCE = 0.4;
 
@@ -344,6 +344,24 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         if (others.length) say(w, pick([['Hihi. :3', 'Hihi. :3'], ['Mijn werk hier is klaar. UwU', 'My work here is done. UwU']]), 2.2);
         else say(w, ['Niemand? Oké. :3', 'Nobody? Okay. :3'], 2.2);
         yield* during(2.2, (t, time) => { w.pose = pose('win', 'juichen', time); });
+      },
+
+      // One mistake, and there is a play button on the street. See js/speler.js
+      * speelknop(w) {
+        yield* tell(w, ['Nog één regeltje. Wat kan er misgaan?', 'Just one more line. What could go wrong?'], 2);
+        const screen = put('', 'friend-code');
+        screen.style.transform = `translate(${w.x}px, ${-above(w)}px)`;
+        const text = 'const knop = maakKnop();\nknop.tekst = "play";\nstraat.append(knop);\n// oeps, verkeerde pagina';
+        yield* during(3.6, (t, time) => {
+          screen.textContent = `${text.slice(0, Math.floor(text.length * t))}${time % 0.5 < 0.25 ? '█' : ' '}`;
+          w.pose = { rightArm: -74 + snap(time, 0.09) * 9, leftArm: -70 + snap(time, 0.09, 1) * 9, head: 8, body: 3 };
+        });
+        speler?.drop(w.x + w.dir * 100, 320);
+        yield* during(0.8, (t, time) => { w.pose = { rightArm: 140 + snap(time, 0.06) * 8, leftArm: -140 + snap(time, 0.06, 1) * 8 }; });
+        shake();
+        screen.remove();
+        yield* tell(w, ['Oeps. Die hoort in een game.', 'Oops. That one belongs in a game.'], 2.2);
+        yield* tell(w, ['Als je hem indrukt, ben ik niet verantwoordelijk. UwU', 'If you press it, I am not responsible. UwU'], 2.6);
       },
 
       // Programming, on nothing, on the street
@@ -1310,6 +1328,8 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       [[1, 'Weet je wat gek is?', 'You know what is weird?'], [0, 'Nou?', 'What?'], [1, 'Nee, ik vroeg het aan jou.', 'No, I was asking you.'], 'stil'],
       [[0, 'Die stoep is best lang.', 'This pavement is quite long.'], [1, 'Aan beide kanten.', 'On both sides.'], [0, 'Hm.', 'Hm.'], [1, 'Hm.', 'Hm.'], 'stil'],
       [[1, 'Wil je een filmpje zien?', 'Want to see a video?'], [0, 'Is het weer die ene?', 'Is it that one again?'], [1, 'Het is weer die ene.', 'It is that one again.'], 'lachen'],
+      [[1, 'De auto start niet.', 'The car does not start.'], [0, 'Heb je hem gevraagd?', 'Did you ask it?'], [1, 'Hij zei ur.', 'It said ur.'], 'auto'],
+      [[0, 'Vandaag krijgen we hem aan de praat.', 'Today we get it running.'], [1, 'Dat zei je gisteren ook.', 'You said that yesterday too.'], [0, 'Vandaag is het nog vroeg.', 'Today it is still early.'], 'auto'],
       [[0, 'Heb jij de quota gehaald?', 'Did you reach the quota?'], [1, 'Ik heb een lamp.', 'I have a lamp.'], [0, 'Is dat genoeg?', 'Is that enough?'], [1, 'Nee.', 'No.'], 'stil'],
     ],
     'bart pejoe': [
@@ -1385,6 +1405,112 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     mopper: [3, (t, time, who) => (who ? weighing(time) : grumpy(time))], // only Tomsom likes it
   };
 
+  // Bart (a) at the engine and Max (b) under the car. In the end it runs, and nobody is in it
+  function* wrench(a, b) {
+    const scale = size() / 0.75;
+    const half = 164 * scale;
+    const way = a.x > b.x ? 1 : -1; // where the front is
+    const x = clamp((a.x + b.x) / 2, Math.min(half + 78 * scale, width() / 2), Math.max(width() - half - 78 * scale, width() / 2));
+    const car = put('<img src="/assets/Home/car.png" alt=""><img src="/assets/Home/car-open.png" alt="">', 'friend-car');
+    car.style.width = `${half * 2}px`;
+    const at = (px, turn = 0, up = 6) => { car.style.transform = `translate(${px}px, ${-up}px) translate(-50%, 0) scaleX(${way}) rotate(${turn}deg)`; };
+    const puff = (px, up) => {
+      const smoke = put('', 'friend-smoke');
+      smoke.style.transform = `translate(${px}px, ${-up}px)`;
+      setTimeout(() => smoke.remove(), 1200);
+    };
+    const speak = (one, line, seconds) => {
+      (one === a ? b : a).talk = 0;
+      say(one, line, seconds);
+    };
+    const start = x - way * (width() / 2 + half + 140);
+    at(start);
+    b.goal = clamp(x - way * (half + 22 * scale), 30, width() - 30);
+    yield* walkTo(a, clamp(x + way * (half + 34 * scale), 40, width() - 40), 150);
+    a.dir = -way;
+    let puffs = 0;
+    yield* during(2.6, (t, time) => { // it rolls in, with hiccups
+      const s = 1 - (1 - t) ** 2;
+      at(mix(start, x, s), snap(time, 0.12) * (1 - t) * 2);
+      a.pose = Avatar.move(a.person.avatar, 'idle', time / 2.6);
+      if (time > puffs * 0.45) {
+        puffs += 1;
+        puff(mix(start, x, s) - way * half, 34);
+      }
+    });
+    speak(a, ['Hij rolt. Dat is al wat.', 'It rolls. That is something.'], 2);
+    yield* idle(a, 2);
+    car.classList.add('is-open');
+    // Max goes under it, only his legs stick out
+    b.dir = -way;
+    const lying = (time) => ({ ...pose('death', 'omvallen', 1), rightLeg: Math.sin(time * 3) * 10, leftLeg: -Math.sin(time * 2.4) * 10 });
+    yield* during(0.7, (t) => {
+      b.order = pose('death', 'omvallen', t);
+      a.pose = { body: 20, rightArm: -78, leftArm: -60, head: 10 };
+    });
+    const work = (seconds) => during(seconds, (t, time) => {
+      b.order = lying(time);
+      a.pose = { body: 24, rightArm: -80 + snap(time, 0.12) * 16, leftArm: -58 + snap(time, 0.16, 1) * 10, head: 14 };
+      at(x, snap(time, 0.14, 2) * 0.8);
+    });
+    for (const [who, nl, en] of pick([
+      [[b, 'Geef eens een sleutel.', 'Pass me a wrench.'], [a, 'Welke?', 'Which one?'], [b, 'Die past.', 'The one that fits.'], [a, 'Die hebben we niet.', 'We do not have that one.']],
+      [[a, 'Zie je iets?', 'Do you see anything?'], [b, 'Het is hier donker. Net een horrorgame.', 'It is dark down here. Like a horror game.'], [a, 'Zie je de uitlaat?', 'Do you see the exhaust?'], [b, 'Hij ziet mij.', 'It sees me.']],
+    ])) {
+      speak(who, [nl, en], 2.2);
+      yield* work(2.3);
+    }
+    // Something flies out of the engine
+    const bolt = put('', 'friend-bolt');
+    yield* during(1, (t) => {
+      bolt.style.transform = `translate(${x + way * half * (0.6 + 0.9 * t)}px, ${-(80 + 420 * t * (1 - t) - 70 * t)}px) rotate(${t * 900}deg)`;
+      a.pose = { head: -18, rightArm: -40, leftArm: -30 };
+    });
+    speak(a, ['Hoeveel schroeven mogen er overblijven?', 'How many screws may be left over?'], 2.3);
+    yield* work(2.4);
+    speak(b, ['Eén. Voor geluk.', 'One. For luck.'], 2);
+    yield* work(2);
+    yield* during(0.7, (t) => { b.order = pose('death', 'omvallen', 1 - t); });
+    b.order = null;
+    car.classList.remove('is-open');
+    shake();
+    speak(a, ['Start hem maar.', 'Start it.'], 1.5);
+    yield* idle(a, 1.6);
+    const words = put('Ur ur ur ur ur...', 'friend-words');
+    words.style.transform = `translate(${x}px, ${-190 * scale}px)`;
+    yield* during(2, (t, time) => {
+      at(x, snap(time, 0.06) * 1.6, 6 + Math.abs(snap(time, 0.06, 1)) * 3);
+      a.pose = Avatar.move(a.person.avatar, 'idle', time / 2.6);
+    });
+    words.remove();
+    speak(b, ['Hij spreekt mijn taal!', 'It speaks my language!'], 2);
+    b.order = pose('win', 'juichen', 0.2);
+    yield* idle(a, 2);
+    b.order = null;
+    // And away it goes, past Bart
+    const far = width() / 2 + half + 200;
+    puffs = 0;
+    yield* during(1.7, (t, time) => {
+      const px = x + way * far * t * t;
+      at(px, snap(time, 0.07));
+      if (time > puffs * 0.2) {
+        puffs += 1;
+        puff(px - way * half, 34);
+      }
+      a.pose = t > 0.2 ? { y: -60 * Math.sin(Math.min(1, (t - 0.2) * 2) * Math.PI), rightArm: 140, leftArm: -140 } : { head: -6 };
+    });
+    car.remove();
+    a.dir = way;
+    b.dir = way;
+    speak(a, ['Hij doet het!', 'It works!'], 1.8);
+    yield* idle(a, 1.9);
+    speak(b, ['Zat er iemand in?', 'Was anybody in it?'], 2);
+    yield* idle(a, 2.1);
+    speak(a, ['Nee.', 'No.'], 1.8);
+    yield* idle(a, 1.9);
+    bolt.remove();
+  }
+
   function* together(a, b, script) {
     const back = a.dir;
     // a goes and stands in front of b, on the side where there is room
@@ -1400,11 +1526,16 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       say(one, [nl, en], 2.3);
       yield* idle(a, 2.4);
     }
-    const [seconds, draw] = ENDS[script[script.length - 1]];
-    yield* during(seconds, (t, time) => {
-      a.pose = draw(t, time, 0);
-      b.order = draw(t, time, 1);
-    });
+    const end = script[script.length - 1];
+    if (end === 'auto') {
+      yield* wrench(a, b);
+    } else {
+      const [seconds, draw] = ENDS[end];
+      yield* during(seconds, (t, time) => {
+        a.pose = draw(t, time, 0);
+        b.order = draw(t, time, 1);
+      });
+    }
     a.dir = back;
     b.order = null;
     b.isDone = true;
@@ -1413,17 +1544,20 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     const { dir } = b;
     b.isDone = false;
     yield; // the other one says where
-    if (b.goal) yield* walkTo(b, b.goal);
-    b.goal = null;
-    for (let time = 0; !b.isDone && time < 30; time += yield) b.pose = b.order || Avatar.move(b.person.avatar, 'idle', time / 2.6);
+    for (let time = 0; !b.isDone && time < 70; time += yield) {
+      if (b.goal) yield* walkTo(b, b.goal);
+      b.goal = null;
+      b.pose = b.order || Avatar.move(b.person.avatar, 'idle', time / 2.6);
+    }
     b.dir = dir;
   }
 
   const met = new Set(); // every pair once per visit
   let forced = null; // asked for in the console
+  let forcedEnd = null;
   function greet(w) {
     const mine = idOf(w.person);
-    if (!mine || w.act || w.wait > 0 || w.going !== 'walk' || !isInside(w)) return;
+    if (!mine || w.act || w.wait > 0 || w.going !== 'walk' || !isInside(w) || !isSeen(w)) return;
     for (const other of free(w)) {
       const theirs = idOf(other.person);
       const pair = MEETINGS[`${mine} ${theirs}`] ? `${mine} ${theirs}` : `${theirs} ${mine}`;
@@ -1433,7 +1567,9 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       const [a, b] = pair.startsWith(`${mine} `) ? [w, other] : [other, w];
       b.goal = undefined;
       begin(b, listening(b));
-      begin(a, together(a, b, pick(MEETINGS[pair])));
+      const scripts = MEETINGS[pair].filter((script) => script.at(-1) === forcedEnd);
+      forcedEnd = null;
+      begin(a, together(a, b, pick(scripts.length ? scripts : MEETINGS[pair])));
       return;
     }
   }
@@ -1446,13 +1582,15 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     add(own.find((person) => idOf(person) === id) || { avatar, name, lines }, from).catch(() => {}); // on the way already
   }
 
-  window.mieles.samen = (one, two) => {
+  window.mieles.samen = (one, two, end) => { // end: only a meeting that ends like that, such as 'auto'
     unlock('console');
     const pair = [`${one} ${two}`, `${two} ${one}`].find((name) => MEETINGS[name]);
     if (!pair) return Object.keys(MEETINGS).join(', ');
     if (isCalm) return '🧘';
     met.delete(pair);
     forced = pair;
+    forcedEnd = end;
+    window.Wereld?.center();
     pair.split(' ').forEach((id, i) => {
       const here = walkers.find((w) => idOf(w.person) === id);
       if (here) here.plan = null; // first this
@@ -1464,12 +1602,15 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   // When the right ones are together they do something to the site itself
   const stunts = window.Stunts?.({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet: stealing, idOf, invite, gerit: { bake, eat, serve, furious, calm } });
 
+  // And everybody without the name of a friend
+  const others = window.Voorbijgangers?.({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet: stealing, tell, idOf, add, speler });
+
   const wanted = {}; // asked for in the console
   const last = {}; // not the same twice in a row
   function plan(w, friend, kind) {
     const kinds = Object.keys(friend.acts);
     last[friend.id] = kind || pick(kinds.length > 1 ? kinds.filter((one) => one !== last[friend.id]) : kinds);
-    w.plan = { kind: last[friend.id], x: width() * (0.22 + Math.random() * 0.56) };
+    w.plan = { kind: last[friend.id], isAsked: Boolean(kind), x: width() * (0.22 + Math.random() * 0.56) };
     w.visits = false;
   }
 
@@ -1495,6 +1636,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     lines: (person) => who(person)?.lines,
     isBusy: (w) => Boolean(stunts?.isWanted(w.person)), // waits for the others of a stunt
     meet(w) {
+      others?.meet(w);
       const friend = who(w.person);
       if (!friend || stunts?.isWanted(w.person) || forced?.split(' ').includes(friend.id) || (!wanted[friend.id] && Math.random() > CHANCE)) return;
       plan(w, friend, wanted[friend.id]?.kind);
@@ -1503,7 +1645,8 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     move(w) {
       if (stunts?.check(w) || stunts?.isWanted(w.person)) return;
       greet(w);
-      if (w.act || !w.plan || w.going !== 'walk' || w.wait > 0 || !isInside(w) || (w.x - w.plan.x) * w.dir < 0) return;
+      others?.move(w);
+      if (w.act || !w.plan || w.going !== 'walk' || w.wait > 0 || !isInside(w) || !isSeen(w) || (w.x - w.plan.x) * w.dir < 0) return;
       const friend = who(w.person);
       if (!friend) return;
       const { kind } = w.plan;

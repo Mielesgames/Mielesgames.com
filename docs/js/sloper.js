@@ -619,6 +619,33 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
       yield* tell(w, 'binnenKlaar', 2.4);
     },
 
+    // He takes something from the arcade that was still connected. See js/speler.js
+    * speelknop(w) {
+      const { dir } = w;
+      const gate = place(door);
+      yield* walkTo(w, (gate.left + gate.right) / 2);
+      talk(w, ['Even iets halen.', 'Just getting something.'], 1.6);
+      yield* idle(w, 1.6);
+      const inside = (from, to) => during(1.2, (t, time) => {
+        w.deep = mix(from, to, t);
+        w.pose = walking(w, time);
+      });
+      yield* inside(0, 1);
+      yield* during(1, () => {});
+      shake();
+      yield* during(0.8, () => {});
+      yield* inside(1, 0);
+      w.deep = 0;
+      w.dir = dir;
+      talk(w, ['Kijk, een play-knop. Zat bijna niet vast.', 'Look, a play button. It was barely attached.'], 2.6);
+      yield* during(2.6, () => { w.pose = { rightArm: 165, leftArm: -165 }; });
+      speler?.drop(w.x + dir * 95, 240);
+      talk(w, ['Oeps.', 'Oops.'], 1.4);
+      yield* idle(w, 1.6);
+      talk(w, ['Niet indrukken. :3', 'Do not press it. :3'], 2.4);
+      yield* idle(w, 2.4);
+    },
+
     // Suddenly he holds a piece of the page, like a tool
     * tool(w) {
       const { dir } = w;
@@ -759,6 +786,11 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
 
   // ---------- the friend ----------
   const isInside = (w) => w.x > 40 && w.x < width() - 40;
+  // The street is wider than the screen, see js/wereld.js: nobody starts something where you do not look
+  function isSeen(w) {
+    const view = window.Wereld?.view();
+    return !view || (w.x > view.left + 40 && w.x < view.right - 40);
+  }
 
   function* watch(b, w) {
     const { dir } = b;
@@ -898,8 +930,11 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     return '🔨';
   };
 
+  // The play button, in js/speler.js
+  const speler = window.Speler?.({ home, road, door, walkers, add, say, size, begin, clamp, pick, shake });
+
   // More friends, in js/vrienden.js
-  const others = window.Vrienden?.({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width });
+  const others = window.Vrienden?.({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, isSeen, clamp, mix, pick, width, speler });
 
   return {
     // The lines for this person, or nothing
@@ -914,7 +949,7 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     // Every frame. True: this file moves him now
     move(w, dt) {
       if (others?.isBusy(w)) w.plan = null;
-      if (!w.act && w.plan && isBreaker(w.person) && w.going === 'walk' && w.wait <= 0 && (w.x - w.plan.x) * w.dir >= 0 && isInside(w)) start(w, w.plan);
+      if (!w.act && w.plan && isBreaker(w.person) && w.going === 'walk' && w.wait <= 0 && (w.x - w.plan.x) * w.dir >= 0 && isInside(w) && isSeen(w)) start(w, w.plan);
       if (!w.act && isFriend(w.person) && w.going === 'walk' && w.wait <= 0) join(w);
       others?.move(w);
       if (!w.act) return false;

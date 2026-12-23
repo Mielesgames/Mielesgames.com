@@ -21,6 +21,7 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/patchnotes.html` | `/patchnotes`, the commits of this site from GitHub, with a score |
 | `docs/404.html` | Shown for every unknown URL, with a chicken to catch |
 | `docs/prestaties.html` | `/prestaties`, the achievements |
+| `docs/vrienden.html` | `/vrienden`, an account and your friends. The server is in `server/` |
 | `docs/schat.html` | `/schat`, the treasure hunt. Not in the menu |
 | `docs/418.html` | `/418`, a teapot. Not in the menu |
 | `docs/cv.html` | `/cv`, a CV that still has to be filled in. Not in the menu |
@@ -65,6 +66,10 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 
 - **The game behind the glass** next to the door. Is there a new game? Add it to the list `games` in `docs/index.html`. It uses the images `mygame.jpg` and `mygame-en.jpg` in `docs/assets/Featured/`.
 - **The text on the sign.** The first visit has the normal text, after that it is sometimes one from the list `texts` in `docs/index.html`.
+- **The world** (`docs/js/wereld.js`): the homepage is the middle of a wider world. Scroll sideways (swipe, drag, the arrows, shift and the wheel, or only the wheel when the page itself has nothing to scroll). Left is the farm and the harbour, right the bakery, the garage and the doors. To add something: a line in `LANDS` and a PNG in `docs/assets/Home/`. Somebody out of sight stands still, walks on when you are back within two seconds, and is gone after that.
+- **Together** (`docs/js/samen.js` and `server/`): everybody who is player 1 sees the others who are. The server runs on Cloudflare (a Worker with a Durable Object, free plan), and `docs/` stays on GitHub Pages. It keeps nothing, passes on no names, and there is no chat, only the `LINES` in `samen.js` (a new line there: also change `LINES` in `server/src/index.js`). Accounts and friends (`/vrienden`, `docs/js/vriendenlijst.js`) are in `server/src/leden.js`: with Discord, or with a nickname and a recovery code. Your profile picture is the avatar of the fitting room (`docs/js/profiel.js`). The secret of Discord is only at Cloudflare, as `DISCORD_SECRET`. To try it on your own pc: `npx wrangler dev` in `server/`, and open the site on `localhost:8765` with `/?server=ws://localhost:8787`. To put it online: `npx wrangler deploy` in `server/`.
+- **Everybody without the name of a friend** (`docs/js/voorbijgangers.js`) does things too: `ALONE` and `TOGETHER`. In the console: `mieles.voorbij('rij')`.
+- **The visitors of the arcade** on `/games` (`docs/js/speelhal.js`): their texts are in `LINES`, and in `ABOUT` per game (the id of the machine). In the console: `mieles.speelhal('dans')`.
 - **The people who walk past** (`docs/js/home.js`): first the avatars of the visitor, then the whole sets from the fitting room and random ones. Click on one and it says something. Their texts are in `LINES`, `OWN_LINES` and `SET_LINES`. Somebody who turned off animations in their system sees one person who stands still.
 
 The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`. Sans sits on the bench and stands up when you click him (`docs/js/home.js`), his images are in `docs/assets/Sans/`.
@@ -150,6 +155,9 @@ The focus clock is in `docs/js/focus.js`. It saves the running block (`localStor
 | An avatar with the name Mielesgames tries to break the building, and one with the name Bartjebro or Mcgibble is not surprised | Homepage, now and then. Or `mieles.sloop()` in the console, with `'dak'`, `'muur'`, `'vloer'`, `'tpose'`, `'achteruit'`, `'binnen'`, `'tool'`, `'plat'`, `'zitten'` or `'lag'` | `sloper.js` |
 | More friends: an avatar with the name Melvin, MineMax176, Max or Sir Maxalot does memes and horror games, Pejoe programs things, Tomsom999 opens doors, and Super Gerit loves biscuits (click on the one on his head: achievement). When two friends meet they talk | Homepage, now and then. Or `mieles.bart()` with `'bouwen'`, `'tekenen'` (he designed Super Gerit), or with chalk on the wall: `'amogus'`, `'deur'`, `'ladder'`, `'koekje'` or `'kat'`, `mieles.max()` with `'jumpscare'`, `'ur'`, `'buit'` or `'filmpje'`, `mieles.pejoe()` with `'kaart'`, `'doolhof'`, `'ei'`, `'code'`, `'amogus'` or `'uwu'`, `mieles.tomsom()` with `'kast'`, `'deuren'`, `'psst'`, `'zeszeven'` or `'amogus'`, `mieles.gerit()` with `'koekje'` or `'dief'`, and `mieles.samen('max', 'pejoe')` | `vrienden.js` |
 | Friends who do something to the site together. Mielesgames, Pejoe and Bartjebro tape a language that does not exist (Flurps) on the language menu, and it stays there: achievement | Homepage, once per visit at most, when two of them are there. Or `mieles.stunt()` with `'flurps'`, `'memes'`, `'koekjes'` or `'zwaartekracht'` | `stunts.js`, `flurps.js` |
+| A play button that does not belong there. Press it, and you walk down the street yourself: ten coins, two achievements | Homepage, now and then. Pejoe or Mielesgames drops it, or somebody trips over it. Or `mieles.speel()` in the console | `speler.js` |
+| Bart and Max repair a car | Homepage, sometimes when they meet. Or `mieles.samen('bart', 'max', 'auto')` | `vrienden.js` |
+| The homepage has two ends: achievement | Scroll all the way to the left and to the right | `wereld.js` |
 | A treasure map in five pieces | `/schat`, from the bottom of `/prestaties` | `schat.js` |
 | A teapot | `/418`, from a riddle in the source of the homepage | `theepot.js` |
 | A button that does not want to be clicked | Bottom of `/about` | `nietklikken.js` |

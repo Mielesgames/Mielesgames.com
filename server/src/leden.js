@@ -1,0 +1,188 @@
+// Accounts and friends: one Durable Object with a small SQLite database. docs/js/vriendenlijst.js talks to it, through
+// /api/... in index.js.
+//
+// Two kinds of accounts, and they can be friends with each other: with Discord (only the id and the name are kept), or with a
+// nickname and a secret recovery code. Tokens and recovery codes are only kept as a hash. There is no list of members: you
+// find somebody with the friend code, and only friends see your name.
+import { DurableObject } from 'cloudflare:workers';
+import { cleanAvatar } from './avatar.js';
+
+const DAY = 86400000;
+const SESSION = 180 * DAY;
+const MOST_FRIENDS = 100;
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32, without I, O, 0 and 1
+
+const random = (length) => [...crypto.getRandomValues(new Uint8Array(length))].map((byte) => LETTERS[byte % 32]).join('');
+const groups = (code) => code.match(/.{4}/g).join('-');
+const plain = (code) => (typeof code === 'string' ? code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40) : '');
+async function hash(text) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+function cleanName(input) {
+  const name = typeof input === 'string' ? input.normalize('NFC').replace(/\s+/g, ' ').trim() : '';
+  return /^[\p{L}\p{M}\p{N} _.'-]{2,20}$/u.test(name) && /[\p{L}\p{N}]/u.test(name) ? name : null;
+}
+const answer = (body, status = 200) => ({ status, body });
+const wrong = (error, status = 400) => answer({ error }, status);
+
+export class Leden extends DurableObject {
+  seen = new Map(); // member: when. Only in memory, for the green light
+  counts = new Map(); // what: how often this hour
+
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS members (id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE, recovery TEXT UNIQUE, discord TEXT UNIQUE, made INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, member TEXT NOT NULL, until INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS sessions_member ON sessions (member);
+      CREATE TABLE IF NOT EXISTS friends (asker TEXT NOT NULL, other TEXT NOT NULL, isFriend INTEGER NOT NULL, PRIMARY KEY (asker, other));
+      CREATE INDEX IF NOT EXISTS friends_other ON friends (other);
+      CREATE TABLE IF NOT EXISTS waiting (code TEXT PRIMARY KEY, data TEXT NOT NULL, until INTEGER NOT NULL);
+    `);
+    // Later than the rest: the profile picture
+    if (!this.one("SELECT 1 AS yes FROM pragma_table_info('members') WHERE name = 'avatar'")) this.sql.exec('ALTER TABLE members ADD COLUMN avatar TEXT');
+  }
+
+  one(query, ...values) {
+    return this.sql.exec(query, ...values).toArray()[0];
+  }
+
+  // No more than this per hour
+  isTooMuch(what, most) {
+    const hour = Math.floor(Date.now() / 3600000);
+    if (this.hour !== hour) this.counts.clear();
+    this.hour = hour;
+    const count = (this.counts.get(what) || 0) + 1;
+    this.counts.set(what, count);
+    return count > most;
+  }
+
+  // ---------- something that waits for a moment: a visitor who is at Discord, or who just came back ----------
+  async keep(data, minutes) {
+    const code = random(32);
+    this.sql.exec('DELETE FROM waiting WHERE until < ?', Date.now());
+    this.sql.exec('INSERT INTO waiting VALUES (?, ?, ?)', await hash(code), JSON.stringify(data), Date.now() + minutes * 60000);
+    return code;
+  }
+  async take(code) {
+    const row = this.one('DELETE FROM waiting WHERE code = ? RETURNING data, until', await hash(String(code)));
+    return row && row.until > Date.now() ? JSON.parse(row.data) : null;
+  }
+  async discordStart(data, ip) {
+    return this.isTooMuch(`discord ${ip}`, 30) ? null : this.keep(data, 15);
+  }
+  async discordBack(state) {
+    return this.take(state);
+  }
+  async discordDone(user, ticket) {
+    let member = this.one('SELECT id FROM members WHERE discord = ?', user.id);
+    if (!member) member = this.make(cleanName(user.name) || cleanName(user.name.replace(/[^\p{L}\p{N} _.'-]/gu, '').slice(0, 20)) || 'Speler', { discord: user.id });
+    return this.keep({ member: member.id, ticket }, 2);
+  }
+
+  // ---------- members ----------
+  make(name, { recovery = null, discord = null }) {
+    const member = { id: crypto.randomUUID(), name, code: random(8) };
+    this.sql.exec('INSERT INTO members (id, name, code, recovery, discord, made) VALUES (?, ?, ?, ?, ?, ?)', member.id, name, member.code, recovery, discord, Date.now());
+    return member;
+  }
+  async login(member) {
+    const token = random(40);
+    this.sql.exec('DELETE FROM sessions WHERE until < ?', Date.now());
+    this.sql.exec('INSERT INTO sessions VALUES (?, ?, ?)', await hash(token), member, Date.now() + SESSION);
+    return token;
+  }
+
+  overview(id) {
+    const picture = (one) => ({ ...one, avatar: one.avatar ? JSON.parse(one.avatar) : null });
+    const { name, code, discord, avatar } = this.one('SELECT name, code, discord, avatar FROM members WHERE id = ?', id);
+    const friends = this.sql.exec(`SELECT m.id, m.name, m.avatar FROM friends f JOIN members m ON m.id = CASE WHEN f.asker = ?1 THEN f.other ELSE f.asker END
+      WHERE (f.asker = ?1 OR f.other = ?1) AND f.isFriend = 1 ORDER BY m.name COLLATE NOCASE`, id).toArray();
+    return {
+      name,
+      code: groups(code),
+      avatar: picture({ avatar }).avatar,
+      isDiscord: Boolean(discord),
+      friends: friends.map((one) => ({ ...picture(one), isOnline: Date.now() - (this.seen.get(one.id) || 0) < 150000 })),
+      asked: this.sql.exec('SELECT m.id, m.name, m.avatar FROM friends f JOIN members m ON m.id = f.asker WHERE f.other = ? AND f.isFriend = 0', id).toArray().map(picture),
+      // Not the name: you only see that when the other says yes
+      waiting: this.sql.exec('SELECT m.id, m.code FROM friends f JOIN members m ON m.id = f.other WHERE f.asker = ? AND f.isFriend = 0', id).toArray().map((one) => ({ id: one.id, code: groups(one.code) })),
+    };
+  }
+  count(id) {
+    return this.one('SELECT COUNT(*) AS n FROM friends WHERE asker = ?1 OR other = ?1', id).n;
+  }
+
+  // Everything the website asks. Always gives back {status, body}
+  async handle(what, input, token, ip) {
+    if (what === 'nieuw') {
+      const name = cleanName(input.name);
+      if (!name) return wrong('name');
+      if (this.isTooMuch(`nieuw ${ip}`, 5)) return wrong('slow', 429);
+      const recovery = random(20);
+      const member = this.make(name, { recovery: await hash(recovery) });
+      return answer({ token: await this.login(member.id), recovery: groups(recovery), me: this.overview(member.id) });
+    }
+    if (what === 'herstel') {
+      if (this.isTooMuch(`herstel ${ip}`, 10)) return wrong('slow', 429);
+      const member = this.one('SELECT id FROM members WHERE recovery = ?', await hash(plain(input.recovery)));
+      return member ? answer({ token: await this.login(member.id), me: this.overview(member.id) }) : wrong('recovery', 404);
+    }
+    if (what === 'discord') { // back from Discord. The ticket is only in the browser that started
+      const back = await this.take(input.code);
+      if (!back || back.ticket !== await hash(String(input.ticket))) return wrong('discord', 403);
+      if (!this.one('SELECT id FROM members WHERE id = ?', back.member)) return wrong('discord', 403);
+      return answer({ token: await this.login(back.member), me: this.overview(back.member) });
+    }
+
+    const key = await hash(token);
+    const session = this.one('SELECT member FROM sessions WHERE token = ? AND until > ?', key, Date.now());
+    if (!session) return wrong('login', 401);
+    const me = session.member;
+    this.seen.set(me, Date.now());
+
+    if (what === 'uit') {
+      this.sql.exec('DELETE FROM sessions WHERE token = ?', key);
+      this.seen.delete(me);
+      return answer({});
+    }
+    if (what === 'weg') { // the whole account, and nothing stays behind
+      this.sql.exec('DELETE FROM friends WHERE asker = ?1 OR other = ?1', me);
+      this.sql.exec('DELETE FROM sessions WHERE member = ?', me);
+      this.sql.exec('DELETE FROM members WHERE id = ?', me);
+      this.seen.delete(me);
+      return answer({});
+    }
+    if (what === 'naam') {
+      const name = cleanName(input.name);
+      if (!name) return wrong('name');
+      if (this.isTooMuch(`naam ${me}`, 10)) return wrong('slow', 429);
+      this.sql.exec('UPDATE members SET name = ? WHERE id = ?', name, me);
+    } else if (what === 'avatar') {
+      const avatar = cleanAvatar(input.avatar);
+      if (!avatar) return wrong('avatar');
+      if (this.isTooMuch(`avatar ${me}`, 60)) return wrong('slow', 429);
+      this.sql.exec('UPDATE members SET avatar = ? WHERE id = ?', JSON.stringify(avatar), me);
+    } else if (what === 'vraag') {
+      if (this.isTooMuch(`vraag ${me}`, 20) || this.isTooMuch(`vraag ${ip}`, 40)) return wrong('slow', 429);
+      const other = this.one('SELECT id FROM members WHERE code = ?', plain(input.code))?.id;
+      if (!other) return wrong('code', 404);
+      if (other === me) return wrong('self');
+      if (this.one('SELECT 1 AS yes FROM friends WHERE asker = ? AND other = ?', other, me)) {
+        this.sql.exec('UPDATE friends SET isFriend = 1 WHERE asker = ? AND other = ?', other, me); // both asked: that is a yes
+      } else {
+        if (this.count(me) >= MOST_FRIENDS || this.count(other) >= MOST_FRIENDS) return wrong('full');
+        this.sql.exec('INSERT OR IGNORE INTO friends VALUES (?, ?, 0)', me, other);
+      }
+    } else if (what === 'ja') {
+      this.sql.exec('UPDATE friends SET isFriend = 1 WHERE asker = ? AND other = ?', String(input.id), me);
+    } else if (what === 'nee') { // no, not any more, or never mind
+      this.sql.exec('DELETE FROM friends WHERE (asker = ?1 AND other = ?2) OR (asker = ?2 AND other = ?1)', String(input.id), me);
+    } else if (what !== 'ik') {
+      return wrong('what', 404);
+    }
+    return answer({ me: this.overview(me) });
+  }
+}

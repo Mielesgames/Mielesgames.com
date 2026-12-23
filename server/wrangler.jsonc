@@ -1,0 +1,11 @@
+// The server of mielesgames.nl on Cloudflare. The website itself stays on GitHub Pages, from docs/
+{
+  "name": "mielesgames",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "STRAAT", "class_name": "Straat" }, { "name": "LEDEN", "class_name": "Leden" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Straat"] }, { "tag": "v2", "new_sqlite_classes": ["Leden"] }]
+}

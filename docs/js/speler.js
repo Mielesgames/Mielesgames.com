@@ -1,0 +1,251 @@
+// Player 1. Now and then somebody on the street of the homepage drops a play button that does not belong there (Pejoe with a
+// bug, Mielesgames from the arcade, or anybody who trips over it). Press it and you walk down the street yourself, as your own
+// avatar. js/sloper.js loads this and lends its tools. In the console: mieles.speel().
+//
+//   Arrow keys or A and D  walk        Space, up or W  jump
+//   Down, S or E           use what you stand in front of, or talk to somebody
+//   Escape                 stop
+//
+// On a touchscreen there are buttons. There are ten coins in the whole world of js/wereld.js.
+window.Speler = function ({ home, road, door, walkers, add, say, size, begin, clamp, pick, shake }) {
+  const { both, unlock, toast } = window.Eggs;
+  const frame = document.querySelector('.world-frame');
+  const SPEED = 260; // pixels per second
+  const JUMP = 760;
+  const FALL = 1900;
+  // Where the coins are, from 0 (the left end of the world) to 1, and how high. Above 200 you have to jump
+  const COINS = [[0.03, 60], [0.12, 250], [0.21, 60], [0.31, 270], [0.4, 60], [0.55, 270], [0.66, 60], [0.77, 250], [0.88, 60], [0.98, 270]];
+  const HELLO = [
+    ['Hoi. Wie bestuurt jou?', 'Hi. Who is controlling you?'],
+    ['Jij loopt raar. Alsof iemand op knopjes drukt.', 'You walk funny. As if somebody is pressing buttons.'],
+    ['Ik ben ook speler 1. Van mijn eigen leven.', 'I am player 1 too. Of my own life.'],
+    ['Druk eens op springen. Nee, laat maar.', 'Try the jump button. No, never mind.'],
+    ['Als jij mij aanklikt, voel ik dat.', 'When you click me, I can feel it.'],
+    ['Muntjes? Hier? Waarvoor?', 'Coins? Here? What for?'],
+  ];
+
+  let egg = null; // the button on the street
+  let player = null;
+  let isStarting = false;
+  let street = null; // the others, js/samen.js
+  const keys = { left: false, right: false, jump: false };
+
+  function drop(x, up = 180) {
+    if (egg || player || isStarting) return false;
+    const el = document.createElement('div');
+    el.className = 'play-egg';
+    el.innerHTML = `<button type="button"><span>${both(['Speel', 'Play'])}</span></button>`;
+    const { left, right } = window.Wereld?.view() || { left: 0, right: home.clientWidth };
+    const place = clamp(x, left + 60, right - 60);
+    el.style.setProperty('--x', `${place}px`);
+    el.style.setProperty('--from', `${-up}px`);
+    road.append(el);
+    egg = el;
+    const gone = setTimeout(() => {
+      el.remove();
+      egg = null;
+    }, 25000);
+    el.firstChild.addEventListener('click', () => {
+      clearTimeout(gone);
+      el.remove();
+      egg = null;
+      start(place);
+    });
+    return true;
+  }
+
+  // ---------- playing ----------
+  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'use', s: 'use', e: 'use', Escape: 'stop' };
+  function press(event) {
+    const key = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+    if (!key || event.ctrlKey || event.metaKey || event.altKey || document.querySelector(':popover-open') || event.target.closest?.('input, textarea')) return;
+    const isDown = event.type === 'keydown';
+    event.preventDefault(); // js/wereld.js does not scroll then
+    if (key === 'stop') { if (isDown) stop(); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else keys[key] = isDown;
+  }
+  const letGo = () => Object.assign(keys, { left: false, right: false, jump: false });
+
+  function use() {
+    if (!player) return;
+    // Somebody to talk to is more fun than a door
+    const other = walkers.filter((one) => one !== player && Math.abs(one.x - player.x) < 110).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
+    if (other && !other.act && other.going === 'walk') {
+      other.dir = Math.sign(player.x - other.x) || 1;
+      other.wait = 2.8;
+      say(other, pick(HELLO), 2.8);
+      return;
+    }
+    const entrance = door.getBoundingClientRect();
+    const here = road.getBoundingClientRect().left + player.x;
+    if (here > entrance.left && here < entrance.right) {
+      location.href = door.href;
+      return;
+    }
+    const thing = window.Wereld?.near(player.x);
+    if (thing) thing.click();
+    else say(player, pick([['Hier is niks.', 'There is nothing here.'], ['Ik druk op een knop die er niet is.', 'I am pressing a button that is not there.']]), 1.6);
+  }
+
+  // The score and the buttons for a touchscreen
+  let panel;
+  function showPanel() {
+    panel = document.createElement('div');
+    panel.className = 'player-panel';
+    panel.innerHTML = `
+      <p><img src="/assets/Home/coin.png" alt="" width="24" height="24"> <b>0</b> / ${COINS.length}</p>
+      <button type="button" class="player-stop">${both(['Stop', 'Stop'])}</button>
+      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen. E: gebruiken.', 'Arrows: walk. Space: jump. E: use.'])}</p>
+      <div class="player-pad">
+        <button type="button" data-key="left" aria-label="←"></button><button type="button" data-key="right" aria-label="→"></button>
+        <button type="button" data-key="use">E</button><button type="button" data-key="jump" aria-label="↑"></button>
+      </div>`;
+    panel.querySelector('.player-stop').addEventListener('click', stop);
+    for (const el of panel.querySelectorAll('[data-key]')) {
+      const { key } = el.dataset;
+      el.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        if (key === 'use') return use();
+        keys[key] = true;
+        el.setPointerCapture(event.pointerId);
+      });
+      for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(end, () => { if (key !== 'use') keys[key] = false; });
+      el.addEventListener('contextmenu', (event) => event.preventDefault());
+    }
+    frame.append(panel);
+  }
+
+  // Not alone on the street: how many players there are, and what you can say to them
+  function showPlayers(count) {
+    panel.dataset.players = count;
+    let el = panel.querySelector('.player-talk');
+    if (!count) return el?.remove();
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'player-talk';
+      el.innerHTML = `<span></span>${street.LINES.map((line, i) => `<button type="button" data-line="${i}">${both(line)}</button>`).join('')}`;
+      el.addEventListener('click', (event) => {
+        const line = event.target.closest('[data-line]');
+        if (line) street?.speak(Number(line.dataset.line));
+      });
+      panel.append(el);
+    }
+    el.querySelector('span').innerHTML = both(count === '1' ? ['Nog niemand anders', 'Nobody else yet'] : [`${count} spelers`, `${count} players`]);
+    el.classList.toggle('is-alone', count === '1');
+  }
+
+  let coins = [];
+  function layCoins() {
+    const { left, right } = window.Wereld?.edges() || { left: 0, right: home.clientWidth };
+    coins = COINS.map(([part, up]) => {
+      const el = document.createElement('img');
+      el.className = 'player-coin';
+      el.src = '/assets/Home/coin.png';
+      el.alt = '';
+      const x = left + (right - left) * part;
+      el.style.transform = `translate(${x}px, ${-up}px)`;
+      road.append(el);
+      return { el, x, up };
+    });
+  }
+  function collect(w) {
+    for (const coin of [...coins]) {
+      const feet = w.lane + w.lift;
+      if (Math.abs(coin.x - w.x) > 44 || coin.up < feet - 10 || coin.up > feet + 200) continue;
+      coin.el.remove();
+      coins.splice(coins.indexOf(coin), 1);
+      const count = COINS.length - coins.length;
+      panel.querySelector('b').textContent = count;
+      if (coins.length) continue;
+      say(w, ['Alle muntjes! Waar is de gleuf?', 'All the coins! Where is the slot?'], 4);
+      if (!unlock('muntjes')) toast('🪙', '10 / 10', both(['Er is nog steeds geen gleuf.', 'There is still no slot.']));
+    }
+  }
+
+  function* playing(w) {
+    let speed = 0; // up
+    let jump = 0; // seconds in the air
+    let time = 0;
+    let camera = w.x;
+    while (player === w) {
+      const dt = yield;
+      time += dt;
+      const { left, right } = window.Wereld?.edges() || { left: 0, right: home.clientWidth };
+      const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (way) w.dir = way;
+      w.x = clamp(w.x + way * SPEED * dt, left + 40, right - 40);
+      if (keys.jump && w.lift === 0) {
+        speed = JUMP;
+        jump = 0;
+      }
+      if (speed || w.lift > 0) {
+        speed -= FALL * dt;
+        jump += dt;
+        w.lift = Math.max(0, w.lift + speed * dt);
+        if (w.lift === 0) speed = 0;
+        w.pose = Avatar.move(w.person.avatar, 'jump', Math.min(1, jump / ((2 * JUMP) / FALL)));
+      } else if (way) {
+        w.step += dt * SPEED * 0.05;
+        w.pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
+      } else {
+        w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
+      }
+      collect(w);
+      street?.move(way !== 0);
+      const count = String(street?.isOpen() ? street.count() + 1 : '');
+      if (panel.dataset.players !== count) showPlayers(count);
+      camera += (w.x - camera) * Math.min(1, dt * 7);
+      window.Wereld?.look(camera);
+    }
+    w.lift = 0;
+    w.isPlayer = false; // from here he walks on by himself
+  }
+
+  async function start(x) {
+    isStarting = true;
+    try {
+      const nl = document.documentElement.lang !== 'en';
+      const avatar = Avatar.saved() ? Avatar.load() : Avatar.random();
+      const w = await add({ avatar, name: nl ? 'Jij' : 'You', lines: [['Hé, ik loop weer zelf.', 'Hey, I can walk by myself again.'], ['Wie drukte er op die knop?', 'Who pressed that button?']] }, x);
+      player = w;
+      w.isPlayer = true;
+      w.el.classList.add('is-player');
+      begin(w, playing(w));
+      showPanel();
+      layCoins();
+      letGo();
+      street = window.Samen?.join({ me: w, home, walkers, add, say, size, begin }) || null;
+      for (const kind of ['keydown', 'keyup']) window.addEventListener(kind, press, true);
+      window.addEventListener('blur', letGo);
+      say(w, ['Wacht. Ik kan mezelf besturen?', 'Wait. I can control myself?'], 2.6);
+      unlock('speler');
+    } catch {
+      player = null; // no images, no player
+    } finally {
+      isStarting = false;
+    }
+  }
+  function stop() {
+    if (!player) return;
+    say(player, ['Ik neem het weer over.', 'I will take it from here.'], 2);
+    player.el.classList.remove('is-player');
+    player = null;
+    for (const kind of ['keydown', 'keyup']) window.removeEventListener(kind, press, true);
+    window.removeEventListener('blur', letGo);
+    for (const { el } of coins) el.remove();
+    coins = [];
+    panel.remove();
+    street?.leave();
+    street = null;
+  }
+
+  window.mieles.speel = () => {
+    unlock('console');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return '🧘';
+    const { left, right } = window.Wereld?.view() || { left: 0, right: home.clientWidth };
+    if (!drop((left + right) / 2)) return '⏳';
+    shake();
+    return '▶️';
+  };
+
+  return { drop, isPlaying: () => Boolean(player || isStarting), isFree: () => !egg && !player && !isStarting };
+};

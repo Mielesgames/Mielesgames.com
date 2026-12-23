@@ -1,0 +1,238 @@
+// /vrienden: an account and a list of friends. The server is in server/ (src/leden.js). An account is never needed for the rest
+// of the site. Not to be mixed up with js/vrienden.js: those are the friends who walk down the street of the homepage.
+(function () {
+  const { both, toast } = window.Eggs;
+  const { SERVER, ask, setToken, sendAvatar, hasToken } = window.Profiel;
+  const TICKET = 'mieles-discord';
+  const page = document.querySelector('.friends-page');
+  const ERRORS = {
+    name: ['Een bijnaam is 2 tot 20 letters, cijfers of spaties.', 'A nickname is 2 to 20 letters, digits or spaces.'],
+    slow: ['Rustig aan! Probeer het over een uurtje nog eens.', 'Slow down! Try again in an hour.'],
+    recovery: ['Die herstelcode ken ik niet. Kijk hem nog eens na.', 'I do not know that recovery code. Check it once more.'],
+    discord: ['Inloggen met Discord is niet gelukt. Probeer het nog eens.', 'Logging in with Discord did not work. Please try again.'],
+    login: ['Je bent uitgelogd. Log opnieuw in.', 'You are logged out. Please log in again.'],
+    code: ['Niemand heeft die vriendcode.', 'Nobody has that friend code.'],
+    self: ['Dat ben je zelf. Goed dat je jezelf aardig vindt.', 'That is you. Good that you like yourself.'],
+    full: ['Honderd vrienden is het maximum.', 'A hundred friends is the maximum.'],
+    offline: ['De server geeft geen antwoord. Probeer het zo nog eens.', 'The server does not answer. Try again in a moment.'],
+  };
+
+  // el('p', 'class', ['nl', 'en']) or el('b', '', 'a name'). A name of somebody is always text, never HTML
+  function el(tag, className, content, ...children) {
+    const out = document.createElement(tag);
+    if (className) out.className = className;
+    if (Array.isArray(content)) out.innerHTML = both(content);
+    else if (content) out.textContent = content;
+    out.append(...children);
+    return out;
+  }
+  function button(label, action, className = '') {
+    const out = el('button', className, label);
+    out.type = 'button';
+    out.addEventListener('click', () => run(out, action));
+    return out;
+  }
+  // One text field with a button
+  function form(label, action, submit, attributes = {}) {
+    const input = Object.assign(document.createElement('input'), { required: true, autocomplete: 'off', spellcheck: false, ...attributes });
+    const send = el('button', '', submit);
+    const out = el('form', 'friends-form', '', el('label', '', label), el('div', '', '', input, send));
+    input.id = `field-${attributes.name}`;
+    out.querySelector('label').htmlFor = input.id;
+    out.addEventListener('submit', (event) => {
+      event.preventDefault();
+      run(send, () => action(input.value));
+    });
+    return out;
+  }
+
+  const message = el('p', 'friends-message');
+  message.setAttribute('role', 'status');
+  const body = el('div', 'friends-body');
+  page.append(message, body);
+  const tell = (line) => { message.innerHTML = line ? both(line) : ''; };
+
+  async function run(control, action) {
+    control.disabled = true;
+    tell(null);
+    try {
+      await action();
+    } catch (error) {
+      if (error.message === 'login') logout();
+      tell(ERRORS[error.message] || ERRORS.offline);
+    } finally {
+      control.disabled = false;
+    }
+  }
+
+  function login(result) {
+    setToken(result.token);
+    showMe(result.me);
+    picture(result.me);
+  }
+  // The avatar you have now is your profile picture
+  async function picture(me) {
+    try {
+      const newer = await sendAvatar(me.avatar);
+      if (newer && body.querySelector('details')) showMe(newer);
+    } catch {
+      // Next time
+    }
+  }
+  function face(avatar) {
+    const out = document.createElement('canvas');
+    out.className = 'friends-face';
+    out.width = 144;
+    out.height = 144;
+    // Head and shoulders
+    Avatar.draw(Avatar.clean(avatar), { scale: 2, margin: 20 }).then((all) => out.getContext('2d').drawImage(all, 36, 20, 260, 260, 0, 0, 144, 144)).catch(() => {});
+    return out;
+  }
+  function logout() {
+    setToken(null);
+    showStart();
+  }
+
+  // ---------- not logged in ----------
+  async function toDiscord() {
+    const secret = [...crypto.getRandomValues(new Uint8Array(24))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    sessionStorage.setItem(TICKET, secret); // stays here: only this browser can finish logging in
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+    const ticket = [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    location.href = `${SERVER}/discord/start?${new URLSearchParams({ site: location.origin, ticket })}`;
+  }
+
+  function showStart() {
+    body.replaceChildren(
+      el('section', 'friends-box', '',
+        el('h2', '', ['Met Discord', 'With Discord']),
+        el('p', '', ['We zien alleen je naam en je Discord-nummer. Niet je e-mailadres, berichten of servers.', 'We only see your name and your Discord number. Not your e-mail address, messages or servers.']),
+        button(['Inloggen met Discord', 'Log in with Discord'], toDiscord, 'friends-discord')),
+      el('section', 'friends-box', '',
+        el('h2', '', ['Zonder Discord', 'Without Discord']),
+        el('p', '', ['Kies een bijnaam. Niet je echte naam! Alleen je vrienden zien hem.', 'Choose a nickname. Not your real name! Only your friends see it.']),
+        form(['Bijnaam', 'Nickname'], async (name) => {
+          const result = await ask('nieuw', { name });
+          setToken(result.token);
+          showRecovery(result);
+        }, ['Maken', 'Create'], { name: 'nickname', minLength: 2, maxLength: 20 })),
+      el('section', 'friends-box', '',
+        el('h2', '', ['Ik had al een bijnaam', 'I already have a nickname']),
+        form(['Herstelcode', 'Recovery code'], async (recovery) => login(await ask('herstel', { recovery })), ['Inloggen', 'Log in'], { name: 'recovery', maxLength: 40, placeholder: 'ABCD-EFGH-JKLM-NPQR-STUV' })),
+    );
+  }
+
+  function copy(text) {
+    return button(['Kopiëren', 'Copy'], async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        tell(['Gekopieerd!', 'Copied!']);
+      } catch {
+        tell(['Kopiëren mag niet van je browser. Schrijf hem over.', 'Your browser does not allow copying. Write it down.']);
+      }
+    });
+  }
+
+  function showRecovery({ recovery, me }) {
+    body.replaceChildren(el('section', 'friends-box', '',
+      el('h2', '', ['Bewaar deze herstelcode!', 'Keep this recovery code!']),
+      el('p', '', ['Hiermee log je in op een ander apparaat. Je ziet hem maar één keer, en geef hem aan niemand: wie hem heeft, kan jou zijn.', 'You need it to log in on another device. You only see it once, and never give it to anybody: whoever has it can be you.']),
+      el('p', 'friends-code', recovery),
+      el('div', 'friends-buttons', '', copy(recovery), button(['Ik heb hem opgeschreven', 'I wrote it down'], () => { showMe(me); picture(me); }))));
+  }
+
+  // ---------- logged in ----------
+  const change = (what, input) => async () => showMe((await ask(what, input)).me);
+  // The second click does it
+  function sure(label, action) {
+    const out = el('button', 'friends-small', label);
+    out.type = 'button';
+    out.addEventListener('click', () => {
+      if (out.dataset.sure) return run(out, action);
+      out.dataset.sure = 'yes';
+      out.innerHTML = both(['Zeker weten?', 'Are you sure?']);
+      setTimeout(() => {
+        delete out.dataset.sure;
+        out.innerHTML = both(label);
+      }, 4000);
+    });
+    return out;
+  }
+
+  let shown = '';
+  function showMe(me) {
+    shown = JSON.stringify(me);
+    const list = (title, rows) => (rows.length ? [el('h2', '', title), el('ul', 'friends-list', '', ...rows)] : []);
+    const friends = [...me.friends].sort((a, b) => b.isOnline - a.isOnline).map((one) => {
+      const state = el('small', one.isOnline ? 'is-online' : '', one.isOnline ? ['Online', 'Online'] : ['Niet online', 'Offline']);
+      return el('li', '', '', face(one.avatar), el('b', '', one.name), state, sure(['Verwijderen', 'Remove'], change('nee', { id: one.id })));
+    });
+    body.replaceChildren(
+      el('section', 'friends-box', '',
+        el('div', 'friends-me', '', face(me.avatar), el('div', '', '', el('h2', '', me.name), el('a', '', ['Andere avatar kiezen', 'Choose another avatar']))),
+        el('p', '', ['Jouw vriendcode. Geef hem aan iemand die je kent:', 'Your friend code. Give it to somebody you know:']),
+        el('p', 'friends-code', me.code),
+        el('div', 'friends-buttons', '', copy(me.code)),
+        form(['Vriendcode van iemand anders', 'Friend code of somebody else'], async (code) => {
+          const result = await ask('vraag', { code });
+          const isNew = result.me.friends.length > me.friends.length;
+          showMe(result.me);
+          if (isNew) toast('🤝', both(['Nieuwe vriend!', 'New friend!']), result.me.friends.find((one) => !me.friends.some((old) => old.id === one.id)).name.replace(/[&<>"]/g, ''));
+          else tell(['Gevraagd! Nu moet de ander nog ja zeggen.', 'Asked! Now the other one has to say yes.']);
+        }, ['Vragen', 'Ask'], { name: 'code', maxLength: 12, placeholder: 'ABCD-EFGH' })),
+      el('section', 'friends-box', '',
+        ...list(['Wil je vriend zijn', 'Wants to be your friend'], me.asked.map((one) => el('li', '', '', face(one.avatar), el('b', '', one.name), button(['Ja', 'Yes'], change('ja', { id: one.id })), button(['Nee', 'No'], change('nee', { id: one.id }), 'friends-small')))),
+        el('h2', '', ['Vrienden', 'Friends']),
+        friends.length ? el('ul', 'friends-list', '', ...friends) : el('p', '', ['Nog niemand. Wissel je code uit met iemand!', 'Nobody yet. Swap codes with somebody!']),
+        ...list(['Wacht op antwoord', 'Waiting for an answer'], me.waiting.map((one) => el('li', '', '', el('b', '', one.code), button(['Laat maar', 'Never mind'], change('nee', { id: one.id }), 'friends-small'))))),
+      el('details', 'friends-box', '',
+        el('summary', '', ['Mijn account', 'My account']),
+        form(['Andere naam', 'Another name'], async (name) => showMe((await ask('naam', { name })).me), ['Bewaren', 'Save'], { name: 'nickname', minLength: 2, maxLength: 20 }),
+        el('p', '', me.isDiscord
+          ? ['We bewaren je naam, je avatar, je Discord-nummer en wie je vrienden zijn. Meer niet.', 'We keep your name, your avatar, your Discord number and who your friends are. Nothing else.']
+          : ['We bewaren je bijnaam, je avatar en wie je vrienden zijn. Meer niet. Heb je je herstelcode nog? Zonder die code kun je na het uitloggen niet meer terug.', 'We keep your nickname, your avatar and who your friends are. Nothing else. Do you still have your recovery code? Without it you cannot get back in after logging out.']),
+        el('div', 'friends-buttons', '',
+          sure(['Uitloggen', 'Log out'], async () => { await ask('uit'); logout(); }),
+          sure(['Account verwijderen', 'Delete account'], async () => { await ask('weg'); logout(); tell(['Alles is weg. Tot ziens!', 'Everything is gone. Goodbye!']); }))),
+    );
+    body.querySelector('.friends-me a').href = '/avatar';
+  }
+
+  // New requests and who is online, without closing what you are typing in
+  async function refresh() {
+    if (document.hidden || !hasToken() || !body.querySelector('.friends-list, details')) return;
+    try {
+      const { me } = await ask('ik');
+      const isBusy = body.querySelector('details')?.open || [...body.querySelectorAll('input')].some((input) => input.value) || body.querySelector('[data-sure]');
+      if (!isBusy && JSON.stringify(me) !== shown) showMe(me);
+    } catch (error) {
+      if (error.message === 'login') logout();
+    }
+  }
+  setInterval(refresh, 60000);
+  document.addEventListener('visibilitychange', refresh);
+
+  (async function start() {
+    const back = new URLSearchParams(location.hash.slice(1));
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search); // not in the history
+    try {
+      if (back.has('code')) {
+        const ticket = sessionStorage.getItem(TICKET);
+        sessionStorage.removeItem(TICKET);
+        return login(await ask('discord', { code: back.get('code'), ticket }));
+      }
+      if (hasToken()) {
+        const { me } = await ask('ik');
+        showMe(me);
+        return picture(me);
+      }
+      showStart();
+      if (back.has('fout')) tell(ERRORS.discord);
+    } catch (error) {
+      if (error.message === 'login') logout();
+      else if (error.message === 'offline' && hasToken()) body.replaceChildren(button(['Opnieuw proberen', 'Try again'], async () => showMe((await ask('ik')).me)));
+      else showStart();
+      tell(ERRORS[error.message] || ERRORS.offline);
+    }
+  })();
+})();

@@ -1,19 +1,265 @@
+/* The world: the homepage in the middle, and land on both sides. You scroll through it sideways, see js/wereld.js.
+   The sky moves along, only the city far away is slower (--pan) */
+.world-frame {
+    --street-height: 72px;
+    --pixel: 4px;
+    --land: calc(452 * var(--pixel));
+    position: relative;
+    container-type: inline-size;
+}
+
+.world {
+    display: flex;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-color: #5b4790 #120b24;
+    background:
+        url("../assets/Home/skyline.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
+        url("../assets/Home/stars.png") 50% 0 / 480px 240px local,
+        linear-gradient(#120b24 30%, #181030 0 60%, #1d1336 0);
+    image-rendering: pixelated;
+}
+
+.world.is-dragging,
+.world.is-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.world.is-locked {
+    overflow-x: hidden;
+}
+
+.land {
+    position: relative;
+    flex: none;
+    width: var(--land);
+}
+
+.land::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--street-height);
+    /* The same tiles as the street of the homepage */
+    background: url("../assets/Home/pavement.png") calc(50cqw - 96px + var(--land)) 0 / 192px 72px;
+}
+
+.land-right::after {
+    background-position-x: calc(-50cqw - 96px);
+}
+
+.thing {
+    position: absolute;
+    bottom: calc(var(--street-height) + var(--up) * var(--pixel));
+    pointer-events: none;
+}
+
+.land-left .thing {
+    right: calc(var(--at) * var(--pixel));
+}
+
+.land-right .thing {
+    left: calc(var(--at) * var(--pixel));
+}
+
+.thing img {
+    display: block;
+    zoom: var(--zoom, 4);
+}
+
+.thing button {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.thing button:hover {
+    filter: brightness(1.15);
+}
+
+.thing button:focus-visible,
+.world-arrow:focus-visible {
+    outline: 3px solid white;
+}
+
+/* Only for screen readers */
+.thing-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.thing p {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    z-index: 4;
+    width: max-content;
+    max-width: min(260px, 80vw);
+    margin: 0;
+    padding: 8px 12px 10px;
+    border: 4px solid #1d1336;
+    background: white;
+    color: black;
+    font: 600 18px/1.2 var(--pixel-font);
+    text-align: center;
+    translate: -50% 0;
+}
+
+/* High things: the words stay below the header */
+.thing-ship p,
+.thing-lighthouse p,
+.thing-barn p {
+    bottom: 76%;
+}
+
+.thing-fence {
+    height: calc(14 * var(--pixel));
+    background: url("../assets/Home/fence.png") 0 0 / calc(24 * var(--pixel)) 100%;
+}
+
+.thing-sea {
+    height: calc(13 * var(--pixel));
+    background: url("../assets/Home/sea.png") 0 0 / calc(48 * var(--pixel)) auto;
+}
+
+.does-shake button {
+    animation: thing-shake 0.4s steps(4);
+}
+
+.does-rock button {
+    transform-origin: 50% 90%;
+    animation: thing-rock 2s ease-in-out;
+}
+
+@keyframes thing-shake {
+    25%, 75% { translate: -4px 0; }
+    50% { translate: 4px -4px; }
+}
+
+@keyframes thing-rock {
+    25% { rotate: 5deg; }
+    60% { rotate: -4deg; }
+}
+
+/* Somebody lives in the barn */
+.thing-barn button::after {
+    content: "";
+    position: absolute;
+    top: calc(19 * var(--pixel));
+    left: calc(39 * var(--pixel));
+    width: calc(18 * var(--pixel));
+    height: calc(14 * var(--pixel));
+    background: url("../assets/AvatarItems/Heads/KipHead.png") 50% 0 / 100% no-repeat;
+    clip-path: inset(100% 0 0);
+}
+
+.thing-barn.does-kip button::after {
+    animation: thing-chicken 2.2s steps(6);
+}
+
+@keyframes thing-chicken {
+    15%, 80% { clip-path: inset(0); }
+}
+
+/* The light of the lighthouse goes round */
+.thing-lighthouse.is-on::before,
+.thing-lighthouse.is-on::after {
+    content: "";
+    position: absolute;
+    top: calc(4 * var(--pixel));
+    right: 50%;
+    width: calc(90 * var(--pixel));
+    height: calc(24 * var(--pixel));
+    background: linear-gradient(270deg, rgb(255 226 122 / 45%), transparent);
+    clip-path: polygon(100% 42%, 100% 58%, 0 100%, 0 0);
+    transform-origin: 100% 50%;
+    animation: thing-beam 5s linear infinite;
+}
+
+.thing-lighthouse.is-on::after {
+    animation-delay: -2.5s;
+}
+
+@keyframes thing-beam {
+    0% { transform: scaleX(1); }
+    25% { transform: scaleX(0); }
+    50% { transform: scaleX(-1); }
+    75% { transform: scaleX(0); }
+    100% { transform: scaleX(1); }
+}
+
+.world-arrow {
+    position: absolute;
+    top: 45%;
+    z-index: 4;
+    width: 48px;
+    height: 72px;
+    padding: 0;
+    border: 0;
+    background: url("../assets/Icons/arrow-left.svg") 50% / 18px 30px no-repeat rgb(18 11 36 / 60%);
+    cursor: pointer;
+    image-rendering: pixelated;
+}
+
+.world-arrow:hover {
+    background-color: #5b4790;
+}
+
+.world-arrow:disabled {
+    display: none;
+}
+
+.world-left {
+    left: 0;
+}
+
+.world-right {
+    right: 0;
+    background-image: url("../assets/Icons/arrow-right.svg");
+}
+
+@media (max-width: 700px) {
+    .world-frame {
+        --pixel: 3px;
+    }
+
+    .thing img {
+        --zoom: 3;
+    }
+
+    .world-arrow {
+        top: 20px;
+        width: 36px;
+        height: 48px;
+        background-size: 12px 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .thing *,
+    .thing::before,
+    .thing::after {
+        animation: none !important;
+    }
+}
+
 /* The arcade from the outside, in the evening. The door leads to the games page, which is the inside */
 .home {
-    --street-height: 72px;
+    flex: none;
+    width: 100%;
     position: relative;
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - 76px);
+    min-height: calc(100vh - 76px - 16px); /* room for the scrollbar */
     padding-top: 100px;
-    /* In front: the moon, the buildings far away, the stars and the sky */
-    background:
-        url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat,
-        url("../assets/Home/skyline.png") 50% calc(100% - var(--street-height)) / 640px 144px repeat-x,
-        url("../assets/Home/stars.png") 50% 0 / 480px 240px,
-        linear-gradient(#120b24 30%, #181030 0 60%, #1d1336 0);
-    image-rendering: pixelated;
-    overflow: hidden;
+    background: url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat;
 }
 
 .home a {

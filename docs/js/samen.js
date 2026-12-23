@@ -1,0 +1,156 @@
+// Walking down the street together: everybody who is player 1 (js/speler.js) sees the others who are. The server is in
+// server/, on Cloudflare. No server, or no connection? Then you walk alone, and nothing else changes.
+//
+// No names and no chat: the others are called "Speler 2" and so on, and can only say one of LINES. The server only passes
+// on its number.
+window.Samen = (function () {
+  // The address of the server. Empty: everybody walks alone
+  const SERVER = 'wss://mielesgames.mielesgames.workers.dev';
+  const LINES = [
+    ['Hoi!', 'Hi!'],
+    ['Volg mij!', 'Follow me!'],
+    ['Wacht op mij!', 'Wait for me!'],
+    ['Hahaha!', 'Hahaha!'],
+    ['Kijk hier!', 'Look here!'],
+    ['Goed zo!', 'Nice!'],
+    ['Oeps.', 'Oops.'],
+    ['Doei!', 'Bye!'],
+  ];
+  const EVERY = 125; // milliseconds between two messages
+  const ALONE = 3000; // nobody to see it: the free server counts messages
+
+  // Every screen has another width. A place is -1 to 0 in the land on the left, 0 to 1 on the homepage, 1 to 2 on the right
+  function toPlace(x, home) {
+    const { left, right } = window.Wereld.edges();
+    const width = home.clientWidth;
+    if (x < 0) return -(x / left);
+    return x > width ? 1 + (x - width) / (right - width) : x / width;
+  }
+  function toX(p, home) {
+    const { left, right } = window.Wereld.edges();
+    const width = home.clientWidth;
+    if (p < 0) return -p * left;
+    return p > 1 ? width + (p - 1) * (right - width) : p * width;
+  }
+
+  // Player 1 starts. Gives back what js/speler.js calls: every frame, for a line, and at the end
+  function join({ me, home, walkers, add, say, size, begin }) {
+    // On this pc, with npx wrangler dev in server/: http://localhost:8765/?server=ws://localhost:8787
+    const local = location.hostname === 'localhost' && new URLSearchParams(location.search).get('server');
+    const server = local || SERVER;
+    if (!server || !window.Wereld) return null;
+    const others = new Map(); // id: { goal, w }
+    let socket;
+    let isOpen = false;
+    let sent = '';
+    let before = 0;
+    let number = 1;
+    try {
+      socket = new WebSocket(`${server}/straat`);
+    } catch {
+      return null;
+    }
+    const send = (message) => { if (isOpen) socket.send(JSON.stringify(message)); };
+
+    // Somebody else, moved by what the server says
+    function* following(one) {
+      const { w } = one;
+      let time = 0;
+      while (others.has(one.id)) {
+        const dt = yield;
+        time += dt;
+        const { goal } = one;
+        const x = toX(goal.p, home);
+        const soft = Math.min(1, dt * 10);
+        w.x = Math.abs(x - w.x) > 500 ? x : w.x + (x - w.x) * soft;
+        w.lift = Math.abs(goal.h * size() - w.lift) < 0.5 ? goal.h * size() : w.lift + (goal.h * size() - w.lift) * Math.min(1, dt * 16);
+        w.dir = goal.d;
+        if (w.lift > 4) {
+          w.pose = Avatar.move(w.person.avatar, 'jump', 0.5);
+        } else if (goal.w) {
+          w.step += dt * 13;
+          w.pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
+        } else {
+          w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
+        }
+      }
+      w.isPlayer = false; // walks on, and out of sight
+      w.el.classList.remove('is-other');
+    }
+
+    async function enter({ id, avatar, ...goal }) {
+      if (others.has(id)) return;
+      const one = { id, goal, w: null };
+      others.set(id, one);
+      number += 1;
+      const nl = document.documentElement.lang !== 'en';
+      try {
+        const clean = Avatar.clean(avatar);
+        const w = await add({ avatar: clean, name: `${nl ? 'Speler' : 'Player'} ${number}`, lines: [LINES[0]] }, toX(goal.p, home));
+        if (others.get(id) !== one || socket.readyState !== WebSocket.OPEN) { // gone already
+          others.delete(id);
+          return;
+        }
+        one.w = w;
+        w.isPlayer = true;
+        w.el.classList.add('is-other');
+        begin(w, following(one));
+      } catch {
+        others.delete(id);
+      }
+    }
+
+    socket.addEventListener('open', () => {
+      isOpen = true;
+      const { skin, parts, moves, odd } = Avatar.clean(me.person.avatar);
+      send({ t: 'hoi', avatar: { skin, parts, moves, odd } }); // not the name
+    });
+    socket.addEventListener('message', ({ data }) => {
+      let message;
+      try {
+        message = JSON.parse(data);
+      } catch {
+        return;
+      }
+      const one = others.get(message.id);
+      if (message.t === 'welkom') message.wie.forEach(enter);
+      else if (message.t === 'erbij') {
+        before = 0; // tell the new one right away where I am
+        enter(message.wie);
+      }
+      else if (message.t === 'ga' && one) one.goal = message;
+      else if (message.t === 'zin' && one?.w && LINES[message.n]) say(one.w, LINES[message.n], 2.4);
+      else if (message.t === 'weg') others.delete(message.id);
+    });
+    socket.addEventListener('close', () => {
+      isOpen = false;
+      others.clear();
+    });
+
+    return {
+      LINES,
+      count: () => others.size,
+      isOpen: () => isOpen,
+      move(isWalking) {
+        const now = performance.now();
+        if (!isOpen || now - before < (others.size ? EVERY : ALONE)) return;
+        const message = { t: 'ga', p: Math.round(toPlace(me.x, home) * 10000) / 10000, h: Math.round(me.lift / size()), d: me.dir, w: isWalking ? 1 : 0 };
+        const data = JSON.stringify(message);
+        if (data === sent) return; // stands still: nothing to tell
+        sent = data;
+        before = now;
+        send(message);
+      },
+      speak(n) {
+        say(me, LINES[n], 2.4);
+        send({ t: 'zin', n });
+      },
+      leave() {
+        others.clear();
+        socket.close();
+      },
+    };
+  }
+
+  return { join, toPlace, toX };
+})();
