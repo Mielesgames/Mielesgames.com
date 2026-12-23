@@ -9,7 +9,7 @@
 // In the console: mieles.stunt('flurps').
 // To add one: an entry in STUNTS. cast is who has to be there; act gets them in that order. The act of the first one is the
 // generator, the others are puppets: goal is a place to walk to, order is a pose (a function of the time).
-window.Stunts = function ({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet, idOf, summon, speler, gerit }) {
+window.Stunts = function ({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet, idOf, summon, speler, gerit, isEmpty }) {
   const { unlock, toast, both, load } = window.Eggs;
   const canPopover = 'showPopover' in HTMLElement.prototype;
   const BLOCKY = { rightArm: 172, leftArm: -172, rightLeg: 4, leftLeg: -4 };
@@ -415,6 +415,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
   };
 
   return {
+    isOn: () => Boolean(running || wanted),
     // True: this one has no time for anything else
     isWanted: (person) => Boolean(wanted && STUNTS[wanted.id].cast.includes(idOf(person))),
     // Every frame, for everybody on the street
@@ -450,7 +451,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
         if (isReady(w)) w.wait = Math.max(w.wait, 0.3); // waits for the others
         return false;
       }
-      if (w.act || w.going !== 'walk' || w.wait > 0 || !isInside(w) || speler?.isPlaying()) return false; // not while the visitor walks here
+      if (w.act || w.going !== 'walk' || w.wait > 0 || !isInside(w) || speler?.isPlaying() || !isEmpty()) return false; // not while the visitor walks here
       for (const [id, { cast, isPossible }] of Object.entries(STUNTS)) {
         if (tried.has(id) || !cast.includes(mine) || STUNTS[id].isDone?.()) continue;
         // Two of them is enough: a third one hears it, and comes

@@ -978,10 +978,31 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     }
     w.friends.push(b);
     begin(b, watch(b, w));
+    b.scene = w.scene;
+  }
+
+  // ---------- not too much at the same time ----------
+  // Everybody who starts something by himself asks hasRoom first: at most MOST scenes on the street, not next to each other,
+  // and a moment of rest in between. Who was asked in the console does not have to. A scene is a number, the same one for
+  // everybody who is in it: who begins while somebody else is moving belongs to him
+  const APART = 420; // pixels
+  const REST = [7000, 3500]; // milliseconds after a scene has started, and after one is over
+  let scene = 0; // of the one who moves now
+  let scenes = 0;
+  let quietUntil = 0;
+  const busy = () => walkers.filter((one) => one.act && !one.isPlayer);
+  const rest = (time) => { quietUntil = Math.max(quietUntil, performance.now() + time); };
+  function hasRoom(w) {
+    if (performance.now() < quietUntil || others?.isStage()) return false;
+    const actors = busy();
+    if (new Set(actors.map((one) => one.scene)).size >= (width() > 1100 ? 2 : 1)) return false;
+    return actors.every((one) => Math.abs(one.x - w.x) > APART);
   }
 
   // ---------- start and stop ----------
   function begin(w, act) {
+    w.scene = scene;
+    if (!w.isPlayer) rest(REST[0]);
     Object.assign(w, { act, lift: 0, scale: 1, wall: null, floor: null, poke: null, room: null, wait: 0, jump: 0, wave: 0, talk: 0, visits: false, isLast: false });
     w.pose = Avatar.move(w.person.avatar, 'idle', 0);
   }
@@ -1014,10 +1035,10 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
 
   const kinds = Object.keys(GLITCHES);
   let wanted = null; // asked for in the console
-  function plan(w, { kind, isWatched } = {}) {
+  function plan(w, { kind, isWatched, isAsked } = {}) {
     const chosen = kind || window.Afwisseling.choose(kinds, { group: 'sloper' });
     if (!chosen) return;
-    w.plan = { kind: chosen, isWatched, x: width() * between(0.22, 0.78) };
+    w.plan = { kind: chosen, isWatched, isAsked, x: width() * between(0.22, 0.78) };
     w.visits = false;
   }
 
@@ -1028,9 +1049,9 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     if (isCalm) return '🧘';
     const w = walkers.find((one) => isBreaker(one.person) && one.going !== 'in');
     if (w) {
-      if (!w.act) plan(w, { kind, isWatched });
+      if (!w.act) plan(w, { kind, isWatched, isAsked: true });
     } else {
-      wanted = { kind, isWatched };
+      wanted = { kind, isWatched, isAsked: true };
       const person = own.find(isBreaker) || { avatar: window.Figuren?.avatar('mieles') || Avatar.load(), name: 'Mielesgames', lines: BREAKER_LINES };
       add(person, 'left').catch(() => {}); // he was on his way already
     }
@@ -1041,7 +1062,7 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
   const speler = window.Speler?.({ home, road, door, walkers, add, say, size, begin, clamp, pick, shake });
 
   // More friends, in js/vrienden.js
-  const others = window.Vrienden?.({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, isSeen, clamp, mix, pick, width, speler });
+  const others = window.Vrienden?.({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, isSeen, clamp, mix, pick, width, speler, hasRoom, isEmpty: () => !busy().length });
 
   return {
     // The lines for this person, or nothing
@@ -1055,12 +1076,16 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
     },
     // Every frame. True: this file moves him now
     move(w, dt) {
+      scene = w.act ? w.scene : ++scenes;
       if (others?.isBusy(w)) w.plan = null;
-      if (!w.act && w.plan && isBreaker(w.person) && w.going === 'walk' && w.wait <= 0 && (w.x - w.plan.x) * w.dir >= 0 && isInside(w) && isSeen(w)) start(w, w.plan);
+      if (!w.act && w.plan && isBreaker(w.person) && w.going === 'walk' && w.wait <= 0 && (w.x - w.plan.x) * w.dir >= 0 && isInside(w) && isSeen(w) && (w.plan.isAsked || hasRoom(w))) start(w, w.plan);
       if (!w.act && isFriend(w.person) && w.going === 'walk' && w.wait <= 0) join(w);
       others?.move(w);
       if (!w.act) return false;
-      if (w.act.next(dt).done) Object.assign(w, { act: null, pose: null, lift: 0, scale: 1, wall: null, floor: null, poke: null, room: null });
+      if (w.act.next(dt).done) {
+        Object.assign(w, { act: null, pose: null, lift: 0, scale: 1, wall: null, floor: null, poke: null, room: null });
+        if (!w.isPlayer) rest(REST[1]);
+      }
       return true;
     },
   };

@@ -317,8 +317,8 @@
   // A picture of one item in the current colours, cut to its size
   async function thumbnail(item) {
     const test = structuredClone(avatar);
-    const current = avatar.parts[item.part];
-    test.parts[item.part] = current.item === item.item ? current : { item: item.item };
+    // Just like a click on it: Super Gerit alone on one part would turn into Boer Harm, see clean() in js/avatar.js
+    if (avatar.parts[item.part].item !== item.item) Avatar.wear(test, item.part, item.item);
     const layer = (await Avatar.layers(test)).find((l) => l.part === item.part);
     const pic = layer.picture;
     const data = pic.getContext('2d').getImageData(0, 0, pic.width, pic.height).data;

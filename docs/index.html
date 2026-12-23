@@ -149,6 +149,7 @@
             const [page, nl, en] = choices[Math.floor(Math.random() * choices.length)];
             const poster = document.querySelector('.now-playing');
             poster.href = `/${page}`;
+            poster.querySelector('noscript')?.remove(); // Firefox shows it as text when it has stopped a script
             poster.insertAdjacentHTML('beforeend', `
               <img lang="en" src="assets/Featured/${page}-en.jpg" alt="${en}" width="960" height="540" loading="lazy">
               <img lang="nl" src="assets/Featured/${page}.jpg" alt="${nl}" width="960" height="540" loading="lazy">`);

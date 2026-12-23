@@ -208,6 +208,9 @@ sans.addEventListener('click', () => {
     w.talk = seconds;
   }
 
+  // Nobody is talking right next to him. For what they say to nobody
+  const isQuiet = (w) => [...talkers].every((one) => one === w || Math.abs(one.x - w.x) > 280);
+
   function speak(w) {
     if (w.caught) return w.caught(); // js/introvert.js
     if (w.going !== 'walk' || w.act || w.lift > 0) return;
@@ -227,7 +230,7 @@ sans.addEventListener('click', () => {
   for (const person of [...own, ...residents.filter((one) => one.name)]) person.lines = sloper?.lines(person) || person.lines;
 
   // The way somebody walks does something: js/loopjes.js
-  const loopjes = window.Loopjes?.({ walkers, add, say, pick, isCalm });
+  const loopjes = window.Loopjes?.({ walkers, add, say, pick, isCalm, isQuiet });
 
   function move(w, dt) {
     w.talk -= dt;
@@ -255,7 +258,7 @@ sans.addEventListener('click', () => {
         w.deep = 0;
         w.going = 'walk';
         const isUsual = w.person.lines === LINES || own.includes(w.person); // a chicken only says bawk
-        if (w.door && isUsual && !livesIn(w.person, w.door) && Math.random() < 0.4) say(w, pick(w.door.lines), 2.8);
+        if (w.door && isUsual && !livesIn(w.person, w.door) && isQuiet(w) && Math.random() < 0.4) say(w, pick(w.door.lines), 2.8);
       }
     }
   }
@@ -320,7 +323,7 @@ sans.addEventListener('click', () => {
     follow(w);
   }
 
-  const most = () => (home.clientWidth > 700 ? Math.min(8, Math.max(4, Math.round(home.clientWidth / 260))) : 3);
+  const most = () => (home.clientWidth > 700 ? Math.min(5, Math.max(3, Math.round(home.clientWidth / 400))) : 2);
   function comeFrom(person) {
     const { left, right } = view();
     const near = DOORS.filter((one) => placeOf(one) > left + 20 && placeOf(one) < right - 20);

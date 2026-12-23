@@ -3,7 +3,7 @@
 // they have something to say to each other. js/sloper.js loads this and lends its tools.
 // In the console: mieles.max('ur'), mieles.pejoe('doolhof'), mieles.tomsom('deuren') and mieles.samen('max', 'pejoe').
 // To add a friend: a new entry in PEOPLE, and in MEETINGS what happens when they meet the others. An act is a generator, see the top of js/sloper.js.
-window.Vrienden = function ({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, isSeen, clamp, mix, pick, width, speler }) {
+window.Vrienden = function ({ home, building, road, walkers, own, add, say, size, isCalm, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, isSeen, clamp, mix, pick, width, speler, hasRoom, isEmpty }) {
   const { toast, both, unlock } = window.Eggs;
   const CHANCE = 0.4;
 
@@ -1694,7 +1694,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   let forcedEnd = null;
   function greet(w) {
     const mine = idOf(w.person);
-    if (!mine || w.act || w.wait > 0 || w.going !== 'walk' || !isInside(w) || !isSeen(w)) return;
+    if (!mine || w.act || w.wait > 0 || w.going !== 'walk' || !isInside(w) || !isSeen(w) || (!forced && !hasRoom(w))) return;
     for (const other of free(w)) {
       const theirs = idOf(other.person);
       const pair = MEETINGS[`${mine} ${theirs}`] ? `${mine} ${theirs}` : `${theirs} ${mine}`;
@@ -1753,10 +1753,10 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   Object.assign(pejoe.replies, plans?.replies);
 
   // When the right ones are together they do something to the site itself
-  const stunts = window.Stunts?.({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet: stealing, idOf, summon, speler, gerit: { bake, eat, serve, furious, calm } });
+  const stunts = window.Stunts?.({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet: stealing, idOf, summon, speler, isEmpty, gerit: { bake, eat, serve, furious, calm } });
 
   // And everybody without the name of a friend
-  const others = window.Voorbijgangers?.({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet: stealing, tell, idOf, add, speler, summon });
+  const others = window.Voorbijgangers?.({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet: stealing, tell, idOf, add, speler, summon, hasRoom });
 
   // The whole street feels it when the window changes size
   window.Aardbeving?.({ home, building, road, walkers, say, begin, during, snap, shake, isInside, isSeen, isCalm, idOf, clamp, pick, width, pose, isTaken: (w) => Boolean(stunts?.isWanted(w.person) || others?.isWanted(w)) });
@@ -1790,19 +1790,21 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
 
   return {
     lines: (person) => who(person)?.lines,
+    isStage: () => Boolean(stunts?.isOn()), // the whole street is for a stunt
     isBusy: (w) => Boolean(stunts?.isWanted(w.person) || others?.isWanted(w)), // waits for the others of a stunt
     meet(w) {
       others?.meet(w);
       const friend = who(w.person);
       if (!friend || stunts?.isWanted(w.person) || others?.isWanted(w) || forced?.split(' ').includes(friend.id) || (!wanted[friend.id] && Math.random() > CHANCE)) return;
       plan(w, friend, wanted[friend.id]?.kind);
+      if (w.plan && wanted[friend.id]) w.plan.isAsked = true;
       delete wanted[friend.id];
     },
     move(w) {
       if (stunts?.check(w) || stunts?.isWanted(w.person)) return;
       if (!others?.isWanted(w)) greet(w);
       others?.move(w);
-      if (w.act || others?.isWanted(w) || !w.plan || w.going !== 'walk' || w.wait > 0 || !isInside(w) || !isSeen(w) || (w.x - w.plan.x) * w.dir < 0) return;
+      if (w.act || others?.isWanted(w) || !w.plan || w.going !== 'walk' || w.wait > 0 || !isInside(w) || !isSeen(w) || (w.x - w.plan.x) * w.dir < 0 || (!w.plan.isAsked && !hasRoom(w))) return;
       const friend = who(w.person);
       if (!friend) return;
       const { kind } = w.plan;

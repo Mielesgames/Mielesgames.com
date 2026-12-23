@@ -106,6 +106,7 @@ window.Sans = function ({ building, road, say, put, size, during, idle, walkTo, 
         at(mix(from, middle(), t), mix(up, 26, t) + 60 * 4 * t * (1 - t), mix(0.3, 1, t));
         w.pose = { rightArm: -110 + 50 * t, leftArm: -80, body: 14 * t };
       });
+      mine.style.zIndex = 60; // it is on Sans now: behind everybody who walks past
       yield* tell(w, ['Slaap lekker.', 'Sleep well.'], 1.6);
       const goal = clamp(w.x + side * 130, 45, width() - 45); // on tiptoe
       const start = w.x;
@@ -124,6 +125,7 @@ window.Sans = function ({ building, road, say, put, size, during, idle, walkTo, 
       yield* tell(w, ['Zit jij hier nou altijd?', 'Do you always sit here?'], 2);
       w.dir = side; // looks the other way for a moment
       yield* idle(w, 0.7);
+      uncover();
       sans.classList.add('is-away');
       w.dir = -side;
       yield* idle(w, 0.6);

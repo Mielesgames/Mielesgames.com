@@ -4,7 +4,7 @@
 //
 // It only changes: w.boost (times his speed), w.lift (how high) and w.walkAs (walks like that for a while).
 // In the console: mieles.loopje('ninja').
-window.Loopjes = function ({ walkers, add, say, pick, isCalm }) {
+window.Loopjes = function ({ walkers, add, say, pick, isCalm, isQuiet }) {
   const { unlock } = window.Eggs;
   const between = (a, b) => a + Math.random() * (b - a);
   const walkOf = (w) => w.person.avatar.moves?.walk || 'gewoon';
@@ -54,7 +54,7 @@ window.Loopjes = function ({ walkers, add, say, pick, isCalm }) {
     if ((w.perkRest -= dt) > 0) return;
     w.perkRest = between(...perk.rest);
     w.perkTime = perk.lasts;
-    if (perk.line && w.talk <= 0 && Math.random() < perk.chance) say(w, perk.line, 1);
+    if (perk.line && w.talk <= 0 && isQuiet(w) && Math.random() < perk.chance) say(w, perk.line, 1);
   }
 
   window.mieles.loopje = (kind) => {

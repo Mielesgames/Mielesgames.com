@@ -4,7 +4,7 @@
 // ALONE: one person does something. TOGETHER: two of them who meet. An act is a generator, see the top of js/sloper.js. The
 // other one in TOGETHER is a puppet: goal is a place to walk to, order is a pose (a function of the time).
 // In the console: mieles.voorbij('rij').
-window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet, tell, idOf, add, speler, summon }) {
+window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet, tell, idOf, add, speler, summon, hasRoom }) {
   const { unlock, both } = window.Eggs;
   const ALONE_CHANCE = 0.4;
   const TOGETHER_CHANCE = 0.6;
@@ -12,8 +12,6 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   const headOf = (w) => w.person.avatar.parts.head.item;
   const isOrdinary = (w) => !idOf(w.person) && !w.isPlayer;
   const isReady = (w) => !w.act && !w.away && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0) && isInside(w) && isSeen(w);
-  // With many people on the street not everybody has something to say at the same time
-  const isLoud = () => walkers.filter((w) => w.act && !w.isPlayer).length >= (width() > 700 ? 4 : 2);
   const still = (w, time) => Avatar.move(w.person.avatar, 'idle', time / 2.6);
 
   // What only the chicken, the meatball and the others do
@@ -298,7 +296,9 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
         else begin(w, alone(w, kind));
         return;
       }
-      if (shy?.move(w, isReady, isOrdinary) || shy?.isWaiting(w) || (isLoud() && !w.isSure && !w.person.isAsked) || quirks?.move(w) || w.isSure) return;
+      // Asked in the console, or a shy one you clicked on: right away
+      if (!w.isSure && !w.person.isAsked && !(w.isShy && w.isClicked) && !hasRoom(w)) return;
+      if (shy?.move(w, isReady, isOrdinary) || shy?.isWaiting(w) || quirks?.move(w) || w.isSure) return;
       const kinds = w.plan ? [] : bench?.kinds(w, idOf(w.person)) || [];
       const visit = kinds.length && !w.person.isAsked ? choose(kinds) : kinds[0];
       if (visit) {
