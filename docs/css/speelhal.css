@@ -1,4 +1,4 @@
-/* The visitors of the arcade, js/speelhal.js. They walk behind the machines and below the list */
+/* The visitors of the arcade, js/speelhal.js. They walk in front of the machines, but you can click right through them */
 .arcade-room {
     position: relative;
     isolation: isolate;
@@ -7,13 +7,12 @@
 .arcade-floor {
     position: absolute;
     inset: auto 0 0;
-    z-index: -1; /* in front of the wall and the carpet, behind everything else */
-    height: 240px;
+    z-index: 1;
+    height: 460px; /* a jump and a line of text fit too */
     overflow: hidden;
     pointer-events: none;
 }
 
-/* The buttons of the list go first, but in between you can click on somebody */
 .visitor {
     position: absolute;
     bottom: 24px;
@@ -29,20 +28,10 @@
     image-rendering: auto;
 }
 
-.visitor i {
-    position: absolute;
-    bottom: 0;
-    left: -30px;
-    width: 60px;
-    height: 170px;
-    cursor: pointer;
-    pointer-events: auto;
-}
-
 .visitor b,
 .visitor p {
     position: absolute;
-    bottom: 188px;
+    bottom: calc(var(--tall) + 14px);
     left: 0;
     width: max-content;
     margin: 0;
@@ -58,7 +47,6 @@
 
 .visitor p {
     z-index: 1;
-    bottom: 150px;
     max-width: min(230px, 80vw);
     padding: 7px 10px 9px;
     border: 4px solid #1d1336;
@@ -78,12 +66,40 @@
     .arcade-floor {
         position: relative;
         z-index: auto;
-        height: 200px;
+        height: 400px;
         margin-top: -1px;
         background: var(--carpet);
     }
 
     .visitor {
         bottom: 12px;
+    }
+}
+
+/* Player 1: js/speelhalspeler.js. The rest is in straat.css */
+.visitor.is-player b {
+    background: var(--yellow);
+    color: black;
+}
+
+.arcade-room .player-panel p,
+.arcade-room .player-panel .player-stop {
+    position: fixed;
+    top: auto;
+    bottom: 12px;
+}
+
+.arcade-room .player-panel p {
+    left: 12px;
+    max-width: calc(100vw - 140px);
+}
+
+.arcade-room .player-panel .player-stop {
+    right: 12px;
+}
+
+@media (pointer: coarse) {
+    .arcade-room .player-panel .player-stop {
+        bottom: 86px;
     }
 }

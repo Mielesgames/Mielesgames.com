@@ -4,12 +4,17 @@
 // Two kinds of accounts, and they can be friends with each other: with Discord (only the id and the name are kept), or with a
 // nickname and a secret recovery code. Tokens and recovery codes are only kept as a hash. There is no list of members: you
 // find somebody with the friend code, and only friends see your name.
+//
+// A member can be one of the figures on the homepage (table roles). Only the owner chooses who, only for friends, and the
+// friend has to say yes: from then on everybody sees that avatar, never the name. The owner is the member whose friend code is
+// in EIGENAAR, a secret at Cloudflare. Knowing that code gives you nothing: it only counts when you are logged in as that member.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanAvatar } from './avatar.js';
 
 const DAY = 86400000;
 const SESSION = 180 * DAY;
 const MOST_FRIENDS = 100;
+const ROLES = ['bart', 'max', 'pejoe', 'tomsom']; // the owner is 'mieles'. See docs/js/figuren.js
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32, without I, O, 0 and 1
 
 const random = (length) => [...crypto.getRandomValues(new Uint8Array(length))].map((byte) => LETTERS[byte % 32]).join('');
@@ -40,6 +45,7 @@ export class Leden extends DurableObject {
       CREATE TABLE IF NOT EXISTS friends (asker TEXT NOT NULL, other TEXT NOT NULL, isFriend INTEGER NOT NULL, PRIMARY KEY (asker, other));
       CREATE INDEX IF NOT EXISTS friends_other ON friends (other);
       CREATE TABLE IF NOT EXISTS waiting (code TEXT PRIMARY KEY, data TEXT NOT NULL, until INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS roles (role TEXT PRIMARY KEY, member TEXT NOT NULL UNIQUE, isYes INTEGER NOT NULL);
     `);
     // Later than the rest: the profile picture
     if (!this.one("SELECT 1 AS yes FROM pragma_table_info('members') WHERE name = 'avatar'")) this.sql.exec('ALTER TABLE members ADD COLUMN avatar TEXT');
@@ -82,6 +88,20 @@ export class Leden extends DurableObject {
     return this.keep({ member: member.id, ticket }, 2);
   }
 
+  // ---------- the figures on the homepage ----------
+  figures() {
+    const rows = this.sql.exec('SELECT r.role, m.avatar FROM roles r JOIN members m ON m.id = r.member WHERE r.isYes = 1 AND m.avatar IS NOT NULL').toArray();
+    return Object.fromEntries(rows.map((row) => [row.role, JSON.parse(row.avatar)]));
+  }
+  isOwner(id) {
+    const code = plain(this.env.EIGENAAR);
+    return code.length === 8 && this.one('SELECT code FROM members WHERE id = ?', id)?.code === code;
+  }
+  setRole(role, member, isYes) {
+    this.sql.exec('DELETE FROM roles WHERE role = ? OR member = ?', role, member);
+    if (role) this.sql.exec('INSERT INTO roles VALUES (?, ?, ?)', role, member, isYes ? 1 : 0);
+  }
+
   // ---------- members ----------
   make(name, { recovery = null, discord = null }) {
     const member = { id: crypto.randomUUID(), name, code: random(8) };
@@ -98,6 +118,11 @@ export class Leden extends DurableObject {
   overview(id) {
     const picture = (one) => ({ ...one, avatar: one.avatar ? JSON.parse(one.avatar) : null });
     const { name, code, discord, avatar } = this.one('SELECT name, code, discord, avatar FROM members WHERE id = ?', id);
+    const isOwner = this.isOwner(id);
+    const roleOf = (member) => {
+      const row = this.one('SELECT role, isYes FROM roles WHERE member = ?', member);
+      return row ? { role: row.role, isYes: row.isYes === 1 } : null;
+    };
     const friends = this.sql.exec(`SELECT m.id, m.name, m.avatar FROM friends f JOIN members m ON m.id = CASE WHEN f.asker = ?1 THEN f.other ELSE f.asker END
       WHERE (f.asker = ?1 OR f.other = ?1) AND f.isFriend = 1 ORDER BY m.name COLLATE NOCASE`, id).toArray();
     return {
@@ -105,7 +130,9 @@ export class Leden extends DurableObject {
       code: groups(code),
       avatar: picture({ avatar }).avatar,
       isDiscord: Boolean(discord),
-      friends: friends.map((one) => ({ ...picture(one), isOnline: Date.now() - (this.seen.get(one.id) || 0) < 150000 })),
+      isOwner,
+      role: roleOf(id) || (isOwner ? { role: 'mieles', isYes: false } : null),
+      friends: friends.map((one) => ({ ...picture(one), isOnline: Date.now() - (this.seen.get(one.id) || 0) < 150000, ...(isOwner && { role: roleOf(one.id) }) })),
       asked: this.sql.exec('SELECT m.id, m.name, m.avatar FROM friends f JOIN members m ON m.id = f.asker WHERE f.other = ? AND f.isFriend = 0', id).toArray().map(picture),
       // Not the name: you only see that when the other says yes
       waiting: this.sql.exec('SELECT m.id, m.code FROM friends f JOIN members m ON m.id = f.other WHERE f.asker = ? AND f.isFriend = 0', id).toArray().map((one) => ({ id: one.id, code: groups(one.code) })),
@@ -149,6 +176,8 @@ export class Leden extends DurableObject {
       return answer({});
     }
     if (what === 'weg') { // the whole account, and nothing stays behind
+      if (this.isOwner(me)) this.sql.exec('DELETE FROM roles');
+      this.sql.exec('DELETE FROM roles WHERE member = ?', me);
       this.sql.exec('DELETE FROM friends WHERE asker = ?1 OR other = ?1', me);
       this.sql.exec('DELETE FROM sessions WHERE member = ?', me);
       this.sql.exec('DELETE FROM members WHERE id = ?', me);
@@ -180,6 +209,18 @@ export class Leden extends DurableObject {
       this.sql.exec('UPDATE friends SET isFriend = 1 WHERE asker = ? AND other = ?', String(input.id), me);
     } else if (what === 'nee') { // no, not any more, or never mind
       this.sql.exec('DELETE FROM friends WHERE (asker = ?1 AND other = ?2) OR (asker = ?2 AND other = ?1)', String(input.id), me);
+      if (this.isOwner(me)) this.sql.exec('DELETE FROM roles WHERE member = ? AND member != ?', String(input.id), me);
+      else if (this.isOwner(String(input.id))) this.sql.exec('DELETE FROM roles WHERE member = ?', me);
+    } else if (what === 'rol') { // the owner: this friend is Pejoe. Empty: not any more
+      const other = String(input.id);
+      const role = input.role || '';
+      if (!this.isOwner(me) || other === me) return wrong('what', 403);
+      if (role && !ROLES.includes(role)) return wrong('what');
+      if (!this.one('SELECT 1 AS yes FROM friends WHERE isFriend = 1 AND ((asker = ?1 AND other = ?2) OR (asker = ?2 AND other = ?1))', other, me)) return wrong('what', 403);
+      if ((this.one('SELECT role FROM roles WHERE member = ?', other)?.role || '') !== role) this.setRole(role, other, false); // he has to say yes to this one
+    } else if (what === 'toon') { // may everybody see my avatar on the homepage?
+      if (this.isOwner(me)) this.setRole('mieles', me, input.yes === true);
+      else this.sql.exec('UPDATE roles SET isYes = ? WHERE member = ?', input.yes === true ? 1 : 0, me);
     } else if (what !== 'ik') {
       return wrong('what', 404);
     }

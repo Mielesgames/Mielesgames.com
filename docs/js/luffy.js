@@ -82,7 +82,8 @@
     home.prepend(canvas); // behind the building
     // Just after an update a browser can still have the old css/home.css: then no big moon
     if (getComputedStyle(canvas).position !== 'absolute') return canvas.remove();
-    home.style.setProperty('--moon', '0px');
+    const sky = home.closest('.world');
+    sky.style.setProperty('--moon', '0px');
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
 
@@ -149,7 +150,7 @@
 
     function leave() {
       home.removeEventListener('pointerdown', click);
-      home.style.removeProperty('--moon');
+      sky.style.removeProperty('--moon');
       canvas.remove();
       isHere = false;
     }

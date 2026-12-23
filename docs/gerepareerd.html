@@ -11,6 +11,7 @@
 <meta name="description" content="Gerepareerd!: een spel dat je speelt vanuit het instellingenmenu. Je held luistert alleen nog naar de schuifjes, en elke patch maakt het gekker.">
 <!-- Your avatar from /avatar plays along. Without this file the game still works -->
 <script src="js/avatar.js"></script>
+<script src="js/stoppen.js" data-in="#hud" data-class="hb"></script>
 <title>Gerepareerd! · Fixed It!</title>
 <style>
 :root{--bg:#110a20;--ink:#f3eaff;--dim:#a294c8;--acc:#3ef0e0;--mag:#ff4fa3;--yel:#ffd23f;--pan:#1b1133;--pan2:#291a4a;--line:#45337a;
@@ -27,7 +28,7 @@ button:focus{outline:none}button:focus-visible{outline:2px solid var(--acc);outl
 #hBits{color:var(--acc)}#hDeaths{color:#ff9a9a}
 #hud .sp{flex:1}
 .hb{flex:0 0 auto;width:calc(var(--hud) - 8px);height:calc(var(--hud) - 8px);border:2px solid var(--line);background:var(--pan2);border-radius:7px;font-weight:800}
-.hb:hover{border-color:var(--acc)}.hb.off{opacity:.45;text-decoration:line-through}
+#hud:has(.is-sure) .hb:not(.is-sure){display:none}.hb:hover{border-color:var(--acc)}.hb.off{opacity:.45;text-decoration:line-through}
 #main{flex:1 1 auto;display:flex;min-height:0}
 #main.portrait{flex-direction:column}
 #view{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}

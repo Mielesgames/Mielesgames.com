@@ -924,7 +924,7 @@ window.Sloper = function ({ home, road, door, street, walkers, own, add, say, si
       if (!w.act) plan(w, { kind, isWatched });
     } else {
       wanted = { kind, isWatched };
-      const person = own.find(isBreaker) || { avatar: Avatar.load(), name: 'Mielesgames', lines: BREAKER_LINES };
+      const person = own.find(isBreaker) || { avatar: window.Figuren?.avatar('mieles') || Avatar.load(), name: 'Mielesgames', lines: BREAKER_LINES };
       add(person, 'left').catch(() => {}); // he was on his way already
     }
     return '🔨';

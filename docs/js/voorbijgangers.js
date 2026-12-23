@@ -4,14 +4,18 @@
 // ALONE: one person does something. TOGETHER: two of them who meet. An act is a generator, see the top of js/sloper.js. The
 // other one in TOGETHER is a puppet: goal is a place to walk to, order is a pose (a function of the time).
 // In the console: mieles.voorbij('rij').
-window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet, tell, idOf, add, speler }) {
+window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet, tell, idOf, add, speler, invite }) {
   const { unlock, both } = window.Eggs;
   const ALONE_CHANCE = 0.4;
   const TOGETHER_CHANCE = 0.6;
-  const setOf = (w) => Avatar.find('head', w.person.avatar.parts.head.item)?.set;
+  const SET_CHANCE = 0.75; // somebody with a special head does something special
+  const headOf = (w) => w.person.avatar.parts.head.item;
   const isOrdinary = (w) => !idOf(w.person) && !w.isPlayer;
   const isReady = (w) => !w.act && !w.away && w.going === 'walk' && w.wait <= 0 && isInside(w) && isSeen(w);
   const still = (w, time) => Avatar.move(w.person.avatar, 'idle', time / 2.6);
+
+  // What only the chicken, the meatball and the others do
+  const { ALONE: SOLO = {}, PAIRS = {}, MIXED = {}, mixed } = window.Setjes?.({ road, say, size, during, idle, walkTo, snap, shake, clamp, mix, pick, width, pose, tell }) || {};
 
   const ALONE = {
     // Laces are difficult when you do not have any
@@ -208,7 +212,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
 
   function* alone(w, kind) {
     const { dir } = w;
-    yield* ALONE[kind](w);
+    yield* (ALONE[kind] || SOLO[kind][1])(w);
     w.dir = dir;
     w.lift = 0;
   }
@@ -221,7 +225,8 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     for (let time = 0; b.goal !== null && time < 5; time += yield) a.pose = still(a, time);
     a.dir = -side;
     b.dir = side;
-    yield* (kind === 'kip' ? chase(a, b) : TOGETHER[kind](a, b, side));
+    if (MIXED[kind]) yield* mixed(a, b, side, kind);
+    else yield* (kind === 'kip' ? chase : PAIRS[kind]?.[2] || TOGETHER[kind])(a, b, side);
     b.isDone = true;
     a.dir = dir;
   }
@@ -233,54 +238,87 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     return last;
   };
   const start = (a, b, kind) => {
+    (a.known ??= new Set()).add(b); // once is enough
     begin(b, puppet(b, 60));
     begin(a, together(a, b, kind));
   };
 
+  // Who does this: [one] or [one, other]. A head, the id of a friend, or {} for anybody
+  function cast(kind) {
+    if (ALONE[kind]) return [{}];
+    if (SOLO[kind]) return [{ head: SOLO[kind][0] }];
+    if (kind === 'kip') return [{ head: 'Boer Harm' }, { head: 'Kip' }];
+    if (PAIRS[kind]) return [{ head: PAIRS[kind][0] }, { head: PAIRS[kind][1] }];
+    if (MIXED[kind]) return [{ id: kind.split(' ')[0] }, { head: window.Setjes.HEADS[kind.split(' ')[1]] }];
+    return TOGETHER[kind] ? [{}, {}] : null;
+  }
+  const fits = (w, { id, head }) => (id ? idOf(w.person) === id : isOrdinary(w) && (!head || headOf(w) === head));
+  const DOUBLE = ['kip', ...Object.keys(PAIRS), ...Object.keys(MIXED)];
+
   window.mieles.voorbij = (kind) => {
     unlock('console');
-    const all = [...Object.keys(ALONE), ...Object.keys(TOGETHER)];
-    if (!all.includes(kind)) return all.join(', ');
+    const roles = cast(kind);
+    if (!roles) return [...Object.keys(ALONE), ...Object.keys(TOGETHER), ...Object.keys(SOLO), ...DOUBLE].join(', ');
     if (isCalm) return '🧘';
     wanted = kind;
-    const here = walkers.filter(isOrdinary).length;
-    for (let i = here; i < (TOGETHER[kind] ? 2 : 1); i++) add({ avatar: Avatar.random(), lines: [['Hoi.', 'Hi.']] }, i % 2 ? 'right' : 'left').catch(() => {});
+    window.Wereld?.center();
+    const used = [];
+    roles.forEach((role, i) => {
+      const here = walkers.find((w) => !used.includes(w) && fits(w, role));
+      const from = i ? 'right' : 'left';
+      if (here) {
+        used.push(here);
+        here.plan = null; // first this
+      } else if (role.id) {
+        invite(role.id, from);
+      } else {
+        const avatar = role.head ? Avatar.clean(window.Setjes.avatar(role.head)) : Avatar.random();
+        add({ avatar, lines: [['Hoi.', 'Hi.']] }, from).catch(() => {});
+      }
+    });
     return '👋';
   };
 
   return {
+    isWanted: (w) => Boolean(wanted) && Boolean(cast(wanted)[0].id) && fits(w, cast(wanted)[0]), // a friend who has to do something here first
     meet(w) {
-      if (!isOrdinary(w) || Math.random() > ALONE_CHANCE) return;
+      const isSpecial = Object.values(SOLO).some(([head]) => head === headOf(w));
+      if (!isOrdinary(w) || Math.random() > (isSpecial ? SET_CHANCE : ALONE_CHANCE)) return;
       w.whim = width() * (0.2 + Math.random() * 0.6); // there he gets an idea
       w.visits = false;
     },
     // Every frame, for everybody on the street
     move(w) {
-      if (!isOrdinary(w) || !isReady(w)) return;
-      if (wanted && ALONE[wanted]) {
+      if (!isReady(w)) return;
+      if (wanted) {
+        const [one, two] = cast(wanted);
+        if (!fits(w, one)) return;
+        const other = two && walkers.find((guest) => guest !== w && isReady(guest) && fits(guest, two));
+        if (two && !other) return;
         const kind = wanted;
         wanted = null;
-        begin(w, alone(w, kind));
+        if (other) start(w, other, kind);
+        else begin(w, alone(w, kind));
         return;
       }
       for (const other of walkers) {
         if (other === w || !isOrdinary(other) || !isReady(other)) continue;
-        if (wanted) {
-          const kind = wanted;
-          wanted = null;
-          start(w, other, kind);
-          return;
-        }
         w.known ??= new Set();
         if (Math.abs(other.x - w.x) > 170 || w.known.has(other) || other.known?.has(w)) continue;
         w.known.add(other);
-        const sets = [setOf(w), setOf(other)];
-        if (sets.includes('Kip') && sets.includes('Boer Harm')) return start(...(sets[0] === 'Kip' ? [other, w] : [w, other]), 'kip');
-        if (Math.random() < TOGETHER_CHANCE) return start(w, other, choose(Object.keys(TOGETHER)));
+        const special = DOUBLE.flatMap((kind) => {
+          const [one, two] = cast(kind);
+          if (fits(w, one) && fits(other, two)) return [[w, other, kind]];
+          return fits(other, one) && fits(w, two) ? [[other, w, kind]] : [];
+        });
+        if (special.length && Math.random() < SET_CHANCE) return start(...pick(special));
+        if (isOrdinary(w) && Math.random() < TOGETHER_CHANCE) return start(w, other, choose(Object.keys(TOGETHER)));
       }
-      if (w.whim === undefined || (w.x - w.whim) * w.dir < 0) return;
+      if (!isOrdinary(w) || w.whim === undefined || (w.x - w.whim) * w.dir < 0) return;
       w.whim = undefined;
-      begin(w, alone(w, choose(Object.keys(ALONE).filter((one) => one !== 'knop' || speler?.isFree()))));
+      const mine = Object.keys(SOLO).filter((kind) => SOLO[kind][0] === headOf(w));
+      const kinds = mine.length && Math.random() < SET_CHANCE ? mine : Object.keys(ALONE).filter((one) => one !== 'knop' || speler?.isFree());
+      begin(w, alone(w, choose(kinds)));
     },
   };
 };

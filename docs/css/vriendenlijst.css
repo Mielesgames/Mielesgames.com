@@ -176,3 +176,19 @@
     font-size: 20px;
     cursor: pointer;
 }
+
+.friends-role {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.friends-role select {
+    min-height: 44px;
+    padding: 6px 10px 8px;
+    border: 4px solid #4b377a;
+    background: #120b24;
+    color: white;
+    font: 18px var(--pixel-font);
+}

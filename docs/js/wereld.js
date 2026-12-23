@@ -12,6 +12,7 @@ window.Wereld = (function () {
   const { both, unlock } = window.Eggs;
   const frame = document.querySelector('.world-frame');
   const world = document.querySelector('.world');
+  const track = document.querySelector('.world-track');
   const home = document.querySelector('.home');
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -73,6 +74,7 @@ window.Wereld = (function () {
     for (const thing of LANDS[side]) {
       const el = document.createElement('div');
       el.className = `thing thing-${thing.art}${thing.front ? ' thing-front' : ''}`;
+      el.dataset.art = thing.art;
       el.style.setProperty('--at', thing.at);
       el.style.setProperty('--up', thing.up || 0);
       if (thing.wide) { // repeats
@@ -84,8 +86,8 @@ window.Wereld = (function () {
       }
       land.append(el);
     }
-    if (side === 'left') world.prepend(land);
-    else world.append(land);
+    if (side === 'left') track.prepend(land);
+    else track.append(land);
   }
 
   // ---------- scrolling ----------
@@ -115,6 +117,7 @@ window.Wereld = (function () {
     const place = world.scrollLeft;
     arrows.left.disabled = place < 4;
     arrows.right.disabled = place > most - 4;
+    world.style.setProperty('--sky', `${Math.round(place - middle())}px`);
     // The city far away moves slower
     if (!isCalm) world.style.setProperty('--pan', `${((middle() - place) * 0.3).toFixed(1)}px`);
     if (place < 4) seen.add('left');

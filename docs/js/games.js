@@ -17,6 +17,7 @@ let spring; // The animation frame of that movement
 let rest; // The timer that waits until the scrolling stops
 let held = false; // A finger or the mouse holds the row
 let wheelDirection = 0; // The way a touchpad is scrolling
+let isWalking = false; // Player 1 walks past the machines, and the row follows him: js/speelhalspeler.js
 
 const step = () => machines[0].getBoundingClientRect().width;
 const inRow = (number) => Math.max(0, Math.min(machines.length - 1, number));
@@ -97,7 +98,7 @@ row.addEventListener('scroll', () => {
 // After scrolling: to the nearest machine, and its name goes in the address
 function settle(direction = 0) {
   wheelDirection = 0;
-  if (held || goal !== undefined) return;
+  if (held || isWalking || goal !== undefined) return;
   const place = row.scrollLeft / step();
   const number = inRow(Math.round(place + direction * 0.35));
   if (Math.abs(place - number) > 0.01) return walkTo(number);
@@ -202,6 +203,14 @@ links.forEach((link, i) => link.addEventListener('click', (event) => {
   walkTo(i);
   row.scrollIntoView({ block: 'nearest', behavior: isCalm.matches ? 'instant' : 'smooth' });
 }));
+
+window.Arcade = {
+  walk(on) {
+    isWalking = on;
+    if (on) stop();
+    else settleSoon();
+  },
+};
 
 const fromAddress = () => inRow(machines.findIndex((machine) => `#${machine.id}` === location.hash));
 window.addEventListener('hashchange', () => walkTo(fromAddress()));

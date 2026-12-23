@@ -133,7 +133,14 @@ a:focus-visible {
 
     .menu-icon {
         display: block;
-        font: 22px/1 var(--pixel-font);
+        width: 34px;
+        height: 25px;
+        background: var(--yellow);
+        mask: url("../assets/Icons/friends.svg") center / contain no-repeat;
+    }
+
+    .menu > a[aria-current] .menu-icon {
+        background: black;
     }
 }
 

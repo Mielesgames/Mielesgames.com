@@ -6,7 +6,8 @@
 //   Down, S or E           use what you stand in front of, or talk to somebody
 //   Escape                 stop
 //
-// On a touchscreen there are buttons. There are ten coins in the whole world of js/wereld.js.
+// On a touchscreen there are buttons. There are ten coins in the whole world of js/wereld.js. With all ten you can buy a
+// biscuit at the bakery, with a key in it. That one fits door 99, and you come out of door 101.
 window.Speler = function ({ home, road, door, walkers, add, say, size, begin, clamp, pick, shake }) {
   const { both, unlock, toast } = window.Eggs;
   const frame = document.querySelector('.world-frame');
@@ -63,6 +64,39 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     event.preventDefault(); // js/wereld.js does not scroll then
     if (key === 'stop') { if (isDown) stop(); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else keys[key] = isDown;
   }
+  // ---------- ten coins, a biscuit, a key and a door ----------
+  const KEY = 'mieles-sleutel';
+  let hasKey = false;
+  try { hasKey = localStorage.getItem(KEY) === '1'; } catch { /* no storage: then he has to buy it again */ }
+  let isRich = false; // all ten coins in his pocket
+  let trip = null; // through a door: { to, time }
+  const lines = []; // what he says after this, one by one
+  const middleOf = (art) => {
+    const box = document.querySelector(`.thing[data-art="${art}"]`).getBoundingClientRect();
+    return (box.left + box.right) / 2 - road.getBoundingClientRect().left;
+  };
+  // True: something happened, so the thing itself says nothing
+  function quest(art) {
+    if (art === 'bakery' && isRich && !hasKey) {
+      isRich = false;
+      hasKey = true;
+      try { localStorage.setItem(KEY, '1'); } catch { /* no storage */ }
+      lines.push(['Eén koekje, alstublieft. Tien muntjes?!', 'One biscuit, please. Ten coins?!'], ['*krak* AU. Er zit iets hards in.', '*crack* OW. There is something hard in it.'], ['Een sleutel! Er staat 99 op.', 'A key! It says 99.']);
+      panel.querySelector('b').textContent = 0;
+      showKey();
+      return true;
+    }
+    if (hasKey && (art === 'door-99' || art === 'door-101')) {
+      if (trip) return true;
+      trip = { to: art === 'door-99' ? 'door-101' : 'door-99', time: 0 };
+      return true;
+    }
+    return false;
+  }
+  function showKey() {
+    if (hasKey) panel.querySelector('p').insertAdjacentHTML('beforeend', ' <span class="player-key" role="img" aria-label="🗝️"></span>');
+  }
+
   const letGo = () => Object.assign(keys, { left: false, right: false, jump: false });
 
   function use() {
@@ -78,10 +112,12 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     const entrance = door.getBoundingClientRect();
     const here = road.getBoundingClientRect().left + player.x;
     if (here > entrance.left && here < entrance.right) {
-      location.href = door.href;
+      try { sessionStorage.setItem('mieles-loopt', 'binnen'); } catch { /* no storage: then he stays outside */ }
+      location.href = door.href; // js/speelhalspeler.js
       return;
     }
     const thing = window.Wereld?.near(player.x);
+    if (thing && quest(thing.closest('.thing').dataset.art)) return;
     if (thing) thing.click();
     else say(player, pick([['Hier is niks.', 'There is nothing here.'], ['Ik druk op een knop die er niet is.', 'I am pressing a button that is not there.']]), 1.6);
   }
@@ -112,6 +148,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       el.addEventListener('contextmenu', (event) => event.preventDefault());
     }
     frame.append(panel);
+    showKey();
   }
 
   // Not alone on the street: how many players there are, and what you can say to them
@@ -156,7 +193,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       const count = COINS.length - coins.length;
       panel.querySelector('b').textContent = count;
       if (coins.length) continue;
-      say(w, ['Alle muntjes! Waar is de gleuf?', 'All the coins! Where is the slot?'], 4);
+      isRich = true;
+      say(w, hasKey ? ['Alle muntjes! Waar is de gleuf?', 'All the coins! Where is the slot?'] : ['Alle muntjes! Wie verkoopt hier iets lekkers?', 'All the coins! Who sells something nice here?'], 4);
       if (!unlock('muntjes')) toast('🪙', '10 / 10', both(['Er is nog steeds geen gleuf.', 'There is still no slot.']));
     }
   }
@@ -170,6 +208,28 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       const dt = yield;
       time += dt;
       const { left, right } = window.Wereld?.edges() || { left: 0, right: home.clientWidth };
+      if (lines.length && w.talk <= 0) say(w, lines.shift(), 2.4);
+      if (trip) { // smaller, somewhere else, and big again
+        const before = trip.time;
+        trip.time += dt;
+        if (before < 0.4 && trip.time >= 0.4) {
+          w.x = middleOf(trip.to);
+          camera = w.x;
+        }
+        w.lift = 0;
+        speed = 0;
+        w.scale = Math.max(0.05, Math.abs(1 - trip.time / 0.4));
+        w.pose = { rightArm: 150, leftArm: -150, spin: trip.time * 900 };
+        if (trip.time >= 0.8) {
+          w.scale = 1;
+          lines.push(trip.to === 'door-101' ? ['Deur 99 gaat naar... deur 101. Logisch.', 'Door 99 goes to... door 101. Makes sense.'] : ['En terug. Honderd slaan we over.', 'And back. We skip a hundred.']);
+          trip = null;
+          unlock('deur99');
+        }
+        window.Wereld?.look(camera);
+        street?.move(false);
+        continue;
+      }
       const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       if (way) w.dir = way;
       w.x = clamp(w.x + way * SPEED * dt, left + 40, right - 40);
@@ -197,6 +257,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       window.Wereld?.look(camera);
     }
     w.lift = 0;
+    w.scale = 1;
     w.isPlayer = false; // from here he walks on by himself
   }
 
@@ -233,9 +294,23 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     window.removeEventListener('blur', letGo);
     for (const { el } of coins) el.remove();
     coins = [];
+    isRich = false;
+    trip = null;
+    lines.length = 0;
     panel.remove();
     street?.leave();
     street = null;
+  }
+
+  // He comes out of the arcade
+  try {
+    if (sessionStorage.getItem('mieles-loopt') === 'buiten') {
+      sessionStorage.removeItem('mieles-loopt');
+      const box = door.getBoundingClientRect();
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => start((box.left + box.right) / 2 - road.getBoundingClientRect().left), 0);
+    }
+  } catch {
+    // No storage
   }
 
   window.mieles.speel = () => {

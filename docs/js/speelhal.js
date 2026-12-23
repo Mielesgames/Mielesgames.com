@@ -1,5 +1,5 @@
 // Visitors of the arcade on /games: your own avatars, Super Gerit and people nobody knows. They walk over the carpet below the
-// list and behind the machines, and have an opinion about the game in the middle. js/avatar.js draws them.
+// list and in front of the machines, and have an opinion about the game in the middle. js/avatar.js draws them.
 // They stand on the carpet, so they move along when you scroll through the machines (row.scrollLeft).
 // In the console: mieles.speelhal('dans').
 (async function () {
@@ -72,16 +72,17 @@
   const lounge = () => (isNarrow.matches ? [left() + 60, right() - 60] : [left() + 70, left() + Math.max(200, row.offsetLeft - floor.offsetLeft - 20)]);
   const isInLounge = (w) => w.x > lounge()[0] && w.x < lounge()[1];
 
-  const SCALE = 0.7;
+  const SCALE = isNarrow.matches ? 0.9 : 1.15; // next to a machine they have to look like people who can play it
   const SIDE = 120;
-  const TOP = 60;
+  const TOP = 80;
   const BOTTOM = 30;
   async function add(person, from) {
     coming.add(person);
     const parts = await Avatar.layers(Avatar.clean(person.avatar)).finally(() => coming.delete(person));
     const el = document.createElement('div');
     el.className = 'visitor';
-    el.innerHTML = '<canvas></canvas><i></i>';
+    el.innerHTML = '<canvas></canvas>';
+    el.style.setProperty('--tall', `${Avatar.HEIGHT * SCALE}px`);
     const canvas = el.firstChild;
     const dpr = Math.min(2, devicePixelRatio || 1);
     canvas.width = (Avatar.WIDTH + SIDE * 2) * SCALE * dpr;
@@ -95,15 +96,12 @@
     }
     const lane = between(4, 26);
     const w = {
-      el, parts, person, lane, ctx: canvas.getContext('2d'), zoom: SCALE * dpr, step: Math.random() * 6, talk: 0, act: null, pose: null, away: 0,
-      x: from === 'left' ? left() - 70 : from === 'right' ? right() + 70 : from, dir: from === 'right' ? -1 : 1,
-      speed: between(48, 80) * Avatar.walkSpeed(person.avatar), stop: 0,
+      el, parts, person, lane, ctx: canvas.getContext('2d'), zoom: SCALE * dpr, step: Math.random() * 6, talk: 0, act: null, pose: null, away: 0, lift: 0,
+      x: from === 'left' ? left() - 130 : from === 'right' ? right() + 130 : from, dir: from === 'right' ? -1 : 1,
+      speed: between(70, 110) * Avatar.walkSpeed(person.avatar), stop: 0,
     };
     w.stop = between(0.15, 0.85); // how far in the lounge he gets an idea
     el.style.zIndex = 100 - Math.round(lane);
-    el.querySelector('i').addEventListener('click', () => {
-      if (!w.act) w.act = saying(w, pick(w.person.lines), true);
-    });
     visitors.push(w);
     show(w);
     floor.append(el);
@@ -132,7 +130,7 @@
     Avatar.paint(ctx, w.parts, w.pose || {});
     place(w);
   }
-  const place = (w) => { w.el.style.transform = `translate(${(w.x - left()).toFixed(1)}px, ${-w.lane}px)`; };
+  const place = (w) => { w.el.style.transform = `translate(${(w.x - left()).toFixed(1)}px, ${(-w.lane - w.lift).toFixed(1)}px)`; };
 
   // ---------- what they do. Generators: yield gives the seconds since the last frame ----------
   const move = (w, kind, t) => Avatar.move(w.person.avatar, kind, t);
@@ -204,10 +202,11 @@
   }
   const kinds = Object.keys(ACTS);
   let wanted = null;
+  let player = null; // js/speelhalspeler.js
 
   function walk(w, dt) {
     w.x += w.dir * w.speed * dt;
-    w.step += dt * w.speed * 0.115;
+    w.step += dt * w.speed * 0.08;
     w.pose = move(w, 'walk', w.step / (Math.PI * 2));
   }
   function update(w, dt) {
@@ -231,7 +230,7 @@
       wanted = null;
       return;
     }
-    const other = visitors.find((one) => one !== w && !one.act && !one.away && isInLounge(one) && Math.abs(one.x - w.x) < 130 && Math.abs(one.x - w.x) > 60 && w.met !== one && one.met !== w);
+    const other = visitors.find((one) => one !== w && !one.act && !one.away && isInLounge(one) && Math.abs(one.x - w.x) < 190 && Math.abs(one.x - w.x) > 100 && w.met !== one && one.met !== w);
     if (!other) return;
     w.met = other;
     other.met = w;
@@ -242,9 +241,10 @@
 
   window.mieles.speelhal = (kind) => {
     unlock('console');
-    if (!kinds.includes(kind)) return kinds.join(', ');
+    if (![...kinds, 'speler'].includes(kind)) return [...kinds, 'speler'].join(', ');
     if (isCalm) return '🧘';
-    wanted = kind;
+    if (kind === 'speler') player?.start();
+    else wanted = kind;
     return '🕹️';
   };
 
@@ -255,6 +255,19 @@
     return; // no images, no visitors
   }
   row.addEventListener('scroll', () => visitors.forEach(place), { passive: true });
+  // They walk in front of the machines, so a button behind somebody is more important than what he has to say
+  let down = 0;
+  room.addEventListener('pointerdown', (event) => { down = event.clientX; }, true);
+  room.addEventListener('click', (event) => {
+    if (event.target.closest('a, button, .player-panel') || Math.abs(event.clientX - down) > 6) return;
+    const box = floor.getBoundingClientRect();
+    const x = event.clientX - box.left + left();
+    const up = box.bottom - event.clientY;
+    const w = visitors.find((one) => Math.abs(one.x - x) < 45 * SCALE && up > one.lane && up < one.lane + 40 + 250 * SCALE);
+    if (!w) return;
+    event.stopPropagation();
+    if (!w.act && !isCalm) w.act = saying(w, pick(w.person.lines), true);
+  }, true);
   if (isCalm) return; // he stays there
 
   // Another machine comes to the middle: sometimes somebody has something to say about it
@@ -266,6 +279,8 @@
     const w = pick(visitors.filter((one) => !one.act && !one.away && isInLounge(one)));
     if (w && Math.random() < 0.35) w.act = ACTS.kijken(w);
   }).observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+
+  player = window.SpeelhalSpeler?.({ room, row, floor, visitors, add, say, left });
 
   let isVisible = true;
   let isAdding = false;
@@ -286,7 +301,7 @@
       // The same as on the homepage: out of sight he stands still, after two seconds he is gone, and when you scroll back
       // before that he has walked on meanwhile
       const ahead = w.x + (w.act ? 0 : w.dir * w.speed * w.away);
-      if (ahead < left() - 90 || ahead > right() + 90) {
+      if (!w.isPlayer && (ahead < left() - 150 || ahead > right() + 150)) {
         w.away += dt;
         if (w.away > 2) {
           if (w.act) for (const one of visitors) one.isDone = true; // nobody waits for him
@@ -301,7 +316,7 @@
       show(w);
     }
     next -= dt;
-    if (next < 0 && visitors.length < 2 && !isAdding) {
+    if (next < 0 && visitors.filter((w) => !w.isPlayer).length < 2 && !isAdding) {
       next = between(3, 9);
       isAdding = true;
       add(nextPerson(), pick(['left', 'left', 'right'])).catch(() => {}).finally(() => { isAdding = false; });

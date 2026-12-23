@@ -3,6 +3,7 @@
 (function () {
   const { both, toast } = window.Eggs;
   const { SERVER, ask, setToken, sendAvatar, hasToken } = window.Profiel;
+  const { NAMES, setRole } = window.Figuren;
   const TICKET = 'mieles-discord';
   const page = document.querySelector('.friends-page');
   const ERRORS = {
@@ -159,13 +160,42 @@
     return out;
   }
 
+  // Only for the owner: which figure on the homepage is this friend?
+  function roleChoice(one) {
+    const out = document.createElement('select');
+    out.setAttribute('aria-label', `${one.name}: figuur / figure`);
+    const nl = document.documentElement.lang !== 'en';
+    out.append(new Option(nl ? 'Dit is…' : 'This is…', ''));
+    for (const id of Object.keys(NAMES)) if (id !== 'mieles') out.append(new Option(NAMES[id][0], id));
+    out.value = one.role?.role || '';
+    out.addEventListener('change', () => run(out, change('rol', { id: one.id, role: out.value })));
+    const state = one.role && el('small', one.role.isYes ? 'is-online' : '', one.role.isYes ? ['Loopt op de homepage', 'Walks on the homepage'] : ['Moet nog ja zeggen', 'Has to say yes first']);
+    return el('div', 'friends-role', '', out, ...(state ? [state] : []));
+  }
+  // For somebody who is one of the figures: nothing happens until you say yes
+  function roleBox({ role }) {
+    const name = NAMES[role.role][0];
+    const answer = (yes) => async () => {
+      const { me } = await ask('toon', { yes });
+      showMe(me);
+      await picture(me);
+    };
+    return el('section', 'friends-box', '',
+      el('h2', '', [`Jij bent ${name}`, `You are ${name}`]),
+      el('p', '', role.isYes
+        ? [`Je avatar loopt als ${name} op de homepage, voor iedereen. Heb je een avatar met de naam ${name}, dan is het die. Anders die je nu aanhebt.`, `Your avatar walks on the homepage as ${name}, for everybody. If you have an avatar with the name ${name}, it is that one. If not, the one you are wearing now.`]
+        : [`Mag iedereen jouw avatar op de homepage zien, als ${name}? Alleen je avatar, niet je bijnaam. Je kunt altijd stoppen.`, `Can everybody see your avatar on the homepage, as ${name}? Only your avatar, not your nickname. You can stop at any time.`]),
+      role.isYes ? sure(['Toch niet meer', 'Not any more'], answer(false)) : button(['Ja, dat mag', 'Yes, that is fine'], answer(true)));
+  }
+
   let shown = '';
   function showMe(me) {
     shown = JSON.stringify(me);
+    setRole(me.role?.role);
     const list = (title, rows) => (rows.length ? [el('h2', '', title), el('ul', 'friends-list', '', ...rows)] : []);
     const friends = [...me.friends].sort((a, b) => b.isOnline - a.isOnline).map((one) => {
       const state = el('small', one.isOnline ? 'is-online' : '', one.isOnline ? ['Online', 'Online'] : ['Niet online', 'Offline']);
-      return el('li', '', '', face(one.avatar), el('b', '', one.name), state, sure(['Verwijderen', 'Remove'], change('nee', { id: one.id })));
+      return el('li', '', '', face(one.avatar), el('b', '', one.name), state, ...(me.isOwner ? [roleChoice(one)] : []), sure(['Verwijderen', 'Remove'], change('nee', { id: one.id })));
     });
     body.replaceChildren(
       el('section', 'friends-box', '',
@@ -180,6 +210,7 @@
           if (isNew) toast('🤝', both(['Nieuwe vriend!', 'New friend!']), result.me.friends.find((one) => !me.friends.some((old) => old.id === one.id)).name.replace(/[&<>"]/g, ''));
           else tell(['Gevraagd! Nu moet de ander nog ja zeggen.', 'Asked! Now the other one has to say yes.']);
         }, ['Vragen', 'Ask'], { name: 'code', maxLength: 12, placeholder: 'ABCD-EFGH' })),
+      ...(me.role ? [roleBox(me)] : []),
       el('section', 'friends-box', '',
         ...list(['Wil je vriend zijn', 'Wants to be your friend'], me.asked.map((one) => el('li', '', '', face(one.avatar), el('b', '', one.name), button(['Ja', 'Yes'], change('ja', { id: one.id })), button(['Nee', 'No'], change('nee', { id: one.id }), 'friends-small')))),
         el('h2', '', ['Vrienden', 'Friends']),
@@ -203,7 +234,7 @@
     if (document.hidden || !hasToken() || !body.querySelector('.friends-list, details')) return;
     try {
       const { me } = await ask('ik');
-      const isBusy = body.querySelector('details')?.open || [...body.querySelectorAll('input')].some((input) => input.value) || body.querySelector('[data-sure]');
+      const isBusy = body.querySelector('details')?.open || [...body.querySelectorAll('input')].some((input) => input.value) || body.querySelector('[data-sure], select:focus');
       if (!isBusy && JSON.stringify(me) !== shown) showMe(me);
     } catch (error) {
       if (error.message === 'login') logout();

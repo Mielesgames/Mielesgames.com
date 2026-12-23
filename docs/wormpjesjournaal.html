@@ -12,6 +12,7 @@
 <meta name="description" content="Het Wormpjesjournaal: jij bent een wormpje en het hele land kijkt live mee. Eet gekke dingen, knuffel wormpjes en laat er een tuin vol sokkenbomen uit groeien.">
 <!-- Your avatar from /avatar is the reporter. Without this file, or without an avatar, the game has a reporter of its own -->
 <script src="js/avatar.js"></script>
+<script src="js/stoppen.js" data-in="#hud" data-class="quit-news"></script>
 <style>
 :root{--ink:#3b1d2a;--red:#e2324b;--cream:#fff6e2;--pink:#ff9db0;--yellow:#ffd84a}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -24,7 +25,8 @@ button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
 button:focus-visible{outline:4px solid #fff}
 /* --- TV overlay while playing --- */
 #hud{position:absolute;inset:0;pointer-events:none}
-#top{position:absolute;top:10px;left:10px;right:70px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.quit-news{position:absolute;top:10px;left:10px;min-width:50px;height:46px;border:4px solid var(--ink);border-radius:14px;pointer-events:auto;box-shadow:none;background:var(--cream);color:var(--ink);font-size:18px;z-index:3;padding:0;line-height:1}
+#top{position:absolute;top:10px;left:68px;right:70px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .chip{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;border:4px solid var(--ink);border-radius:14px;background:var(--cream);font-size:24px;white-space:nowrap}
 #live{background:var(--red);color:#fff}
 #live i{width:14px;height:14px;border-radius:50%;background:#fff;animation:dot 1.6s ease-in-out infinite}

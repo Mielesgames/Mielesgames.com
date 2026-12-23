@@ -1,5 +1,5 @@
 /* The world: the homepage in the middle, and land on both sides. You scroll through it sideways, see js/wereld.js.
-   The sky moves along, only the city far away is slower (--pan) */
+   The sky stays where it is, and the city far away moves slowly (--pan) */
 .world-frame {
     --street-height: 72px;
     --pixel: 4px;
@@ -9,15 +9,26 @@
 }
 
 .world {
-    display: flex;
     overflow: auto hidden;
     overscroll-behavior-x: contain;
-    scrollbar-color: #5b4790 #120b24;
+    scrollbar-width: none;
     background:
         url("../assets/Home/skyline.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
-        url("../assets/Home/stars.png") 50% 0 / 480px 240px local,
+        url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat,
+        url("../assets/Home/stars.png") 50% 0 / 480px 240px,
         linear-gradient(#120b24 30%, #181030 0 60%, #1d1336 0);
     image-rendering: pixelated;
+}
+
+.world::-webkit-scrollbar {
+    display: none;
+}
+
+/* As wide as the world. Somebody who walks on past the end does not make it wider */
+.world-track {
+    display: flex;
+    width: max-content;
+    overflow: clip;
 }
 
 .world.is-dragging,
@@ -156,8 +167,8 @@
     left: calc(39 * var(--pixel));
     width: calc(18 * var(--pixel));
     height: calc(14 * var(--pixel));
-    background: url("../assets/AvatarItems/Heads/KipHead.png") 50% 0 / 100% no-repeat;
-    clip-path: inset(100% 0 0);
+    /* She stands below the window sill, and rises up behind it */
+    background: url("../assets/AvatarItems/Heads/KipHead.png") 50% calc(15 * var(--pixel)) / 100% no-repeat;
 }
 
 .thing-barn.does-kip button::after {
@@ -165,7 +176,7 @@
 }
 
 @keyframes thing-chicken {
-    15%, 80% { clip-path: inset(0); }
+    15%, 80% { background-position-y: 0; }
 }
 
 /* The light of the lighthouse goes round */
@@ -253,13 +264,12 @@
 /* The arcade from the outside, in the evening. The door leads to the games page, which is the inside */
 .home {
     flex: none;
-    width: 100%;
+    width: 100cqw;
     position: relative;
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - 76px - 16px); /* room for the scrollbar */
-    padding-top: 100px;
-    background: url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat;
+    min-height: calc(100vh - 76px);
+    padding-top: clamp(24px, 100vh - 760px, 100px); /* a low window does not need to scroll */
 }
 
 .home a {
@@ -278,6 +288,7 @@
     position: absolute;
     top: 0;
     left: 0;
+    translate: var(--sky, 0px); /* stays in the sky when you scroll */
     pointer-events: none;
 }
 
@@ -699,6 +710,12 @@
     transform-origin: 50% 0;
 }
 
+/* js/hammetje.js: only a moment, over a wall */
+.walker.is-peeking p {
+    top: auto;
+    bottom: 208px;
+}
+
 .sign,
 .case {
     transition: rotate 0.25s;
@@ -1017,6 +1034,73 @@
     }
 }
 
+/* js/aardbeving.js: the window changes size too fast. --quake is how strong, from 1.5 to 7 */
+.is-quaking .building {
+    animation: quaking 0.24s infinite;
+}
+
+.is-quaking :is(.sign, .case):not(.held) {
+    animation: swaying 0.5s infinite;
+}
+
+.is-quaking .case {
+    animation-delay: -0.2s;
+}
+
+@keyframes quaking {
+    20% {
+        translate: calc(var(--quake) * -1.4px) calc(var(--quake) * 0.4px);
+    }
+
+    40% {
+        translate: calc(var(--quake) * 1.2px) calc(var(--quake) * -0.3px);
+    }
+
+    60% {
+        translate: calc(var(--quake) * -0.8px) calc(var(--quake) * -0.4px);
+    }
+
+    80% {
+        translate: calc(var(--quake) * 1.4px) calc(var(--quake) * 0.3px);
+    }
+}
+
+@keyframes swaying {
+    25% {
+        rotate: calc(var(--quake) * 0.45deg);
+    }
+
+    75% {
+        rotate: calc(var(--quake) * -0.45deg);
+    }
+}
+
+.quake-dust {
+    position: absolute;
+    bottom: 0;
+    width: var(--size);
+    height: var(--size);
+    background: #8a3f38;
+    pointer-events: none;
+    animation: quake-dust 0.9s ease-in backwards;
+}
+
+@keyframes quake-dust {
+    from {
+        translate: 0 var(--high);
+    }
+
+    85% {
+        opacity: 1;
+    }
+
+    to {
+        translate: 0 0;
+        rotate: 260deg;
+        opacity: 0;
+    }
+}
+
 @media (max-width: 700px) {
     .walker i {
         left: -28px;
@@ -1025,7 +1109,8 @@
     }
 
     .walker b,
-    .walker p {
+    .walker p,
+    .walker.is-peeking p {
         bottom: 166px;
     }
 }

@@ -147,6 +147,13 @@
     image-rendering: pixelated;
 }
 
+.player-key {
+    width: 28px;
+    height: 14px;
+    margin-left: 8px;
+    background: url("../assets/Home/key.svg") center / contain no-repeat;
+}
+
 .player-panel .player-help {
     top: 64px;
     font-size: 16px;
@@ -202,6 +209,42 @@
     height: 30px;
     background: url("../assets/Icons/arrow-right.svg") 50% / 18px 30px no-repeat;
     rotate: -90deg;
+}
+
+/* What the chicken, the meatball and the others use: js/setjes.js */
+.set-prop {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 101;
+    transform-origin: 50% 100%;
+}
+
+.set-prop svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.set-prop.is-under {
+    z-index: 60;
+}
+
+.set-prop.is-note {
+    color: var(--yellow);
+    font-size: 54px;
+    line-height: 1;
+    text-align: center;
+}
+
+.set-prop button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
 }
 
 /* The other players: js/samen.js */
@@ -276,4 +319,121 @@
     .player-panel .player-stop {
         right: 10px;
     }
+}
+
+/* Pejoe programs too much: js/pejoe.js */
+.friend-hole,
+.friend-rocket,
+.friend-machine,
+.friend-hoi {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 101;
+}
+
+.friend-hole {
+    z-index: 103;
+}
+
+.friend-hole button {
+    position: absolute;
+    bottom: -110px;
+    left: -110px;
+    width: 220px;
+    height: 220px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background:
+        radial-gradient(closest-side, #000 52%, #fff3c4 56%, #ffb02e 62%, transparent 66%),
+        repeating-conic-gradient(#e0651f 0 14deg, #7a3fd0 0 30deg, #ffd84a 0 38deg, #2b1a55 0 60deg);
+    mask: radial-gradient(closest-side, #000 78%, transparent);
+    cursor: pointer;
+    pointer-events: auto;
+    animation: friend-hole 1.6s linear infinite;
+}
+
+@keyframes friend-hole {
+    to { rotate: 360deg; }
+}
+
+.friend-rocket {
+    transform-origin: 50% 50%;
+}
+
+.friend-rocket svg,
+.friend-machine svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.friend-rocket .flame {
+    visibility: hidden;
+}
+
+.friend-rocket.is-on .flame {
+    visibility: visible;
+    transform-origin: 50% 86%;
+    animation: friend-flame 0.12s steps(2) infinite;
+}
+
+@keyframes friend-flame {
+    to { transform: scaleY(1.8); }
+}
+
+.friend-machine {
+    z-index: 90;
+    transform-origin: 0 100%;
+}
+
+.friend-machine .gear {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.friend-machine.is-on .gear {
+    animation: friend-hole 0.8s linear infinite;
+}
+
+.friend-machine.is-on .is-back {
+    animation-direction: reverse;
+}
+
+.friend-machine button {
+    position: absolute;
+    top: 46%;
+    left: 60%;
+    width: 25%;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 3px solid #000;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #ff8a7a, #e0312b 45%);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.friend-machine button:active {
+    scale: 0.88;
+}
+
+.friend-hoi {
+    z-index: 102;
+    padding: 1px 8px 3px;
+    border: 3px solid #000;
+    background: #fbf7ec;
+    color: #000;
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+/* js/hammetje.js */
+.ham-oven .oven-window {
+    fill: #1d1336;
+}
+
+.ham-oven.is-on .oven-window {
+    fill: #ffb02e;
 }

@@ -1323,6 +1323,8 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       [[0, 'Welke deur is dit?', 'Which door is this?'], [1, 'Zes...', 'Six...'], [0, 'Niet doen.', 'Do not.'], [1, 'ZEVEN!', 'SEVEN!'], 'mopper'],
     ],
     'bart max': [
+      [[1, 'Bart. Baaaart.', 'Bart. Baaaart.'], [0, 'Nee.', 'No.'], [1, 'Je weet nog niet wat ik ga zeggen.', 'You do not know what I am going to say.'], 'hammetje'],
+      [[0, 'Wat eet jij vanavond?', 'What are you having for dinner?'], [1, 'Hihihi.', 'Hehehe.'], [0, 'O nee. Ik had niks moeten vragen.', 'Oh no. I should not have asked.'], 'hammetje'],
       [[1, 'Mooi gebouwd.', 'Nicely built.'], [0, 'Dank je.', 'Thanks.'], [1, 'Ik zat op de bank.', 'I sat on the couch.'], [0, 'Dat was de trap.', 'Those were the stairs.'], 'stil'],
       [[0, 'Wat doe je?', 'What are you doing?'], [1, 'Staan.', 'Standing.'], [0, 'Ik ook.', 'Me too.'], [1, 'Goed bezig.', 'Good work.'], 'stil'],
       [[1, 'Weet je wat gek is?', 'You know what is weird?'], [0, 'Nou?', 'What?'], [1, 'Nee, ik vroeg het aan jou.', 'No, I was asking you.'], 'stil'],
@@ -1379,7 +1381,13 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       [[0, 'Hoeveel koekjes heb je?', 'How many biscuits do you have?'], [1, 'Zes. Of zeven.', 'Six. Or seven.'], [0, 'ZES ZEVEN!', 'SIX SEVEN!'], [1, 'Nu heb ik er zes. WIE WAS DAT?', 'Now I have six. WHO DID THAT?'], 'boos'],
       [[0, 'Achter deur 50 ligt een koekje.', 'There is a biscuit behind door 50.'], [1, 'Welke kant op?', 'Which way?'], 'schrik'],
     ],
+    // Best friends for a very long time, and both love board games
     'pejoe tomsom': [
+      [[0, 'Potje?', 'A game?'], [1, 'Altijd.', 'Always.'], 'bordspel'],
+      [[1, 'Ik heb een nieuw bordspel.', 'I have a new board game.'], [0, 'Hoe lang duurt het?', 'How long does it take?'], [1, 'Op de doos staat een uur.', 'The box says an hour.'], [0, 'Dus vier.', 'So four.'], 'bordspel'],
+      [[0, 'Ik heb de uitbreiding gekocht.', 'I bought the expansion.'], [1, 'Van welk spel?', 'Of which game?'], [0, 'Van allemaal. :3', 'Of all of them. :3'], 'bordspel'],
+      [[1, 'Hoe lang kennen wij elkaar al?', 'How long have we known each other?'], [0, 'Sinds level 1.', 'Since level 1.'], [1, 'En nog steeds co-op.', 'And still co-op.'], 'vijf'],
+      [[0, 'Weet je nog, vroeger?', 'Remember the old days?'], [1, 'Toen speelden we ook al vals.', 'We were cheating back then too.'], [0, 'JIJ speelde vals.', 'YOU were cheating.'], 'lachen'],
       [[1, 'Zie jij hem ook?', 'Do you see it too?'], [0, 'In die deur? Ja. En in de maan.', 'In that door? Yes. And in the moon.'], [1, 'Eindelijk iemand die het snapt.', 'Finally somebody who gets it.'], 'lachen'],
       [[1, 'Hoeveel bugs heb je nog?', 'How many bugs are left?'], [0, 'Zevenenzestig. Oh nee.', 'Sixty-seven. Oh no.'], [1, 'ZES ZEVEN!', 'SIX SEVEN!'], 'mopper'],
       [[0, ':3', ':3'], [1, 'UwU', 'UwU'], [0, 'Dat is het wachtwoord. Deur open.', 'That is the password. Door open.'], 'dansen'],
@@ -1511,6 +1519,130 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     bolt.remove();
   }
 
+  // Pejoe (a) and Tomsom (b) at a table with a board game. With two dice six and seven come up quite often
+  const TABLE = `<svg viewBox="0 0 120 84" aria-hidden="true"><g stroke="#000" stroke-width="3" stroke-linejoin="round">
+    <path fill="#8a5a2b" d="M18 40h8l-4 42h-8zM94 40h8l4 42h-8z"/><rect x="5" y="32" width="110" height="10" rx="2" fill="#a8713a"/>
+    <path fill="#f4e6c1" d="M30 24h60l8 8H22z"/></g><path stroke="#2f9e5b" stroke-width="3" d="M32 28h9"/><path stroke="#d0392d" stroke-width="3" d="M45 28h9"/><path stroke="#3b6fd0" stroke-width="3" d="M58 28h9"/><path stroke="#e0a020" stroke-width="3" d="M71 28h9"/></svg>`;
+  const PAWN = (color) => `<svg viewBox="0 0 12 18" aria-hidden="true"><path fill="${color}" stroke="#000" stroke-width="2" stroke-linejoin="round" d="M1 17h10L8 9a4 4 0 1 0-4 0z"/></svg>`;
+  const DOTS = { 1: [[6, 6]], 2: [[3, 3], [9, 9]], 3: [[3, 3], [6, 6], [9, 9]], 4: [[3, 3], [9, 3], [3, 9], [9, 9]], 5: [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]], 6: [[3, 3], [9, 3], [3, 6], [9, 6], [3, 9], [9, 9]] };
+  const DIE = (number) => `<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="0.7" y="0.7" width="10.6" height="10.6" rx="2" fill="#fff" stroke="#000" stroke-width="1.4"/>${DOTS[number].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2"/>`).join('')}</svg>`;
+  function* boardGame(a, b, side) {
+    const unit = size();
+    const middle = clamp((a.x + b.x) / 2, 150 * unit, width() - 150 * unit);
+    const things = [];
+    const thing = (html, wide, extra = '') => {
+      const el = put(html, `set-prop ${extra}`);
+      el.style.width = `${wide * unit}px`;
+      things.push(el);
+      return el;
+    };
+    const at = (el, x, up, more = '') => { el.style.transform = `translate(${middle + x * unit}px, ${-14 - up * unit}px) translateX(-50%) ${more}`; };
+    b.goal = middle - side * 112 * unit;
+    yield* walkTo(a, middle + side * 112 * unit);
+    for (let time = 0; b.goal !== null && time < 3; time += yield) a.pose = Avatar.move(a.person.avatar, 'idle', time / 2.6);
+    a.dir = -side;
+    b.dir = side;
+    const table = thing(TABLE, 150);
+    const pawns = [thing(PAWN('#d0392d'), 15), thing(PAWN('#3b6fd0'), 15)];
+    const place = [-34, -34]; // on the board
+    const stand = () => pawns.forEach((el, i) => at(el, side * -place[i], 72 + i * 5));
+    const lean = (time, one) => ({ body: 7, head: 9 + Math.sin(time * 2 + one) * 3, rightArm: -46, leftArm: -40 });
+    const speak = function* (who, words, seconds = 2.1) {
+      const [one, other] = who ? [b, a] : [a, b];
+      other.talk = 0;
+      say(one, words, seconds);
+      yield* during(seconds + 0.1, (t, time) => {
+        a.pose = lean(time, 0);
+        b.order = lean(time, 2);
+      });
+    };
+    const sum = function* (who, one, two) {
+      const [thrower, watcher] = who ? [b, a] : [a, b];
+      const from = who ? side * -70 : side * 70;
+      const dice = [thing(DIE(1), 17), thing(DIE(1), 17)];
+      let seen = -1;
+      yield* during(1.1, (t, time) => {
+        if (Math.floor(time * 14) !== seen) {
+          seen = Math.floor(time * 14);
+          for (const el of dice) el.innerHTML = DIE(1 + Math.floor(Math.random() * 6));
+        }
+        dice.forEach((el, i) => at(el, mix(from, (i ? 11 : -11), t), 76 + 70 * Math.abs(Math.cos(t * Math.PI * 1.5)) * (1 - t), `rotate(${(1 - t) * 700}deg)`));
+        const poses = [{ body: 8, rightArm: -90 + 40 * t, leftArm: -30, head: 8 }, lean(time, 1)];
+        a.pose = poses[thrower === a ? 0 : 1];
+        b.order = poses[watcher === a ? 0 : 1];
+      });
+      dice[0].innerHTML = DIE(one);
+      dice[1].innerHTML = DIE(two);
+      yield* during(0.5, (t, time) => {
+        a.pose = lean(time, 0);
+        b.order = lean(time, 2);
+      });
+      const start = place[who];
+      const goal = Math.min(34, start + (one + two) * 3.4);
+      yield* during(0.9, (t) => {
+        place[who] = mix(start, goal, t);
+        stand();
+        at(pawns[who], side * -place[who], 72 + who * 5 + Math.abs(Math.sin(t * Math.PI * 4)) * 10);
+      });
+      for (const el of dice) el.remove();
+    };
+    try {
+      yield* during(0.5, (t) => {
+        at(table, 0, 0, `scale(${Math.max(0.01, t)})`);
+        pawns.forEach((el) => at(el, side * 34, 72, `scale(${Math.max(0.01, t)})`));
+      });
+      stand();
+      shake();
+      yield* pick([
+        function* () {
+          yield* speak(1, ['Ik begin. Ik ben het laatst in een kast geweest.', 'I go first. I was in a closet most recently.'], 2.6);
+          yield* sum(1, 2, 4);
+          yield* speak(1, ['Zes...', 'Six...'], 1.6);
+          yield* sum(0, 3, 4);
+          yield* speak(0, ['O nee.', 'Oh no.'], 1.2);
+          say(b, ['ZEVEN!!!', 'SEVEN!!!'], 2.2);
+          yield* during(2.4, (t, time) => {
+            b.order = weighing(time);
+            a.pose = grumpy(time);
+          });
+          yield* speak(0, ['Daarom speel ik met jou. Denk ik.', 'That is why I play with you. I think.'], 2.4);
+        },
+        function* () {
+          yield* sum(0, 5, 6);
+          yield* speak(0, ['Hoe lang spelen we dit al?', 'How long have we been playing this?']);
+          yield* speak(1, ['Al jaren. Beste vrienden, toch?', 'For years. Best friends, right?']);
+          yield* speak(0, ['Nee, dit potje.', 'No, this game.'], 1.8);
+          yield* speak(1, ['O. Ook jaren.', 'Oh. Also years.'], 1.9);
+          yield* sum(1, 1, 1);
+        },
+        function* () {
+          yield* speak(1, ['Wat zeggen de regels?', 'What do the rules say?']);
+          yield* speak(0, ['Pagina 38: "zie pagina 12".', 'Page 38: "see page 12".']);
+          yield* speak(1, ['En pagina 12?', 'And page 12?'], 1.7);
+          yield* speak(0, ['"Zie pagina 38." Een oneindige lus!', '"See page 38." An infinite loop!'], 2.4);
+          yield* sum(1, 6, 5);
+          yield* speak(1, ['Ik win. Volgens pagina 25.', 'I win. According to page 25.'], 2.2);
+        },
+      ])();
+      yield* speak(0, ['Gelijkspel?', 'Call it a draw?'], 1.5);
+      yield* speak(1, ['Gelijkspel. Morgen weer.', 'A draw. Same time tomorrow.'], 2);
+      b.talk = 0;
+      yield* during(0.4, (t) => {
+        at(table, 0, 0, `scale(${Math.max(0.01, 1 - t)})`);
+        pawns.forEach((el, i) => at(el, side * -place[i], 72, `scale(${Math.max(0.01, 1 - t)})`));
+      });
+      const [seconds, draw] = ENDS.vijf;
+      yield* during(seconds, (t, time) => {
+        a.pose = draw(t, time, 0);
+        b.order = draw(t, time, 1);
+      });
+    } finally {
+      for (const el of things) el.remove();
+    }
+  }
+
+  const ham = window.Hammetje?.({ put, say, size, during, idle, walkTo, snap, shake, clamp, mix, width, pose });
+
   function* together(a, b, script) {
     const back = a.dir;
     // a goes and stands in front of b, on the side where there is room
@@ -1529,6 +1661,10 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     const end = script[script.length - 1];
     if (end === 'auto') {
       yield* wrench(a, b);
+    } else if (end === 'bordspel') {
+      yield* boardGame(a, b, side);
+    } else if (end === 'hammetje') {
+      yield* ham(a, b, side);
     } else {
       const [seconds, draw] = ENDS[end];
       yield* during(seconds, (t, time) => {
@@ -1579,7 +1715,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   function invite(id, from) {
     const name = CALLED[id];
     const { lines = [['Hoi.', 'Hi.']], avatar = Avatar.random(name) } = PEOPLE.find((friend) => friend.id === id) || {};
-    add(own.find((person) => idOf(person) === id) || { avatar, name, lines }, from).catch(() => {}); // on the way already
+    add(own.find((person) => idOf(person) === id) || { avatar: window.Figuren?.avatar(id) || avatar, name, lines }, from).catch(() => {}); // on the way already
   }
 
   window.mieles.samen = (one, two, end) => { // end: only a meeting that ends like that, such as 'auto'
@@ -1599,11 +1735,19 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     return '👋';
   };
 
+  // Pejoe has so many plans that they have their own file
+  const plans = window.Pejoe?.({ home, building, road, walkers, put, say, tell, size, begin, puppet: stealing, during, idle, walkTo, land, snap, hold, shake, isInside, clamp, mix, pick, width, pose, above });
+  Object.assign(pejoe.acts, plans?.acts);
+  Object.assign(pejoe.replies, plans?.replies);
+
   // When the right ones are together they do something to the site itself
   const stunts = window.Stunts?.({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet: stealing, idOf, invite, gerit: { bake, eat, serve, furious, calm } });
 
   // And everybody without the name of a friend
-  const others = window.Voorbijgangers?.({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet: stealing, tell, idOf, add, speler });
+  const others = window.Voorbijgangers?.({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet: stealing, tell, idOf, add, speler, invite });
+
+  // The whole street feels it when the window changes size
+  window.Aardbeving?.({ home, building, road, walkers, say, begin, during, snap, shake, isInside, isSeen, isCalm, idOf, clamp, pick, width, pose, isTaken: (w) => Boolean(stunts?.isWanted(w.person) || others?.isWanted(w)) });
 
   const wanted = {}; // asked for in the console
   const last = {}; // not the same twice in a row
@@ -1625,8 +1769,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         if (!w.act) plan(w, friend, kind);
       } else {
         wanted[friend.id] = { kind };
-        const name = { bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999', gerit: 'Super Gerit' }[friend.id];
-        add(own.find((person) => who(person) === friend) || { avatar: friend.avatar || Avatar.random(name), name, lines: friend.lines }, 'left').catch(() => {}); // on the way already
+        invite(friend.id, 'left');
       }
       return '👋';
     };
@@ -1634,19 +1777,19 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
 
   return {
     lines: (person) => who(person)?.lines,
-    isBusy: (w) => Boolean(stunts?.isWanted(w.person)), // waits for the others of a stunt
+    isBusy: (w) => Boolean(stunts?.isWanted(w.person) || others?.isWanted(w)), // waits for the others of a stunt
     meet(w) {
       others?.meet(w);
       const friend = who(w.person);
-      if (!friend || stunts?.isWanted(w.person) || forced?.split(' ').includes(friend.id) || (!wanted[friend.id] && Math.random() > CHANCE)) return;
+      if (!friend || stunts?.isWanted(w.person) || others?.isWanted(w) || forced?.split(' ').includes(friend.id) || (!wanted[friend.id] && Math.random() > CHANCE)) return;
       plan(w, friend, wanted[friend.id]?.kind);
       delete wanted[friend.id];
     },
     move(w) {
       if (stunts?.check(w) || stunts?.isWanted(w.person)) return;
-      greet(w);
+      if (!others?.isWanted(w)) greet(w);
       others?.move(w);
-      if (w.act || !w.plan || w.going !== 'walk' || w.wait > 0 || !isInside(w) || !isSeen(w) || (w.x - w.plan.x) * w.dir < 0) return;
+      if (w.act || others?.isWanted(w) || !w.plan || w.going !== 'walk' || w.wait > 0 || !isInside(w) || !isSeen(w) || (w.x - w.plan.x) * w.dir < 0) return;
       const friend = who(w.person);
       if (!friend) return;
       const { kind } = w.plan;

@@ -25,6 +25,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) return api(request, env, url);
+    if (url.pathname === '/figuren') { // for everybody: only avatars of friends who said yes
+      const figuren = await members(env).figures();
+      return Response.json({ figuren }, { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' } });
+    }
     if (url.pathname === '/discord/start') return discordStart(request, env, url);
     if (url.pathname === '/discord/terug') return discordBack(env, url);
     if (url.pathname !== '/straat') return new Response('mielesgames: de server doet het. 🐔\n');

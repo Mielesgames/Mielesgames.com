@@ -53,6 +53,9 @@ sans.addEventListener('click', () => {
   const stranger = () => { const avatar = Avatar.random(); return { avatar, lines: avatar.odd ? ODD_LINES : LINES }; };
   const SET_LINES = {
     Kip: [['Tok.', 'Bawk.'], ['Tok tok. Tok? Tok!', 'Bawk bawk. Bawk? Bawk!'], ['Ik ben niet ontsnapt. Tok.', 'I did not escape. Bawk.']],
+    Toaf: [['Ik ben geen huis.', 'I am not a house.'], ['Niet in de soep, alsjeblieft.', 'Not in the soup, please.'], ['Vochtig, hè? Heerlijk.', 'Damp, is it not? Lovely.']],
+    Gehaktbal: [['Woensdag blijf ik altijd binnen.', 'I always stay in on Wednesdays.'], ['Heb jij een vork bij je? Nee? Mooi.', 'Do you have a fork on you? No? Good.'], ['Dat plantje is peterselie. Denk ik.', 'That little plant is parsley. I think.']],
+    Doos: [['Deze kant boven.', 'This side up.'], ['Ik ben leeg vanbinnen. Letterlijk.', 'I am empty inside. Literally.'], ['Heb jij een kat? Dan loop ik door.', 'Do you have a cat? Then I will walk on.']],
     'Boer Harm': [['Moi.', 'Howdy.'], ['Heb jij mijn kip gezien? Die loopt hier ergens.', 'Have you seen my chicken? It is around here somewhere.'], ['Ik lijk op Gerit? Gerit lijkt op míj.', 'I look like Gerit? Gerit looks like ME.'], ['Mooi weertje voor de bieten.', 'Nice weather for the beets.'], ['Mijn trekker staat dubbel geparkeerd.', 'My tractor is double-parked.']],
   };
 
@@ -67,7 +70,21 @@ sans.addEventListener('click', () => {
     const skin = Avatar.ITEMS.find((item) => item.set === set && item.part === 'head').skin;
     return { avatar: { skin, parts }, name: set === 'Super Gerit' ? set : '', lines: SET_LINES[set] || LINES }; // Gerit has his own acts in js/vrienden.js
   });
+  // Only a head in the fitting room, but on the street they are somebody: js/setjes.js
+  for (const head of ['Gehaktbal', 'Doos']) if (window.Setjes) residents.push({ avatar: Avatar.clean(window.Setjes.avatar(head)), name: '', lines: SET_LINES[head] });
   let queue = shuffle([...own, ...residents.filter((one) => one.name)]); // Super Gerit always comes by, also when you did not make him
+  // The real avatars of the friends, for everybody: js/figuren.js. Your own drawing of somebody goes first, unless you are one of them
+  window.Figuren?.load().then((ids) => {
+    const { idOf, role, avatar, NAMES } = window.Figuren;
+    for (const id of ids) {
+      const mine = own.filter((person) => idOf(person.name) === id);
+      if (role()) for (const person of mine) person.avatar = avatar(id);
+      if (mine.length) continue;
+      const person = { avatar: avatar(id), name: NAMES[id][0], lines: LINES };
+      residents.push(person);
+      queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, person);
+    }
+  });
   const coming = new Set(); // their images are still loading
   const look = (person) => JSON.stringify([person.name, person.avatar.parts]);
   const isHere = (person) => [...coming, ...walkers.map((w) => w.person)].some((one) => one === person || (person.name && look(one) === look(person)));
