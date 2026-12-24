@@ -10,7 +10,7 @@
 // In the console: mieles.stunt('flurps').
 // To add one: an entry in STUNTS. cast is who has to be there; act gets them in that order. The act of the first one is the
 // generator, the others are puppets: goal is a place to walk to, order is a pose (a function of the time).
-window.Stunts = function ({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet, idOf, summon, speler, gerit, isEmpty }) {
+window.Stunts = function ({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet, idOf, summon, speler, gerit, isEmpty, monster }) {
   const { unlock, toast, both, load } = window.Eggs;
   const canPopover = 'showPopover' in HTMLElement.prototype;
   const BLOCKY = { rightArm: 172, leftArm: -172, rightLeg: 4, leftLeg: -4 };
@@ -377,6 +377,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
   Object.assign(STUNTS, window.Streken?.({ home, building, road, walkers, say, begin, during, idle, land, snap, shake, isInside, clamp, mix, pick, width, size, put, pose, puppet, line, gather, frontStage, cheer, laugh, BLOCKY, later }));
 
   // ---------- when ----------
+  const MONSTER = 0.15; // Tomsom walks by in the middle of it, with something behind him: see kast in js/vrienden.js
   const PAUSE = 180000; // milliseconds between two of them, when nobody asked for one
   let over = -Infinity;
   const CHANCE = 0.55;
@@ -409,6 +410,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
     for (const one of cast) one.plan = null;
     for (const one of cast.slice(1)) begin(one, puppet(one, 90));
     begin(cast[0], leading(id, cast));
+    if (!STUNTS[id].cast.includes('tomsom') && Math.random() < MONSTER) setTimeout(() => { if (running?.id === id) monster(); }, 6000);
   }
 
   function want(id) {

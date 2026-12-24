@@ -319,7 +319,7 @@ sans.addEventListener('click', () => {
     w.el.classList.toggle('walker-high', lift > STREET || w.scale > 1.2 || w.floor === Infinity);
     w.el.style.transform = `translate(${w.x.toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${(1 - deep * 0.14) * (w.scale || 1)})`;
     w.el.style.setProperty('--small', w.scale || 1);
-    w.el.style.opacity = Math.min(1, (1 - deep) * 2.5);
+    w.el.style.opacity = Math.min(1, (1 - deep) * 2.5) * (w.fade ?? 1); // fade: js/vrienden.js
     follow(w);
   }
 

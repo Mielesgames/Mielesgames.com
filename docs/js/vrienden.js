@@ -388,6 +388,54 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     },
   };
 
+  // ---------- the monster of the doors ----------
+  // Whoever is not in a closet dies, each in his own way (moves.death in the fitting room), and is gone. Somebody who was in
+  // the middle of something gets a revive: then he does the rest of it
+  function* dying(one) {
+    one.talk = 0;
+    yield* during(1.3, (t) => { one.pose = Avatar.move(one.person.avatar, 'death', t); });
+    yield* during(0.4, (t) => { one.fade = 1 - t; });
+  }
+  function* gone(one) {
+    yield* dying(one);
+    Object.assign(one, { going: 'in', deep: 1 }); // js/home.js takes him off the street
+  }
+  function* revived(one, act) {
+    const { x, dir, lift = 0, scale, pose: before, wall, floor, poke, room, deep } = one;
+    const was = { x, dir, lift, scale, pose: before, wall, floor, poke, room, deep };
+    let heart;
+    try {
+      yield* dying(one);
+      yield* during(0.7, () => {});
+      Object.assign(one, was);
+      heart = put(both(['❤ REVIVE', '❤ REVIVE']), 'friend-words friend-revive');
+      if (one.el.parentElement !== road) one.el.parentElement.append(heart); // on the stage of js/stunts.js
+      yield* during(0.9, (t, time) => {
+        heart.style.transform = `translate(${x}px, ${-(one.lane + lift + 270 * size() + 46 * t)}px)`;
+        one.fade = Math.floor(time * 12) % 2 ? 0.35 : t;
+        one.pose = lift ? before : { rightArm: 150 * t, leftArm: -150 * t };
+      });
+      heart.remove();
+      one.fade = 1;
+      Object.assign(one, was);
+      say(one, pick([['Revive gebruikt. Waar waren we?', 'Used a revive. Where were we?'], ['Au. Oké. Verder.', 'Ow. Okay. Moving on.'], ['Die was van mijn zakgeld.', 'That one came out of my allowance.']]), 1.7);
+      yield* during(1.8, (t, time) => { one.pose = lift ? before : Avatar.move(one.person.avatar, 'idle', time / 2.6); });
+      Object.assign(one, was);
+    } finally {
+      heart?.remove();
+      one.fade = 1;
+    }
+    // Not yield*: that one would start with a frame without a time
+    for (let dt = yield; !act.next(dt).done;) dt = yield;
+  }
+  // The visitors are not part of the game, and in a building or in a box you are safe
+  const isSafe = (one) => one.isPlayer || one.isDying || one.caught || one.deep > 0.4 || one.lift > home.clientHeight || !isInside(one);
+  function kill(one) {
+    one.isDying = true; // once per monster
+    if (one.act) one.act = revived(one, one.act);
+    else begin(one, gone(one));
+  }
+
   // ---------- Tomsom ----------
   const tomsom = {
     id: 'tomsom',
@@ -431,7 +479,15 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         const thing = put('', 'friend-rush');
         for (const one of free(w)) Object.assign(one, { jump: 0.8, wait: 1 });
         const from = dir > 0 ? -300 : width() + 300;
+        let dead = 0;
+        for (const one of walkers) one.isDying = false;
         yield* during(1.1, (t, time) => {
+          const x = mix(from, width() - from, t);
+          for (const one of [...walkers]) {
+            if (one === w || isSafe(one) || (x - one.x) * dir < 0) continue;
+            kill(one);
+            dead += 1;
+          }
           thing.style.transform = `translate(${mix(from, width() - from, t)}px, ${-w.lane - 10 + snap(time, 0.05) * 9}px) translate(-50%, 0) scale(${1 + snap(time, 0.07, 1) * 0.06})`;
           closet.style.rotate = `${t > 0.25 && t < 0.8 ? snap(time, 0.05) * 3 : 0}deg`;
         });
@@ -441,7 +497,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         closet.remove();
         dark.remove();
         yield* land(w);
-        yield* tell(w, pick([['Weg. Deur 43. Nog 57.', 'Gone. Door 43. Only 57 to go.'], ['En daarom heb ik altijd een kast bij me.', 'And that is why I always carry a closet.']]));
+        yield* tell(w, pick(dead ? [['Ik zei nog: kast in.', 'I did say: into the closet.'], ['Er was plek voor één. Sorry.', 'There was room for one. Sorry.'], ['Weg. En de rest ook.', 'Gone. And so are the others.']] : [['Weg. Deur 43. Nog 57.', 'Gone. Door 43. Only 57 to go.'], ['En daarom heb ik altijd een kast bij me.', 'And that is why I always carry a closet.']]));
       },
 
       // A door, and behind that a door, and behind that
@@ -1753,7 +1809,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   Object.assign(pejoe.replies, plans?.replies);
 
   // When the right ones are together they do something to the site itself
-  const stunts = window.Stunts?.({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet: stealing, idOf, summon, speler, isEmpty, gerit: { bake, eat, serve, furious, calm } });
+  const stunts = window.Stunts?.({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet: stealing, idOf, summon, speler, isEmpty, monster: () => ask(tomsom, 'kast'), gerit: { bake, eat, serve, furious, calm } });
 
   // And everybody without the name of a friend
   const others = window.Voorbijgangers?.({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet: stealing, tell, idOf, add, speler, summon, hasRoom });
@@ -1771,19 +1827,23 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     w.visits = false;
   }
 
+  // Somebody has to come and do this
+  function ask(friend, kind) {
+    const w = walkers.find((one) => who(one.person) === friend && one.going !== 'in');
+    if (w) {
+      if (!w.act) plan(w, friend, kind);
+    } else {
+      wanted[friend.id] = { kind };
+      invite(friend.id, 'left');
+    }
+  }
   for (const friend of PEOPLE) {
     window.mieles[friend.id] = (kind) => {
       unlock('console');
       const kinds = Object.keys(friend.acts);
       if (kind && !kinds.includes(kind)) return kinds.join(', ');
       if (isCalm) return '🧘';
-      const w = walkers.find((one) => who(one.person) === friend && one.going !== 'in');
-      if (w) {
-        if (!w.act) plan(w, friend, kind);
-      } else {
-        wanted[friend.id] = { kind };
-        invite(friend.id, 'left');
-      }
+      ask(friend, kind);
       return '👋';
     };
   }
