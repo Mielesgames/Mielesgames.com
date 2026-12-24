@@ -108,6 +108,8 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 - A new command in the console? Add it to `COMMANDS` in `docs/js/eggs.js`, then `mieles.help()` shows it.
 - **The introvert** (`docs/js/introvert.js`): now and then somebody without a name of a friend is shy. He hides when people come close (`HIDE`), and talking does not go well (`TALKS`). Click on him while he hides for an achievement. In the console: `mieles.introvert('doos')`.
 - **Somebody who believes something** (`docs/js/trekjes.js`): that he is a bird (some chickens too), a car, somebody in a game, or that the pavement is lava. He keeps trying (`QUIRKS`). In the console: `mieles.trekje('vogel')`.
+- **Hay fever** (`docs/js/hooikoorts.js`): very rarely somebody has it, and sneezes at a geranium on the street or at a tree next to the homepage. In the console: `mieles.hooikoorts('geranium')` or `'boom'`.
+- **Birthdays of the trees** (`docs/js/bomen.js`): all four trees have a name and a real date (`TREES`): Linde 4 January, Berk-Jan 21 March, Els 24 June and Eikelien 5 October. In the console: `mieles.jarig('Els')`.
 - **What a walk does** (`docs/js/loopjes.js`): everybody who walks past with a special walk from the fitting room has a perk (`PERKS`): the ninja sprints, rubber bounces, skipping and yawning are contagious. In the console: `mieles.loopje('ninja')`.
 - **Not the same again** (`docs/js/afwisseling.js`): it remembers in the browser (`mieles-scenes`) which scenes were there, so one comes back after ten minutes or more. The console commands do not look at it.
 - **Special heads** (`docs/js/setjes.js`): the chicken, Farmer Harm, Toaf, the meatball and the box have their own acts (`ALONE`), things they do together (`PAIRS`), and something with every friend of Mielesgames (`MIXED`: only lines and a name from `ENDS`). In the console: `mieles.voorbij('ei')` or `mieles.voorbij('pejoe doos')`.
@@ -236,7 +238,7 @@ On these days the site looks different. Try one on any day: open the console of 
 
 | Name | Day | What happens |
 | --- | --- | --- |
-| `kerst` | 24 to 26 December | Snow, lights, and a hat for Sans |
+| `kerst` | 24 to 26 December | Snow, lights, a hat for Sans, and one for your avatar (achievement `kerst`) |
 | `oudennieuw` | 31 December and 1 January | Fireworks, and an overview of the games you played that year |
 | `aprilfools` | 1 April | The whole site is in chicken language |
 | `pasen` | Easter Sunday and Monday | Seven eggs on seven pages |

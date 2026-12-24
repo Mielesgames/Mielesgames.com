@@ -34,6 +34,7 @@
     { id: 'nachtuil', icon: '🦉', name: ['Nachtuil', 'Night owl'], text: ['Je was hier tussen middernacht en vijf uur.', 'You were here between midnight and five.'], hint: ['Sommige dingen zie je alleen als je eigenlijk zou moeten slapen.', 'Some things you only see when you should be asleep.'] },
     { id: 'rondleiding', icon: '🕹️', name: ['Rondleiding', 'Grand tour'], text: ['Je bekeek elke kast in de arcade.', 'You looked at every machine in the arcade.'], hint: ['Loop de hele arcade eens door.', 'Walk through the whole arcade.'] },
     { id: 'feestdag', icon: '🎉', name: ['Feestneus', 'Party animal'], text: ['Je kwam langs op een feestdag.', 'You came by on a holiday.'], hint: ['Kom eens langs op een feestdag.', 'Come by on a holiday.'] },
+    { id: 'kerst', icon: '🎅', name: ['Warm hoofd', 'Warm head'], text: ['Je kwam langs met kerst. In het pashokje ligt nu een kerstmuts.', 'You came by at Christmas. There is a Christmas hat in the fitting room now.'], hint: ['Eind december ligt er iets warms klaar.', 'At the end of December there is something warm waiting for you.'] },
     { id: 'gear', icon: '⚙️', name: ['Tandje erbij', 'Next gear'], text: ['Je was hier op een dag dat de site een tandje bijzet.', 'You were here on a day the site shifts up a gear.'], hint: ['Op vier dagen per jaar zet de site een tandje bij.', 'On four days a year the site shifts up a gear.'] },
     { id: 'eieren', icon: '🥚', name: ['Eierzoeker', 'Egg hunter'], text: ['Je vond alle zeven paaseieren.', 'You found all seven Easter eggs.'], hint: ['Met Pasen liggen er eieren verstopt.', 'At Easter there are eggs hidden.'] },
     { id: 'luffy', icon: '🥁', name: ['Shishishi', 'Shishishi'], text: ['Je maakte iemand aan het lachen die voor de maan danste.', 'You made somebody laugh who was dancing in front of the moon.'], hint: ['Houd op de homepage de maan in de gaten.', 'Keep an eye on the moon on the homepage.'] },
@@ -54,10 +55,12 @@
     { id: 'aardbeving', icon: '🌋', name: ['Natuurramp', 'Natural disaster'], text: ['Je schudde het venster tot alles omviel.', 'You shook the window until everything fell over.'], hint: ['Het venster kan breder en smaller. Ook heel snel, heen en weer.', 'The window can be wider and narrower. Also very fast, back and forth.'] },
     { id: 'introvert', icon: '📦', name: ['Gevonden', 'Found you'], text: ['Je klikte op iemand die zich net had verstopt.', 'You clicked on somebody who was hiding.'], hint: ['Die doos stond hier net nog niet.', 'That box was not here a moment ago.'] },
     { id: 'lancering', icon: '🚀', name: ['Lancering', 'Lift-off'], text: ['Je lanceerde iemand tot boven het scherm uit.', 'You launched somebody right off the top of the screen.'], hint: ['Pak het venster aan de onderkant. En dan heel snel omhoog.', 'Grab the window at the bottom. And then up, very fast.'] },
+    { id: 'ontsnapt', icon: '💨', name: ['Weg is weg', 'Gone is gone'], text: ['Er ontsnapte een dief, en jij keek toe. Zijn kleren hangen nu in het pashokje.', 'A thief got away, and you watched. The clothes are in the fitting room now.'], hint: ['Zie je een dief op de homepage? Doe eens niks.', 'Do you see a thief on the homepage? Try doing nothing.'] },
+    { id: 'boomjarig', icon: '🌳', name: ['Hoera, een boom', 'Hooray, a tree'], text: ['Je feliciteerde een boom op de echte dag.', 'You congratulated a tree on the actual day.'], hint: ['De bomen naast de homepage vertellen zelf wanneer ze jarig zijn.', 'The trees next to the homepage will tell you when their birthday is.'] },
     { id: 'deur99', icon: '🗝️', name: ['Deur 99', 'Door 99'], text: ['De sleutel zat in een koekje.', 'The key was in a biscuit.'], hint: ['Speler 1 heeft tien muntjes en trek in iets lekkers.', 'Player 1 has ten coins and is hungry.'] },
     { id: 'kuiken', icon: '🐣', name: ['Uitgebroed', 'Hatched'], text: ['Er zat een kuiken in het ei.', 'There was a chick in the egg.'], hint: ['De kip op de homepage laat soms iets liggen.', 'The chicken on the homepage sometimes leaves something behind.'] },
     { id: 'schat', icon: '🏴‍☠️', name: ['Schatgraver', 'Treasure hunter'], text: ['Je vond de schat. Hij bestaat echt.', 'You found the treasure. It is real.'], hint: ['Onderaan deze pagina ligt een stuk van een kaart.', 'There is a piece of a map at the bottom of this page.'] },
-    { id: 'burgerarrest', icon: '🚨', name: ['Burgerarrest', 'Citizen\'s arrest'], text: ['Je hield een dief tegen met één klik.', 'You stopped a thief with one click.'], hint: ['Houd de dief! Iemand op de homepage rent weg met iets dat niet van hem is.', 'Stop thief! Somebody on the homepage is running off with something that is not his.'] },
+    { id: 'burgerarrest', icon: '🚨', name: ['Burgerarrest', 'Citizen\'s arrest'], text: ['Je hield een dief tegen met één klik. In het pashokje ligt nu een politiepet.', 'You stopped a thief with one click. There is a police cap in the fitting room now.'], hint: ['Houd de dief! Iemand op de homepage rent weg met iets dat niet van hem is.', 'Stop thief! Somebody on the homepage is running off with something that is not his.'] },
     { id: 'alles', icon: '🏆', name: ['Alles gehaald', 'Completionist'], text: ['Je hebt alles. Je mag nu weer aan het werk.', 'You got everything. You may now go back to work.'], hint: ['Haal ze allemaal.', 'Get them all.'] },
   ];
 
@@ -231,6 +234,8 @@
     ['verloren', "'kwijt'", 'iemand verliest iets', 'somebody loses something'],
     ['dak', "'dorst'", 'wat de baas op het dak soms doet', 'what the boss on the roof sometimes does'],
     ['introvert', "'doos'", 'iemand die liever niet praat', 'somebody who would rather not talk'],
+    ['jarig', "'Els'", 'geef een boom een verjaardag', 'give a tree a birthday'],
+    ['hooikoorts', "'boom'", 'iemand met hooikoorts', 'somebody with hay fever'],
     ['trekje', "'vogel'", 'iemand die denkt dat hij een vogel is', 'somebody who thinks he is a bird'],
     ['loopje', "'ninja'", 'een bijzonder loopje', 'a special way to walk'],
     ['luffy', '', 'kijk naar de maan', 'look at the moon'],
@@ -318,6 +323,7 @@
     document.head.append(style);
     load('/js/feest.js').catch(() => {});
     unlock('feestdag');
+    if (holidays.includes('kerst')) unlock('kerst'); // the hat of js/avatar-editor.js
     if (holidays.some((id) => id.startsWith('gear'))) unlock('gear');
   }
 

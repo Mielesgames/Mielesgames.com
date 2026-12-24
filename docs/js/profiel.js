@@ -29,8 +29,8 @@ window.Profiel = (function () {
 
   // What you see of an avatar, to compare two of them
   const look = (avatar) => {
-    const { skin, parts } = Avatar.clean(avatar);
-    return JSON.stringify([skin, Object.keys(Avatar.PARTS).map((part) => [parts[part].item, parts[part].color])]);
+    const { skin, parts, hat } = Avatar.clean(avatar);
+    return JSON.stringify([skin, hat, Object.keys(Avatar.PARTS).map((part) => [parts[part].item, parts[part].color])]);
   };
   // The avatar you have now. Are you one of the figures on the homepage, then your avatar with that name goes first: you can
   // dress up as somebody else without everybody seeing it
@@ -105,8 +105,8 @@ window.Profiel = (function () {
     if (!token || !Avatar.saved()) return null;
     const avatar = current();
     if (known && look(known) === look(avatar)) return null;
-    const { skin, parts, moves, odd } = avatar;
-    return (await ask('avatar', { avatar: { skin, parts, moves, odd } })).me; // not the name of the avatar
+    const { skin, parts, moves, odd, hat } = avatar;
+    return (await ask('avatar', { avatar: { skin, parts, moves, odd, hat } })).me; // not the name of the avatar
   }
 
   // In the fitting room: when you have not changed anything for a few seconds

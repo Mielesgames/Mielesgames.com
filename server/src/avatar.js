@@ -16,6 +16,8 @@ export function cleanAvatar(input) {
     if (move) avatar.moves[kind] = move;
   }
   if (input.odd === true) avatar.odd = true;
+  const hat = text(input.hat);
+  if (hat) avatar.hat = hat;
   return avatar;
 }
 

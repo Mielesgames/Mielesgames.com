@@ -174,8 +174,8 @@ window.Kamer = (function () {
       const mine = new WebSocket(`${local || SERVER}/spel/${game}/${code}`);
       socket = mine;
       mine.addEventListener('open', () => {
-        const { skin, parts, moves, odd } = Avatar.clean(own);
-        post({ t: 'hoi', key: secret(), name: own.name || '', avatar: { skin, parts, moves, odd }, isNew });
+        const { skin, parts, moves, odd, hat } = Avatar.clean(own);
+        post({ t: 'hoi', key: secret(), name: own.name || '', avatar: { skin, parts, moves, odd, hat }, isNew });
       });
       mine.addEventListener('message', ({ data }) => {
         if (socket !== mine) return;

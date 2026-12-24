@@ -113,10 +113,10 @@ window.Samen = (function () {
 
     socket.addEventListener('open', () => {
       isOpen = true;
-      const { skin, parts, moves, odd } = Avatar.clean(me.person.avatar);
+      const { skin, parts, moves, odd, hat } = Avatar.clean(me.person.avatar);
       let pas;
       try { pas = localStorage.getItem('mieles-account') || undefined; } catch { /* no storage */ }
-      send({ t: 'hoi', avatar: { skin, parts, moves, odd }, pas }); // not the name. pas: js/profiel.js, for the names of friends
+      send({ t: 'hoi', avatar: { skin, parts, moves, odd, hat }, pas }); // not the name. pas: js/profiel.js, for the names of friends
     });
     socket.addEventListener('message', ({ data }) => {
       let message;

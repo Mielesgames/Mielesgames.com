@@ -4,7 +4,7 @@
 //
 //   Wereld.view()        what you see now: { left, right }, places on the street
 //   Wereld.edges()       the ends of the world, the same way
-//   Wereld.look(x)       brings a place to the middle of the screen
+//   Wereld.look(x)       brings a place to the middle of the screen. look(x, true) goes there smoothly
 //   Wereld.lock(true)    nobody scrolls now, js/stunts.js needs the middle. It says so too, with Wereld.notice()
 //
 // To add something: a line in LANDS, with a PNG in assets/Home (1 pixel there is 4 on the screen, 3 on a phone).
@@ -16,24 +16,24 @@ window.Wereld = (function () {
   const home = document.querySelector('.home');
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // at: how far from the homepage it begins, in pixels of the PNG. up: above the street. lines: what you hear after a click
+  // at: how far from the homepage it begins, in pixels of the PNG. up: above the street. lines: what you hear after a click. tree: its name in js/bomen.js
   const LANDS = {
     left: [
-      { art: 'tree', at: 6 },
+      { art: 'tree', at: 6, tree: 'Els', name: ['Boom', 'Tree'], does: 'shake' },
       { art: 'barn', at: 48, name: ['Schuur van Boer Harm', 'Farmer Harm\'s barn'], does: 'kip', lines: [['Tok.', 'Bawk.'], ['Tok tok TOK.', 'Bawk bawk BAWK.'], ['Er is hier geen kip. Tok.', 'There is no chicken in here. Bawk.'], ['Dicht. Wij broeden.', 'Closed. We are hatching.']] },
       { art: 'tractor', at: 146, name: ['Trekker', 'Tractor'], does: 'shake', lines: [['Prrt. Prrt prrt.', 'Prrt. Prrt prrt.'], ['Dubbel geparkeerd, maar met liefde.', 'Double-parked, but with love.'], ['Handen af. Groetjes, Harm.', 'Hands off. Regards, Harm.']] },
       { art: 'fence', at: 200, wide: 72 },
-      { art: 'tree', at: 236 },
+      { art: 'tree', at: 236, tree: 'Eikelien', name: ['Boom', 'Tree'], does: 'shake' },
       { art: 'lighthouse', at: 282, name: ['Vuurtoren', 'Lighthouse'], does: 'light', lines: [['Klik.', 'Click.']] },
       { art: 'ship', at: 316, up: -2, name: ['Schip', 'Ship'], does: 'rock', lines: [['Land in zicht! O nee. Een website.', 'Land ahoy! Oh no. A website.'], ['Wie heeft al het vlees opgegeten?', 'Who ate all the meat?'], ['De kapitein slaapt op de boeg. Alweer.', 'The captain is asleep at the bow. Again.'], ['We zijn verdwaald. De navigator is boos.', 'We are lost. The navigator is angry.']] },
       { art: 'sea', at: 308, wide: 144, front: true },
     ],
     right: [
-      { art: 'tree', at: 4 },
+      { art: 'tree', at: 4, tree: 'Berk-Jan', name: ['Boom', 'Tree'], does: 'shake' },
       { art: 'bakery', isEnglishToo: true, at: 46, name: ['Koekjeswinkel van Super Gerit', 'Super Gerit\'s biscuit shop'], does: 'shake', lines: [['Uitverkocht. Door mij.', 'Sold out. By me.'], ['Eén koekje per klant. Ik ben de klant.', 'One biscuit per customer. I am the customer.'], ['Bellen met je elleboog, graag.', 'Please ring with your elbow.'], ['Vandaag: koekjes. Morgen: kruimels.', 'Today: biscuits. Tomorrow: crumbs.']] },
       { art: 'garage', at: 146, name: ['Garage van Bart en Max', 'Garage of Bart and Max'], lines: [['Kan elk geluid laten verdwijnen. Ook de radio.', 'Can make any noise go away. The radio too.'], ['Er zijn schroeven over. Dat is gratis.', 'There are spare screws. Those are free.'], ['Morgen klaar. Dat zeiden we gisteren ook.', 'Ready tomorrow. We said that yesterday too.']] },
       { art: 'car', at: 158, up: -3, name: ['Auto', 'Car'], does: 'shake', lines: [['Ur ur ur ur ur.', 'Ur ur ur ur ur.'], ['Ur. Ur... pfff.', 'Ur. Ur... pfff.'], ['Toet!', 'Honk!']] },
-      { art: 'tree', at: 250 },
+      { art: 'tree', at: 250, tree: 'Linde', name: ['Boom', 'Tree'], does: 'shake' },
       { art: 'door-99', at: 296, name: ['Deur 99', 'Door 99'], does: 'shake', lines: [['Op slot. Zoek de sleutel.', 'Locked. Find the key.'], ['Nog steeds op slot.', 'Still locked.']] },
       { art: 'door-100', at: 328, name: ['Deur 100', 'Door 100'], does: 'shake', lines: [['Dit was de laatste. Dachten we.', 'This was the last one. We thought.'], ['Iemand houdt hem dicht. Van binnen.', 'Somebody is holding it shut. From the inside.']] },
       { art: 'door-101', at: 360, name: ['Deur 101', 'Door 101'], does: 'shake', lines: [['Klop klop.', 'Knock knock.'], ['Geen idee waar deze heen gaat. Er zit geen muur achter.', 'No idea where this one goes. There is no wall behind it.']] },
@@ -49,15 +49,18 @@ window.Wereld = (function () {
 
   // ---------- what stands there ----------
   const said = new Map();
-  function speak(thing, el) {
-    const number = said.get(thing) ?? 0;
-    said.set(thing, number + 1);
+  function words(el, line) {
     el.querySelector('p')?.remove();
     const text = document.createElement('p');
-    text.innerHTML = both(thing.lines[number % thing.lines.length]);
+    text.innerHTML = both(line);
     el.append(text);
     clearTimeout(el.timer);
     el.timer = setTimeout(() => text.remove(), 2600);
+  }
+  function speak(thing, el) {
+    const number = said.get(thing) ?? 0;
+    said.set(thing, number + 1);
+    words(el, thing.tree ? window.Bomen.line(thing.tree) : thing.lines[number % thing.lines.length]);
     const does = thing.does;
     if (does === 'back') setTimeout(center, 900);
     if (does === 'light') el.classList.toggle('is-on');
@@ -85,6 +88,7 @@ window.Wereld = (function () {
         el.innerHTML = thing.name ? `<button type="button"><span class="thing-name">${both(thing.name)}</span>${picture}</button>` : picture;
         el.querySelector('button')?.addEventListener('click', () => speak(thing, el));
       }
+      if (thing.tree) window.Bomen.dress(thing.tree, el);
       land.append(el);
     }
     if (side === 'left') track.prepend(land);
@@ -114,8 +118,8 @@ window.Wereld = (function () {
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => note.classList.remove('is-on'), 5000);
   }
-  function look(x) {
-    world.scrollLeft = middle() + x - world.clientWidth / 2;
+  function look(x, isSmooth) {
+    world.scrollTo({ left: middle() + x - world.clientWidth / 2, behavior: isSmooth && !isCalm ? 'smooth' : 'instant' });
   }
 
   function button(side, name) {
@@ -205,6 +209,7 @@ window.Wereld = (function () {
     view,
     edges,
     look,
+    words, // a thing says something
     center,
     notice,
     isCentered: () => Math.abs(world.scrollLeft - middle()) < 40,

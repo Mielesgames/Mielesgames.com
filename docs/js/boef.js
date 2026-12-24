@@ -57,20 +57,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     return { top: rows[0].y, low: rows.at(-1).y, from: middle('from'), to: middle('to') };
   };
   const PICTURES = {
-    cap(ctx) { // in a box of 100 by 100, the edge at 60
-      ctx.lineWidth = 4;
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#120b24';
-      ctx.fillStyle = '#27408b';
-      ctx.fill(new Path2D('M12 50C2 34 8 20 30 17h42c22 3 28 17 18 33z'));
-      ctx.stroke(new Path2D('M12 50C2 34 8 20 30 17h42c22 3 28 17 18 33z'));
-      ctx.fillStyle = '#120b24';
-      ctx.fill(new Path2D('M14 48h74v13H14z'));
-      ctx.fill(new Path2D('M46 58h48c8 3 8 10 0 11-16 1-34-2-48-11z'));
-      ctx.fillStyle = '#f4c95d';
-      ctx.fill(new Path2D('M62 22l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z'));
-      ctx.fillRect(14, 52, 74, 3);
-    },
+    cap: Avatar.HATS.politie.draw, // visitors can wear it as well
     mask(ctx) { // the eyes at 50
       ctx.fillStyle = '#17131f';
       ctx.fill(new Path2D('M2 36c30-7 66-7 96 0v26c-14 6-34 6-44-4h-6c-10 10-32 10-46 4z'));
@@ -827,6 +814,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     j.state = 'gone';
     j.wanted = w.sprite ? BURGLAR_FACE : w.person.avatar;
     yield* go(w, () => (way > 0 ? view().right + 130 : view().left - 130), speed);
+    if (!document.hidden) unlock('ontsnapt');
     w.dir = way;
   }
   function* fall(w, j) {

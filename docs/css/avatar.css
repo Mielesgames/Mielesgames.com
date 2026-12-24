@@ -389,3 +389,24 @@
         font-size: 18px;
     }
 }
+
+/* Has to be earned on the homepage: NEEDS in js/avatar-editor.js */
+.is-locked {
+    position: relative;
+}
+
+.items .is-locked canvas {
+    filter: brightness(0);
+    opacity: 0.55;
+}
+
+.is-locked .lock {
+    margin-left: 6px;
+}
+
+.items .is-locked .lock {
+    position: absolute;
+    top: 34px;
+    margin: 0;
+    font-size: 24px;
+}

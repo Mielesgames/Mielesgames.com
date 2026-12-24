@@ -335,6 +335,8 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   const lost = window.Toneel && window.Verloren?.({ building, road, walkers, add, say, size, begin, during, idle, walkTo, snap, put, clamp, mix, pick, width, isCalm, isStage, isOrdinary, canStop });
   if (lost) ALONE.verliezen = (w) => lost.lose(w);
   const roof = window.Dak?.({ building, road, walkers, add, say, size, begin, during, idle, walkTo, snap, shake, put, clamp, mix, pick, width, isCalm, isStage, speler, isFree: (w) => isReady(w) && isOrdinary(w) && !w.isShy && !w.isSure && !w.plot && !w.person.isAsked });
+  const hay = window.Hooikoorts?.({ road, walkers, add, say, size, begin, during, idle, walkTo, snap, shake, put, clamp, mix, pick, width, pose, tell, isCalm, isStage });
+  const trees = window.Bomen?.guests({ road, walkers, add, begin, during, idle, walkTo, put, size, width, tell, pose, isCalm, isStage, canStop });
   const isNow = (kind) => !stage || stage.isNow(kind); // some are only for the night, or for your tenth visit
 
   // Farmer Harm has lost a chicken. There it is
@@ -444,8 +446,10 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     meet(w) {
       const isSpecial = Object.values(SOLO).some(([head]) => head === headOf(w));
       if (w.person.isPlain || w.person.isAsked) w.visits = false;
+      if (w.person.isTreeGuest || w.person.hasHayFever) w.isSure = true; // asked for in the console: nothing else on the way
       if (w.person.isPlain || (w.person.isAsked && !w.person.isShy)) return; // he only walks: js/loopjes.js. Or waits for the shy one
       if ((isOrdinary(w) || w.person.role) && !w.person.isShy && !w.person.isAsked && crime?.meet(w)) return;
+      if (isOrdinary(w) && !w.person.isShy && !w.person.quirk && hay?.meet(w)) return;
       if (isOrdinary(w) && !w.person.isShy && quirks?.meet(w)) return;
       if (isOrdinary(w) && (!isSpecial || w.person.isShy) && shy?.meet(w)) return;
       if (!isOrdinary(w) || Math.random() > (isSpecial ? SET_CHANCE : ALONE_CHANCE)) return;
@@ -455,7 +459,10 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     // Every frame, for everybody on the street
     move(w) {
       roof?.move();
-      if (crime?.move(w) || !isReady(w)) return;
+      if (crime?.move(w)) return;
+      const isIdle = !w.act && !w.away && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0) && isSeen(w);
+      if (isIdle && isOrdinary(w) && ((w.sneezed && hay.move(w)) || trees?.move(w))) return; // the trees are next to the homepage
+      if (!isReady(w)) return;
       if (wanted) {
         const [one, two] = cast(wanted);
         if (!fits(w, one)) return;

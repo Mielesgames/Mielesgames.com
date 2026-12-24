@@ -25,7 +25,7 @@
 //
 //   {"version": 1, "name": "Miel", "skin": "#eecf98",
 //    "parts": {"head": {"item": "Kip"}, "torso": {"item": "Template", "color": "#2e86de"}, ...},
-//    "moves": {"walk": "ninja", "jump": "salto", "death": "pannenkoek"}}
+//    "moves": {"walk": "ninja", "jump": "salto", "death": "pannenkoek"}, "hat": "politie"}      the hat is optional, see HATS
 //
 // Add a part: draw a PNG in the same frame as the Template part of that body part (heads are
 // 200 x 200, the rest 300 x 300, with the arm or leg hanging down from the middle at the top),
@@ -273,6 +273,7 @@
       out.parts[part] = { item };
       if (chosen && isColor(chosen.color) && find(part, item).color) out.parts[part].color = chosen.color.toLowerCase();
     }
+    if (typeof input.hat === 'string' && Object.hasOwn(HATS, input.hat)) out.hat = input.hat;
     // Somebody who once wore a single arm or leg of Super Gerit has the drawing of then, and that one is called Boer Harm now
     if (input.odd === true) out.odd = true; // put together wrong, on purpose: see random()
     else for (const group of TOGETHER) {
@@ -423,6 +424,83 @@
     return pictures.get(key);
   }
 
+  // A hat fits on every head: withHat() measures the head. draw: in a box of 100 by 100, with the edge of the hat at 60.
+  // avatar.hat is the id, or nothing. js/avatar-editor.js decides who may wear it
+  const HATS = {
+    politie: {
+      name: ['Politiepet', 'Police cap'],
+      draw(ctx) {
+        const top = new Path2D('M12 50C2 34 8 20 30 17h42c22 3 28 17 18 33z');
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#120b24';
+        ctx.fillStyle = '#27408b';
+        ctx.fill(top);
+        ctx.stroke(top);
+        ctx.fillStyle = '#120b24';
+        ctx.fill(new Path2D('M14 48h74v13H14z'));
+        ctx.fill(new Path2D('M46 58h48c8 3 8 10 0 11-16 1-34-2-48-11z'));
+        ctx.fillStyle = '#f4c95d';
+        ctx.fill(new Path2D('M62 22l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z'));
+        ctx.fillRect(14, 52, 74, 3);
+      },
+    },
+    kerst: {
+      name: ['Kerstmuts', 'Christmas hat'],
+      draw(ctx) {
+        const top = new Path2D('M14 50C18 22 38 4 62 8c20 3 32 18 32 36-8-8-16-11-22-10 6 5 10 10 12 16z');
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#120b24';
+        ctx.fillStyle = '#d43a3a';
+        ctx.fill(top);
+        ctx.stroke(top);
+        ctx.fillStyle = '#ffffff';
+        for (const fur of ['M14 46h72a8 8 0 0 1 0 16H14a8 8 0 0 1 0-16z', 'M85 44a9 9 0 1 0 18 0 9 9 0 1 0-18 0z'].map((path) => new Path2D(path))) {
+          ctx.fill(fur);
+          ctx.stroke(fur);
+        }
+      },
+    },
+  };
+  // The head with the hat on it, as one picture with room around it. So a game does not have to know about hats
+  const hatted = new WeakMap(); // the picture of a head: { hat: the new one }
+  const ROOM = 0.4;
+  function withHat(layer, hat) {
+    const head = layer.picture;
+    if (!hatted.has(head)) hatted.set(head, {});
+    const made = hatted.get(head);
+    if (!made[hat]) {
+      const grid = 100;
+      const small = document.createElement('canvas');
+      small.width = small.height = grid;
+      const look = small.getContext('2d', { willReadFrequently: true });
+      look.drawImage(head, 0, 0, grid, grid);
+      const { data } = look.getImageData(0, 0, grid, grid);
+      const rows = [];
+      for (let y = 0; y < grid; y++) {
+        let [from, to] = [grid, 0];
+        for (let x = 0; x < grid; x++) if (data[(y * grid + x) * 4 + 3] > 90) [from, to] = [Math.min(from, x), x];
+        if (to - from > 8) rows.push({ y, from, to });
+      }
+      const upper = rows.slice(0, Math.ceil(rows.length * 0.6)); // without the neck
+      const middle = (key) => upper.map((row) => row[key]).sort((a, b) => a - b)[Math.floor(upper.length / 2)] ?? grid / 2;
+      const [from, to, top, low] = [middle('from'), middle('to'), rows[0]?.y ?? 0, rows.at(-1)?.y ?? grid];
+      const wide = Math.max(40, to - from) * 1.16;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = Math.round(head.width * (1 + ROOM * 2));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(head, head.width * ROOM, head.width * ROOM);
+      ctx.translate(head.width * ROOM, head.width * ROOM);
+      ctx.scale(head.width / grid, head.width / grid);
+      ctx.translate((from + to) / 2 - wide / 2, top + (low - top) * 0.3 - wide * 0.6);
+      ctx.scale(wide / 100, wide / 100);
+      HATS[hat].draw(ctx);
+      made[hat] = canvas;
+    }
+    return { ...layer, picture: made[hat], x: layer.x - layer.size * ROOM, y: layer.y - layer.size * ROOM, size: layer.size * (1 + ROOM * 2) };
+  }
+
   // The parts back to front, each with its picture and frame. The editor uses this to find which part you click.
   async function layers(avatar) {
     avatar = clean(avatar);
@@ -431,7 +509,8 @@
     const lower = Math.min(itemOf('rightLeg').short || 0, itemOf('leftLeg').short || 0);
     return ORDER.map((part, i) => {
       const { pivot = PARTS[part].pivot, frame = PARTS[part], pockets = false, short = 0 } = itemOf(part);
-      return { part, picture: pics[i], ...PARTS[part], x: frame.x, y: frame.y + lower, size: frame.size, pivot: [pivot[0], pivot[1] + lower], pockets, short };
+      const layer = { part, picture: pics[i], ...PARTS[part], x: frame.x, y: frame.y + lower, size: frame.size, pivot: [pivot[0], pivot[1] + lower], pockets, short };
+      return part === 'head' && avatar.hat ? withHat(layer, avatar.hat) : layer;
     });
   }
 
@@ -522,5 +601,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed };
+  window.Avatar = { PARTS, ORDER, ITEMS, HATS, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed };
 })();

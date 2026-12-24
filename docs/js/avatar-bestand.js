@@ -23,6 +23,7 @@ window.AvatarBestand = (() => {
     part: 3, // [part] [1 = with a colour, then 3 bytes] [name of the item]
     move: 4, // text, like walk=run
     odd: 5, // nothing: it being there is enough
+    hat: 6, // text
     // Kept free for the drawn avatars: 16 = the body type (text, like "big"), 17 = a drawing ([part] and then a PNG)
   };
   const PART = { head: 1, torso: 2, rightArm: 3, leftArm: 4, rightLeg: 5, leftLeg: 6 };
@@ -75,6 +76,7 @@ window.AvatarBestand = (() => {
     }
     for (const kind in avatar.moves) add(KIND.move, text(`${kind}=${avatar.moves[kind]}`));
     if (avatar.odd) add(KIND.odd, []);
+    if (avatar.hat) add(KIND.hat, text(avatar.hat));
 
     const plain = new Uint8Array(blocks);
     const small = window.CompressionStream ? await through(plain, new CompressionStream('deflate-raw')).catch(() => plain) : plain;
@@ -113,6 +115,7 @@ window.AvatarBestand = (() => {
       if (kind === KIND.name) avatar.name = read(content);
       else if (kind === KIND.skin) avatar.skin = toColour(content);
       else if (kind === KIND.odd) avatar.odd = true;
+      else if (kind === KIND.hat) avatar.hat = read(content);
       else if (kind === KIND.move) {
         const [which, id] = read(content).split('=');
         avatar.moves[which] = id;

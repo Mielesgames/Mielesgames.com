@@ -12,6 +12,23 @@
   const SETS = [...new Set(Avatar.ITEMS.map((i) => i.set))]
     .filter((set) => PART_ORDER.every((p) => Avatar.ITEMS.some((i) => i.part === p && i.set === set)));
 
+  // What you have to earn on the homepage first: the achievement of js/eggs.js, and how to get it. Who wears it already keeps it
+  const NEEDS = {
+    Crimineel: ['ontsnapt', 'Nog op slot. Laat eerst een dief op de homepage ontsnappen.', 'Still locked. First let a thief on the homepage get away.'],
+    politie: ['burgerarrest', 'Nog op slot. Houd eerst een dief op de homepage tegen: klik op hem.', 'Still locked. First stop a thief on the homepage: click on him.'],
+    kerst: ['kerst', 'Nog op slot. Kom langs met kerst: 24, 25 of 26 december.', 'Still locked. Come by at Christmas: 24, 25 or 26 December.'],
+  };
+  const isLocked = (id) => Boolean(NEEDS[id]) && !Eggs.has(NEEDS[id][0]);
+  function lock(button, id) { // true: he cannot have it yet
+    button.classList.toggle('is-locked', isLocked(id));
+    if (!isLocked(id)) return;
+    button.insertAdjacentHTML('beforeend', `<b class="lock" aria-hidden="true">🔒</b><span class="visually-hidden">${both('op slot', 'locked')}</span>`);
+  }
+  function mayWear(id) {
+    if (isLocked(id)) say(both(...NEEDS[id].slice(1)), true);
+    return !isLocked(id);
+  }
+
   let all = Avatar.loadAll(); // {active, list}
   let avatar = all.list[all.active];
   let part = 'head';
@@ -266,8 +283,14 @@
   for (const set of SETS) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.innerHTML = both(...(SET_NAMES[set] || [set, set]));
+    const name = () => {
+      button.innerHTML = both(...(SET_NAMES[set] || [set, set]));
+      lock(button, set);
+    };
+    name();
+    addEventListener('prestatie', name);
     button.addEventListener('click', () => {
+      if (!mayWear(set)) return;
       for (const p of PART_ORDER) {
         const item = Avatar.ITEMS.find((i) => i.part === p && i.set === set);
         if (item) avatar.parts[p] = { item: item.item };
@@ -287,6 +310,12 @@
     button.addEventListener('click', () => choosePart(p));
     $('part-tabs').append(button);
   }
+  const hatTab = document.createElement('button');
+  hatTab.type = 'button';
+  hatTab.dataset.part = 'hat';
+  hatTab.innerHTML = both('Hoed', 'Hat');
+  hatTab.addEventListener('click', () => choosePart('hat'));
+  $('part-tabs').append(hatTab);
 
   function choosePart(p) {
     part = p;
@@ -317,6 +346,7 @@
   // A picture of one item in the current colours, cut to its size
   async function thumbnail(item) {
     const test = structuredClone(avatar);
+    delete test.hat;
     // Just like a click on it: Super Gerit alone on one part would turn into Boer Harm, see clean() in js/avatar.js
     if (avatar.parts[item.part].item !== item.item) Avatar.wear(test, item.part, item.item);
     const layer = (await Avatar.layers(test)).find((l) => l.part === item.part);
@@ -345,6 +375,7 @@
     const ticket = ++showing;
     for (const tab of $('part-tabs').children) tab.setAttribute('aria-pressed', tab.dataset.part === part);
 
+    if (part === 'hat') return showHats();
     const items = Avatar.ITEMS.filter((i) => i.part === part);
     const thumbs = await Promise.all(items.map(thumbnail));
     if (ticket !== showing) return; // another part was chosen meanwhile
@@ -360,7 +391,10 @@
       const label = document.createElement('span');
       label.innerHTML = both(...(item.name || [item.item, item.item]));
       button.append(thumbs[i], label);
+      const isOn = avatar.parts[part].item === item.item;
+      if (!isOn) lock(button, item.set);
       button.addEventListener('click', () => {
+        if (!isOn && !mayWear(item.set)) return;
         Avatar.wear(avatar, part, item.item);
         changed();
       });
@@ -380,6 +414,43 @@
       changed();
     });
   }
+
+  // One of them on your head, or nothing
+  function showHats() {
+    $('colours').hidden = true;
+    $('skin').hidden = true;
+    const isBusy = $('items').contains(document.activeElement);
+    $('items').replaceChildren(...[null, ...Object.keys(Avatar.HATS)].map((id) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const isOn = (avatar.hat || null) === id;
+      button.setAttribute('aria-pressed', isOn);
+      const thumb = document.createElement('canvas');
+      thumb.width = thumb.height = 96;
+      const ctx = thumb.getContext('2d');
+      if (id) {
+        ctx.translate(4, 10);
+        ctx.scale(0.88, 0.88);
+        Avatar.HATS[id].draw(ctx);
+      }
+      const label = document.createElement('span');
+      label.innerHTML = id ? both(...Avatar.HATS[id].name) : both('Geen hoed', 'No hat');
+      button.append(thumb, label);
+      if (id && !isOn) lock(button, id);
+      button.addEventListener('click', () => {
+        if (id && !isOn && !mayWear(id)) return;
+        if (id) avatar.hat = id;
+        else delete avatar.hat;
+        changed();
+      });
+      return button;
+    }));
+    if (isBusy) $('items').querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+  addEventListener('prestatie', () => {
+    if ($('status').classList.contains('bad')) say(''); // it can be about the lock that is open now
+    showPart();
+  });
 
   function swatches(box, colours, current, choose) {
     box.replaceChildren();
@@ -414,7 +485,10 @@
   });
 
   $('random').addEventListener('click', () => {
-    avatar = Avatar.random(avatar.name);
+    const { hat } = avatar;
+    do avatar = Avatar.random(avatar.name);
+    while (PART_ORDER.some((p) => isLocked(Avatar.find(p, avatar.parts[p].item).set)));
+    if (hat) avatar.hat = hat;
     changed();
   });
 
