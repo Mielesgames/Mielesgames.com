@@ -56,6 +56,8 @@
   // frame: only for a PNG that is not in the frame of PARTS. pockets: an arm with the hand in the pocket, and there it stays:
   // only the elbow moves. short: how much shorter a leg is. With two short legs the whole avatar stands lower.
   // whole: only fits together with the same item on the other parts of its group, see TOGETHER.
+  // rarity: how often a random avatar wears it, 1 is normal and 0.1 is ten times as rare. The whole set also comes by less
+  // often on the homepage. In the fitting room everybody can choose it.
   const SKIN = '#eecf98';
   const WHITE_FEATHERS = '#f4f1ea';
   const ITEMS = [
@@ -67,6 +69,7 @@
     { part: 'head', item: 'Super Gerit', file: 'SuperGeritHead.png', set: 'Super Gerit', frame: { x: -13.3, y: 14.4, size: 158.6 }, pivot: [65, 83], skin: '#efe4b0', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'head', item: 'Toaf', file: 'ToafHead.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'head', item: 'Boer Harm', file: 'BoerHarmHead.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
+    { part: 'head', item: 'Crimineel', file: 'CrimineelHead.png', set: 'Crimineel', frame: { x: 35.2, y: 10, size: 84.8 }, pivot: [68, 82], rarity: 0.12, skin: '#eec8a5', name: ['Crimineel', 'Criminal'] },
 
     { part: 'torso', item: 'Template', file: 'TemplateTorso.png', set: 'Template', color: '#343434' },
     { part: 'torso', item: 'Sans', file: 'SansTorso.png', set: 'Sans' },
@@ -74,6 +77,7 @@
     { part: 'torso', item: 'Super Gerit', file: 'SuperGeritTorso.png', set: 'Super Gerit', whole: true, frame: { x: 20.9, y: 81.3, size: 85.2 }, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'torso', item: 'Toaf', file: 'ToafTorso.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'torso', item: 'Boer Harm', file: 'BoerHarmTorso.png', set: 'Boer Harm', name: ['Boer Harm', 'Farmer Harm'] },
+    { part: 'torso', item: 'Crimineel', file: 'CrimineelTorso.png', set: 'Crimineel', whole: true, frame: { x: -55.4, y: 10, size: 176.5 }, rarity: 0.12, color: '#604e3d', name: ['Crimineel', 'Criminal'] },
 
     { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
@@ -81,12 +85,14 @@
     { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', whole: true, frame: { x: 10.2, y: 79.9, size: 72.2 }, pivot: [37, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'rightArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [30, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'rightArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
+    { part: 'rightArm', item: 'Crimineel', file: 'CrimineelArm.png', set: 'Crimineel', whole: true, frame: { x: -55.4, y: 10, size: 176.5 }, pivot: [61, 94], rarity: 0.12, color: '#604e3d', name: ['Crimineel', 'Criminal'] },
     { part: 'leftArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
     { part: 'leftArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
     { part: 'leftArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
     { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', whole: true, frame: { x: 79.8, y: 79.9, size: 72.2 }, pivot: [88, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [98, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'leftArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
+    { part: 'leftArm', item: 'Crimineel', file: 'CrimineelArm.png', set: 'Crimineel', whole: true, frame: { x: -55.4, y: 10, size: 176.5 }, rarity: 0.12, name: ['Houdt de zak vast', 'Holds the bag'] },
 
     { part: 'rightLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'rightLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
@@ -94,12 +100,14 @@
     { part: 'rightLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', whole: true, frame: { x: 14.5, y: 151.2, size: 53.6 }, pivot: [48, 156], short: 47, name: ['Super Gerit', 'Super Gerit'] },
     { part: 'rightLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [50, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'rightLeg', item: 'Boer Harm', file: 'BoerHarmLeg.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
+    { part: 'rightLeg', item: 'Crimineel', file: 'CrimineelLeg.png', set: 'Crimineel', whole: true, short: 84, rarity: 0.12, name: ['Geen benen', 'No legs'] },
     { part: 'leftLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
     { part: 'leftLeg', item: 'Sans', file: 'SansLeg.png', set: 'Sans' },
     { part: 'leftLeg', item: 'Kip', file: 'KipLeg.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenpoot', 'Chicken leg'] },
     { part: 'leftLeg', item: 'Super Gerit', file: 'SuperGeritLeg.png', set: 'Super Gerit', whole: true, frame: { x: 61.8, y: 151.2, size: 50.4 }, pivot: [82, 156], short: 47, name: ['Super Gerit', 'Super Gerit'] },
     { part: 'leftLeg', item: 'Toaf', file: 'ToafLeg.png', set: 'Toaf', pivot: [77, 169], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'leftLeg', item: 'Boer Harm', file: 'BoerHarmLeg.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
+    { part: 'leftLeg', item: 'Crimineel', file: 'CrimineelLeg.png', set: 'Crimineel', whole: true, short: 84, rarity: 0.12, name: ['Geen benen', 'No legs'] },
   ];
 
   // Colours to choose from in the editor. Other colours are allowed too.
@@ -327,6 +335,11 @@
   }
 
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  // The same, but something rare is chosen less often
+  function draws(items) {
+    let left = Math.random() * items.reduce((sum, { rarity = 1 }) => sum + rarity, 0);
+    return items.find(({ rarity = 1 }) => (left -= rarity) < 0) || items[0];
+  }
 
   const ODD = 0.15; // how often a random avatar is put together wrong
   // A completely random avatar, every part from any set, with random moves
@@ -335,7 +348,7 @@
     // Not the moonwalk: when nobody chose it, it looks like a bug
     for (const kind in MOVES) avatar.moves[kind] = pick(MOVES[kind].filter((one) => one.id !== 'moonwalk')).id;
     for (const part in PARTS) {
-      const item = pick(ITEMS.filter((i) => i.part === part && !i.whole));
+      const item = draws(ITEMS.filter((i) => i.part === part && !i.whole));
       avatar.parts[part] = { item: item.item };
       if (item.color && Math.random() < 0.7) avatar.parts[part].color = pick(COLORS);
     }

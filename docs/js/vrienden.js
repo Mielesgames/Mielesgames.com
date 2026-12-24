@@ -15,7 +15,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   // Above his head, and above what he says
   const above = (w) => w.lane + (size() > 0.7 ? 288 : 240);
   const pose = (kind, id, t) => ({ ...Avatar.MOVES[kind].find((move) => move.id === id).pose(t) });
-  const free = (w) => walkers.filter((one) => one !== w && !one.act && one.going === 'walk' && one.wait <= 0 && isInside(one));
+  const free = (w) => walkers.filter((one) => one !== w && !one.act && !one.isCop && !one.sprite && !one.plot && one.going === 'walk' && one.wait <= 0 && isInside(one));
 
   // Something on the street that is not a person
   function put(html, className) {
@@ -692,6 +692,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     let x = clamp(w.x, left + half + 20, Math.min(right, bench.left - ground.left) - half - 20); // and not on Sans
     if (width() > 700 && Math.abs(x - door) < 128 + half) x = door + (x < door ? -1 : 1) * (138 + half); // not on the real door
     const side = x - half - 60 > 40 ? -1 : 1; // on which side he stands
+    for (const old of [...window.Sporen.list]) if (old.isWall && Math.abs(old.x - x) < half + 90) window.Sporen.drop(old); // over the old one
     yield* walkTo(w, x + side * (half + 44));
     w.dir = -side;
     yield* tell(w, pick([['Deze muur is nog leeg.', 'This wall is still empty.'], ['Ik heb stoepkrijt gevonden.', 'I found some chalk.'], ['Hier mist iets.', 'Something is missing here.']]), 1.8);
@@ -711,6 +712,9 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       setTimeout(() => el.remove(), 900);
     } };
   }
+  // It stays on the wall for a while, for people who come by later: js/sporen.js
+  const CHALK_NAMES = { amogus: ['een astronaut', 'an astronaut'], deur: ['een deur', 'a door'], ladder: ['een ladder', 'a ladder'], koekje: ['een koekje', 'a biscuit'], kat: ['een kat', 'a cat'] };
+  const leave = (art, kind) => window.Sporen.leave({ tag: `krijt-${kind}`, name: CHALK_NAMES[kind], isWall: true, x: art.x, remove: art.remove }, walkers);
   // Somebody to react to it, best one of ids. Nobody there? Then the first of them comes to have a look
   function* audience(w, ids) {
     const find = () => {
@@ -843,7 +847,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
           yield* idle(w, 2.6);
           fan.isDone = true;
         } else yield* tell(w, ['Niemand? Jammer.', 'Nobody? Pity.'], 2);
-        setTimeout(art.remove, 20000);
+        leave(art, 'amogus');
       },
 
       // It looks so real that somebody wants to go in
@@ -853,7 +857,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         const guest = yield* audience(w, ['tomsom', 'max', 'mieles', 'gerit', 'pejoe']);
         if (!guest) {
           yield* tell(w, ['Ik ben te goed. Ik wilde zelf naar binnen.', 'I am too good. I wanted to go in myself.'], 2.6);
-          setTimeout(art.remove, 12000);
+          leave(art, 'deur');
           return;
         }
         const id = idOf(guest.person);
@@ -899,7 +903,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
           yield* tell(w, pick([['Dank je. Dat is een compliment.', 'Thank you. I take that as a compliment.'], ['Ik zet er wel een bordje bij.', 'I will add a sign.']]), 2.4);
         }
         guest.isDone = true;
-        setTimeout(art.remove, 15000);
+        leave(art, 'deur');
       },
 
       // Where there is a ladder, somebody climbs it. Nobody knows why
@@ -908,7 +912,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         const climber = yield* audience(w, ['max', 'mieles', 'tomsom', 'gerit', 'pejoe']);
         if (!climber) {
           yield* tell(w, ['Niet op klimmen. Oh, er is niemand.', 'Do not climb it. Oh, there is nobody.'], 2.2);
-          setTimeout(art.remove, 12000);
+          leave(art, 'ladder');
           return;
         }
         yield* send(w, climber, art.x);
@@ -962,7 +966,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         } else {
           if (eater) say(eater, ['Laat Gerit dit niet zien.', 'Do not let Gerit see this.'], 2.4);
           yield* idle(w, 2.5);
-          setTimeout(art.remove, 12000);
+          leave(art, 'koekje');
         }
         if (eater) eater.isDone = true;
       },
@@ -1033,8 +1037,10 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         } else {
           yield* during(2.4, (t, time) => { w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6); }); // just looking at it
         }
-        setTimeout(() => box.classList.add('is-gone'), 25000);
-        setTimeout(() => box.remove(), 26000);
+        window.Sporen.leave({ tag: 'bouwwerk', name: [name[0].replace('.', '').toLowerCase(), name[1].replace('.', '').toLowerCase()], isWall: true, x: w.x + dir * room, remove() {
+          box.classList.add('is-gone');
+          setTimeout(() => box.remove(), 1000);
+        } }, walkers);
       },
     },
   };
@@ -1812,7 +1818,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   const stunts = window.Stunts?.({ home, building, road, walkers, say, size, begin, during, idle, walkTo, walking, land, snap, hold, shake, isInside, clamp, mix, pick, width, put, pose, puppet: stealing, idOf, summon, speler, isEmpty, monster: () => ask(tomsom, 'kast'), gerit: { bake, eat, serve, furious, calm } });
 
   // And everybody without the name of a friend
-  const others = window.Voorbijgangers?.({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet: stealing, tell, idOf, add, speler, summon, hasRoom });
+  const others = window.Voorbijgangers?.({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet: stealing, tell, idOf, add, speler, summon, hasRoom, isStage: () => Boolean(stunts?.isOn()) });
 
   // The whole street feels it when the window changes size
   window.Aardbeving?.({ home, building, road, walkers, say, begin, during, snap, shake, isInside, isSeen, isCalm, idOf, clamp, pick, width, pose, isTaken: (w) => Boolean(stunts?.isWanted(w.person) || others?.isWanted(w)) });

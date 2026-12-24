@@ -92,6 +92,7 @@
 
 .feest-kerst .street,
 .feest-kerst .land::after {
+    box-sizing: border-box; /* the snow lies in the height of the street, or there is a step in it */
     border-top: 12px solid white;
 }
 

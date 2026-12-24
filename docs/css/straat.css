@@ -437,3 +437,181 @@
 .ham-oven.is-on .oven-window {
     fill: #ffb02e;
 }
+
+/* js/boef.js: the thief and the police */
+.thief-alarm,
+.thief-car,
+.thief-pin,
+.graffiti,
+.graffiti-mist {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+}
+
+.thief-sprite {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    max-width: none;
+    transform: translate(-50%, 0);
+    transform-origin: 50% 100%;
+}
+
+.is-burglar canvas,
+.is-boxed .thief-sprite {
+    visibility: hidden;
+}
+
+.is-statue .thief-sprite {
+    filter: grayscale(1) contrast(0.7) brightness(1.15);
+}
+
+.thief-pin {
+    z-index: 102;
+    transition: opacity 0.4s;
+}
+
+.thief-pin img,
+.set-prop > img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.set-prop.thief-hide {
+    z-index: 98;
+}
+
+/* The link is still there, and still works */
+.windows a.is-stolen > * {
+    opacity: 0;
+}
+
+.windows a.is-stolen {
+    border-style: dashed;
+    background: #2b1f4a;
+}
+
+.now-playing.is-stolen img {
+    visibility: hidden;
+}
+
+.windows.thief-button {
+    display: block;
+    margin: 0;
+}
+
+.thief-button a {
+    pointer-events: auto;
+}
+
+.thief-poster {
+    border: 6px solid #1d1336;
+}
+
+.thief-poster img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+html[lang="nl"] .thief-poster img[lang="en"],
+html[lang="en"] .thief-poster img[lang="nl"] {
+    display: none;
+}
+
+.thief-alarm {
+    z-index: 101;
+}
+
+.thief-alarm .friend-words {
+    bottom: 0;
+    left: 48px;
+    width: max-content;
+    translate: 0 0;
+    border-color: #7a1020;
+    background: #e0312b;
+    color: white;
+}
+
+.thief-lamp {
+    position: absolute;
+    bottom: 0;
+    left: -13px;
+    width: 26px;
+    height: 20px;
+    border: 4px solid #1d1336;
+    border-radius: 13px 13px 0 0;
+    background: #ff5147;
+    box-shadow: 0 0 34px 14px rgba(255, 60, 50, 0.6);
+    animation: thief-lamp 1s steps(1) infinite;
+}
+
+@keyframes thief-lamp {
+    50% {
+        background: #7a1020;
+        box-shadow: none;
+    }
+}
+
+.thief-car {
+    z-index: 60;
+}
+
+.thief-car img {
+    display: block;
+    width: 100%;
+    image-rendering: pixelated;
+}
+
+.thief-car img + img {
+    position: absolute;
+    inset: 0;
+    animation: thief-siren 0.8s steps(1) infinite;
+}
+
+.thief-glow {
+    position: absolute;
+    top: 14%;
+    left: 46%;
+    width: 1px;
+    height: 1px;
+    box-shadow: 0 0 60px 26px rgba(80, 160, 255, 0.45);
+}
+
+@keyframes thief-siren {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* js/graffiti.js. --done: how much of it is on the wall */
+.graffiti {
+    z-index: 1;
+    transition: opacity 0.8s;
+}
+
+.graffiti img {
+    display: block;
+    width: auto;
+    height: 100%;
+    max-width: none;
+}
+
+.graffiti:not(.is-done) {
+    mask-image: linear-gradient(to top, black calc(var(--done, 112%) - 12%), transparent var(--done, 112%));
+}
+
+.graffiti.is-gone {
+    opacity: 0;
+}
+
+.graffiti-mist {
+    z-index: 2;
+    width: 54px;
+    height: 54px;
+    margin: 0 0 -27px -27px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 70%);
+}

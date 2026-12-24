@@ -57,6 +57,7 @@
     { id: 'deur99', icon: '🗝️', name: ['Deur 99', 'Door 99'], text: ['De sleutel zat in een koekje.', 'The key was in a biscuit.'], hint: ['Speler 1 heeft tien muntjes en trek in iets lekkers.', 'Player 1 has ten coins and is hungry.'] },
     { id: 'kuiken', icon: '🐣', name: ['Uitgebroed', 'Hatched'], text: ['Er zat een kuiken in het ei.', 'There was a chick in the egg.'], hint: ['De kip op de homepage laat soms iets liggen.', 'The chicken on the homepage sometimes leaves something behind.'] },
     { id: 'schat', icon: '🏴‍☠️', name: ['Schatgraver', 'Treasure hunter'], text: ['Je vond de schat. Hij bestaat echt.', 'You found the treasure. It is real.'], hint: ['Onderaan deze pagina ligt een stuk van een kaart.', 'There is a piece of a map at the bottom of this page.'] },
+    { id: 'burgerarrest', icon: '🚨', name: ['Burgerarrest', 'Citizen\'s arrest'], text: ['Je hield een dief tegen met één klik.', 'You stopped a thief with one click.'], hint: ['Houd de dief! Iemand op de homepage rent weg met iets dat niet van hem is.', 'Stop thief! Somebody on the homepage is running off with something that is not his.'] },
     { id: 'alles', icon: '🏆', name: ['Alles gehaald', 'Completionist'], text: ['Je hebt alles. Je mag nu weer aan het werk.', 'You got everything. You may now go back to work.'], hint: ['Haal ze allemaal.', 'Get them all.'] },
   ];
 
@@ -224,6 +225,8 @@
     ['gerit', "'koekje'", 'Super Gerit heeft trek', 'Super Gerit is hungry'],
     ['sans', "'deken'", 'iemand gaat bij Sans langs', 'somebody visits Sans'],
     ['voorbij', "'rij'", 'gewone voorbijgangers', 'ordinary people'],
+    ['boef', "'knop', 'verstopt'", 'een dief: wat hij steelt, en hoe het afloopt', 'a thief: what he takes, and how it ends'],
+    ['politie', '', 'een agent op straat', 'an officer on the street'],
     ['introvert', "'doos'", 'iemand die liever niet praat', 'somebody who would rather not talk'],
     ['trekje', "'vogel'", 'iemand die denkt dat hij een vogel is', 'somebody who thinks he is a bird'],
     ['loopje', "'ninja'", 'een bijzonder loopje', 'a special way to walk'],

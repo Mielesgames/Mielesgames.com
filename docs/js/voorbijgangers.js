@@ -4,13 +4,13 @@
 // ALONE: one person does something. TOGETHER: two of them who meet. An act is a generator, see the top of js/sloper.js. The
 // other one in TOGETHER is a puppet: goal is a place to walk to, order is a pose (a function of the time).
 // In the console: mieles.voorbij('rij').
-window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet, tell, idOf, add, speler, summon, hasRoom }) {
+window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, during, idle, walkTo, snap, shake, isInside, isSeen, isCalm, clamp, mix, pick, width, put, pose, puppet, tell, idOf, add, speler, summon, hasRoom, isStage }) {
   const { unlock, both } = window.Eggs;
   const ALONE_CHANCE = 0.4;
   const TOGETHER_CHANCE = 0.6;
   const SET_CHANCE = 0.75; // somebody with a special head does something special
   const headOf = (w) => w.person.avatar.parts.head.item;
-  const isOrdinary = (w) => !idOf(w.person) && !w.isPlayer;
+  const isOrdinary = (w) => !idOf(w.person) && !w.isPlayer && !w.isCop && !w.sprite;
   const isReady = (w) => !w.act && !w.away && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0) && isInside(w) && isSeen(w);
   const still = (w, time) => Avatar.move(w.person.avatar, 'idle', time / 2.6);
 
@@ -25,6 +25,9 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
 
   // What people do with Sans on his bench
   const bench = window.Sans?.({ building, road, say, put, size, during, idle, walkTo, snap, shake, clamp, mix, pick, width, pose, tell, add });
+
+  // Somebody who takes what is not his, and the police
+  const crime = window.Boef?.({ building, road, walkers, say, size, begin, during, idle, snap, shake, isSeen, isCalm, clamp, mix, pick, width, put, pose, add, hasRoom, isStage, isOrdinary });
 
   const ALONE = {
     // Laces are difficult when you do not have any
@@ -192,6 +195,21 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   Object.assign(ALONE, more?.ALONE);
   Object.assign(TOGETHER, more?.TOGETHER);
 
+  // And the scripts of js/toneel-*.js
+  const stage = window.Toneel?.({ walkers, walkTo, pick, say, put, size, during, shake, clamp, mix, width, pose });
+  Object.assign(ALONE, stage?.ALONE);
+  Object.assign(TOGETHER, stage?.TOGETHER);
+  Object.assign(SOLO, stage?.SOLO);
+  Object.assign(PAIRS, stage?.PAIRS);
+  Object.assign(ALONE, window.Graffiti?.({ building, road, walkers, say, size, begin, during, walkTo, snap, clamp, mix, pick, width, put, tell }));
+  // Something on the wall is only new once for everybody who passes it, so that does not wait for a quiet moment. As long as
+  // nobody is doing something right there, and the street is not full of scenes
+  const canStop = (w) => {
+    const others = walkers.filter((one) => one.act && !one.isPlayer);
+    return !isStage() && new Set(others.map((one) => one.scene)).size < (width() > 1100 ? 3 : 2) && others.every((one) => Math.abs(one.x - w.x) > 200);
+  };
+  const isNow = (kind) => !stage || stage.isNow(kind); // some are only for the night, or for your tenth visit
+
   // Farmer Harm has lost a chicken. There it is
   function* chase(a, b) {
     yield* tell(a, ['DAAR ben je!', 'THERE you are!'], 1.6);
@@ -231,7 +249,12 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   }
 
   let wanted = null; // asked for in the console
-  const choose = (kinds, minutes = 10) => window.Afwisseling.choose(kinds, { group: 'voorbij', minutes }); // or null: nothing now
+  // Somebody with this head: the whole set when there is one
+  const dressed = (head) => {
+    const isSet = Object.keys(Avatar.PARTS).every((part) => Avatar.find(part, head)?.set === head);
+    return Avatar.clean(isSet ? { ...Avatar.random(), odd: undefined, parts: Object.fromEntries(Object.keys(Avatar.PARTS).map((part) => [part, { item: head }])) } : window.Setjes.avatar(head));
+  };
+  const choose = (kinds, minutes = 10) => window.Afwisseling.choose(stage ? stage.first(kinds.filter(isNow)) : kinds, { group: 'voorbij', minutes }); // or null: nothing now
   const start = (a, b, kind) => {
     (a.known ??= new Set()).add(b); // once is enough
     begin(b, puppet(b, 60));
@@ -244,7 +267,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     if (ALONE[kind]) return [{}];
     if (SOLO[kind]) return [{ head: SOLO[kind][0] }];
     if (kind === 'kip') return [{ head: 'Boer Harm' }, { head: 'Kip' }];
-    if (PAIRS[kind]) return [{ head: PAIRS[kind][0] }, { head: PAIRS[kind][1] }];
+    if (PAIRS[kind]) return [PAIRS[kind][0], PAIRS[kind][1]].map((head) => (head === '*' ? {} : { head })); // '*': anybody
     if (MIXED[kind]) return [{ id: kind.split(' ')[0] }, { head: window.Setjes.HEADS[kind.split(' ')[1]] }];
     return TOGETHER[kind] ? [{}, {}] : null;
   }
@@ -253,8 +276,15 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
 
   window.mieles.voorbij = (kind) => {
     unlock('console');
+    if (stage?.seers.includes(kind)) {
+      if (isCalm) return '🧘';
+      stage.ask(kind);
+      add({ avatar: Avatar.random(), lines: [['Hoi.', 'Hi.']] }, 'left').then((w) => { w.visits = false; }).catch(() => {}); // somebody who does not know it yet
+      window.Wereld?.center();
+      return '👀';
+    }
     const roles = cast(kind || '');
-    if (!roles) return [...Object.keys(ALONE), ...Object.keys(TOGETHER), ...Object.keys(SOLO), ...DOUBLE].join(', ');
+    if (!roles) return [...(stage?.seers || []), ...Object.keys(ALONE), ...Object.keys(TOGETHER), ...Object.keys(SOLO), ...DOUBLE].join(', ');
     if (isCalm) return '🧘';
     wanted = kind;
     window.Wereld?.center();
@@ -268,7 +298,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
       } else if (role.id) {
         summon([role.id], () => wanted === kind);
       } else {
-        const avatar = role.head ? Avatar.clean(window.Setjes.avatar(role.head)) : Avatar.random();
+        const avatar = role.head ? dressed(role.head) : Avatar.random();
         add({ avatar, lines: [['Hoi.', 'Hi.']] }, from).catch(() => {});
       }
     });
@@ -281,6 +311,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
       const isSpecial = Object.values(SOLO).some(([head]) => head === headOf(w));
       if (w.person.isPlain || w.person.isAsked) w.visits = false;
       if (w.person.isPlain || (w.person.isAsked && !w.person.isShy)) return; // he only walks: js/loopjes.js. Or waits for the shy one
+      if ((isOrdinary(w) || w.person.role) && !w.person.isShy && !w.person.isAsked && crime?.meet(w)) return;
       if (isOrdinary(w) && !w.person.isShy && quirks?.meet(w)) return;
       if (isOrdinary(w) && (!isSpecial || w.person.isShy) && shy?.meet(w)) return;
       if (!isOrdinary(w) || Math.random() > (isSpecial ? SET_CHANCE : ALONE_CHANCE)) return;
@@ -289,7 +320,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     },
     // Every frame, for everybody on the street
     move(w) {
-      if (!isReady(w)) return;
+      if (crime?.move(w) || !isReady(w)) return;
       if (wanted) {
         const [one, two] = cast(wanted);
         if (!fits(w, one)) return;
@@ -299,6 +330,13 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
         wanted = null;
         if (other) start(w, other, kind);
         else begin(w, alone(w, kind));
+        return;
+      }
+      // Something that somebody left here, and he does not know it yet: js/sporen.js
+      const sight = !w.plan?.isAsked && !w.isShy && !w.isSure && !w.person.isAsked && stage?.look(w, () => canStop(w));
+      if (sight) {
+        w.visits = false;
+        begin(w, sight);
         return;
       }
       // Asked in the console, or a shy one you clicked on: right away

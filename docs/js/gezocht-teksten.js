@@ -68,7 +68,7 @@
   }
 
   // ---------- parts that belong to somebody else ----------
-  const OWNER = { Template: ['een paspop', 'a dummy'], Sans: ['Sans', 'Sans'], Kip: ['de kip', 'the chicken'], 'Super Gerit': ['Super Gerit', 'Super Gerit'], 'Boer Harm': ['boer Harm', 'farmer Harm'], Toaf: ['Toaf', 'Toaf'] };
+  const OWNER = { Template: ['een paspop', 'a dummy'], Sans: ['Sans', 'Sans'], Kip: ['de kip', 'the chicken'], 'Super Gerit': ['Super Gerit', 'Super Gerit'], 'Boer Harm': ['boer Harm', 'farmer Harm'], Crimineel: ['een echte crimineel', 'a real criminal'], Toaf: ['Toaf', 'Toaf'] };
   // [Dutch, Dutch for "it", English]
   const LOOT = {
     torso: ['de romp', 'hem', 'the body'], rightArm: ['de rechterarm', 'hem', 'the right arm'], leftArm: ['de linkerarm', 'hem', 'the left arm'],
@@ -433,6 +433,7 @@
     Doos: [['De Doos', 'The Box'], ['Het Pakketje', 'The Parcel'], ['De Verhuisdoos', 'The Moving Box']],
     'Super Gerit': [['De Grijnzer', 'The Smiler'], ['De Tuinbroek', 'The Dungarees'], ['De Held', 'The Hero']],
     'Boer Harm': [['De Boer', 'The Farmer'], ['De Trekker', 'The Tractor'], ['De Modderlaars', 'The Muddy Boot']],
+    Crimineel: [['De Zak', 'The Bag'], ['De Grijns', 'The Grin'], ['Lange Vingers', 'Sticky Fingers']],
     Toaf: [['De Paddenstoel', 'The Mushroom'], ['De Stip', 'The Dot'], ['De Hoed', 'The Hat']],
   };
 

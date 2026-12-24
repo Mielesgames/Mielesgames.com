@@ -56,6 +56,7 @@ sans.addEventListener('click', () => {
     Toaf: [['Ik ben geen huis.', 'I am not a house.'], ['Niet in de soep, alsjeblieft.', 'Not in the soup, please.'], ['Vochtig, hè? Heerlijk.', 'Damp, is it not? Lovely.']],
     Gehaktbal: [['Woensdag blijf ik altijd binnen.', 'I always stay in on Wednesdays.'], ['Heb jij een vork bij je? Nee? Mooi.', 'Do you have a fork on you? No? Good.'], ['Dat plantje is peterselie. Denk ik.', 'That little plant is parsley. I think.']],
     Doos: [['Deze kant boven.', 'This side up.'], ['Ik ben leeg vanbinnen. Letterlijk.', 'I am empty inside. Literally.'], ['Heb jij een kat? Dan loop ik door.', 'Do you have a cat? Then I will walk on.']],
+    Crimineel: [['Deze zak? Wasgoed.', 'This bag? Laundry.'], ['Ik ben een eerlijke crimineel. Ik geef alles terug.', 'I am an honest criminal. I give everything back.'], ['Waarom loopt iedereen aan de overkant?', 'Why does everybody walk on the other side?'], ['Ik heb geen benen, dus ik kan niet weglopen. Logisch toch?', 'I have no legs, so I cannot run off. Makes sense, right?']],
     'Boer Harm': [['Moi.', 'Howdy.'], ['Heb jij mijn kip gezien? Die loopt hier ergens.', 'Have you seen my chicken? It is around here somewhere.'], ['Ik lijk op Gerit? Gerit lijkt op míj.', 'I look like Gerit? Gerit looks like ME.'], ['Mooi weertje voor de bieten.', 'Nice weather for the beets.'], ['Mijn trekker staat dubbel geparkeerd.', 'My tractor is double-parked.']],
   };
 
@@ -68,7 +69,8 @@ sans.addEventListener('click', () => {
     const parts = Object.fromEntries(PARTS.map((part) => [part, { item: Avatar.ITEMS.find((item) => item.set === set && item.part === part).item }]));
     // The skin colour of the drawing itself
     const skin = Avatar.ITEMS.find((item) => item.set === set && item.part === 'head').skin;
-    return { avatar: { skin, parts }, name: set === 'Super Gerit' ? set : '', lines: SET_LINES[set] || LINES }; // Gerit has his own acts in js/vrienden.js
+    const { rarity = 1 } = Avatar.ITEMS.find((item) => item.set === set && item.part === 'head');
+    return { rarity, avatar: { skin, parts }, name: set === 'Super Gerit' ? set : '', lines: SET_LINES[set] || LINES }; // Gerit has his own acts in js/vrienden.js
   });
   // Only a head in the fitting room, but on the street they are somebody: js/setjes.js
   for (const head of ['Gehaktbal', 'Doos']) if (window.Setjes) residents.push({ avatar: Avatar.clean(window.Setjes.avatar(head)), name: '', lines: SET_LINES[head] });
@@ -89,7 +91,7 @@ sans.addEventListener('click', () => {
   const look = (person) => JSON.stringify([person.name, person.avatar.parts]);
   const isHere = (person) => [...coming, ...walkers.map((w) => w.person)].some((one) => one === person || (person.name && look(one) === look(person)));
   function nextPerson() {
-    if (queue.every(isHere)) queue = shuffle([...own, ...residents, ...Array.from({ length: 10 }, stranger)]);
+    if (queue.every(isHere)) queue = shuffle([...own, ...residents.filter(({ rarity = 1 }) => Math.random() < rarity), ...Array.from({ length: 10 }, stranger)]);
     return queue.splice(queue.findIndex((person) => !isHere(person)), 1)[0]; // nobody walks here twice at the same time
   }
 

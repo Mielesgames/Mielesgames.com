@@ -7,7 +7,7 @@
   const both = (nl, en) => `<span lang="nl">${nl}</span><span lang="en">${en}</span>`;
   const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const PART_ORDER = ['head', 'torso', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'];
-  const SET_NAMES = { 'Boer Harm': ['Boer Harm', 'Farmer Harm'], Kip: ['Kip', 'Chicken'] }; // [Dutch, English] for sets whose name is not the same in both
+  const SET_NAMES = { 'Boer Harm': ['Boer Harm', 'Farmer Harm'], Kip: ['Kip', 'Chicken'], Crimineel: ['Crimineel', 'Criminal'] }; // [Dutch, English] for sets whose name is not the same in both
   // Every set that has all 6 parts gets a "Whole set" button
   const SETS = [...new Set(Avatar.ITEMS.map((i) => i.set))]
     .filter((set) => PART_ORDER.every((p) => Avatar.ITEMS.some((i) => i.part === p && i.set === set)));

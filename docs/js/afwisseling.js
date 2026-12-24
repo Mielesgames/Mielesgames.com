@@ -15,7 +15,9 @@ window.Afwisseling = (function () {
     let list = kinds.filter((kind) => age(kind) > minutes * 60000 || age(kind) < 0);
     if (!list.length && must) list = [kinds.reduce((a, b) => (age(a) > age(b) ? a : b))];
     if (!list.length) return null;
-    // Any of the half that is the longest ago
+    // Never seen in this browser: those first. After that any of the half that is the longest ago
+    const fresh = list.filter((kind) => !seen[`${group} ${kind}`]);
+    if (fresh.length) list = fresh;
     list = list.map((kind) => [age(kind), Math.random(), kind]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, Math.ceil(list.length / 2));
     const kind = list[Math.floor(Math.random() * list.length)][2];
     seen[`${group} ${kind}`] = now;
@@ -23,5 +25,8 @@ window.Afwisseling = (function () {
     return kind;
   }
 
-  return { choose };
+  // Did he ever see this one?
+  const has = (group, kind) => Boolean(seen[`${group} ${kind}`]);
+
+  return { choose, has };
 })();
