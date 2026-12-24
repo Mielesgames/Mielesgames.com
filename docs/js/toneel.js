@@ -39,7 +39,8 @@
 // the street later sees it for the first time, and plays a scene with sees: 'stoel'. sees: '*' is for everything of things,
 // sees: 'krijt' for everything that Bart drew on the wall, 'krijt-deur' only for the door, 'bouwwerk' for what he built. {it} in a text is its name. The prop is
 // called 'it' in that scene, and he stands in front of it, near: 90 from it. What Bart made cannot be moved. isOld: true is
-// only for something that is still there from the last visit. After { prop: 'it', gone: true } nobody else will find it.
+// only for something that is still there from the last visit. rots: 'other' in things makes it that other thing after a minute.
+// { sans: ['...', '...'] } lets Sans say something, { sans: 'blanket' } puts what you hold over him. After { prop: 'it', gone: true } nobody else will find it.
 window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake, clamp, mix, width, pose: moveOf }) {
   const { art, scenes, things } = window.Toneel;
   const traces = window.Sporen;
@@ -88,6 +89,23 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
     el.style.opacity = 0;
     setTimeout(() => el.remove(), 700);
   };
+
+  // Food that nobody takes. After a minute it is something else, and new again for everybody. Tomorrow it certainly is
+  const ROTS = 60000;
+  function rot(trace, wait = ROTS) {
+    const next = things[trace.tag]?.rots;
+    if (next) setTimeout(() => {
+      if (!traces.list.includes(trace)) return;
+      if (trace.isBusy || trace.wants) return rot(trace, 4000); // somebody has it in his hands now
+      const { prop } = trace;
+      Object.assign(trace, { tag: next, name: things[next].name, known: new WeakSet(), times: 0, since: performance.now() });
+      prop.art = things[next].art;
+      prop.el.innerHTML = art[prop.art];
+      prop.el.classList.add('is-rotten');
+      rot(trace);
+    }, wait);
+    return trace;
+  }
 
   const another = (list, key) => list[window.Afwisseling.choose(list.map((one, i) => String(i)), { group: `toneel ${key}`, must: true })];
 
@@ -154,6 +172,12 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
       if (line.pick) return yield* run(another(line.pick, `${name} pick ${JSON.stringify(line.pick[0]).slice(0, 24)}`));
       if (line.shake) shake();
       if (line.wait) yield* during(line.wait, () => {});
+      if (line.sans === 'blanket') return void window.Sans.cover?.(actors[0].w);
+      if (line.sans) {
+        for (const one of actors) one.w.talk = 0;
+        window.Sans.speak?.(line.sans, line.for || 2);
+        return yield* during((line.for || 2) + 0.1, () => {});
+      }
       if (line.prop) return yield* move(line);
       if (line.who === undefined) return;
       for (const one of who(line)) {
@@ -214,6 +238,7 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
         const { size: wide, turn, scale, fade } = prop;
         for (const old of [...traces.list]) if (!old.isWall && !old.isBusy && Math.abs(old.x - prop.x) < 75) traces.drop(old);
         prop.trace = traces.leave({ tag, name: things[tag].name, x: prop.x, prop, remove: () => vanish(prop) }, walkers, { tag, art: prop.art.replace(/^\{(\w+)\}$/, (all, key) => words[key][2]), size: wide, turn, scale, fade, at: prop.x / width() });
+        rot(prop.trace);
       }
     }
 
@@ -306,14 +331,20 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
   };
   function found(tag, thing, x, more) {
     const prop = lying(thing, x);
-    prop.trace = traces.leave({ tag, name: things[tag].name, x, prop, remove: () => vanish(prop), ...more });
-    return prop.trace;
+    prop.trace = traces.leave({ tag, name: things[tag].name, x, prop, remove: () => (things[tag].isLight ? window.Sans.blow(prop.el, prop.x) : vanish(prop)), ...more });
+    return rot(prop.trace);
   }
-  for (const one of traces.old()) if (things[one.tag] && art[one.art]) found(one.tag, one, clamp(one.at * width(), 90, width() - 90), { id: one.id, isOld: true });
+  for (const one of traces.old()) if (things[one.tag] && art[one.art]) found(things[one.tag].rots || one.tag, things[one.tag].rots ? things[things[one.tag].rots] : one, clamp(one.at * width(), 90, width() - 90), { id: one.id, isOld: true });
+
+  window.Toneel.found = (tag, x) => found(tag, things[tag], x); // js/sans.js
 
   // For the console: mieles.voorbij('the name of a scene with sees')
   function ask(name) {
     const { sees } = scenes[name];
+    if (sees === 'sans-ingestopt') { // the blanket is on him, not on the street
+      window.Sans.cover?.().then((one) => { one.wants = name; });
+      return;
+    }
     const x = width() * 0.5;
     for (const one of [...traces.list]) if (one.wants || (!one.isBusy && !one.isWall && Math.abs(one.x - x) < 90)) traces.drop(one);
     if (window.Toneel.walls[sees]) window.Toneel.walls[sees](x).wants = name;

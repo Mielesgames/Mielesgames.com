@@ -390,6 +390,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
     const [lead, ...rest] = cast;
     const { dir } = lead;
     yield* during(0.1, () => {}); // the others are ready then
+    for (let time = 0; time < 1.8 && window.Wereld?.isCentered() === false; time += yield) lead.pose = Avatar.move(lead.person.avatar, 'idle', time / 2.6);
     try {
       yield* STUNTS[id].act(...cast);
     } finally {
@@ -404,7 +405,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
 
   function start(id, cast) {
     running = { id, lead: cast[0] };
-    window.Wereld?.center(true);
+    window.Wereld?.center(); // leading() waits until the camera is there
     window.Wereld?.lock(true);
     wanted = null;
     for (const one of cast) one.plan = null;
@@ -415,6 +416,7 @@ window.Stunts = function ({ home, building, road, walkers, say, size, begin, dur
 
   function want(id) {
     wanted = { id, until: performance.now() + 45000 };
+    if (window.Wereld?.isCentered() === false) window.Wereld.notice(['Verborgen event! Kom kijken, het begint zo.', 'Hidden event! Come and look, it is about to start.']);
     window.Wereld?.center(); // they need the whole screen
     tried.add(id);
     summon(STUNTS[id].cast, () => wanted?.id === id && performance.now() < wanted.until);

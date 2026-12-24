@@ -86,7 +86,8 @@
     ctx.fillStyle = sky;
     ctx.fillRect(PHOTO.x, PHOTO.y, PHOTO.width, PHOTO.height);
     const zoom = 3.8;
-    ctx.translate(PHOTO.x + PHOTO.width / 2 - (Avatar.WIDTH / 2) * zoom, PHOTO.y - 2 * zoom);
+    const lower = Math.min(...['rightLeg', 'leftLeg'].map((leg) => parts.find(({ part }) => part === leg)?.short || 0)); // short legs: the head is lower too
+    ctx.translate(PHOTO.x + PHOTO.width / 2 - (Avatar.WIDTH / 2) * zoom, PHOTO.y - (2 + lower) * zoom);
     ctx.scale(zoom, zoom);
     Avatar.paint(ctx, parts, { head: -4 });
     ctx.restore();

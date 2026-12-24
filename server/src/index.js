@@ -65,7 +65,7 @@ async function api(request, env, url) {
   let input;
   try {
     const data = await request.text();
-    input = data.length < 2000 ? JSON.parse(data || '{}') : null;
+    input = data.length < (url.pathname === '/api/kast' ? 12000 : 2000) ? JSON.parse(data || '{}') : null;
   } catch {
     // Not JSON
   }

@@ -1,14 +1,16 @@
-// Talks to the server about your account: js/vriendenlijst.js uses it, and /avatar, so your profile picture for your friends is
-// the avatar you have now. Without an account this does nothing.
+// Talks to the server about your account: js/vriendenlijst.js uses it, and /avatar and the homepage, so your avatars are the
+// same on every device and your profile picture for your friends is the avatar you have now. Without an account this does nothing.
 window.Profiel = (function () {
   const { SERVER, NAMES, role, setRole } = window.Figuren;
   const KEY = 'mieles-account';
+  const SEEN = 'mieles-kast'; // the avatars as they were when this browser and the server were last the same
   let token = null;
   try { token = localStorage.getItem(KEY); } catch { /* no storage: logged in until you leave */ }
 
   function setToken(value) {
     token = value;
     if (!value) setRole(null);
+    if (!value) remember(null); // the next one who logs in here can be somebody else
     try { if (value) localStorage.setItem(KEY, value); else localStorage.removeItem(KEY); } catch { /* no storage */ }
   }
 
@@ -36,8 +38,70 @@ window.Profiel = (function () {
     const names = (NAMES[role()] || []).map((name) => name.toLowerCase());
     return Avatar.loadAll().list.find((one) => names.includes(one.name.trim().toLowerCase())) || Avatar.load();
   }
+  // ---------- the same avatars on every device ----------
+  const text = (avatar) => JSON.stringify(Avatar.clean(avatar));
+  const same = (a, b) => a.active === b.active && a.list.map(text).join() === b.list.map(text).join();
+  function remember(kast) {
+    try { if (kast) localStorage.setItem(SEEN, JSON.stringify(kast)); else localStorage.removeItem(SEEN); } catch { /* no storage */ }
+  }
+  function remembered() {
+    try { return JSON.parse(localStorage.getItem(SEEN)); } catch { return null; }
+  }
+  const here = () => (Avatar.saved() ? Avatar.loadAll() : { active: 0, list: [] });
+
+  // Changed on both sides. What is new stays, what one of them threw away goes
+  function merge(mine, kast, seen) {
+    const [mineHas, kastHas, had] = [mine, kast, seen || { list: [] }].map(({ list }) => new Set(list.map(text)));
+    const list = [
+      ...kast.list.filter((one) => mineHas.has(text(one)) || !had.has(text(one))),
+      ...mine.list.filter((one) => !kastHas.has(text(one)) && !had.has(text(one))),
+    ];
+    const wears = ({ list: all, active }) => (all[active] ? text(all[active]) : '');
+    const isChanged = seen && wears(mine) !== wears(seen);
+    const at = (which) => list.findIndex((one) => text(one) === wears(which));
+    const active = [isChanged ? mine : kast, isChanged ? kast : mine].map(at).find((i) => i >= 0) ?? 0;
+    return { active, list };
+  }
+
+  async function meet() {
+    if (!token) return;
+    let { kast } = await ask('kast');
+    for (let i = 0; i < 3; i += 1) {
+      const mine = here(); // read after the answer: the visitor can be changing it
+      const seen = remembered();
+      const isMineOld = seen && same(mine, seen);
+      if (kast && seen?.version === kast.version && isMineOld) return;
+      let next = mine;
+      if (kast && seen?.version !== kast.version) next = isMineOld ? kast : merge(mine, kast, seen);
+      if (!next.list.length) return;
+      if (next.list.length > Avatar.MAX) {
+        window.Eggs?.toast('👕', both(['Te veel avatars', 'Too many avatars']), both([`Op je apparaten samen heb je er meer dan ${Avatar.MAX}. Gooi er een weg, dan worden ze weer gelijk.`, `Your devices have more than ${Avatar.MAX} together. Throw one away, and they will be the same again.`]));
+        return;
+      }
+      if (next !== mine && !same(next, mine)) {
+        if (!Avatar.saveAll(next)) return;
+        dispatchEvent(new StorageEvent('storage', { key: Avatar.KEY_ALL })); // the fitting room shows it
+      }
+      if (kast && same(next, kast)) return remember(kast);
+      const answer = await ask('kast', { list: next.list.map(Avatar.clean), active: next.active, version: kast?.version || 0 });
+      if (answer.isSaved) return remember({ list: next.list, active: next.active, version: answer.kast.version });
+      kast = answer.kast; // another device was just before us
+    }
+  }
+  const both = (line) => window.Eggs.both(line);
+  let meeting = null;
+  let metAt = 0;
+  function sync() { // never fails: next time better
+    metAt = Date.now();
+    meeting ||= meet().catch(() => {}).finally(() => { meeting = null; });
+    return meeting;
+  }
+  addEventListener('load', sync);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - metAt > 30000) sync(); });
+
   // Sends the avatar of this browser. Gives back the new overview, or null when there is nothing new
   async function sendAvatar(known) {
+    await sync(); // or an old avatar on a phone goes over the new one
     if (!token || !Avatar.saved()) return null;
     const avatar = current();
     if (known && look(known) === look(avatar)) return null;
@@ -47,7 +111,7 @@ window.Profiel = (function () {
 
   // In the fitting room: when you have not changed anything for a few seconds
   if (document.querySelector('script[src$="avatar-editor.js"]')) {
-    const now = () => (token && Avatar.saved() ? look(current()) : '');
+    const now = () => (token && Avatar.saved() ? look(current()) + JSON.stringify(Avatar.loadAll()) : '');
     let sent;
     let before;
     addEventListener('load', () => { sent = before = now(); });

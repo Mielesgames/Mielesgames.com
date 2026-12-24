@@ -236,6 +236,32 @@
     background-image: url("../assets/Icons/arrow-right.svg");
 }
 
+/* Why the camera moves by itself: notice() in js/wereld.js */
+.world-notice {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    z-index: 160; /* also above js/stunts.js */
+    width: max-content;
+    max-width: calc(100% - 96px);
+    margin: 0;
+    padding: 8px 16px;
+    border: 4px solid #c4cd26;
+    background: #1d1336;
+    color: #fff;
+    font: 18px/1.3 var(--pixel-font);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -16px);
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+}
+
+.world-notice.is-on {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
 @media (max-width: 700px) {
     .world-frame {
         --pixel: 3px;

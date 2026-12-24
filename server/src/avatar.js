@@ -18,3 +18,13 @@ export function cleanAvatar(input) {
   if (input.odd === true) avatar.odd = true;
   return avatar;
 }
+
+// All avatars of one member, with their names: only that member gets them back. As many as Avatar.MAX in docs/js/avatar.js
+export function cleanWardrobe({ list, active }) {
+  if (!Array.isArray(list) || !list.length || list.length > 12) return null;
+  const out = list.map((one) => {
+    const avatar = cleanAvatar(one);
+    return avatar && { ...avatar, name: typeof one.name === 'string' ? one.name.slice(0, 20) : '' };
+  });
+  return out.every(Boolean) ? { list: out, active: Number.isInteger(active) && active >= 0 && active < out.length ? active : 0 } : null;
+}

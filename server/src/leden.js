@@ -9,7 +9,7 @@
 // friend has to say yes: from then on everybody sees that avatar, never the name. The owner is the member whose friend code is
 // in EIGENAAR, a secret at Cloudflare. Knowing that code gives you nothing: it only counts when you are logged in as that member.
 import { DurableObject } from 'cloudflare:workers';
-import { cleanAvatar } from './avatar.js';
+import { cleanAvatar, cleanWardrobe } from './avatar.js';
 
 const DAY = 86400000;
 const SESSION = 180 * DAY;
@@ -46,6 +46,7 @@ export class Leden extends DurableObject {
       CREATE INDEX IF NOT EXISTS friends_other ON friends (other);
       CREATE TABLE IF NOT EXISTS waiting (code TEXT PRIMARY KEY, data TEXT NOT NULL, until INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS roles (role TEXT PRIMARY KEY, member TEXT NOT NULL UNIQUE, isYes INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS wardrobes (member TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL);
     `);
     // Later than the rest: the profile picture
     if (!this.one("SELECT 1 AS yes FROM pragma_table_info('members') WHERE name = 'avatar'")) this.sql.exec('ALTER TABLE members ADD COLUMN avatar TEXT');
@@ -147,6 +148,20 @@ export class Leden extends DurableObject {
       waiting: this.sql.exec('SELECT m.id, m.code FROM friends f JOIN members m ON m.id = f.other WHERE f.asker = ? AND f.isFriend = 0', id).toArray().map((one) => ({ id: one.id, code: groups(one.code) })),
     };
   }
+  // All avatars of a member, so they are the same on every device. Only for the member. Without a list this only reads. With
+  // a list it is saved, but only when that device had seen the last version: else it gets that one, and tries again
+  wardrobe(id, input) {
+    const row = this.one('SELECT data, version FROM wardrobes WHERE member = ?', id);
+    const kast = row ? { ...JSON.parse(row.data), version: row.version } : null;
+    if (!input.list) return answer({ kast });
+    if (this.isTooMuch(`kast ${id}`, 200)) return wrong('slow', 429);
+    if ((row?.version || 0) !== input.version) return answer({ kast, isSaved: false });
+    const clean = cleanWardrobe(input);
+    if (!clean) return wrong('avatar');
+    const version = input.version + 1;
+    this.sql.exec('INSERT OR REPLACE INTO wardrobes VALUES (?, ?, ?)', id, JSON.stringify(clean), version);
+    return answer({ kast: { ...clean, version }, isSaved: true });
+  }
   count(id) {
     return this.one('SELECT COUNT(*) AS n FROM friends WHERE asker = ?1 OR other = ?1', id).n;
   }
@@ -188,11 +203,13 @@ export class Leden extends DurableObject {
       if (this.isOwner(me)) this.sql.exec('DELETE FROM roles');
       this.sql.exec('DELETE FROM roles WHERE member = ?', me);
       this.sql.exec('DELETE FROM friends WHERE asker = ?1 OR other = ?1', me);
+      this.sql.exec('DELETE FROM wardrobes WHERE member = ?', me);
       this.sql.exec('DELETE FROM sessions WHERE member = ?', me);
       this.sql.exec('DELETE FROM members WHERE id = ?', me);
       this.seen.delete(me);
       return answer({});
     }
+    if (what === 'kast') return this.wardrobe(me, input);
     if (what === 'naam') {
       const name = cleanName(input.name);
       if (!name) return wrong('name');

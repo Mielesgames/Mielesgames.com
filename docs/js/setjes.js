@@ -198,7 +198,7 @@ window.Setjes = function ({ road, say, size, during, idle, walkTo, snap, shake, 
         yield* speak(['Eindelijk. Toaf.', 'At last. Toaf.'], 1.8);
         yield* tell(w, ['SHADOW TOAF!', 'SHADOW TOAF!'], 1.4);
         yield* speak(['Ik ben jou. Maar dan met een cape.', 'I am you. But with a cape.'], 2.3);
-        yield* tell(w, ['En een zonnebril. Het is avond.', 'And sunglasses. It is evening.'], 2.2);
+        yield* tell(w, ['En een masker. Is het carnaval?', 'And a mask. Is it a costume party?'], 2.2);
         yield* speak(['GENOEG! Vecht!', 'ENOUGH! Fight!'], 1.4);
         // The oldest move there is
         const from = w.x;

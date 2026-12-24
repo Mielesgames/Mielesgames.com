@@ -67,6 +67,42 @@
     image-rendering: pixelated;
 }
 
+/* Something that nobody took: rots in js/toneel.js */
+.stank {
+    animation: stank 1.6s infinite alternate ease-in-out;
+}
+
+.stank + .stank {
+    animation-delay: -0.8s;
+}
+
+@keyframes stank {
+    from { transform: translateY(3px); opacity: 0.3; }
+    to { transform: translateY(-4px); opacity: 1; }
+}
+
+/* A shoelace, in front of the shoe */
+.friend-lace {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 101;
+    transform-origin: 0 100%;
+    pointer-events: none;
+}
+
+.friend-lace svg {
+    display: block;
+    width: 40px;
+    height: 26px;
+    translate: -50% 0;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 1px #000000) drop-shadow(0 0 1px #000000);
+}
+
 /* ---------- player 1 ---------- */
 .play-egg {
     z-index: 101;
@@ -614,4 +650,229 @@ html[lang="en"] .thief-poster img[lang="nl"] {
     margin: 0 0 -27px -27px;
     border-radius: 50%;
     background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 70%);
+}
+
+/* ---------- inside a building: js/binnen.js ---------- */
+.binnen {
+    --muur: #5b3a24;
+    --streep: #67432b;
+    --vloer: #8a5a33;
+    position: absolute;
+    inset: 0;
+    z-index: 4; /* over the street, under the buttons of the player */
+    overflow: hidden;
+    background: #1d1336;
+    animation: binnen 0.25s;
+    transition: opacity 0.25s;
+}
+
+.binnen.is-gone {
+    opacity: 0;
+}
+
+@keyframes binnen {
+    from { opacity: 0; }
+}
+
+.binnen-garage {
+    --muur: #3f4663;
+    --streep: #474f70;
+    --vloer: #6a6f86;
+}
+
+.binnen-barn {
+    --muur: #6e2f2a;
+    --streep: #7c3832;
+    --vloer: #a37a3c;
+}
+
+.binnen-kamer {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: repeating-linear-gradient(90deg, var(--muur) 0 44px, var(--streep) 44px 48px);
+}
+
+.binnen-vloer {
+    position: absolute;
+    inset: auto 0 0;
+    height: 72px;
+    border-top: 8px solid #1d1336;
+    background: var(--vloer);
+}
+
+.binnen h2 {
+    position: absolute;
+    top: 104px;
+    left: 50%;
+    z-index: 1;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 90%;
+    margin: 0;
+    padding: 6px 16px 10px;
+    border: 6px solid var(--gold);
+    background: var(--yellow);
+    color: #1d1336;
+    font: 600 26px/1.1 var(--pixel-font);
+    text-align: center;
+    translate: -50% 0;
+}
+
+.binnen-ding,
+.binnen-mens,
+.binnen-tekst,
+.binnen-hint {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+}
+
+.binnen-ding {
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    cursor: pointer;
+}
+
+.binnen-ding svg,
+.binnen-ding img {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+}
+
+.binnen-auto img:last-child,
+.binnen-auto.is-open img:first-child {
+    display: none;
+}
+
+.binnen-auto.is-open img:last-child {
+    display: block;
+}
+
+.binnen-ding.is-shaking {
+    animation: binnen-schud 0.35s;
+}
+
+.binnen-ding.is-on {
+    animation: binnen-dans 0.5s infinite alternate ease-in-out;
+}
+
+@keyframes binnen-schud {
+    25% { transform: scale(1.06, 0.92) rotate(-2deg); }
+    60% { transform: scale(0.96, 1.05) rotate(2deg); }
+}
+
+@keyframes binnen-dans {
+    from { transform: rotate(-3deg); }
+    to { transform: rotate(3deg) scale(1.03); }
+}
+
+.binnen-mens {
+    width: 0;
+    pointer-events: none;
+}
+
+.binnen-mens canvas {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    translate: -50% 0;
+}
+
+.binnen-tekst {
+    z-index: 3;
+    width: 0;
+}
+
+.binnen-tekst p {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: max-content;
+    max-width: min(240px, 80vw);
+    margin: 0;
+    padding: 8px 12px 10px;
+    border: 4px solid #1d1336;
+    background: white;
+    color: black;
+    font: 600 18px/1.2 var(--pixel-font);
+    text-align: center;
+    translate: -50% 0;
+}
+
+.binnen-hint {
+    bottom: 6px;
+    z-index: 3;
+    width: max-content;
+    padding: 3px 10px 5px;
+    background: rgb(18 11 36 / 85%);
+    color: white;
+    font: 600 16px/1.1 var(--pixel-font);
+    pointer-events: none;
+    translate: -50% 0;
+}
+
+.binnen-hint b {
+    color: var(--yellow);
+}
+
+/* The light is off in the barn. Only the eyes are left */
+.binnen.is-dark .binnen-kamer {
+    filter: brightness(0.18);
+}
+
+/* ---------- wanted: js/boef.js ---------- */
+.opsporing {
+    z-index: 59; /* on the wall, behind everybody */
+}
+
+.opsporing button {
+    transform-origin: 50% 100%;
+    transition: scale 0.2s;
+}
+
+.opsporing canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    outline: 3px solid #1d1336;
+}
+
+.opsporing.is-big {
+    z-index: 104;
+}
+
+.opsporing.is-big button {
+    scale: 2.7;
+}
+
+/* ---------- lost property: js/verloren.js ---------- */
+.kwijt-bak {
+    z-index: 61;
+    width: 112px;
+}
+
+.kwijt-bak p {
+    position: relative;
+    margin: 0;
+    padding: 8px 4px 10px;
+    border: 4px solid #1d1336;
+    background: linear-gradient(#a9683a 0 46%, #1d1336 0 50%, #935628 0);
+    color: white;
+    font: 600 14px/1.15 var(--pixel-font);
+    text-align: center;
+    text-shadow: 0 2px #1d1336;
+}
+
+.kwijt-inhoud {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 2px;
+    margin-bottom: -16px;
+}
+
+.kwijt-inhoud span:nth-child(odd) {
+    rotate: -9deg;
 }

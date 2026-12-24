@@ -29,9 +29,99 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   // Somebody who takes what is not his, and the police
   const crime = window.Boef?.({ building, road, walkers, say, size, begin, during, idle, snap, shake, isSeen, isCalm, clamp, mix, pick, width, put, pose, add, hasRoom, isStage, isOrdinary });
 
+  // Some arms have the hand in the pocket, and it does not come out: pockets in js/avatar.js
+  const handsOf = (w) => ['rightArm', 'leftArm'].filter((part) => !Avatar.find(part, w.person.avatar.parts[part].item)?.pockets).length;
+  // A shoelace. kind: los (loose), knoop (both shoes tied together) or strik (a bow)
+  const LACES = {
+    los: '<path d="M20 20C10 8 4 22 2 14M20 20C30 6 34 24 39 15"/>',
+    knoop: '<path d="M0 21C8 12 12 24 20 17M40 21C32 12 28 24 20 17M20 17C12 4 8 14 20 17C32 4 34 14 20 17"/>',
+    strik: '<path d="M20 17C8 2 2 18 20 17C38 2 38 18 20 17M20 17L13 24M20 17L27 24"/>',
+  };
+  function lace(w) {
+    const el = put('', 'friend-lace');
+    return {
+      tie(kind) { el.innerHTML = `<svg viewBox="0 0 40 26" aria-hidden="true">${LACES[kind]}</svg>`; },
+      at(ahead = 24, high = 0) { el.style.transform = `translate(${w.x + w.dir * ahead * size()}px, ${-w.lane - w.lift - high}px) scale(${size()})`; },
+      remove() { el.remove(); },
+    };
+  }
+
   const ALONE = {
-    // Laces are difficult when you do not have any
+    // Laces are difficult when your hands are in your pockets
+    * 'veter-zakken'(w) {
+      const { dir } = w;
+      const string = lace(w);
+      try {
+        string.tie('los');
+        string.at();
+        yield* tell(w, ['Wacht, mijn veter.', 'Wait, my shoelace.'], 1.6);
+        yield* during(1.1, (t) => { w.pose = { body: 32 * Math.sin((t * Math.PI) / 2), head: 14 }; });
+        say(w, ['Handen? Komen jullie?', 'Hands? Are you coming?'], 1.7);
+        yield* during(1.8, () => { w.pose = { body: 32, head: 14 }; });
+        w.talk = 0;
+        say(w, pick([['Hnnnng!', 'Hnnnng!'], ['Kom. Er. UIT!', 'Come. OUT. Now!']]), 1.8);
+        yield* during(1.9, (t, time) => { w.pose = { body: -10 + snap(time, 0.07) * 5, head: -12, high: 1 + Math.abs(Math.sin(time * 9)) * 0.08, x: snap(time, 0.05, 1) * 3 }; });
+        w.talk = 0;
+        yield* tell(w, pick([['Ze wonen daar nu.', 'They live in there now.'], ['Ze zitten vast. Zo ben ik getekend.', 'They are stuck. I was drawn this way.']]), 2);
+        say(w, ['Dan met mijn voeten.', 'With my feet, then.'], 1.8);
+        yield* during(2.8, (t, time) => {
+          w.pose = { rightLeg: Math.sin(time * 19) * 34, leftLeg: Math.cos(time * 16) * 30, body: Math.sin(time * 8) * 6, head: 12 };
+          w.lift = Math.abs(Math.sin(time * 9)) * 9 * size();
+          string.at(Math.sin(time * 13) * 22, Math.abs(Math.cos(time * 11)) * 8);
+        });
+        w.lift = 0;
+        string.tie('knoop');
+        string.at(0);
+        yield* tell(w, ['Gestrikt! Zonder handen!', 'Tied! No hands!'], 1.8);
+        yield* during(0.8, (t) => {
+          w.pose = pose('death', 'omvallen', t);
+          string.at(0);
+        });
+        shake();
+        yield* during(1, () => {});
+        yield* tell(w, ['Aan elkaar. Maar wel gestrikt.', 'To each other. But they are tied.'], 2.2);
+        // The rest of the way like a rabbit, until it breaks
+        const way = w.x + dir * 150 > width() - 60 || w.x + dir * 150 < 60 ? -dir : dir;
+        w.dir = way;
+        for (let hop = 0; hop < 4; hop++) {
+          const from = w.x;
+          yield* during(0.42, (t) => {
+            w.x = from + way * 36 * t;
+            w.lift = 34 * size() * 4 * t * (1 - t);
+            w.pose = { high: 1 + Math.sin(t * Math.PI) * 0.06, head: -4 };
+            string.at(0);
+          });
+          w.lift = 0;
+          yield* during(0.12, () => { w.pose = { high: 0.92 }; });
+        }
+        string.remove();
+        yield* tell(w, ['Knap. Nu is hij weer los.', 'Snap. Now it is loose again.'], 2.2);
+      } finally {
+        w.lift = 0;
+        string.remove();
+      }
+    },
+
+    // Or when you do not have any
     * veter(w) {
+      if (handsOf(w) === 1) {
+        const string = lace(w);
+        try {
+          string.tie('los');
+          string.at();
+          yield* tell(w, ['Wacht, mijn veter.', 'Wait, my shoelace.'], 1.6);
+          say(w, ['Eén hand zit vast in mijn zak.', 'One hand is stuck in my pocket.'], 2.2);
+          yield* during(2.4, (t, time) => {
+            w.pose = { body: 34, head: 14, rightArm: -58 + snap(time, 0.12) * 14, leftArm: -50 + snap(time, 0.12, 1) * 14, rightLeg: -34, leftLeg: -20 };
+            string.at(24 + snap(time, 0.12) * 4, 3 + snap(time, 0.12, 1) * 3);
+          });
+          w.talk = 0;
+          yield* tell(w, pick([['Een halve strik. Dat is een lus.', 'Half a bow. That is a loop.'], ['Weet jij iemand met een hand over?', 'Do you know anybody with a spare hand?']]), 2.6);
+        } finally {
+          string.remove();
+        }
+        return;
+      }
       yield* tell(w, ['Wacht, mijn veter.', 'Wait, my shoelace.'], 1.6);
       yield* during(2.4, (t, time) => { w.pose = { body: 34, head: 14, rightArm: -58 + snap(time, 0.12) * 10, leftArm: -50 + snap(time, 0.12, 1) * 10, rightLeg: -34, leftLeg: -20 }; });
       yield* tell(w, pick([['Ik heb geen veters.', 'I have no shoelaces.'], ['Ik heb niet eens schoenen. Getekend, zijn ze.', 'These are not even shoes. They are drawn on.']]), 2.4);
@@ -202,12 +292,49 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   Object.assign(SOLO, stage?.SOLO);
   Object.assign(PAIRS, stage?.PAIRS);
   Object.assign(ALONE, window.Graffiti?.({ building, road, walkers, say, size, begin, during, walkTo, snap, clamp, mix, pick, width, put, tell }));
+  // Somebody with hands helps somebody without
+  PAIRS['veter-hulp'] = [{ hands: 0 }, { hands: 2 }, function* (a, b) {
+    const string = lace(a);
+    try {
+      string.tie('los');
+      string.at();
+      yield* tell(a, ['Mijn veter is los. En mijn handen zitten vast.', 'My shoelace is loose. And my hands are stuck.'], 2.6);
+      a.talk = 0;
+      say(b, ['Zal ik even?', 'Shall I?'], 1.4);
+      yield* idle(a, 1.5);
+      b.order = (time) => ({ body: 36, head: 12, rightArm: -58 + snap(time, 0.12) * 12, leftArm: -50 + snap(time, 0.12, 1) * 12, rightLeg: -34, leftLeg: -20 });
+      yield* idle(a, 2.2);
+      b.order = null;
+      string.tie('strik');
+      say(b, ['Dubbele knoop. Die blijft zitten.', 'Double knot. That will hold.'], 2);
+      yield* idle(a, 2.1);
+      b.order = () => ({ rightArm: -125 });
+      say(b, ['High five!', 'High five!'], 1.3);
+      yield* idle(a, 1.5);
+      say(a, ['Eh. High foot?', 'Er. High foot?'], 1.6);
+      b.order = () => ({ rightArm: -75, body: 6 });
+      yield* during(1.5, (t) => {
+        const up = Math.sin(t * Math.PI);
+        a.pose = { rightLeg: -80 * up, body: -14 * up };
+        string.at(24 + 34 * up, 62 * up * size());
+      });
+      string.at();
+      b.order = null;
+      yield* tell(a, ['Bedankt! Ik geef je een hand zodra ik er een heb.', 'Thanks! I will shake your hand as soon as I have one.'], 2.8);
+    } finally {
+      string.remove();
+    }
+  }];
   // Something on the wall is only new once for everybody who passes it, so that does not wait for a quiet moment. As long as
   // nobody is doing something right there, and the street is not full of scenes
   const canStop = (w) => {
     const others = walkers.filter((one) => one.act && !one.isPlayer);
     return !isStage() && new Set(others.map((one) => one.scene)).size < (width() > 1100 ? 3 : 2) && others.every((one) => Math.abs(one.x - w.x) > 200);
   };
+  // Something that falls out of a pocket. And who is on the roof
+  const lost = window.Toneel && window.Verloren?.({ building, road, walkers, add, say, size, begin, during, idle, walkTo, snap, put, clamp, mix, pick, width, isCalm, isStage, isOrdinary, canStop });
+  if (lost) ALONE.verliezen = (w) => lost.lose(w);
+  const roof = window.Dak?.({ building, road, walkers, add, say, size, begin, during, idle, walkTo, snap, shake, put, clamp, mix, pick, width, isCalm, isStage, speler, isFree: (w) => isReady(w) && isOrdinary(w) && !w.isShy && !w.isSure && !w.plot && !w.person.isAsked });
   const isNow = (kind) => !stage || stage.isNow(kind); // some are only for the night, or for your tenth visit
 
   // Farmer Harm has lost a chicken. There it is
@@ -261,17 +388,24 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     begin(a, together(a, b, kind));
   };
 
-  // Who does this: [one] or [one, other]. A head, the id of a friend, or {} for anybody
+  // Who does this: [one] or [one, other]. A head, the id of a friend, so many hands that are not in a pocket, or {} for anybody
   function cast(kind) {
     if (bench?.has(kind)) return [bench.friendOf(kind) ? { id: bench.friendOf(kind) } : {}];
+    if (kind === 'veter-zakken') return [{ hands: 0 }];
     if (ALONE[kind]) return [{}];
     if (SOLO[kind]) return [{ head: SOLO[kind][0] }];
     if (kind === 'kip') return [{ head: 'Boer Harm' }, { head: 'Kip' }];
-    if (PAIRS[kind]) return [PAIRS[kind][0], PAIRS[kind][1]].map((head) => (head === '*' ? {} : { head })); // '*': anybody
+    if (PAIRS[kind]) return [PAIRS[kind][0], PAIRS[kind][1]].map((head) => (head === '*' ? {} : typeof head === 'object' ? head : { head })); // '*': anybody
     if (MIXED[kind]) return [{ id: kind.split(' ')[0] }, { head: window.Setjes.HEADS[kind.split(' ')[1]] }];
     return TOGETHER[kind] ? [{}, {}] : null;
   }
-  const fits = (w, { id, head }) => (id ? idOf(w.person) === id : isOrdinary(w) && (!head || headOf(w) === head));
+  const fits = (w, { id, head, hands }) => (id ? idOf(w.person) === id : isOrdinary(w) && (!head || headOf(w) === head) && (hands === undefined || handsOf(w) === hands));
+  // Somebody with so many hands
+  const handy = (hands) => {
+    const avatar = Avatar.random();
+    const item = hands ? 'Template' : 'Super Gerit';
+    return Avatar.clean({ ...avatar, parts: { ...avatar.parts, torso: { item }, rightArm: { item }, leftArm: { item } } });
+  };
   const DOUBLE = ['kip', ...Object.keys(PAIRS), ...Object.keys(MIXED)];
 
   window.mieles.voorbij = (kind) => {
@@ -298,7 +432,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
       } else if (role.id) {
         summon([role.id], () => wanted === kind);
       } else {
-        const avatar = role.head ? dressed(role.head) : Avatar.random();
+        const avatar = role.head ? dressed(role.head) : role.hands === undefined ? Avatar.random() : handy(role.hands);
         add({ avatar, lines: [['Hoi.', 'Hi.']] }, from).catch(() => {});
       }
     });
@@ -320,6 +454,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     },
     // Every frame, for everybody on the street
     move(w) {
+      roof?.move();
       if (crime?.move(w) || !isReady(w)) return;
       if (wanted) {
         const [one, two] = cast(wanted);
@@ -332,6 +467,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
         else begin(w, alone(w, kind));
         return;
       }
+      if (lost?.move(w)) return;
       // Something that somebody left here, and he does not know it yet: js/sporen.js
       const sight = !w.plan?.isAsked && !w.isShy && !w.isSure && !w.person.isAsked && stage?.look(w, () => canStop(w));
       if (sight) {
@@ -366,7 +502,8 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
       if (!isOrdinary(w) || w.whim === undefined || (w.x - w.whim) * w.dir < 0) return;
       w.whim = undefined;
       const mine = Object.keys(SOLO).filter((kind) => SOLO[kind][0] === headOf(w));
-      const kind = choose(mine.length && Math.random() < SET_CHANCE ? mine : Object.keys(ALONE).filter((one) => one !== 'knop' || speler?.isFree()));
+      const others = Object.keys(ALONE).filter((one) => fits(w, cast(one)[0]) && (one !== 'veter' || handsOf(w)) && (one !== 'knop' || speler?.isFree()));
+      const kind = (!handsOf(w) && Math.random() < 0.4 && choose(['veter-zakken'])) || choose(mine.length && Math.random() < SET_CHANCE ? mine : others);
       if (kind) begin(w, alone(w, kind));
     },
   };

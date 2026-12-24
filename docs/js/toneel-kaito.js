@@ -26,7 +26,7 @@ window.Toneel.add({
     'kaito-schoenen': { art: 'kaito-schoenen', size: 72, name: ['een paar schoenen', 'a pair of shoes'] },
     'kaito-kei': { art: 'kaito-kei-band', size: 80, name: ['een kei met een zweetband', 'a rock in a headband'] },
     'kaito-finish': { art: 'kaito-finish', size: 85, name: ['een finishvlag', 'a finish flag'] },
-    'kaito-boterham': { art: 'kaito-boterham-hap', size: 66, name: ['een halve boterham', 'half a sandwich'] },
+    'kaito-boterham': { art: 'kaito-boterham-hap', size: 66, name: ['een halve boterham', 'half a sandwich'], rots: 'schimmel' },
   },
 
   scenes: {

@@ -283,9 +283,10 @@
     image-rendering: auto;
 }
 
+/* Over the land on both sides as well, or you see where it stops */
 .schaduw-donker {
     position: absolute;
-    inset: 0;
+    inset: 0 calc(-1 * var(--land));
     z-index: 2;
     background: rgb(8 2 22 / 55%);
     pointer-events: none;

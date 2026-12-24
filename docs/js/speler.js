@@ -3,7 +3,7 @@
 // avatar. js/sloper.js loads this and lends its tools. In the console: mieles.speel().
 //
 //   Arrow keys or A and D  walk        Space, up or W  jump
-//   Down, S or E           use what you stand in front of, or talk to somebody
+//   Down, S or E           use what you stand in front of, go inside (js/binnen.js), or talk to somebody
 //   Escape                 stop
 //
 // On a touchscreen there are buttons. There are ten coins in the whole world of js/wereld.js. With all ten you can buy a
@@ -31,7 +31,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   let street = null; // the others, js/samen.js
   const keys = { left: false, right: false, jump: false };
 
-  function drop(x, up = 180) {
+  // boss: { parts, name, done } when you are somebody else for a while, js/dak.js
+  function drop(x, up = 180, boss = null) {
     if (egg || player || isStarting) return false;
     const el = document.createElement('div');
     el.className = 'play-egg';
@@ -45,12 +46,13 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     const gone = setTimeout(() => {
       el.remove();
       egg = null;
+      boss?.done();
     }, 25000);
     el.firstChild.addEventListener('click', () => {
       clearTimeout(gone);
       el.remove();
       egg = null;
-      start(place);
+      start(place, boss);
     });
     return true;
   }
@@ -65,7 +67,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     const isWindow = document.querySelector(':popover-open') && !document.querySelector('.stunt-stage');
     if (!key || event.ctrlKey || event.metaKey || event.altKey || isWindow || event.target.closest?.('input, textarea')) return;
     event.preventDefault(); // js/wereld.js does not scroll then
-    if (key === 'stop') { if (isDown) stop(); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else keys[key] = isDown;
+    if (key === 'stop') { if (isDown) (room ? room.leave() : stop()); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else keys[key] = isDown;
   }
   // ---------- ten coins, a biscuit, a key and a door ----------
   const KEY = 'mieles-sleutel';
@@ -74,6 +76,33 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   let isRich = false; // all ten coins in his pocket
   let trip = null; // through a door: { to, time }
   const lines = []; // what he says after this, one by one
+  // The buildings with a room behind the door. How far the door is in the picture, as in js/home.js
+  const DOORS = { bakery: 0.77, garage: 0.88, barn: 0.5 };
+  let room = null; // where he is inside: { art, deep, inside }
+  const invited = new Set();
+  const greeted = new WeakSet();
+  const entrance = () => Object.keys(DOORS).find((art) => {
+    const box = document.querySelector(`.thing[data-art="${art}"]`)?.getBoundingClientRect();
+    return box && window.Binnen && Math.abs(box.left + box.width * DOORS[art] - road.getBoundingClientRect().left - player.x) < 60;
+  });
+  function goIn(art) {
+    letGo();
+    room = { art, deep: 0, inside: null, leave() { this.inside?.leave(); } };
+  }
+  // Every frame when he is not on the street. The others see him go through the door
+  function inside(w, dt) {
+    if (room.inside && !room.inside.isDone) return room.inside.step(dt);
+    room.deep += (room.inside ? -1 : 1) * dt * 2.2;
+    w.deep = clamp(room.deep, 0, 1);
+    w.pose = Avatar.move(w.person.avatar, 'walk', room.deep * 2);
+    if (!room.inside && room.deep >= 1) {
+      const { art } = room;
+      room.inside = window.Binnen.enter(art, { w, frame, keys, lines, buy: () => quest(art) });
+    } else if (room.inside && room.deep <= 0) {
+      w.deep = 0;
+      room = null;
+    }
+  }
   const middleOf = (art) => {
     const box = document.querySelector(`.thing[data-art="${art}"]`).getBoundingClientRect();
     return (box.left + box.right) / 2 - road.getBoundingClientRect().left;
@@ -121,21 +150,26 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
 
   function use() {
     if (!player) return;
-    // Somebody to talk to is more fun than a door
+    if (room) return void room.inside?.use();
+    const gate = door.getBoundingClientRect();
+    const here = road.getBoundingClientRect().left + player.x;
+    const isAtGate = here > gate.left && here < gate.right;
+    const art = entrance();
+    // Somebody to talk to is more fun than a door, but only once: on a busy street you would never get in
     const other = walkers.filter((one) => one !== player && Math.abs(one.x - player.x) < 110).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
-    if (other && !other.act && other.going === 'walk') {
+    if (other && !other.act && other.going === 'walk' && !((isAtGate || art) && greeted.has(other))) {
+      greeted.add(other);
       other.dir = Math.sign(player.x - other.x) || 1;
       other.wait = 2.8;
       say(other, pick(HELLO), 2.8);
       return;
     }
-    const entrance = door.getBoundingClientRect();
-    const here = road.getBoundingClientRect().left + player.x;
-    if (here > entrance.left && here < entrance.right) {
+    if (isAtGate) {
       try { sessionStorage.setItem('mieles-loopt', 'binnen'); } catch { /* no storage: then he stays outside */ }
       location.href = door.href; // js/speelhalspeler.js
       return;
     }
+    if (art) return goIn(art);
     const thing = window.Wereld?.near(player.x);
     if (thing && quest(thing.closest('.thing').dataset.art)) return;
     if (thing) thing.click();
@@ -228,13 +262,23 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       const dt = yield;
       time += dt;
       const { left, right } = window.Wereld?.edges() || { left: 0, right: home.clientWidth };
+      if (room) {
+        w.lift = speed = 0;
+        inside(w, dt);
+        street?.move(false);
+        continue;
+      }
       if (lines.length && w.talk <= 0) say(w, lines.shift(), 2.4);
+      const art = w.lift === 0 && w.talk <= 0 && entrance();
+      if (art && !invited.has(art)) {
+        invited.add(art);
+        say(w, ['Naar binnen? Druk op E.', 'Go inside? Press E.'], 2.4);
+      }
       if (trip) { // smaller, somewhere else, and big again
         const before = trip.time;
         trip.time += dt;
         if (before < 0.4 && trip.time >= 0.4) {
           w.x = middleOf(trip.to);
-          camera = w.x;
         }
         w.lift = 0;
         speed = 0;
@@ -246,6 +290,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
           trip = null;
           unlock('deur99');
         }
+        camera += (w.x - camera) * Math.min(1, dt * 7);
         window.Wereld?.look(camera);
         street?.move(false);
         continue;
@@ -277,16 +322,23 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       window.Wereld?.look(camera);
     }
     w.lift = 0;
+    w.deep = 0;
     w.scale = 1;
     w.isPlayer = false; // from here he walks on by himself
   }
 
-  async function start(x) {
+  let role = null; // who he is, when that is not you
+  async function start(x, boss = null) {
     isStarting = true;
     try {
       const nl = document.documentElement.lang !== 'en';
-      const avatar = Avatar.saved() ? Avatar.load() : Avatar.random();
+      const avatar = boss ? Avatar.clean({}) : Avatar.saved() ? Avatar.load() : Avatar.random();
       const w = await add({ avatar, name: nl ? 'Jij' : 'You', lines: [['Hé, ik loop weer zelf.', 'Hey, I can walk by myself again.'], ['Wie drukte er op die knop?', 'Who pressed that button?']] }, x);
+      role = boss;
+      if (boss) {
+        w.parts = boss.parts;
+        w.el.querySelector('b').textContent = boss.name;
+      }
       player = w;
       w.isPlayer = true;
       w.el.classList.add('is-player');
@@ -300,9 +352,10 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       window.addEventListener('blur', lost);
       window.addEventListener('resize', resized);
       document.addEventListener('visibilitychange', hidden);
-      say(w, ['Wacht. Ik kan mezelf besturen?', 'Wait. I can control myself?'], 2.6);
+      say(w, boss ? ['Ik ben de baas. Voor even.', 'I am the boss. For a while.'] : ['Wacht. Ik kan mezelf besturen?', 'Wait. I can control myself?'], 2.6);
       unlock('speler');
     } catch {
+      boss?.done();
       player = null; // no images, no player
     } finally {
       isStarting = false;
@@ -312,6 +365,15 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     if (!player) return;
     say(player, ['Ik neem het weer over.', 'I will take it from here.'], 2);
     player.el.classList.remove('is-player');
+    if (role) { // back to the roof when he is out of sight
+      const [boss, w] = [role, player];
+      role = null;
+      const timer = setInterval(() => {
+        if (walkers.includes(w)) return;
+        clearInterval(timer);
+        boss.done();
+      }, 1000);
+    }
     player = null;
     for (const kind of ['keydown', 'keyup']) window.removeEventListener(kind, press, true);
     window.removeEventListener('blur', lost);
@@ -322,6 +384,9 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     coins = [];
     isRich = false;
     trip = null;
+    room?.inside?.remove();
+    room = null;
+    invited.clear();
     lines.length = 0;
     panel.remove();
     street?.leave();

@@ -28,6 +28,7 @@
   <script src="js/avatar.js" defer></script>
   <script src="js/gezocht-teksten.js" defer></script>
   <script src="js/gezocht.js" defer></script>
+  <script src="js/avatar-bestand.js" defer></script>
   <script src="js/avatar-editor.js" defer></script>
   <script src="js/figuren.js" defer></script>
   <script src="js/profiel.js" defer></script>
@@ -118,18 +119,21 @@
         <button class="pixel-button gold" id="wanted" type="button"><span lang="en">Wanted</span><span lang="nl">Gezocht</span></button>
         <button class="pixel-button gold" id="export" type="button"><span lang="en">Export</span><span lang="nl">Exporteren</span></button>
         <button class="pixel-button gold" id="import" type="button"><span lang="en">Import</span><span lang="nl">Importeren</span></button>
-        <input id="import-file" type="file" accept=".json,application/json" hidden>
+        <input id="import-file" type="file" accept=".mgavatar,.json,application/octet-stream,application/json" hidden>
       </div>
       <button class="throw-away" id="throw-away" type="button"></button>
       <p class="status" id="status" role="status"></p>
 
       <details class="embed">
         <summary><span lang="en">Show it on your own website</span><span lang="nl">Op je eigen website zetten</span></summary>
-        <p><span lang="en">Export your avatar, then:</span><span lang="nl">Exporteer je avatar, en dan:</span></p>
+        <p><span lang="en">Export your avatar, put the file next to your page as avatar.mgavatar, then:</span><span lang="nl">Exporteer je avatar, zet het bestand naast je pagina als avatar.mgavatar, en dan:</span></p>
         <pre><code>&lt;script src="https://mielesgames.nl/js/avatar.js"&gt;&lt;/script&gt;
+&lt;script src="https://mielesgames.nl/js/avatar-bestand.js"&gt;&lt;/script&gt;
 &lt;script&gt;
-  const avatar = /* the JSON from the export */;
-  Avatar.draw(avatar, {scale: 2})
+  fetch('avatar.mgavatar')
+    .then((file) =&gt; file.blob())
+    .then(AvatarBestand.unpack)
+    .then((avatar) =&gt; Avatar.draw(avatar, {scale: 2}))
     .then((canvas) =&gt; document.body.append(canvas));
 &lt;/script&gt;</code></pre>
       </details>

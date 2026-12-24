@@ -84,20 +84,23 @@
     let lid = 0; // 0: eye open, 1: closed
     let isSleepy = false; // his eye also closes when he blinks
     let line = -1;
+    let isAway = false; // he is somewhere else: js/dak.js
+    let sink = 0; // 1: behind the roof
     let look = { x: 4, y: 3 };
 
-    button.addEventListener('click', () => {
-      if (awake > 0) return;
+    let bubble = null;
+    function wake(text) {
       const wasAsleep = lid > 0.5;
       awake = AWAKE;
       quiet = 0;
-      line = (line + 1 + Math.floor(Math.random() * (LINES.length - 1))) % LINES.length;
-      const bubble = document.createElement('p');
+      if (!text) line = (line + 1 + Math.floor(Math.random() * (LINES.length - 1))) % LINES.length;
+      bubble?.remove();
+      const mine = bubble = document.createElement('p');
       bubble.className = 'roof-text';
-      bubble.innerHTML = both(LINES[line]);
+      bubble.innerHTML = both(text || LINES[line]);
       building.append(bubble);
-      setTimeout(() => bubble.remove(), 4500);
-      if (wasAsleep) unlock('wakker');
+      setTimeout(() => mine.remove(), 4500);
+      if (wasAsleep && !text) unlock('wakker');
       if (isCalm) {
         settle();
         setTimeout(() => {
@@ -105,7 +108,17 @@
           settle();
         }, AWAKE * 1000);
       }
-    });
+    }
+    button.addEventListener('click', () => { if (awake <= 0 && !isAway) wake(); });
+    window.Wakker = {
+      head: button, canvas, wake, skin,
+      isAsleep: () => isSleepy && lid === 1 && !isAway,
+      isHome: () => !isAway,
+      away(on) {
+        isAway = on;
+        if (on) awake = 0;
+      },
+    }; // js/dak.js. And js/boef.js: a thief who thinks that he is a logo
 
     // A piece of the skin, in screen pixels
     const piece = (sx, sy, w, h, x, y) => ctx.drawImage(skin, sx, sy, w, h, x, y, w * unit, h * unit);
@@ -125,7 +138,7 @@
       const grip = Math.min(1, up / 0.3);
       const rise = Math.max(0, up - 0.2) / 0.8;
       const smooth = rise * rise * (3 - 2 * rise);
-      const top = Math.round(roof - (PEEK + (most - PEEK) * smooth) * unit);
+      const top = Math.round(roof - ((PEEK + (most - PEEK) * smooth) * (1 - sink) - 2 * sink) * unit);
       const left = ((WIDE - 8) / 2) * unit;
       const shoulder = top + 8 * unit;
 
@@ -191,7 +204,7 @@
       else armOnRoof(36, 52, 52, 52, left + 8 * unit, grip * (1 - raised));
 
       // Zzz
-      if (lid === 1 && isSleepy) {
+      if (lid === 1 && isSleepy && !sink) {
         ctx.fillStyle = 'white';
         for (let i = 0; i < 3; i++) {
           const t = (time * 0.35 + i / 3) % 1;
@@ -202,7 +215,7 @@
         ctx.globalAlpha = 1;
       }
 
-      button.style.height = `${roof - top}px`;
+      button.style.height = `${Math.max(0, roof - top)}px`;
     }
 
     // Where he looks: at the big moon of js/luffy.js, or at your mouse
@@ -243,6 +256,7 @@
       time += dt;
       quiet += dt;
       awake = Math.max(0, awake - dt);
+      sink = Math.min(1, Math.max(0, sink + (isAway && up === 0 ? dt : -dt) * 1.4));
       if (home.querySelector('.big-moon')) quiet = 0; // nobody sleeps through that
       const isUp = awake > 0.9 || wave > 0; // first his arm down
       up = isUp ? Math.min(1, up + dt * 1.6) : Math.max(0, up - dt * 1.1);

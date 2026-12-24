@@ -214,14 +214,57 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       return { how: 'person', victim, name: [nl, en], shout, html: ART[art], wide: wide * size(), get x() { return victim.x - victim.dir * 62 * size() / 0.75; }, take() {}, back() {}, home: () => ({ x: victim.x + victim.dir * 24, up: victim.lane + 110 * size() }) };
     }),
   };
+  // Not something to look for: only when he is there at the right moment
+  const EXTRA = {
+    deken: () => window.Sans?.loot?.() || [],
+    // The head on the roof is not a logo
+    logo: () => {
+      const head = window.Wakker?.head;
+      return head?.isConnected ? [{ how: 'roof', name: ['het logo', 'the logo'], get x() { return placeOf(head).x + head.offsetWidth / 2 + 46 * size(); }, take() {}, back() {}, home: () => placeOf(head) }] : [];
+    },
+  };
+  // How often he goes on when something does not work. The one is more stubborn than the other
+  const fails = (j, chance) => (j.end ? j.end === 'los' || (j.end === 'koppig' && j.tries > 1) : Math.random() < chance);
+  // Something else to try, also at the shops that you do not see now
+  function another(w, j) {
+    const { left, right } = window.Wereld?.edges() || view();
+    const list = [...Object.values(LOOT), ...(Math.random() < 0.2 ? [EXTRA.logo] : [])].flatMap((all) => all(w))
+      .filter(({ x, name }) => !j.tried.has(name[0]) && x > left + 50 && x < right - 50 && Math.abs(x - w.x) < 2600);
+    const inside = list.filter(({ how }) => how === 'in');
+    return list.length ? pick(inside.length && Math.random() < 0.5 ? inside : list) : null;
+  }
   const isNear = ({ x }) => { const { left, right } = view(); return x > left + 50 && x < right - 50; };
   function find(w, kind) {
-    const kinds = Object.fromEntries((kind ? [kind] : Object.keys(LOOT)).map((one) => [one, LOOT[one](w).filter(isNear)]).filter(([, list]) => list.length));
+    if (!kind && Math.random() < 0.1) kind = 'logo';
+    const kinds = Object.fromEntries((kind ? [kind] : Object.keys(LOOT)).map((one) => [one, (LOOT[one] || EXTRA[one])(w).filter(isNear)]).filter(([, list]) => list.length));
     const chosen = Object.keys(kinds).length && window.Afwisseling.choose(Object.keys(kinds), { group: 'boef', must: true });
     return chosen ? pick(kinds[chosen]) : null;
   }
 
   // ---------- what they say. {it}: what was taken ----------
+  const LOCKED = [
+    ['Op slot. Wie doet er nou een slot op een deur?', 'Locked. Who puts a lock on a door?'],
+    ['Er staat duwen. Ik trok.', 'It says push. I was pulling.'],
+    ['Dicht. Ik kom terug tijdens openingstijden.', 'Closed. I will come back during opening hours.'],
+  ];
+  const NEXT = [ // he does not give up
+    ['Volgende poging. Iets zonder schroeven.', 'Next attempt. Something without screws.'],
+    ['Een echte dief geeft niet op.', 'A real thief does not give up.'],
+    ['Opnieuw. Dit was de generale repetitie.', 'Again. That was the dress rehearsal.'],
+    ['Plan B. Het alfabet is nog lang.', 'Plan B. Plenty of alphabet left.'],
+    ['Daarginds is vast iets te halen.', 'There must be something over there.'],
+  ];
+  const QUIT = [
+    ['Ik stop ermee. Ik ga breien.', 'I quit. I am taking up knitting.'],
+    ['Vandaag is niet mijn dag. Gisteren ook niet.', 'Today is not my day. Nor was yesterday.'],
+    ['Stelen is hard werken. Dan kan ik net zo goed werken.', 'Stealing is hard work. I might as well get a job.'],
+  ];
+  const BOLT = [ // out of his hiding place
+    ['Gevonden is niet gepakt!', 'Found is not caught!'],
+    ['Kijk! Achter je! Een nog grotere dief!', 'Look! Behind you! An even bigger thief!'],
+    ['Tikkie, jij bent hem!', 'Tag, you are it!'],
+    ['Ik heb nog iets op het vuur staan!', 'I left something on the stove!'],
+  ];
   const PLANS = [
     ['Niemand kijkt. Behalve jij. Jij telt niet.', 'Nobody is looking. Except you. You do not count.'],
     ['Gewoon doen. Gewone mensen lopen ook. Toch?', 'Act normal. Normal people walk too. Right?'],
@@ -340,7 +383,8 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   // isOver: stops when that is true
   function* go(w, x, speed = 120, isOver = () => false) {
     const goal = typeof x === 'function' ? x : () => x;
-    for (let time = 0; time < 25 && !isOver() && Math.abs(goal() - w.x) > 3; ) {
+    const most = 12 + (Math.abs(goal() - w.x) / speed) * 1.5; // a wide screen takes longer
+    for (let time = 0; time < most && !isOver() && Math.abs(goal() - w.x) > 3; ) {
       w.dir = Math.sign(goal() - w.x);
       const dt = yield;
       time += dt;
@@ -488,11 +532,13 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   // ---------- who was robbed ----------
   function* robbed(v, j) {
     const { dir } = v;
+    const { loot } = j;
     v.isRobbed = true;
     v.isHappy = false;
     try {
       // He does not see it coming
-      for (let time = 0; !j.isTaken && !j.over && time < 25; time += yield) v.pose = { ...Avatar.move(v.person.avatar, 'idle', time / 2.6), rightArm: -58, head: 14 };
+      for (let time = 0; !j.isTaken && !j.over && j.loot === loot && time < 25; time += yield) v.pose = { ...Avatar.move(v.person.avatar, 'idle', time / 2.6), rightArm: -58, head: 14 };
+      if (j.loot !== loot) return; // he tries something else
       if (j.isTaken && j.isNoticed) {
         yield* stay(v, 0.5);
         v.dir *= -1;
@@ -515,7 +561,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   function* rob(w, j) {
     const { dir } = w;
     const { loot } = j;
-    if (!w.sprite) wear(w, 'mask');
+    if (!w.sprite && w.person.avatar.parts.head.item !== 'Crimineel') wear(w, 'mask');
     w.caught = () => { // you clicked on him
       if (!j.isTaken || j.isTripped || j.isBack || ['down', 'gone'].includes(j.state)) return;
       j.isTripped = true;
@@ -536,28 +582,27 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   }
 
   function* crime(w, j) {
-    const { loot, end } = j;
+    const { end } = j;
     // Very normal
     for (const way of [1, -1, 1]) {
       w.dir *= way;
       yield* during(0.45, () => { w.pose = { head: -6, rightArm: 6, leftArm: -6 }; });
     }
     yield* stay(w, speak(w, fresh(PLANS, 'plan'), j));
-    if (loot.victim) {
-      if (loot.victim.act || !walkers.includes(loot.victim)) return void (yield* tells(w, [['Hij loopt weg. Dan niet.', 'There goes my victim. Never mind.']], j));
-      begin(loot.victim, robbed(loot.victim, j));
-    }
-    let time = 0;
-    const sneak = go(w, () => loot.x, 78);
     while (true) {
-      const dt = yield;
-      time += dt;
-      if (sneak.next(dt).done) break;
-      w.pose = sneaking(time);
+      yield* attempt(w, j);
+      if (j.isTaken || j.state === 'gone') break;
+      j.tried.add(j.loot.name[0]);
+      j.tries -= 1;
+      const next = j.tries > 0 && another(w, j);
+      if (!next) return void (yield* tells(w, [fresh(QUIT, 'opgeven')], j));
+      j.loot.back();
+      j.loot = next;
+      next.hold?.();
+      yield* tells(w, [fresh(NEXT, 'volgende')], j);
     }
-    if (loot.victim) w.dir = loot.victim.dir;
-    yield* TAKE[loot.how](w, j);
     if (!j.isTaken) return;
+    const { loot } = j;
     if (!j.isNoticed) return yield* regret(w, j);
 
     if (!loot.victim) alarm(j);
@@ -575,8 +620,27 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     }
     yield* stay(w, speak(w, fresh(ALARM, 'schrik'), j, 1.7));
     if (cop) yield* flee(w, j);
-    else if (end ? end === 'verstopt' : Math.random() < 0.5) yield* hide(w, j);
+    else if (end ? ['verstopt', 'ontkomt'].includes(end) : Math.random() < 0.4) yield* hide(w, j);
     else yield* vanish(w, j);
+  }
+
+  function* attempt(w, j) {
+    const { loot } = j;
+    if (loot.victim) {
+      if (loot.victim.act || !walkers.includes(loot.victim)) return void (yield* tells(w, [['Hij loopt weg. Dan niet.', 'There goes my victim. Never mind.']], j));
+      begin(loot.victim, robbed(loot.victim, j));
+    }
+    let time = 0;
+    const sneak = go(w, () => loot.x, Math.max(78, Math.abs(loot.x - w.x) / 14));
+    while (true) {
+      const dt = yield;
+      time += dt;
+      if (sneak.next(dt).done) break;
+      w.pose = sneaking(time);
+    }
+    if (Math.abs(loot.x - w.x) > 40) return void (yield* tells(w, [['Te ver lopen. Ik steel wel iets dichterbij.', 'Too far to walk. I will steal something closer.']], j)); // never through a wall
+    if (loot.victim) w.dir = loot.victim.dir;
+    yield* TAKE[loot.how](w, j);
   }
 
   const TAKE = {
@@ -594,7 +658,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
         el.style.translate = `${snap(time, 0.07) * 3 * t}px ${3 * t}px`;
       });
       el.style.translate = '';
-      const isStuck = j.end ? j.end === 'los' : Math.random() < 0.14;
+      const isStuck = fails(j, 0.3);
       const from = w.lift;
       if (!isStuck) taken(w, j);
       yield* during(0.4, (t) => {
@@ -608,25 +672,80 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
         yield* tells(w, [fresh(STUCK, 'vast')], j);
       } else yield* stay(w, speak(w, fresh(GOT, 'hebbes'), j));
     },
-    * in(w, j) {
+    * in(w, j) { // the building can move meanwhile, when the window gets another size
+      if (fails(j, 0.3)) {
+        yield* during(1.6, (t, time) => { w.pose = { rightArm: -86, body: 8, x: snap(time, 0.06) * 4 }; });
+        return void (yield* tells(w, [fresh(LOCKED, 'dicht')], j));
+      }
       yield* during(0.9, (t) => {
+        w.x = j.loot.x;
         w.deep = t;
         w.pose = Avatar.move(w.person.avatar, 'walk', t * 2);
       });
       const words = put(window.Eggs.both(fresh([['RAMMEL RAMMEL', 'RATTLE RATTLE'], ['Oeps.', 'Oops.'], ['KRAAAK', 'CREEEAK']], 'binnen')), 'friend-words');
       try {
         words.style.transform = `translate(${w.x}px, -${190 * size() + 40}px)`;
-        yield* during(1.5, () => {});
+        yield* during(1.5, () => { w.x = j.loot.x; });
       } finally {
         words.remove();
       }
       taken(w, j);
       yield* during(0.9, (t) => {
+        w.x = j.loot.x;
         w.deep = 1 - t;
         w.pose = hands(w, Avatar.move(w.person.avatar, 'walk', t * 2));
       });
       w.deep = 0;
       yield* stay(w, speak(w, fresh(GOT, 'hebbes'), j));
+    },
+    // On the roof lies a logo. It sleeps
+    * roof(w, j) {
+      const { head, canvas, wake } = window.Wakker;
+      const high = () => placeOf(head).up - w.lane;
+      const jump = (from, to, seconds) => during(seconds, (t) => {
+        w.x = j.loot.x;
+        w.lift = mix(from(), to(), t) + 70 * size() * 4 * t * (1 - t);
+        w.pose = { rightArm: 160, leftArm: -160, rightLeg: 30 * Math.sin(t * 9), leftLeg: -30 * Math.sin(t * 9) };
+      });
+      const half = () => high() * 0.45;
+      const up = (time) => { w.x = j.loot.x; w.lift = high(); return time; };
+      yield* jump(() => 0, half, 0.6);
+      yield* jump(half, high, 0.6);
+      w.dir = -1;
+      const talk = function* (line) {
+        const seconds = speak(w, line, j);
+        yield* during(seconds, (t, time) => { up(); w.pose = standing(w, time); });
+      };
+      try {
+        yield* talk(fresh([['Een gouden logo. Met een kroon!', 'A golden logo. With a crown!'], ['Dit logo is vast veel waard.', 'This logo must be worth a lot.']], 'logo'));
+        yield* during(2.2, (t, time) => {
+          up();
+          w.pose = { body: -10 + snap(time, 0.08) * 6, rightArm: -84, leftArm: -78 };
+          canvas.style.translate = `${snap(time, 0.06) * 5}px ${-Math.abs(snap(time, 0.1, 1)) * 5}px`;
+        });
+        canvas.style.translate = '';
+        yield* talk(['Hij zit vast. Snurkt dit logo?', 'It is stuck. Is this logo snoring?']);
+        w.talk = 0;
+        wake(pick([['Dat is geen logo. Dat ben IK.', 'That is not a logo. That is ME.'], ['Wie trekt er aan mijn kroon?!', 'Who is pulling my crown?!']]));
+        yield* during(1.5, (t, time) => { up(); w.pose = { rightArm: 140 + snap(time, 0.06) * 8, leftArm: -140, head: -12, y: -Math.abs(Math.sin(time * 14)) * 6 }; });
+      } finally {
+        canvas.style.translate = '';
+      }
+      // And there he goes
+      shake();
+      j.state = 'gone';
+      speak(w, fresh([['WAAAAAH!', 'WAAAAAH!'], ['Ik heb SPIJIJIJT!', 'I am SORRYYYY!']], 'vlucht'), j, 1.4);
+      const [x, y] = [w.x, w.lift];
+      const far = view().right + 260 - x;
+      yield* during(1.7, (t) => {
+        w.x = x + far * t;
+        w.lift = y + 620 * t - 300 * t * t;
+        w.pose = { body: 1500 * t, rightArm: 150, leftArm: -150, rightLeg: 40, leftLeg: -40 };
+      });
+      w.lift = 0;
+      w.x = view().right + 260;
+      w.dir = 1;
+      wake(fresh([['En nu weer slapen.', 'And now back to sleep.'], ['Pakketje onderweg.', 'Parcel on its way.'], ['Afstand: heel ver. Nieuw record.', 'Distance: very far. New record.']], 'worp'));
     },
     * low(w, j) {
       yield* during(0.7, (t) => { w.pose = { body: 44 * t, rightArm: -60 * t, leftArm: -50 * t }; });
@@ -634,6 +753,13 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       yield* stay(w, speak(w, fresh(GOT, 'hebbes'), j));
     },
     * person(w, j) {
+      if (fails(j, 0.25)) {
+        const { victim } = j.loot;
+        yield* during(0.8, () => { w.pose = { body: 10, rightArm: -86, head: 6 }; });
+        victim.dir = Math.sign(w.x - victim.x) || 1;
+        yield* tells(victim, [['Kan ik u helpen?', 'Can I help you?']], j);
+        return void (yield* tells(w, [fresh([['Eh. Er zat een spin. Hij is weg.', 'Er. There was a spider. It is gone.'], ['Ik eh... meet zakken. 14 centimeter. Fijne dag.', 'I er... measure pockets. 14 centimetres. Have a nice day.'], ['Sorry, ik dacht dat dit mijn hand was.', 'Sorry, I thought this was my hand.']], 'betrapt')], j));
+      }
       yield* during(1.1, (t, time) => { w.pose = { body: 10, rightArm: -86 + Math.sin(time * 8) * 6, leftArm: -20, head: 6 }; });
       taken(w, j);
       yield* stay(w, 0.5);
@@ -699,6 +825,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   }
   function* away(w, j, way, speed) {
     j.state = 'gone';
+    j.wanted = w.sprite ? BURGLAR_FACE : w.person.avatar;
     yield* go(w, () => (way > 0 ? view().right + 130 : view().left - 130), speed);
     w.dir = way;
   }
@@ -780,10 +907,21 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     j.hide = null;
     j.at = null;
     w.el.classList.remove('is-boxed', 'is-statue');
+    if (isFound && j.isBolting) { // found, but not caught
+      const way = j.cop && j.cop.x > w.x ? -1 : 1;
+      const speed = 245 * size() / 0.75;
+      j.state = 'run';
+      speak(w, fresh(BOLT, 'ervandoor'), j, 1.6);
+      yield* go(w, () => (way > 0 ? view().right - 110 : view().left + 110), speed, () => j.isTripped);
+      if (!j.isTripped) {
+        yield* loose(w, j);
+        return yield* away(w, j, way, speed);
+      }
+    }
     if (isFound || (j.isTripped && j.cop)) {
       if (j.isTripped) yield* fall(w, j);
       j.state = 'down';
-      j.isUp = isFound;
+      j.isUp = isFound && !j.isTripped;
       return yield* obey(w, j);
     }
     if (j.isTripped) return yield* fallen(w, j);
@@ -791,6 +929,119 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     yield* tells(w, fresh(CONSCIENCE.slice(1), 'geweten'), j);
     yield* giveBack(w, j);
   }
+
+  // ---------- wanted ----------
+  // He got away: the officer hangs a poster on the wall, by the poster maker of /avatar (js/gezocht.js). After a while it
+  // blows away, or the thief comes back for it. He thinks it is a nice picture
+  const HANGS = 75; // seconds
+  const POSTER = 96; // how wide on a big screen, in pixels
+  const BURGLAR_FACE = Avatar.clean({ name: 'Inbreker', parts: Object.fromEntries(Object.keys(Avatar.PARTS).map((part) => [part, { item: 'Crimineel' }])) });
+  let maker = null;
+  const load = (src) => new Promise((done, reject) => { document.head.append(Object.assign(document.createElement('script'), { src, onload: done, onerror: reject })); });
+  const drawn = (avatar) => {
+    maker ??= window.Gezocht ? Promise.resolve() : load('/js/gezocht-teksten.js').then(() => load('/js/gezocht.js'));
+    return maker.then(() => window.Gezocht.draw(avatar, document.documentElement.lang === 'en' ? 'en' : 'nl'));
+  };
+  let hanging = null; // { el, x, trace }
+  const WALL = 78;
+  function hangPoster(from, avatar) {
+    if (hanging) hanging.drop();
+    const x = window.Graffiti?.spot?.(from).x ?? inView(from, 90);
+    for (const old of [...(window.Sporen?.list || [])]) if (old.isWall && Math.abs(old.x - x) < 130) window.Sporen.drop(old);
+    const el = put(`<button type="button" aria-label="${document.documentElement.lang === 'en' ? 'Wanted poster' : 'Opsporingsposter'}"></button>`, 'set-prop opsporing');
+    el.style.width = `${POSTER * size() / 0.75}px`;
+    el.style.transform = `translate(${x}px, ${-WALL}px) translate(-50%, 0)`;
+    const button = el.firstChild;
+    button.addEventListener('click', () => el.classList.toggle('is-big')); // to read it
+    drawn(avatar).then((canvas) => button.append(canvas)).catch(() => mine.drop());
+    const mine = hanging = {
+      el, x,
+      drop() { // the wind takes it
+        if (hanging !== mine) return;
+        hanging = null;
+        clearTimeout(mine.timer);
+        el.classList.remove('is-big');
+        window.Sporen?.drop(mine.trace);
+        if (window.Sans?.blow) window.Sans.blow(el, x, WALL);
+        else el.remove();
+      },
+    };
+    mine.trace = window.Sporen?.leave({ tag: 'opsporing', name: ['een opsporingsposter', 'a wanted poster'], isWall: true, x, remove: () => mine.drop() }, walkers);
+    const end = () => {
+      if (hanging !== mine) return;
+      if (mine.trace?.isBusy || mine.trace?.wants || el.classList.contains('is-big')) return void (mine.timer = setTimeout(end, 4000)); // somebody reads it
+      endPoster();
+    };
+    mine.timer = setTimeout(end, HANGS * 1000);
+    return mine;
+  }
+  function endPoster(how) {
+    const mine = hanging;
+    if (!mine) return;
+    const near = walkers.find((one) => isFree(one) && !one.isCop && (one.sprite || one.person.avatar.parts.head.item === 'Crimineel') && Math.abs(one.x - mine.x) < 500);
+    if (how === 'waait' || (!how && !near && Math.random() < 0.6) || isStage()) return mine.drop();
+    if (near) return void begin(near, collect(near, mine));
+    mine.timer = setTimeout(() => mine.drop(), 40000); // when he does not come
+    add({ avatar: Avatar.random(), lines: BURGLAR_LINES, role: 'verzamelaar', isSprite: true }, pick(['left', 'right'])).then((w) => {
+      if (hanging === mine) begin(w, collect(w, mine));
+    }).catch(() => {});
+  }
+  function* collect(w, mine) {
+    const tell = function* (line) {
+      say(w, line, lasts(line));
+      yield* stay(w, lasts(line) + 0.1);
+    };
+    clearTimeout(mine.timer);
+    if (mine.trace) mine.trace.isBusy = true;
+    try {
+      yield* go(w, mine.x + 40, 95);
+      w.dir = -1;
+      if (hanging !== mine) return;
+      yield* tell(fresh([['Hé. Dat ben ik!', 'Hey. That is me!'], ['Zoveel koekjes? Voor MIJ?', 'That many biscuits? For ME?']], 'poster'));
+      yield* tell(fresh([['Mijn goede kant. Die komt boven de bank.', 'My good side. This goes above the sofa.'], ['Moeder zal trots zijn.', 'Mother will be proud.'], ['Als ik mezelf aangeef, krijg ik dan de koekjes?', 'If I turn myself in, do I get the biscuits?']], 'poster2'));
+      if (hanging !== mine) return;
+      hanging = null;
+      window.Sporen?.drop(mine.trace);
+      mine.el.classList.remove('is-big');
+      const from = [mine.x, WALL];
+      const to = () => [w.x, w.lane + tall(w) * size() + 4];
+      const place = (x, up, turn) => { mine.el.style.transform = `translate(${x}px, ${-up}px) translate(-50%, 0) rotate(${turn}deg) scale(0.8)`; };
+      yield* during(0.6, (t) => {
+        w.pose = { rightArm: 160, leftArm: -160 };
+        place(mix(from[0], to()[0], t), mix(from[1], to()[1], t), 0);
+      });
+      w.dir = w.x < center() ? -1 : 1;
+      const act = go(w, () => (w.dir > 0 ? view().right + 140 : view().left - 140), 170);
+      let dt = 0;
+      while (!act.next(dt).done) {
+        place(...to(), Math.sin(w.step * 2) * 4);
+        dt = yield;
+      }
+    } finally {
+      if (hanging === mine) mine.drop();
+      else mine.el.remove();
+    }
+  }
+  // The officer does it
+  function* putUp(c, j) {
+    if (!j.wanted || !window.Sporen) return;
+    const { x } = window.Graffiti?.spot?.(c.x) || { x: c.x };
+    yield* go(c, inView(x + 52, 40), 140);
+    c.dir = -1;
+    yield* tells(c, [fresh([['Dan doen we het op papier.', 'Then we do it on paper.'], ['Iedereen moet weten hoe hij eruitziet.', 'Everybody has to know what he looks like.']], 'plakken')], j);
+    yield* during(1.1, (t, time) => { c.pose = { rightArm: -128 + Math.sin(time * 16) * 14, leftArm: -110 }; });
+    hangPoster(x, j.wanted);
+    yield* stay(c, speak(c, fresh([['Zo. Hij hangt recht. Bijna.', 'There. It is straight. Almost.'], ['De beloning is in koekjes. Meer hadden we niet.', 'The reward is in biscuits. We had nothing else.']], 'geplakt'), j));
+  }
+  if (window.Toneel) window.Toneel.walls.opsporing = (x) => { hangPoster(x, BURGLAR_FACE); return hanging.trace; };
+  if (window.mieles) window.mieles.opsporing = (how) => {
+    unlock('console');
+    if (isCalm) return '🧘';
+    window.Wereld?.center();
+    if (!hanging) hangPoster(center(), BURGLAR_FACE);
+    if (['waait', 'steelt'].includes(how)) setTimeout(endPoster, 2500, how);
+    return 'waait, steelt';
+  };
 
   // ---------- the police ----------
   const patrolling = () => walkers.filter((w) => w.isCop && w.going === 'walk' && !w.away && !w.isPlayer && isSeen(w) && (!w.act || w.isPatrol)).sort((a, b) => Math.abs(a.x - job.thief.x) - Math.abs(b.x - job.thief.x))[0];
@@ -825,6 +1076,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       j.holder = c;
       yield* tells(c, [fresh(DROPPED, 'gevallen')], j);
       yield* giveBack(c, j);
+      yield* putUp(c, j);
     }
   }
 
@@ -914,12 +1166,35 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
         j.at = null;
         j.holder = c;
         yield* giveBack(c, j);
+        yield* putUp(c, j);
       }
       if (c.x !== car.x) yield* go(c, inView(car.x, 30), 130);
       yield* during(0.35, (t) => { c.fade = 1 - t; });
       c.fade = 0;
       yield* during(0.4, () => {});
       yield* during(2.2, (t, time) => at(mix(stop, outside(way), t * t), Math.abs(Math.sin(time * 9)) * 2));
+    }
+    // He runs off. The officer gets what he dropped, or him, when you stop him
+    function* behind() {
+      yield* during(0.5, () => { c.pose = { body: -8, rightArm: 60, leftArm: -60 }; });
+      for (let time = 0; time < 20 && j.thief && !['down', 'gone'].includes(j.state); ) {
+        const far = j.thief.x - c.x;
+        const dt = yield;
+        time += dt;
+        if (Math.abs(far) > 90) {
+          c.dir = Math.sign(far);
+          stride(c, 190 * unit, dt);
+        } else c.pose = standing(c, time);
+      }
+      if (j.state === 'down' && j.thief) return yield* arrest(c, j, car);
+      if (!j.prop || j.isBack) return;
+      yield* go(c, inView(j.where[0] - Math.sign(j.where[0] - c.x) * 30, 30), 190 * unit);
+      yield* during(0.6, (t) => { c.pose = { body: 40 * t, rightArm: -60, leftArm: -50 }; });
+      j.at = null;
+      j.holder = c;
+      yield* tells(c, [fresh(DROPPED, 'gevallen')], j);
+      yield* giveBack(c, j);
+      yield* putUp(c, j);
     }
     function* search() {
       const isDown = () => j.isTripped || j.state === 'down' || !j.thief;
@@ -946,7 +1221,9 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
           }
           const lines = HIDES[j.kind].map((line, i) => [i % 2, ...line]);
           for (const line of lines) if (!isDown()) yield* script(c, j.thief, [line], j);
+          j.isBolting = j.end ? j.end === 'ontkomt' : Math.random() < 0.45;
           j.isFound = true;
+          if (j.isBolting) return yield* behind();
         } else {
           yield* tells(c, [fresh(MISSED, 'mis')], j);
           if (!isDown()) {
@@ -1016,10 +1293,20 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
 
   // ---------- by chance ----------
   function start(w, loot, end) {
-    const j = job = { loot, end, thief: w, cop: null, prop: null, holder: null, where: [w.x, 100], at: null, goal: null, state: 'plan', since: performance.now() };
+    const j = job = { loot, end, thief: w, cop: null, prop: null, holder: null, where: [w.x, 100], at: null, goal: null, state: 'plan', since: performance.now(), tried: new Set(), tries: end === 'koppig' ? 4 : end ? 1 : pick([1, 2, 2, 3, 3, 5]) };
     w.plot = false;
+    loot.hold?.();
     begin(w, rob(w, j));
   }
+  // Something falls off Sans, and a thief happens to walk there. True: he takes it
+  window.Boef.snatch = (x) => {
+    if (job || call || isCalm || isStage()) return false;
+    const w = walkers.find((one) => isFree(one) && !one.isCop && !one.isShy && (one.sprite || one.plot || one.person.avatar.parts.head.item === 'Crimineel') && Math.abs(one.x - x) < 420);
+    const loot = w && find(w, 'deken');
+    if (!loot) return false;
+    start(w, loot);
+    return true;
+  };
   function dress(w) {
     w.isCop = true;
     w.visits = false;
@@ -1031,13 +1318,14 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   const burglar = (role, from) => add({ avatar: Avatar.random(), lines: BURGLAR_LINES, role, isSprite: true }, from).catch(() => {});
 
   if (window.mieles) {
-    const ENDS = ['gepakt', 'ontsnapt', 'verstopt', 'weg', 'spijt', 'los'];
+    const ENDS = ['gepakt', 'ontsnapt', 'verstopt', 'ontkomt', 'weg', 'spijt', 'los', 'koppig'];
     window.mieles.boef = (kind, end) => { // which loot, and how it ends
       unlock('console');
-      if ((kind && !LOOT[kind]) || (end && !ENDS.includes(end))) return `${Object.keys(LOOT).join(', ')} | ${ENDS.join(', ')}`;
+      if ((kind && !LOOT[kind] && !EXTRA[kind]) || (end && !ENDS.includes(end))) return `${Object.keys({ ...LOOT, ...EXTRA }).join(', ')} | ${ENDS.join(', ')}`;
       if (isCalm) return '🧘';
       if (job || call) return '🚨';
       forced = { kind, end };
+      if (kind === 'deken') window.Sans.cover();
       const isAmateur = Math.random() < 0.25; // one with a mask, instead of the burglar
       if (kind === 'winkel') window.Wereld?.look(LOOT.winkel()[0]?.x);
       else window.Wereld?.center();

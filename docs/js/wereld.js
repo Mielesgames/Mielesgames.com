@@ -5,7 +5,7 @@
 //   Wereld.view()        what you see now: { left, right }, places on the street
 //   Wereld.edges()       the ends of the world, the same way
 //   Wereld.look(x)       brings a place to the middle of the screen
-//   Wereld.lock(true)    nobody scrolls now, js/stunts.js needs the middle
+//   Wereld.lock(true)    nobody scrolls now, js/stunts.js needs the middle. It says so too, with Wereld.notice()
 //
 // To add something: a line in LANDS, with a PNG in assets/Home (1 pixel there is 4 on the screen, 3 on a phone).
 window.Wereld = (function () {
@@ -98,6 +98,22 @@ window.Wereld = (function () {
   function center(isDirect) {
     world.scrollTo({ left: middle(), behavior: isDirect === true || isCalm ? 'instant' : 'smooth' });
   }
+  // Why the camera moves by itself, or why you cannot scroll. Goes away after a few seconds
+  let note = null;
+  let noteTimer;
+  function notice(line = ['Verborgen event! Je kunt zo weer verder kijken.', 'Hidden event! You can look around again in a moment.']) {
+    if (!note) {
+      note = document.createElement('p');
+      note.className = 'world-notice';
+      note.setAttribute('role', 'status');
+      frame.append(note);
+    }
+    note.innerHTML = both(line);
+    void note.offsetWidth; // the first time it fades in as well
+    note.classList.add('is-on');
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => note.classList.remove('is-on'), 5000);
+  }
   function look(x) {
     world.scrollLeft = middle() + x - world.clientWidth / 2;
   }
@@ -144,6 +160,7 @@ window.Wereld = (function () {
 
   // The wheel scrolls the page. When there is nothing to scroll there it goes sideways
   world.addEventListener('wheel', (event) => {
+    if (isLocked && !event.ctrlKey) notice(); // he wants to look somewhere else
     if (event.ctrlKey || isLocked) return;
     const page = document.documentElement;
     if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return; // the browser does this one itself
@@ -178,6 +195,7 @@ window.Wereld = (function () {
 
   document.addEventListener('keydown', (event) => {
     const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (way && isLocked) notice();
     if (!way || isLocked || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input, textarea, select') || document.querySelector(':popover-open')) return;
     event.preventDefault();
     world.scrollBy({ left: way * (event.repeat ? 60 : 160), behavior: isCalm || event.repeat ? 'instant' : 'smooth' });
@@ -188,9 +206,12 @@ window.Wereld = (function () {
     edges,
     look,
     center,
+    notice,
     isCentered: () => Math.abs(world.scrollLeft - middle()) < 40,
     lock(on) {
       isLocked = on;
+      if (on) notice();
+      else note?.classList.remove('is-on');
       world.classList.toggle('is-locked', on);
       for (const el of Object.values(arrows)) el.hidden = on;
     },

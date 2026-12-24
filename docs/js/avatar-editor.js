@@ -428,8 +428,8 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  $('export').addEventListener('click', () => {
-    download(new Blob([JSON.stringify(Avatar.clean(avatar), null, 2)], { type: 'application/json' }), fileName('.json'));
+  $('export').addEventListener('click', async () => {
+    download(await AvatarBestand.pack(avatar), fileName(AvatarBestand.EXTENSION));
     say(both('Je avatar staat in je downloads. Met Importeren zet je hem terug, ook op een andere computer.',
       'Your avatar is in your downloads. Import puts it back, also on another computer.'));
   });
@@ -454,18 +454,22 @@
     event.target.value = '';
     if (!file) return;
     try {
-      const json = JSON.parse(await file.text());
-      if (!json || typeof json !== 'object' || typeof json.parts !== 'object') throw new Error('no avatar');
+      const imported = await AvatarBestand.unpack(file);
       if (isFull()) {
         say(both(`Je hebt al ${Avatar.MAX} avatars. Gooi er eerst een weg.`, `You already have ${Avatar.MAX} avatars. Throw one away first.`), true);
         return;
       }
       if (isUntouched()) all.list = [];
-      wear(all.list.length, Avatar.clean(json));
+      wear(all.list.length, imported);
       say(both('Avatar geïmporteerd. Hij staat bij je avatars.', 'Avatar imported. You find it with your avatars.'));
-    } catch {
-      say(both('Dat bestand is geen avatar. Kies een .json-bestand dat je met Exporteren hebt gemaakt.',
-        'That file is not an avatar. Choose a .json file you made with Export.'), true);
+    } catch (error) {
+      if (error.isNewer) {
+        say(both('Dit bestand komt van een nieuwere versie van de site. Ververs de pagina en probeer het nog eens.',
+          'This file is from a newer version of the site. Refresh the page and try again.'), true);
+        return;
+      }
+      say(both('Dat bestand is geen avatar, of het is kapot. Kies een .mgavatar-bestand dat je met Exporteren hebt gemaakt. Een oud .json-bestand mag ook.',
+        'That file is not an avatar, or it is broken. Choose a .mgavatar file you made with Export. An old .json file works too.'), true);
     }
   });
 

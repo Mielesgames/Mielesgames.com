@@ -20,6 +20,7 @@ window.Graffiti = function ({ building, road, walkers, say, size, begin, during,
     if (width() > 700 && Math.abs(x - middle) < 128 + half) x = middle + (x < middle ? -1 : 1) * (138 + half);
     return { x, half };
   }
+  window.Graffiti.spot = spot; // js/boef.js hangs a poster there
   function hang(x) {
     for (const old of [...window.Sporen.list]) if (old.isWall && Math.abs(old.x - x) < 170) window.Sporen.drop(old); // over the old one
     const el = put('<img src="/assets/Home/marogus.png" alt="">', 'graffiti');

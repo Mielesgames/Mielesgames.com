@@ -1,0 +1,129 @@
+// The file of an avatar: .mgavatar. Small, our own, and made to grow: later a body type and drawn parts can go in as well.
+//
+//   4 bytes  MGAV
+//   1 byte   version. Only goes up when an old site can not read the file at all anymore
+//   1 byte   1 = the rest is compressed (deflate-raw), 0 = it is not
+//   4 bytes  checksum (CRC-32) of the blocks, so a broken file is noticed
+//   blocks   [kind: 1 byte] [length: 4 bytes] [content], see KIND. A kind that this site does not know is skipped, so a new
+//            kind does not break anything
+//
+// It is not a secret: whoever reads this file can read an avatar too. But no other program knows what to do with it.
+window.AvatarBestand = (() => {
+  const EXTENSION = '.mgavatar';
+  const VERSION = 1;
+  const MAGIC = [0x4d, 0x47, 0x41, 0x56]; // MGAV
+  const HEAD = 10;
+  const MAX_FILE = 4e6;
+  const MAX_BLOCKS = 16e6; // what is in it, so a small file can not fill the memory
+
+  // These numbers are in the files of visitors: never change or reuse one, only add
+  const KIND = {
+    name: 1, // text
+    skin: 2, // colour
+    part: 3, // [part] [1 = with a colour, then 3 bytes] [name of the item]
+    move: 4, // text, like walk=run
+    odd: 5, // nothing: it being there is enough
+    // Kept free for the drawn avatars: 16 = the body type (text, like "big"), 17 = a drawing ([part] and then a PNG)
+  };
+  const PART = { head: 1, torso: 2, rightArm: 3, leftArm: 4, rightLeg: 5, leftLeg: 6 };
+
+  const text = (value) => new TextEncoder().encode(value);
+  const read = (bytes) => new TextDecoder().decode(bytes);
+  const toBytes = (colour) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+  const toColour = (bytes) => `#${[...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+
+  function checksum(bytes) {
+    let sum = -1;
+    for (const byte of bytes) {
+      sum ^= byte;
+      for (let bit = 0; bit < 8; bit += 1) sum = (sum >>> 1) ^ (sum & 1 ? 0xedb88320 : 0);
+    }
+    return ~sum >>> 0;
+  }
+
+  async function through(bytes, stream, max = Infinity) {
+    const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+    const pieces = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > max) {
+        reader.cancel();
+        throw new Error('too big');
+      }
+      pieces.push(value);
+    }
+    return new Uint8Array(await new Blob(pieces).arrayBuffer());
+  }
+
+  // An avatar as a file
+  async function pack(input) {
+    const avatar = Avatar.clean(input);
+    const blocks = [];
+    const add = (kind, content) => {
+      const size = new DataView(new ArrayBuffer(4));
+      size.setUint32(0, content.length);
+      blocks.push(kind, ...new Uint8Array(size.buffer), ...content);
+    };
+    if (avatar.name) add(KIND.name, text(avatar.name));
+    add(KIND.skin, toBytes(avatar.skin));
+    for (const part in PART) {
+      const { item, color } = avatar.parts[part];
+      add(KIND.part, [PART[part], ...(color ? [1, ...toBytes(color)] : [0]), ...text(item)]);
+    }
+    for (const kind in avatar.moves) add(KIND.move, text(`${kind}=${avatar.moves[kind]}`));
+    if (avatar.odd) add(KIND.odd, []);
+
+    const plain = new Uint8Array(blocks);
+    const small = window.CompressionStream ? await through(plain, new CompressionStream('deflate-raw')).catch(() => plain) : plain;
+    const isSmaller = small.length < plain.length;
+    const head = new DataView(new ArrayBuffer(HEAD));
+    MAGIC.forEach((byte, i) => head.setUint8(i, byte));
+    head.setUint8(4, VERSION);
+    head.setUint8(5, isSmaller ? 1 : 0);
+    head.setUint32(6, checksum(plain));
+    return new Blob([head.buffer, isSmaller ? small : plain], { type: 'application/octet-stream' });
+  }
+
+  // A file as an avatar. Also reads the .json files from before. Throws when it is not an avatar; error.isNewer when the
+  // file is from a newer version of the site
+  async function unpack(file) {
+    if (file.size > MAX_FILE) throw new Error('too big');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!MAGIC.every((byte, i) => bytes[i] === byte)) {
+      const json = JSON.parse(read(bytes));
+      if (!json || typeof json !== 'object' || !json.parts || typeof json.parts !== 'object') throw new Error('no avatar');
+      return Avatar.clean(json);
+    }
+    if (bytes.length < HEAD || bytes[4] === 0) throw new Error('broken');
+    if (bytes[4] > VERSION) throw Object.assign(new Error('newer'), { isNewer: true });
+    const rest = bytes.subarray(HEAD);
+    const blocks = bytes[5] === 1 ? await through(rest, new DecompressionStream('deflate-raw'), MAX_BLOCKS) : rest;
+    if (checksum(blocks) !== new DataView(bytes.buffer).getUint32(6)) throw new Error('broken');
+
+    const avatar = { parts: {}, moves: {} };
+    const view = new DataView(blocks.buffer, blocks.byteOffset, blocks.length);
+    for (let at = 0; at < blocks.length;) {
+      const kind = blocks[at];
+      const size = view.getUint32(at + 1);
+      const content = blocks.subarray(at + 5, at + 5 + size);
+      at += 5 + size;
+      if (kind === KIND.name) avatar.name = read(content);
+      else if (kind === KIND.skin) avatar.skin = toColour(content);
+      else if (kind === KIND.odd) avatar.odd = true;
+      else if (kind === KIND.move) {
+        const [which, id] = read(content).split('=');
+        avatar.moves[which] = id;
+      } else if (kind === KIND.part) {
+        const part = Object.keys(PART).find((key) => PART[key] === content[0]);
+        const hasColour = content[1] === 1;
+        if (part) avatar.parts[part] = { item: read(content.subarray(hasColour ? 5 : 2)), ...(hasColour && { color: toColour(content.subarray(2, 5)) }) };
+      }
+    }
+    return Avatar.clean(avatar);
+  }
+
+  return { EXTENSION, pack, unpack };
+})();
