@@ -44,6 +44,9 @@ Claude werkt deze lijst bij als er een tekening bij komt of vervangen is.
 | [ ] | <img src="docs/assets/Arcade/carpet.png" height="64" alt=""> | Tapijt (herhaalt zich) | `Arcade/carpet.png` | 48×48 | /games |
 | [ ] | <img src="docs/assets/Arcade/covered.png" height="64" alt=""> | Kast onder een doek | `Arcade/covered.png` | 52×90 | /games |
 | [ ] | <img src="docs/assets/Arcade/joystick.svg" height="64" alt=""> | Joystick | `Arcade/joystick.svg` | svg | /games |
+| [ ] | <img src="docs/assets/Arcade/joystick-blueprint.svg" height="64" alt=""> | Joystick, bouwtekening | `Arcade/joystick-blueprint.svg` | svg | /games, eerste kast |
+| [ ] | <img src="docs/assets/Featured/spel.jpg" height="64" alt=""> | Bouwtekening van een game, Nederlands | `Featured/spel.jpg` | 960×540 | /games, eerste kast, en de homepage |
+| [ ] | <img src="docs/assets/Featured/spel-en.jpg" height="64" alt=""> | Bouwtekening van een game, Engels | `Featured/spel-en.jpg` | 960×540 | /games, eerste kast, en de homepage |
 | [ ] | <img src="docs/assets/Icons/miebux.png" height="64" alt=""> | Miebux-munt | `Icons/miebux.png` | 16×16 | Kopbalk, bij verdienen |
 | [ ] | <img src="docs/assets/Icons/friends.svg" height="64" alt=""> | Vrienden | `Icons/friends.svg` | svg | Menu |
 | [ ] | <img src="docs/assets/Icons/menu.svg" height="64" alt=""> | Menuknop | `Icons/menu.svg` | svg | Menu, telefoon |

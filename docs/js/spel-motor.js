@@ -32,7 +32,7 @@ window.Motor = (() => {
 
   // ---------- the start ----------
   // from: {x, y} to begin somewhere else than at the start, for the editor
-  function start(game, { random = Math.random, from = null } = {}) {
+  function start(game, { random = Math.random, from = null, isPlan = false } = {}) {
     const { w, h } = game;
     const cells = new Uint8Array(w * h);
     const things = [];
@@ -75,17 +75,21 @@ window.Motor = (() => {
       if (b.type === 'spot') Object.assign(b, { level: 0, tower: null, left: 0, aim: 0 });
       if (b.type === 'base') b.most = b.health;
       if (b.type === 'racer') Object.assign(b, { w: 0.8, h: 0.8, angle: g.player.angle, point: 0, round: 0, isDone: false });
-      if (b.type === 'enemy') { b.lives = 1; makeEnemy(g, b); }
+      if (wired(g, i, 'komt')) b.isCut = b.gone = b.isWaiting = true; // it comes later
+      if (b.type === 'enemy' && (!b.isWaiting || isPlan)) makeEnemy(g, b);
       if ((b.type === 'enemy' || b.type === 'spawner') && b.act === 'chase') g.fixed.hasHunters = true;
+      if (b.type === 'crate') b.home = [b.x, b.y];
       if (b.type === 'crate' && b.w === 1 && b.h === 1 && game.control !== 'step') Object.assign(b, { w: 0.94, h: 0.94, x: b.x + 0.03, y: b.y + 0.06, vy: 0 });
+      if (b.type === 'crate' && b.isWaiting && !isPlan) Object.assign(b, { x: -99, y: -99 });
     });
     return g;
   }
   // The game as it looks before anything moves, for the editor
   function preview(game) {
-    const g = start(game);
+    const g = start(game, { isPlan: true });
     g.isLit = true;
-    g.things.forEach((b, i) => { b.isOn = !wired(g, i, 'aan'); });
+    g.player.isDown = true; // standing, and not halfway a jump
+    g.things.forEach((b, i) => { b.isOn = !wired(g, i, 'aan'); b.gone = b.isCut = false; });
     return g;
   }
   // A copy to try something out with
@@ -197,9 +201,27 @@ window.Motor = (() => {
     }
   }
 
+  // Out of the game. It keeps giving power when it was on
+  function cut(g, b) {
+    const isThere = !b.gone;
+    b.isCut = b.gone = true;
+    if (b.type === 'enemy') { for (const one of g.enemies) if (one.from === b.id) one.gone = true; }
+    if (isThere && !['zone', 'spawner'].includes(b.type) && b.seen !== false) happen(g, 'cut', b);
+    if (b.type === 'crate') Object.assign(b, { x: -99, y: -99 }); // nothing can bump into it there
+  }
+  function appear(g, b) {
+    b.gone = b.isCut = b.isWaiting = b.on = false;
+    if (b.type === 'enemy') makeEnemy(g, b);
+    if (b.type === 'crate') [b.x, b.y] = b.home;
+    if (!['zone', 'spawner'].includes(b.type) && b.seen !== false) happen(g, 'appear', b);
+  }
   function runThing(g, b, i) {
+    if (b.gone && rises(b, 'komt')) appear(g, b);
+    if (b.isCut) return;
+    if (rises(b, 'weg')) return cut(g, b);
     const p = g.player;
     const isTouched = !b.gone && g.game.control !== 'mouse' && meets(p, b, 0.08);
+    const isUsed = b.use && b.type !== 'portal' && !b.gone && canUse(g, b) && g.isAsking;
     const take = (kind) => { b.gone = b.on = true; happen(g, kind, b); };
     switch (b.type) {
       case 'lift': moveLift(g, b, i); break;
@@ -217,7 +239,8 @@ window.Motor = (() => {
         break;
       case 'portal': break; // see goThrough
       case 'door': {
-        const isOpen = powered(g, i, 'open', false);
+        if (b.click === g.tick || isUsed) b.isTapped = !b.isTapped;
+        const isOpen = Boolean((b.touch && g.game.control !== 'mouse' && meets(p, b, -0.35)) || b.isTapped || (b.power && b.ins.open > 0));
         const isBlocked = b.gap > 0.5 && [p, ...g.enemies, ...g.fixed.crates.map((n) => g.things[n])].some((one) => meets(one, b));
         if (isOpen !== b.on) happen(g, 'door', b);
         b.on = isOpen;
@@ -229,17 +252,21 @@ window.Motor = (() => {
         if (b.isOn && isTouched && g.game.control !== 'step') { p.vx += b.dx * DT; p.vy += b.dy * DT; if (g.game.control === 'walk') { slide(g, p, 'x', b.dx * DT * 0.15); slide(g, p, 'y', b.dy * DT * 0.15); } }
         break;
       case 'button': {
-        const isIn = isPressed(g, b, 'any') || b.click === g.tick;
-        if (isIn && !b.isIn) happen(g, 'button', b);
-        if (b.mode === 'hold') b.on = isIn;
-        else if (isIn && !b.isIn) b.on = b.mode === 'once' ? true : !b.on;
+        const isIn = Boolean((b.touch && isPressed(g, b, 'any')) || b.click === g.tick || isUsed || (b.power && b.ins.aan > 0));
+        if (isIn && !b.isIn) {
+          b.isPaid = g.money >= b.price;
+          if (b.isPaid && b.price && !(b.mode === 'once' && b.on)) g.money -= b.price;
+          happen(g, b.isPaid ? 'button' : 'poor', b);
+        }
+        if (b.mode === 'hold') b.on = isIn && b.isPaid;
+        else if (isIn && !b.isIn && b.isPaid) b.on = b.mode === 'once' ? true : !b.on;
         b.isIn = isIn;
         if (b.on && b.mode === 'once' && g.game.control === 'mouse') b.gone = true; // nothing left to click. It still gives power
         break;
       }
       case 'note': {
-        const isIn = isPressed(g, b, 'player');
-        if (((isIn && !b.isIn) || b.click === g.tick || rises(b, 'aan')) && g.reads === null) {
+        const isIn = b.touch && isPressed(g, b, 'player');
+        if (((isIn && !b.isIn) || b.click === g.tick || isUsed || (b.power && rises(b, 'aan'))) && g.reads === null) {
           if ([].concat(b.text).some((text) => text.trim())) { g.reads = b.id; happen(g, 'button', b); } else b.on = true;
         }
         b.isIn = isIn;
@@ -251,7 +278,7 @@ window.Motor = (() => {
         if (!b.gone && g.keys[b.color] && meets(p, { x: b.x - 0.12, y: b.y - 0.12, w: b.w + 0.24, h: b.h + 0.24 })) { g.keys[b.color] -= 1; take('unlock'); }
         break;
       case 'empty': b.on = !g.enemies.length; break;
-      case 'purse': b.on = b.many ? g.money >= b.many : g.fixed.coins > 0 && !g.things.some((one) => one.type === 'coin' && !one.gone); break;
+      case 'purse': b.on = b.many ? g.money >= b.many : g.fixed.coins > 0 && !g.things.some((one) => one.type === 'coin' && (!one.gone || one.isWaiting)); break;
       case 'counter':
         b.count = rises(b, 'reset') ? 0 : b.count + rises(b, 'plus');
         b.on = b.count >= b.target;
@@ -372,7 +399,7 @@ window.Motor = (() => {
   // Builds a tower on a spot, or makes the one that is there better. The id is the one of the block
   function build(g, id, tower) {
     const b = g.things[g.fixed.at.get(id)];
-    if (b?.type !== 'spot' || !Object.hasOwn(TOWERS, tower) || (b.tower && b.tower !== tower) || b.level >= MAX_LEVEL) return false;
+    if (b?.type !== 'spot' || b.gone || !Object.hasOwn(TOWERS, tower) || (b.tower && b.tower !== tower) || b.level >= MAX_LEVEL) return false;
     const price = priceOf(b, tower);
     if (g.money < price) return false;
     g.money -= price;
@@ -616,7 +643,7 @@ window.Motor = (() => {
     const isOpen = (x, y) => x >= 0 && y >= 0 && x < g.fixed.w && y < g.fixed.h && !(cellAt(g, x, y) & SOLID);
     const list = [];
     for (const b of g.things) {
-      if (b.type !== 'button' && !(b.type === 'zone' && ['any', 'crate'].includes(b.who))) continue;
+      if (!(b.type === 'button' && b.touch) && !(b.type === 'zone' && ['any', 'crate'].includes(b.who))) continue;
       for (let y = Math.floor(b.y); y < b.y + b.h; y += 1) for (let x = Math.floor(b.x); x < b.x + b.w; x += 1) list.push([x, y]);
     }
     if (!list.length) return null;
@@ -753,12 +780,13 @@ window.Motor = (() => {
   }
 
   function goThrough(g) {
+    const { player } = g;
     for (const one of [g.player, ...g.fixed.crates.map((i) => g.things[i])]) {
       if (g.game.control === 'mouse' || (one === g.player ? one.to : g.player.push && g.things[g.player.push.thing] === one)) continue;
-      const portals = g.things.filter(({ type }) => type === 'portal');
+      const portals = g.things.filter(({ type, gone }) => type === 'portal' && !gone);
       const here = portals.find((b) => meets(one, b, 0.25));
       if (!here) { one.port = false; continue; }
-      if (one.port) continue;
+      if (here.use) { if (one !== player || !g.isAsking) continue; } else if (one.port) continue;
       const pair = portals.filter(({ pair: number }) => number === here.pair);
       const there = pair[(pair.indexOf(here) + 1) % pair.length];
       if (there === here) continue;
@@ -776,6 +804,7 @@ window.Motor = (() => {
     if (!isSide(g)) return;
     for (const i of g.fixed.crates) {
       const b = g.things[i];
+      if (b.gone) continue;
       b.vy = Math.min(18, b.vy + GRAVITY * g.game.gravity * DT);
       const floor = slide(g, b, 'y', b.vy * DT);
       if (floor) b.vy = 0;
@@ -801,6 +830,9 @@ window.Motor = (() => {
     for (const [from, to, name] of g.fixed.wires) if (g.things[from].on) g.things[to].ins[name] = (g.things[to].ins[name] || 0) + 1;
 
     if (input.click) press(g, input.click);
+    const isAsked = Boolean(input.use || (isSide(g) && (input.up || input.stick?.y < -0.6)));
+    g.isAsking = isAsked && !g.wasAsked; // only the moment it goes down
+    g.wasAsked = isAsked;
     g.isLit = false;
     if (g.fixed.hasHunters && !isSide(g) && g.tick % 12 === 1) findPlayer(g);
     g.things.forEach((b, i) => { if (g.state === 'play') runThing(g, b, i); });
@@ -823,11 +855,13 @@ window.Motor = (() => {
       g.enemies = g.enemies.filter((one) => !one.gone);
     }
   }
-  // Pointing at something: a text button, and an ordinary one only in a game where you point
+  // Pointing at something. In a game where you only point, a button always works like that
+  const canUse = (g, b) => g.game.control !== 'mouse' && meets(g.player, b, b.type === 'portal' ? 0.05 : -0.35);
+  const canClick = (g, b) => !b.gone && ((b.type === 'button' && g.game.control === 'mouse') || (['button', 'note', 'door'].includes(b.type) && b.tap));
   function press(g, at) {
-    const b = g.things.find((one) => !one.gone && (one.type === 'note' || (one.type === 'button' && g.game.control === 'mouse')) && at.x >= one.x && at.x <= one.x + one.w && at.y >= one.y && at.y <= one.y + one.h);
+    const b = g.things.find((one) => canClick(g, one) && at.x >= one.x && at.x <= one.x + one.w && at.y >= one.y && at.y <= one.y + one.h);
     if (b) b.click = g.tick;
   }
 
-  return { DT, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, SOLID, cellAt };
+  return { DT, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, canClick, canUse, SOLID, cellAt };
 })();

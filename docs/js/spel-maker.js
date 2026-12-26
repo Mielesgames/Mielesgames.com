@@ -33,6 +33,9 @@ window.Spelmaker = (() => {
     laps: () => game.control !== 'car',
     place: () => game.control !== 'car',
     angle: () => game.control !== 'car',
+    use: () => game.control === 'mouse',
+    touch: () => game.control === 'mouse',
+    tap: (b) => b.type === 'button' && game.control === 'mouse',
     route: (b) => b.act && b.act !== 'path',
     damage: (b) => b.type === 'turret' && b.at === 'player',
   };
@@ -45,6 +48,7 @@ window.Spelmaker = (() => {
   let type = null; // what you are putting down, with the tool 'put'. A kit is 'kit:' and its name
   let picked = new Set();
   let wireFrom = null;
+  let routeFor = null; // whose route you are drawing
   let drag = null;
   let over = null; // the cell under the mouse
   let past = [];
@@ -120,6 +124,7 @@ window.Spelmaker = (() => {
     to.push(game);
     game = from.pop();
     lastKey = '';
+    $('maker-panel').dataset.for = ''; // also when you just ticked something there
     refresh();
     keepSoon();
   }
@@ -184,10 +189,11 @@ window.Spelmaker = (() => {
     }
     for (const b of game.blocks) {
       const name = BLOCKS[b.type].name;
-      if ((b.act === 'path' || b.type === 'racer') && !routes.has(b.route)) add(`${name[0]}: route ${b.route} heeft nog geen punten.`, `${name[1]}: route ${b.route} has no points yet.`, b);
+      if ((b.act === 'path' || b.type === 'racer') && !routes.has(b.route)) add(`${name[0]}: route ${b.route} heeft nog geen punten. Klik op het blok en dan op Teken de route.`, `${name[1]}: route ${b.route} has no points yet. Click the block and then Draw the route.`, b);
       if (['note', 'sign', 'show'].includes(b.type) && isEmpty(b.text)) add(`${name[0]}: er staat nog geen tekst in.`, `${name[1]}: there is no text in it yet.`, b);
-      if (['door', 'and', 'or', 'memory', 'counter', 'random', 'win', 'lose', 'pay', 'sound'].includes(b.type) && !into.has(b.id)) add(`${name[0]}: er komt nog geen draadje in, dus er gebeurt niks.`, `${name[1]}: no wire goes in yet, so nothing happens.`, b);
+      if (['and', 'or', 'memory', 'counter', 'random', 'win', 'lose', 'pay', 'sound'].includes(b.type) && !into.has(b.id)) add(`${name[0]}: er komt nog geen draadje in, dus er gebeurt niks.`, `${name[1]}: no wire goes in yet, so nothing happens.`, b);
       if (['button', 'zone', 'timer'].includes(b.type) && !from.has(b.id)) add(`${name[0]}: er gaat nog geen draadje uit, dus hij doet niks.`, `${name[1]}: no wire comes out yet, so it does nothing.`, b);
+      if (['door', 'button', 'note'].includes(b.type) && !((b.touch || b.use) && game.control !== 'mouse') && !b.tap && !(b.type === 'button' && game.control === 'mouse') && !(b.power && into.has(b.id))) add(`${name[0]}: zo gaat hij nooit ${b.type === 'button' ? 'aan' : 'open'}. Vink iets aan, of trek er een draadje naartoe.`, `${name[1]}: this way it never ${b.type === 'button' ? 'turns on' : 'opens'}. Tick something, or run a wire to it.`, b);
       if (b.type === 'lock' && !game.blocks.some((one) => one.type === 'key' && one.color === b.color)) add('Slot: er is geen sleutel met deze kleur.', 'Lock: there is no key of this colour.', b);
       if (b.type === 'portal' && !game.blocks.some((one) => one !== b && one.type === 'portal' && one.pair === b.pair)) add('Portaal: het tweede portaal van dit paar is er nog niet.', 'Portal: the second portal of this pair is not there yet.', b);
     }
@@ -247,7 +253,7 @@ window.Spelmaker = (() => {
   function setTool(next, what = null) {
     tool = next;
     type = what;
-    wireFrom = null;
+    wireFrom = routeFor = null;
     drag = null;
     $('maker-says').textContent = '';
     if (next === 'put') picked = new Set();
@@ -292,6 +298,12 @@ window.Spelmaker = (() => {
       for (const [key, words] of Object.entries(setting.options)) input.add(new Option(say(words), key, false, key === value));
       input.addEventListener('change', () => give(input.value));
       label.append(input);
+    } else if (setting.kind === 'yes') {
+      const input = el('input');
+      Object.assign(input, { type: 'checkbox', checked: value });
+      input.addEventListener('change', () => give(input.checked));
+      label.classList.add('is-yes');
+      label.prepend(input);
     } else if (setting.kind === 'colour') {
       const input = el('input');
       Object.assign(input, { type: 'color', value });
@@ -369,15 +381,20 @@ window.Spelmaker = (() => {
     const [first] = blocks;
     const ids = new Set(blocks.map((b) => b.id));
     return Object.entries(BLOCKS[first.type].set).filter(([key]) => !HIDDEN[key]?.(first)).map(([key, setting]) => field(setting, first[key], (value) => {
+      const more = key === 'look' && first.type === 'portal' ? { use: value === 'door' } : {}; // through a door you do not go by accident
       if (setting.kind !== 'text' && key !== 'order') (recent[first.type] ||= {})[key] = value;
-      change({ ...game, blocks: game.blocks.map((b) => (ids.has(b.id) ? { ...b, [key]: value } : b)) }, `set ${[...ids]} ${key}`);
+      change({ ...game, blocks: game.blocks.map((b) => (ids.has(b.id) ? { ...b, [key]: value, ...more } : b)) }, `set ${[...ids]} ${key}`);
       if (setting.kind === 'choice') showPanel();
     }));
   }
+  const ONCE = new Set(['button', 'note', 'zone', 'door']);
+  const hasSelf = (one) => game.wires.some(([from, to]) => from === one && to === one);
   const nameWith = (b) => { const text = b.text && say(b.text) ? `: ${say(b.text).slice(0, 18)}` : ''; return `${say(BLOCKS[b.type].name)}${text}`; };
   function aboutBlock(b) {
     const { name, sends, ins } = BLOCKS[b.type];
-    const list = [el('h2', '', both(...name)), el('p', '', both(...HELP[b.type])), ...fields([b])];
+    const list = [el('h2', '', both(...name)), el('p', '', both(...HELP[b.type])), ...(b.act === 'path' || b.type === 'racer' ? [aboutRoute(b)] : []), ...fields([b])];
+    // The same as a wire to itself
+    if (ONCE.has(b.type)) list.push(field({ kind: 'yes', standard: false, name: ['Verdwijnt na gebruik', 'Disappears after use'] }, hasSelf(b.id), (value) => change({ ...game, wires: value ? [...game.wires, [b.id, b.id, 'weg']] : game.wires.filter(([from, to]) => from !== b.id || to !== b.id) })));
     const wires = (title, all, other) => {
       if (!all.length) return;
       list.push(el('h3', '', title));
@@ -386,15 +403,31 @@ window.Spelmaker = (() => {
         const to = byId(wire[1]);
         const goal = button('', 'maker-link', () => show(wire[other]));
         const inputs = BLOCKS[to.type].ins;
-        goal.textContent = `${nameWith(byId(wire[other]))}${Object.keys(inputs).length > 1 ? ` (${say(inputs[wire[2]])})` : ''}`;
+        goal.textContent = nameWith(byId(wire[other]));
         const cut = button('✕', '', () => change({ ...game, wires: game.wires.filter((one) => one !== wire) }));
         cut.setAttribute('aria-label', say(['Draadje weghalen', 'Remove the wire']));
-        row.append(goal, cut);
+        row.append(goal);
+        if (Object.keys(inputs).length > 1) { // what the power does there
+          const choose = el('select');
+          for (const [key, words] of Object.entries(inputs)) choose.add(new Option(say(words), key, false, key === wire[2]));
+          choose.setAttribute('aria-label', say(['Wat de stroom doet', 'What the power does']));
+          choose.addEventListener('change', () => {
+            const isThere = game.wires.some((one) => one !== wire && one[0] === wire[0] && one[1] === wire[1] && one[2] === choose.value);
+            change({ ...game, wires: game.wires.flatMap((one) => (one !== wire ? [one] : isThere ? [] : [[wire[0], wire[1], choose.value]])) });
+            showPanel();
+          });
+          row.append(choose);
+        } else row.append(el('span', '', both(...Object.values(inputs)[0])));
+        row.append(cut);
         list.push(row);
       }
     };
-    wires(both('Geeft stroom aan', 'Gives power to'), game.wires.filter(([from]) => from === b.id), 1);
-    wires(both('Krijgt stroom van', 'Gets power from'), game.wires.filter(([, to]) => to === b.id), 0);
+    wires(both('Geeft stroom aan', 'Gives power to'), game.wires.filter(([from, to]) => from === b.id && to !== b.id), 1);
+    wires(both('Krijgt stroom van', 'Gets power from'), game.wires.filter(([from, to]) => to === b.id && from !== b.id), 0);
+    if (b.type === 'door') { // probably a passage was meant
+      const wire = game.wires.find(([from, to]) => from !== to && [from, to].includes(b.id) && byId(from).type === 'door' && byId(to).type === 'door');
+      if (wire) list.push(button(both('Maak er een doorgang van', 'Turn them into a passage'), 'maker-wide', () => makeWay(byId(wire[0]), byId(wire[1]))));
+    }
     if (sends) list.push(button(both('Verbind met…', 'Connect to…'), 'maker-wide', () => {
       setTool('wire');
       wireFrom = b.id;
@@ -409,7 +442,39 @@ window.Spelmaker = (() => {
     const isSame = blocks.every((b) => b.type === blocks[0].type);
     return [el('h2', '', both(`${blocks.length} blokken`, `${blocks.length} blocks`)), ...(isSame ? [el('p', '', both(...BLOCKS[blocks[0].type].name)), ...fields(blocks)] : []), actions()];
   }
+  // ---------- routes ----------
+  const pointsOf = (route) => game.blocks.filter((b) => b.type === 'path' && b.route === route);
+  function drawRoute(b, isNew) {
+    const old = new Set(isNew ? pointsOf(b.route) : []);
+    if (old.size) change(withBlocks(game.blocks.filter((one) => !old.has(one))));
+    recent.path = { route: b.route };
+    setTool('put', 'path');
+    routeFor = b.id;
+    showPanel();
+    root.classList.remove('has-panel');
+    tell('Klik de punten achter elkaar aan. Klaar? Druk op Esc.', 'Click the points one after another. Done? Press Esc.');
+  }
+  function endRoute() {
+    const mine = routeFor;
+    setTool('pick');
+    picked = new Set(byId(mine) ? [mine] : []);
+    showPanel();
+    soon();
+  }
+  function aboutRoute(b) {
+    const many = pointsOf(b.route).length;
+    const others = game.blocks.filter((one) => one !== b && (one.act === 'path' || one.type === 'racer') && one.route === b.route).length;
+    const box = el('div', 'maker-route', `<h3>${both('Route', 'Route')}</h3><p>${many ? both(`Loopt langs ${many} ${many === 1 ? 'punt' : 'punten'}.`, `Goes past ${many} ${many === 1 ? 'point' : 'points'}.`) : both('Er is nog geen route.', 'There is no route yet.')}${others ? ` ${both(`${others} ${others === 1 ? 'ander blok volgt' : 'andere blokken volgen'} dezelfde. Kies een ander nummer voor een eigen route.`, `${others} other ${others === 1 ? 'block follows' : 'blocks follow'} the same one. Choose another number for a route of its own.`)}` : ''}</p>`);
+    box.append(button(many ? both('Punten erbij', 'Add points') : both('Teken de route', 'Draw the route'), 'maker-wide', () => drawRoute(b, false)));
+    if (many) box.append(button(both('Opnieuw tekenen', 'Draw it again'), 'maker-wide', () => drawRoute(b, true)));
+    return box;
+  }
+
   function aboutPut() {
+    if (routeFor !== null && byId(routeFor)) {
+      return [el('h2', '', both('Teken de route', 'Draw the route')), el('p', '', both('Klik in de wereld waar hij langs moet. Eerst punt 1, dan 2, en zo verder.', 'Click in the world where it should go. First point 1, then 2, and so on.')),
+        el('p', 'maker-hint', both('Ctrl+Z haalt het laatste punt weg.', 'Ctrl+Z takes the last point away.')), button(both('Klaar', 'Done'), 'maker-wide', endRoute)];
+    }
     const kit = type.startsWith('kit:') && Lessen.kits[type.slice(4)];
     const { name } = kit || BLOCKS[type];
     const last = [...picked].map(byId);
@@ -468,7 +533,7 @@ window.Spelmaker = (() => {
       if (old) { picked = new Set([old.id]); return change({ ...game, blocks: game.blocks.map((b) => (b === old ? { ...b, x, y } : b)) }); }
       rects = [rects.at(-1)];
     }
-    const isThere = (rect) => !WIDE.has(type) && game.blocks.some((b) => b.type === type && b.x === rect.x && b.y === rect.y);
+    const isThere = (rect) => !WIDE.has(type) && game.blocks.some((b) => b.type === type && (type !== 'path' || b.route === settings().route) && b.x === rect.x && b.y === rect.y);
     const fresh = rects.filter((rect) => !isThere(rect)).map((rect, i) => ({ id: i, type, ...rect, ...settings() }));
     if (type === 'path') {
       const { route } = fresh[0] || {};
@@ -495,17 +560,44 @@ window.Spelmaker = (() => {
       { x: b.x, y: top, w: hole.x - b.x, h: bottom - top }, { x: right, y: top, w: b.x + b.w - right, h: bottom - top },
     ].filter(({ w, h }) => w > 0 && h > 0);
   }
+  // Two doors become two portals that look like a door
+  function makeWay(a, b) {
+    const used = new Set(game.blocks.filter(({ type: one }) => one === 'portal').map(({ pair }) => pair));
+    const pair = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((one) => !used.has(one));
+    if (!pair) return void tell('Er zijn al negen paren. Meer kan niet.', 'There are nine pairs already. No more than that.');
+    const both_ = new Set([a.id, b.id]);
+    const turn = ({ id: one, x, y, w, h }) => ({ id: one, type: 'portal', x, y, w, h, ...Blokken.fresh('portal'), look: 'door', use: true, pair });
+    change({ ...game, blocks: game.blocks.map((one) => (both_.has(one.id) ? turn(one) : one)), wires: game.wires.filter(([from, to, input]) => !both_.has(from) && !(both_.has(to) && input === 'open')) });
+    picked = both_;
+    showPanel();
+    tell('Klaar: in de ene deur, uit de andere. Je drukt op E of omhoog om naar binnen te gaan.', 'Done: in one door, out of the other. You press E or up to go in.');
+  }
   async function connect(from, to) {
     const [a, b] = [byId(from), byId(to)];
-    if (!a || !b || from === to) return;
+    if (!a || !b) return;
+    if (from === to) {
+      if (!BLOCKS[a.type].ins?.weg || hasSelf(from)) return;
+      change({ ...game, wires: [...game.wires, [from, from, 'weg']] });
+      return void tell('Een draadje naar zichzelf: hij verdwijnt na gebruik.', 'A wire to itself: it disappears after use.');
+    }
     if (!BLOCKS[a.type].sends) return void tell(`${BLOCKS[a.type].name[0]} kan geen stroom geven.`, `${BLOCKS[a.type].name[1]} cannot give power.`);
     const ins = Object.entries(BLOCKS[b.type].ins || {});
     if (!ins.length) return void tell(`${BLOCKS[b.type].name[0]} doet niks met stroom.`, `${BLOCKS[b.type].name[1]} does nothing with power.`);
-    const input = ins.length === 1 ? ins[0][0] : await ask(both('Waar moet de stroom in?', 'Where does the power go in?'), [], ins.map(([key, words]) => [key, both(...words), 'maker-row']));
+    if (a.type === 'door' && b.type === 'door') {
+      const kind = await ask(both('Wat moeten deze deuren doen?', 'What should these doors do?'), [], [['way', both('Een doorgang: in de ene, uit de andere', 'A passage: in one, out of the other'), 'maker-row'], ['power', both('Gaat de ene open, dan de andere ook', 'When one opens, the other does too'), 'maker-row']]);
+      if (kind === 'way') makeWay(a, b);
+      if (kind !== 'power') return;
+    }
+    const main = ins.filter(([key]) => key !== 'weg' && key !== 'komt');
+    const input = main.length < 2 ? (main[0] || ['weg'])[0] : await ask(both('Waar moet de stroom in?', 'Where does the power go in?'), [], ins.map(([key, words]) => [key, both(...words), 'maker-row']));
     if (!input) return;
     if (game.wires.some((wire) => wire[0] === from && wire[1] === to && wire[2] === input)) return void tell('Dat draadje is er al.', 'That wire is there already.');
     if (game.wires.length >= MAX.wires) return void tell('Meer draadjes kan niet.', 'No more wires.');
-    change({ ...game, wires: [...game.wires, [from, to, input]] });
+    const isDoor = b.type === 'door' && b.touch; // a door with a wire is for a puzzle: it should not open by itself as well
+    change({ ...game, blocks: isDoor ? game.blocks.map((one) => (one === b ? { ...b, touch: false } : one)) : game.blocks, wires: [...game.wires, [from, to, input]] });
+    if (input === 'weg') tell('Komt er stroom, dan verdwijnt dit blok. Bij het draadje kun je ook Tevoorschijn kiezen.', 'When power comes, this block disappears. At the wire you can also choose Appear.');
+    else if (!isDoor && main.length < ins.length) tell('Vast. Moet het blok juist verdwijnen? Of pas verschijnen? Klik het aan en kies dat bij het draadje.', 'Connected. Should the block disappear instead? Or only appear then? Click it and choose that at the wire.');
+    if (isDoor) tell('De deur gaat nu open met stroom, en niet meer vanzelf. Dat kun je bij de deur weer aanvinken.', 'The door now opens with power, and no longer by itself. You can tick that again at the door.');
   }
 
   // ---------- what is under the mouse ----------
@@ -521,6 +613,7 @@ window.Spelmaker = (() => {
   function wireAt(at) {
     const heart = (one) => { const b = byId(one); return [b.x + b.w / 2, b.y + b.h / 2]; };
     return game.wires.find(([from, to]) => {
+      if (from === to) return false;
       const [a, c] = [heart(from), heart(to)];
       const b = SpelBeeld.bend(a.map((n) => n * U), c.map((n) => n * U)).map((n) => n / U);
       for (let t = 0; t <= 1; t += 0.04) {
@@ -642,7 +735,7 @@ window.Spelmaker = (() => {
         const kit = Lessen.kits[type.slice(4)];
         const rect = oneRect(done.to, [kit.w, kit.h]);
         insert(shifted(kit.make(), rect.x, rect.y));
-      } else put(WIDE.has(type) ? [isClick ? oneRect(done.from, sizeOf(type)) : rectOf(done.from, done.to)] : done.cells.map((cell) => ({ ...oneRect(cell, sizeOf(type)) })));
+      } else put(WIDE.has(type) ? [isClick ? oneRect(done.from, sizeOf(type)) : rectOf(done.from, done.to)] : (type === 'path' ? [done.to] : done.cells).map((cell) => ({ ...oneRect(cell, sizeOf(type)) })));
     } else if (done.kind === 'gum') {
       if (done.from.x !== done.to.x || done.from.y !== done.to.y) erase(rectOf(done.from, done.to));
       else {
@@ -706,7 +799,7 @@ window.Spelmaker = (() => {
 
   // ---------- keys ----------
   addEventListener('keydown', (event) => {
-    if (root.hidden || $('maker-dialog').open || event.target.matches('input, textarea, select')) return;
+    if (root.hidden || $('maker-dialog').open || event.target.matches('input:not([type="checkbox"]), textarea, select')) return;
     const isCtrl = event.ctrlKey || event.metaKey;
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     const key = event.key.toLowerCase();
@@ -716,7 +809,7 @@ window.Spelmaker = (() => {
     } else if (event.altKey) return;
     else if (arrow) action = () => { if (picked.size) nudge(...arrow); else { view.x += arrow[0] * 2; view.y += arrow[1] * 2; soon(); } };
     else if (key === ' ' && event.target === canvas) action = () => { isSpace = true; canvas.style.cursor = 'grab'; };
-    else action = { delete: remove, backspace: remove, v: () => setTool('pick'), h: () => setTool('hand'), w: () => setTool('wire'), e: () => setTool('gum'), p: () => tryIt(), '+': () => zoomBy(1.25), '=': () => zoomBy(1.25), '-': () => zoomBy(0.8), 0: fit, escape: () => { if (tool !== 'pick') setTool('pick'); picked = new Set(); drag = null; showPanel(); soon(); } }[key];
+    else action = { delete: remove, backspace: remove, v: () => setTool('pick'), h: () => setTool('hand'), w: () => setTool('wire'), e: () => setTool('gum'), p: () => tryIt(), '+': () => zoomBy(1.25), '=': () => zoomBy(1.25), '-': () => zoomBy(0.8), 0: fit, escape: () => { if (routeFor !== null) return endRoute(); if (tool !== 'pick') setTool('pick'); picked = new Set(); drag = null; showPanel(); soon(); } }[key];
     if (!action) return;
     event.preventDefault();
     action();
@@ -769,7 +862,7 @@ window.Spelmaker = (() => {
     if (tool === 'put' && (drag?.kind === 'put' || over)) {
       const kit = type.startsWith('kit:') && Lessen.kits[type.slice(4)];
       const isBig = drag && !kit && WIDE.has(type) && drag.cells.length > 1;
-      const rects = isBig ? [rectOf(drag.from, drag.to)] : drag && !kit && !WIDE.has(type) ? drag.cells.map((cell) => oneRect(cell, sizeOf(type))) : [oneRect(drag?.to || over, kit ? [kit.w, kit.h] : sizeOf(type))];
+      const rects = isBig ? [rectOf(drag.from, drag.to)] : drag && !kit && !WIDE.has(type) && type !== 'path' ? drag.cells.map((cell) => oneRect(cell, sizeOf(type))) : [oneRect(drag?.to || over, kit ? [kit.w, kit.h] : sizeOf(type))];
       for (const rect of rects) { c.fillStyle = '#ffffff4d'; c.fillRect(X(rect.x), Y(rect.y), rect.w * view.zoom, rect.h * view.zoom); frame(rect, '#ffffff', 2, [6, 5]); }
       if (isBig) label(c, `${rects[0].w} × ${rects[0].h}`, X(rects[0].x + rects[0].w / 2), Y(rects[0].y) - 14);
     }

@@ -82,6 +82,25 @@
       <div class="machines">
         <div class="covered"></div>
 
+        <!-- Always the first one: the editor -->
+        <article class="machine is-blueprint" id="spel" data-kind="alleen">
+          <div class="cabinet">
+            <h2><span lang="en">Make Your Own Game</span><span lang="nl">Maak Je Eigen Game</span></h2>
+            <div class="machine-screen">
+              <img lang="en" src="assets/Featured/spel-en.jpg" alt="" width="960" height="540" loading="lazy">
+              <img lang="nl" src="assets/Featured/spel.jpg" alt="" width="960" height="540" loading="lazy">
+            </div>
+            <div class="machine-controls">
+              <img src="assets/Arcade/joystick-blueprint.svg" alt="" width="60" height="78">
+              <a class="pixel-button" href="/spel"><span lang="en">Create</span><span lang="nl">Maken</span></a>
+              <button class="pixel-button gold" popovertarget="spel-info"><span lang="en">What is this?</span><span lang="nl">Wat is dit?</span></button>
+            </div>
+            <div class="machine-text">
+              <p><span lang="en">This machine is still empty. Build a platformer, race, maze, puzzle or tower defence game yourself, without code.</span><span lang="nl">Deze kast is nog leeg. Bouw zelf een platformer, race, doolhof, puzzel of tower defence, zonder code.</span></p>
+            </div>
+          </div>
+        </article>
+
         <article class="machine" id="kippenschuur" data-kind="alleen spannend">
           <div class="cabinet">
             <h2><span lang="en">The Chicken Barn</span><span lang="nl">De Kippenschuur</span></h2>
@@ -355,6 +374,7 @@
       </div>
 
       <ul class="game-list">
+        <li class="is-blueprint"><a href="#spel"><span lang="en">Make Your Own Game</span><span lang="nl">Maak Je Eigen Game</span></a></li>
         <li><a href="#kippenschuur"><span lang="en">The Chicken Barn</span><span lang="nl">De Kippenschuur</span></a></li>
         <li><a href="#komeetlus"><span lang="en">Comet Loop</span><span lang="nl">Komeetlus</span></a></li>
         <li><a href="#bungelbrigade"><span lang="en">The Dangle Brigade</span><span lang="nl">De Bungelbrigade</span></a></li>
@@ -374,6 +394,53 @@
       </ul>
     </div>
   </main>
+
+  <div class="window game-info" id="spel-info" role="dialog" aria-labelledby="spel-info-title" popover>
+    <div class="window-title">
+      <h2 id="spel-info-title"><span lang="en">Make Your Own Game</span><span lang="nl">Maak Je Eigen Game</span></h2>
+      <button class="window-close" popovertarget="spel-info" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+    </div>
+    <div class="slides">
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/spel-bouwen-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/spel-bouwen.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Place blocks</span><span lang="nl">Zet blokken neer</span></h3>
+          <p><span lang="en">There is already a small start. Click or drag to add something.</span><span lang="nl">Er staat al een klein begin. Klik of sleep om er iets bij te zetten.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/spel-draadjes-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/spel-draadjes.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Connect them with wires</span><span lang="nl">Verbind ze met draadjes</span></h3>
+          <p><span lang="en">A button opens a door, or suddenly brings in an enemy.</span><span lang="nl">Een knop opent een deur, of laat ineens een vijand komen.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/spel-proberen-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/spel-proberen.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Try it right away</span><span lang="nl">Probeer het meteen</span></h3>
+          <p><span lang="en">You play as your own avatar.</span><span lang="nl">Je speelt met je eigen avatar.</span></p>
+        </figcaption>
+      </figure>
+      <figure class="slide">
+        <img lang="en" src="assets/Screenshots/spel-lessen-en.jpg" alt="" width="960" height="540" loading="lazy">
+        <img lang="nl" src="assets/Screenshots/spel-lessen.jpg" alt="" width="960" height="540" loading="lazy">
+        <figcaption>
+          <h3><span lang="en">Learn from tiny games</span><span lang="nl">Leer het van kleine games</span></h3>
+          <p><span lang="en">Six lessons with one trick each. Play one, and look at how it is made.</span><span lang="nl">Zes lesjes met elk één truc. Speel er een, en kijk hoe hij gemaakt is.</span></p>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="slide-controls">
+      <button class="slide-previous"><span lang="en">Previous</span><span lang="nl">Vorige</span></button>
+      <div class="slide-dots"></div>
+      <button class="slide-next"><span lang="en">Next</span><span lang="nl">Volgende</span></button>
+      <a class="pixel-button" href="/spel"><span lang="en">Create</span><span lang="nl">Maken</span></a>
+    </div>
+  </div>
 
   <div class="window game-info" id="kippenschuur-info" role="dialog" aria-labelledby="kippenschuur-info-title" popover>
     <div class="window-title">

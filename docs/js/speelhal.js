@@ -29,6 +29,7 @@
   ];
   // About the game in the middle, by its id
   const ABOUT = {
+    spel: [['Deze kast is nog niet af. Of wel. Dat bepaal jij.', 'This machine is not finished. Or it is. That is up to you.'], ['Ik heb een game gemaakt met één knop. Hij doet niks. Mijn moeder was trots.', 'I made a game with one button. It does nothing. My mum was proud.'], ['Dat is geen kast. Dat is een tekening van een kast.', 'That is not a machine. That is a drawing of a machine.']],
     kippenschuur: [['Die kip heeft MIJ gezien.', 'That chicken saw ME.'], ['Niet rennen in die schuur. Tip.', 'Do not run in that barn. Just a tip.']],
     komeetlus: [['Zestig seconden? Ik heb er drie nodig om dood te gaan.', 'Sixty seconds? I need three to die.'], ['Lussen trekken. Net als mijn veters.', 'Drawing loops. Like my shoelaces.']],
     bungelbrigade: [['Een stad vol pudding. Ik zie het probleem niet.', 'A town full of pudding. I do not see the problem.'], ['Ik werd gered. Aan mijn been.', 'I got rescued. By my leg.']],

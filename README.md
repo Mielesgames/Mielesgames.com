@@ -7,6 +7,7 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/index.html` | Homepage (`/`) |
 | `docs/home.html` | Sends `/home` to the homepage |
 | `docs/games.html` | `/games`, the arcade where you pick a game |
+| `docs/spel.html` | `/spel`, make your own game and play it |
 | `docs/kippenschuur.html` | `/kippenschuur`, the game De Kippenschuur |
 | `docs/komeetlus.html` | `/komeetlus`, the game Komeetlus (Comet Loop) |
 | `docs/bungelbrigade.html` | `/bungelbrigade`, the game De Bungelbrigade (The Dangle Brigade) |
@@ -96,7 +97,7 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 - **Everybody without the name of a friend** (`docs/js/voorbijgangers.js`) does things too: `ALONE` and `TOGETHER`. In the console: `mieles.voorbij('rij')`. More of them are in `docs/js/ontmoetingen.js`.
 - **The theatre** (`docs/js/toneel.js`): short scenes written as a script, in `docs/js/toneel-*.js`. The top of `toneel.js` explains every step. Scenes you have not seen yet go first. In the console: `mieles.voorbij('graffiti-snor')`.
 - **What stays behind** (`docs/js/sporen.js`): a thing on the street or a drawing on the wall stays for a while, and somebody who comes by later reacts to it (scenes with `sees`). Some things are still there at your next visit.
-- **The thief and the police** (`docs/js/boef.js`): the burglar takes something (`LOOT`), an alarm goes off or somebody shouts, and an officer who happens to be there runs after him. Nobody there? Then a police car comes later. Most thieves who get away keep it (`KEEPS`, or `mieles.boef('knop', 'houdt')`): then there comes a new one, so the links keep working. In the console: `mieles.boef('knop', 'verstopt')` and `mieles.politie()`.
+- **The thief and the police** (`docs/js/boef.js`): the burglar takes something (`LOOT`), an alarm goes off or somebody shouts, and an officer who happens to be there runs after him. Nobody there? Then a police car comes later. Most thieves who get away keep it (`KEEPS`, or `mieles.boef('knop', 'houdt')`): then there comes a new one, so the links keep working. In the console: `mieles.boef('knop', 'verstopt')` and `mieles.politie()`. A visitor whose avatar wears the police cap is a cosplayer, not police: people ask for help, and it is only a civilian with a cap (`mieles.cosplayer()`).
   Something does not work? Then he tries something else: the one is more stubborn (`tries`) than the other. In the console: `mieles.boef('winkel', 'koppig')`, and `mieles.boef('logo')` for who is on the roof.
 - **Inside** (`docs/js/binnen.js`): player 1 can walk into the biscuit shop, the garage and the barn. Add things to a room in `ROOMS`.
 - **Wanted**: a thief who got away gets a poster on the wall, by the poster maker of `/avatar`. It blows away, or he comes to get it. In the console: `mieles.opsporing('steelt')`.
@@ -142,11 +143,11 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 
 ## Games made of blocks: `.mggame`
 
-`/spel` (`docs/spel.html`) is where visitors make and play a `.mggame`: a game made of blocks with wires between them, without any code. No page links to it yet, and Google does not show it.
+`/spel` (`docs/spel.html`) is where visitors make and play a `.mggame`: a game made of blocks with wires between them, without any code. It is the first machine on `/games`, the one that looks like a blueprint (`is-blueprint` in `docs/css/games.css`). It always stays the first.
 
 | File | What it does |
 | --- | --- |
-| `docs/js/spel-blokken.js` | All blocks with their settings and inputs, the settings of a game, and `Blokken.clean()` that makes a file from anybody safe |
+| `docs/js/spel-blokken.js` | All blocks with their settings and inputs (a new idea is better as a setting that many blocks get, like `seen`, `use`, `look`, and the inputs `weg` and `komt`, than as a new block), the settings of a game, and `Blokken.clean()` that makes a file from anybody safe |
 | `docs/js/spel-bestand.js` | The file itself, made like `.mgavatar` |
 | `docs/js/spel-motor.js` | What every block does. It knows nothing about the screen, so a test can play without a browser |
 | `docs/js/spel-beeld.js` | What every block looks like |

@@ -252,6 +252,39 @@
     image-rendering: auto;
 }
 
+/* The first machine is only a drawing of a machine: the editor on /spel */
+.is-blueprint {
+    --paper: #1d4e9e;
+    --lines: linear-gradient(#ffffff1f 2px, transparent 2px) 0 0 / 24px 24px, linear-gradient(90deg, #ffffff1f 2px, transparent 2px) 0 0 / 24px 24px;
+}
+
+.machine.is-blueprint .cabinet > * {
+    border: 4px dashed #dcebff;
+    background: var(--lines), var(--paper);
+    box-shadow: none;
+    color: white;
+}
+
+.machine.is-blueprint .cabinet > :not(:last-child) {
+    border-bottom-width: 0;
+}
+
+.machine.is-blueprint .machine-text p {
+    background: #123a7c;
+}
+
+.machine.is-blueprint .machine-screen::before {
+    background: repeating-linear-gradient(90deg, #dcebff 0 4px, transparent 4px 12px);
+}
+
+.machine.is-blueprint .machine-screen img {
+    border: 4px solid #dcebff;
+}
+
+.game-list .is-blueprint a:not([aria-current], :hover) {
+    color: #9cc8ff;
+}
+
 /* The machine without a game */
 .building-screen {
     display: grid;

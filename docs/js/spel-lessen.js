@@ -173,6 +173,12 @@ window.Lessen = (() => {
       wire(memory, add('door', 7, 1, { h: 3 }), 'open');
     }),
     lock: kit(4, 1, ['Sleutel en slot', 'Key and lock'], ['Ze horen bij elkaar door hun kleur.', 'They belong together by their colour.'], ({ add }) => { add('key', 0, 0); add('lock', 3, 0); }),
+    shop: kit(4, 1, ['Kanon te koop', 'Cannon for sale'], ['Een knop die munten kost, en dan komt er een kanon. Zo maak je van alles een winkel.', 'A button that costs coins, and then a cannon appears. This way you can sell anything.'], ({ add, wire }) => {
+      const button = add('button', 0, 0, { mode: 'once', tap: true, price: 20, color: '#27ae60' });
+      wire(button, add('turret', 2, 0, { at: 'enemy', range: 5, every: 1 }), 'komt');
+      wire(button, button, 'weg');
+    }),
+    ways: kit(5, 2, ['Twee deuren', 'Two doors'], ['In de ene, uit de andere.', 'In one, out of the other.'], ({ add }) => { for (const x of [0, 4]) add('portal', x, 0, { h: 2, look: 'door', use: true, pair: 2 }); }),
     portals: kit(5, 2, ['Twee portalen', 'Two portals'], ['Ze horen bij elkaar door hun paar.', 'They belong together by their pair.'], ({ add }) => { add('portal', 0, 0, { h: 2 }); add('portal', 4, 0, { h: 2 }); }),
     ambush: kit(7, 4, ['Vijand als je langskomt', 'Enemy when you come by'], ['Een onzichtbaar vak start een vijandenmaker.', 'An invisible area starts an enemy maker.'], ({ add, wire }) => wire(add('zone', 0, 1, { w: 2, h: 3 }), add('spawner', 6, 3, { count: 1, act: 'chase', color: '#c0392b' }), 'start')),
     beaten: kit(7, 3, ['Winnen als ze weg zijn', 'Win when they are gone'], ['Vijf vijanden achter elkaar. Alles weg is gewonnen.', 'Five enemies in a row. All gone means you win.'], ({ add, wire }) => {
@@ -181,6 +187,28 @@ window.Lessen = (() => {
       wire(maker, all);
       wire(add('empty', 2, 0), all);
       wire(all, add('win', 6, 0));
+    }),
+    towers: kit(14, 8, ['Toren verdedigen', 'Tower defence'], ['Een pad, vier bouwplekken en een taart. De knop geeft munten en start de vijanden.', 'A path, four places to build and a cake. The button gives coins and starts the enemies.'], ({ add, wire }) => {
+      const points = [[0, 1], [7, 1], [7, 4], [12, 4]];
+      points.forEach(([x, y], i) => {
+        const [toX, toY] = points[i + 1] || [x, y];
+        add('path', x, y, { order: i + 1 });
+        add('road', x, y, { w: toX - x + 1, h: toY - y + 1, color: '#c9a86a' });
+      });
+      for (const [x, y] of [[3, 3], [5, 3], [9, 2], [11, 2]]) add('spot', x, y);
+      add('base', 12, 3, { w: 2, h: 2, health: 5 });
+      const button = add('button', 1, 7, { mode: 'once', color: '#27ae60' });
+      const wave = add('spawner', 0, 1, { act: 'path', count: 8, health: 3, reward: 5 });
+      const all = add('and', 7, 7);
+      wire(button, wave, 'start');
+      wire(button, add('pay', 3, 7, { many: 50 }));
+      wire(wave, all);
+      wire(add('empty', 5, 7), all);
+      wire(all, add('win', 9, 7));
+    }),
+    room: kit(6, 4, ['Uitleg als je binnenkomt', 'Help when you come in'], ['Een onzichtbare tekstknop. Maak hem zo groot als de kamer.', 'An invisible text button. Make it as big as the room.'], ({ add, wire }) => {
+      const note = add('note', 0, 0, { w: 6, h: 4, seen: false, tap: false, text: ['Welkom in deze kamer.\n\nPas op voor het tapijt.', 'Welcome to this room.\n\nMind the carpet.'] });
+      wire(note, note, 'weg'); // once
     }),
     help: kit(1, 1, ['Uitleg voor de speler', 'Help for the player'], ['Een tekstknop met twee bladzijden.', 'A text button with two pages.'], ({ add }) => add('note', 0, 0, { text: ['Hier staat je uitleg.\n\nEn dit is de tweede bladzijde.', 'Here is your explanation.\n\nAnd this is the second page.'] })),
   };

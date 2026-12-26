@@ -9,7 +9,8 @@
 // The burglar (assets/Home/inbreker.png) and the map pin that shows where it is (speld.png) were drawn by the boss of this
 // site: they are only turned and mirrored. Now and then an ordinary person with a mask tries it too.
 // LOOT: what he can take. To add something: a function that gives a list of what is in sight now.
-// In the console: mieles.boef('knop', 'verstopt') and mieles.politie().
+// A visitor with a police cap from the avatar editor is not police (fan): people do think so, and that is a problem for him.
+// In the console: mieles.boef('knop', 'verstopt'), mieles.politie() and mieles.cosplayer().
 window.Boef = function ({ building, road, walkers, say, size, begin, during, idle, snap, shake, isSeen, isCalm, clamp, mix, pick, width, put, pose, add, hasRoom, isStage, isOrdinary }) {
   const { unlock } = window.Eggs;
   const BURGLAR = [12, 0.3]; // every so many seconds, the chance that the burglar comes, when it is time for a robbery
@@ -361,6 +362,34 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     ['Stelen mag niet. Dat is het hele wetboek hier.', 'No stealing. That is the entire law here.'],
   ];
 
+  // Not police. Only the cap
+  const FAN_LINES = [
+    ['Ik ben maar een burger met een politiehoedje op.', 'I am just a civilian with a police cap on.'],
+    ['Nee, ik ben niet van de politie. Dit is cosplay.', 'No, I am not with the police. This is cosplay.'],
+    ['Mijn boeien zijn van plastic. Mijn moed ook.', 'My handcuffs are plastic. So is my courage.'],
+    ['Mensen vragen mij de hele dag de weg. Ik zeg steeds: rechtdoor.', 'People ask me for directions all day. I just say: straight on.'],
+    ['De pet is echt. De rest van mij niet.', 'The cap is real. The rest of me is not.'],
+  ];
+  const APPEAL = [['AGENT! DOE IETS!', 'OFFICER! DO SOMETHING!'], ['Gelukkig, er staat al politie!', 'Luckily the police is already here!']];
+  const RELIEF = [['POLITIE?! O. Dat is een feesthoedje.', 'POLICE?! Oh. That is a party hat.'], ['Niet schieten, ag... Wacht. Cosplay?', 'Do not shoot, off... Wait. Cosplay?']];
+  const MISTAKEN = [
+    [['Wie, ik? Ik ben maar een burger met een politiehoedje op!', 'Who, me? I am just a civilian with a police cap on!'], ['Ik kan wel heel streng kijken.', 'I can look very strict, though.']],
+    [['Nee nee. Dit is cosplay.', 'No no. This is cosplay.'], ['Ik bel de echte wel even.', 'I will call the real ones.']],
+    [['Halt! In naam van de... feestwinkel?', 'Halt! In the name of the... party shop?'], ['Hij luistert niet. Terecht.', 'He is not listening. Fair enough.']],
+  ];
+  const CHEER = [['Zo doet een echte dat dus!', 'So that is how a real one does it!'], ['Zet hem op, collega! Eh, meneer. Mevrouw. Agent!', 'Go, colleague! Er, sir. Madam. Officer!']];
+  const MEETING = [ // 0 is the officer, 1 has the cap
+    [[0, 'Collega! Welk bureau?', 'Colleague! Which station?'], [1, 'Eh... slaapkamer.', 'Er... bedroom.'], [0, 'Ken ik niet. Goede koffie?', 'Do not know it. Good coffee?']],
+    [[0, 'Mooie pet. Waar is de rest van het uniform?', 'Nice cap. Where is the rest of the uniform?'], [1, 'Dit is cosplay. Ik spaar nog voor de broek.', 'This is cosplay. I am still saving up for the trousers.'], [0, 'Ik ook.', 'Me too.']],
+    [[1, 'Een echte! Mag ik met u op de foto?', 'A real one! May I take a picture with you?'], [0, 'Dat mag. Wie van ons is de echte?', 'You may. Which of us is the real one?'], [1, 'U. Denk ik.', 'You. I think.'], [0, 'Gelukkig.', 'Good.']],
+  ];
+  const ALONE = [
+    [['Portofoon aan Centrale. Over.', 'Radio to Control. Over.'], ['Dit is een banaan. Over.', 'This is a banana. Over.']],
+    [['Nee mevrouw, ik ben geen agent. Nee, ook geen postbode.', 'No madam, I am not an officer. No, not a postman either.'], ['Ik ben gewoon Cosplayer Eerste Klasse.', 'I am simply a Cosplayer First Class.']],
+    [['Alles rustig. Dat komt door mijn pet.', 'All quiet. That is because of my cap.'], ['Zie je wel? Hij werkt.', 'See? It works.']],
+  ];
+  const isFan = (w) => !w.isCop && !w.isPlayer && !w.sprite && !w.isShy && w.person.avatar.hat === 'politie';
+
   const BURGLAR_LINES = [
     ['Deze zak? Wasgoed.', 'This bag? Laundry.'],
     ['Ik ben glazenwasser. Van de binnenkant.', 'I am a window cleaner. The inside.'],
@@ -524,9 +553,9 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     el.style.transform = `translate(${inView(place.x, 175)}px, ${-(loot.how === 'in' ? 250 * size() + 40 : place.up + place.high + 6)}px)`;
     setTimeout(() => el.remove(), 7000);
   }
-  function witness(j) {
-    const one = walkers.find((w) => isFree(w) && isOrdinary(w) && !w.isShy && w.talk <= 0 && Math.abs(w.x - (j.thief?.x || 0)) > 180);
-    if (one) say(one, fresh(WITNESS, 'getuige'), 2.8);
+  function witness(j, lines, fan) {
+    const one = walkers.find((w) => w !== fan && isFree(w) && isOrdinary(w) && !w.isShy && w.talk <= 0 && Math.abs(w.x - (j.thief?.x || 0)) > 180);
+    if (one) say(one, fresh(lines, lines === APPEAL ? 'hulp' : 'getuige'), 2.8);
   }
 
   // ---------- who was robbed ----------
@@ -607,8 +636,10 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
 
     if (!loot.victim) alarm(j);
     pin(j);
-    witness(j);
     const cop = patrolling();
+    const fan = walkers.find((one) => one !== w && isFan(one) && isFree(one));
+    witness(j, fan && !cop ? APPEAL : WITNESS, fan);
+    if (fan) begin(fan, mistaken(fan, cop));
     if (cop) {
       cop.act?.return(); // whatever he was doing
       j.cop = cop;
@@ -618,7 +649,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       call = { at: performance.now() + mix(...LATE, Math.random()) * 1000 * (end ? 0.6 : 1), job: j };
       j.isAway = true; // the police has it from here
     }
-    yield* stay(w, speak(w, fresh(ALARM, 'schrik'), j, 1.7));
+    yield* stay(w, speak(w, fan && !cop ? fresh(RELIEF, 'opgelucht') : fresh(ALARM, 'schrik'), j, fan && !cop ? 2.4 : 1.7));
     if (cop) yield* flee(w, j);
     else if (end ? ['verstopt', 'ontkomt', 'gemist'].includes(end) : Math.random() < 0.4) yield* hide(w, j);
     else yield* vanish(w, j);
@@ -1086,8 +1117,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
 
   // ---------- the police ----------
   // Also just out of sight: who is far away is not on the street any more, see frame() in js/home.js
-  // Somebody else with a police cap helps too
-  const patrolling = () => walkers.filter((w) => (w.isCop || w.person.avatar.hat === 'politie') && w.going === 'walk' && !w.isPlayer && (!w.act || w.isPatrol)).sort((a, b) => Math.abs(a.x - job.thief.x) - Math.abs(b.x - job.thief.x))[0];
+  const patrolling = () => walkers.filter((w) => w.isCop && w.going === 'walk' && !w.isPlayer && (!w.act || w.isPatrol)).sort((a, b) => Math.abs(a.x - job.thief.x) - Math.abs(b.x - job.thief.x))[0];
 
   // The car was called, but now there is an officer: then it does not have to come
   function takeOver() {
@@ -1366,6 +1396,51 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     }
   }
 
+  // ---------- only a cap ----------
+  // There is a thief, and everybody looks at him
+  function* mistaken(w, cop) {
+    const { dir } = w;
+    try {
+      if (job?.thief) w.dir = Math.sign(job.thief.x - w.x) || w.dir;
+      yield* stay(w, 2.5);
+      if (cop) return yield* note(w, [fresh(CHEER, 'aanmoedigen')], (time) => ({ rightArm: 150 + Math.sin(time * 14) * 14, y: -Math.abs(Math.sin(time * 9)) * 8 }));
+      yield* note(w, fresh(MISTAKEN, 'vergissing'), (time) => ({ rightArm: 40 + Math.sin(time * 9) * 14, leftArm: -40 - Math.sin(time * 9) * 14, head: Math.sin(time * 7) * 6 }));
+    } finally {
+      w.dir = dir;
+    }
+  }
+  // With a real one. A robbery goes first: then the officer runs off in the middle of a sentence
+  function* meeting(c, w) {
+    const { dir } = c;
+    c.isPatrol = true;
+    try {
+      yield* go(c, () => w.x + (Math.sign(c.x - w.x) || 1) * 105 * size() / 0.75, 100);
+      c.dir = Math.sign(w.x - c.x) || 1;
+      w.dir = -c.dir;
+      yield* script(c, w, fresh(MEETING, 'collega'), { loot: { name: ['', ''] } });
+    } finally {
+      c.isPatrol = false;
+      c.dir = dir;
+    }
+  }
+  function* listens(w, c) {
+    const { dir } = w;
+    const { act } = c;
+    for (let time = 0; c.act === act && walkers.includes(c) && time < 30; time += yield) w.pose = standing(w, time);
+    w.dir = dir;
+  }
+  function pretend(w) { // true: he does something now
+    if ((w.hasPosed && w.hasMet) || job || call || !isFree(w) || !hasRoom(w) || w.x < view().left + 90 || w.x > view().right - 90) return false;
+    const cop = !w.hasMet && walkers.find((one) => one.isCop && isFree(one) && Math.abs(one.x - w.x) < 380);
+    if (!cop && (w.hasPosed || (w.x - w.beat) * w.dir < 0)) return false;
+    w[cop ? 'hasMet' : 'hasPosed'] = true;
+    if (cop) {
+      begin(cop, meeting(cop, w));
+      begin(w, listens(w, cop));
+    } else begin(w, note(w, fresh(ALONE, 'alleen'), (time) => ({ rightArm: -150, head: Math.sin(time * 3) * 5 })));
+    return true;
+  }
+
   // ---------- by chance ----------
   function start(w, loot, end) {
     const j = job = { loot, end, thief: w, cop: null, prop: null, holder: null, isKeeper: end ? ['houdt', 'gemist'].includes(end) : Math.random() < KEEPS, where: [w.x, 100], at: null, goal: null, state: 'plan', since: performance.now(), tried: new Set(), tries: end === 'koppig' ? 4 : end ? 1 : pick([1, 2, 2, 3, 3, 5]) };
@@ -1415,6 +1490,13 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       }, 900);
       return '🦹';
     };
+    window.mieles.cosplayer = () => {
+      unlock('console');
+      if (isCalm) return '🧘';
+      const { left, right } = view();
+      add({ avatar: { ...Avatar.random(), hat: 'politie' }, lines: FAN_LINES, role: 'cosplayer' }, left + (right - left) * 0.45).catch(() => {});
+      return '🎭';
+    };
     window.mieles.politie = () => {
       unlock('console');
       if (isCalm) return '🧘';
@@ -1430,6 +1512,11 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       const { role, isDriving, isSprite } = w.person;
       if (isSprite) become(w);
       if (role) w.visits = false;
+      if (isFan(w)) {
+        w.lines = FAN_LINES;
+        w.beat = width() * (0.25 + Math.random() * 0.5);
+        return Boolean(role);
+      }
       if (role === 'cop' || (!role && !job && Math.random() < POLICE && !walkers.some((one) => one.isCop))) {
         dress(w);
         if (isDriving) w.fade = 0;
@@ -1487,6 +1574,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
         }
         return true;
       }
+      if (isFan(w) && pretend(w)) return true;
       if (!w.plot) return false;
       if (job || call) w.plot = false;
       else if (isFree(w) && hasRoom(w)) {

@@ -58,68 +58,125 @@ window.SpelBeeld = (() => {
 
   // ---------- the ground. x, y, w and h are in units of U ----------
   const isSide = (g) => g.game.control === 'jump';
+  // Blocks of the same kind next to each other look like one: no line in between, and the waves go on.
+  // open() says which cells of a side have no such neighbour, as [from, to] in cells
+  const JOINS = new Set(['wall', 'ice', 'lava', 'water', 'mud', 'road']);
+  const joined = new WeakMap(); // for every game: { cells, open }
+  const kin = ({ type, color, look, seen }) => `${type} ${color} ${look} ${seen}`;
+  function open(g, b) {
+    let all = joined.get(g.game);
+    if (!all) {
+      all = { cells: new Set(), open: new Map() };
+      for (const one of g.game.blocks) if (JOINS.has(one.type)) for (let x = 0; x < one.w; x += 1) for (let y = 0; y < one.h; y += 1) all.cells.add(`${kin(one)} ${one.x + x} ${one.y + y}`);
+      joined.set(g.game, all);
+    }
+    if (!all.open.has(b)) {
+      const name = kin(b);
+      const side = (many, x, y, right, down) => {
+        const runs = [];
+        for (let i = 0; i < many; i += 1) {
+          if (all.cells.has(`${name} ${x + i * right} ${y + i * down}`)) continue;
+          if (runs.at(-1)?.[1] === i) runs.at(-1)[1] = i + 1;
+          else runs.push([i, i + 1]);
+        }
+        return runs;
+      };
+      const sides = { top: side(b.w, b.x, b.y - 1, 1, 0), bottom: side(b.w, b.x, b.y + b.h, 1, 0), left: side(b.h, b.x - 1, b.y, 0, 1), right: side(b.h, b.x + b.w, b.y, 0, 1) };
+      const isWhole = (runs, many) => runs.length === 1 && runs[0][1] - runs[0][0] >= many;
+      // A tiny bit further when there is a neighbour, or you see a thin line
+      all.open.set(b, { ...sides, more: isWhole(sides.right, b.w && b.h) ? 0 : 0.8, down: isWhole(sides.bottom, b.w) ? 0 : 0.8 });
+    }
+    return all.open.get(b);
+  }
+  const fill = (c, g, b, { x, y, w, h }) => { const { more, down } = open(g, b); c.fillRect(x, y, w + more, h + down); };
+  function outline(c, g, b, { x, y, w, h }, color, line = 2.5) {
+    const { top, bottom, left, right } = open(g, b);
+    c.beginPath();
+    for (const [from, to] of top) { c.moveTo(x + from * U, y + 1); c.lineTo(x + to * U, y + 1); }
+    for (const [from, to] of bottom) { c.moveTo(x + from * U, y + h - 1); c.lineTo(x + to * U, y + h - 1); }
+    for (const [from, to] of left) { c.moveTo(x + 1, y + from * U); c.lineTo(x + 1, y + to * U); }
+    for (const [from, to] of right) { c.moveTo(x + w - 1, y + from * U); c.lineTo(x + w - 1, y + to * U); }
+    c.lineWidth = line;
+    c.strokeStyle = color;
+    c.stroke();
+  }
   const GROUND = {
     wall(c, b, { x, y, w, h }, g) {
+      const { top, bottom, left, more } = open(g, b);
+      const isOn = (runs, at) => !runs.some(([from, to]) => at >= from * U && at < to * U); // a neighbour there
       c.fillStyle = b.color;
-      c.fillRect(x, y, w, h);
+      fill(c, g, b, { x, y, w, h });
       const dark = mix(b.color, -0.22);
       const light = mix(b.color, 0.18);
       if (b.look === 'brick') {
         c.fillStyle = dark;
         for (let row = 0; row * 20 < h; row += 1) {
           c.fillRect(x, y + row * 20 + 17, w, 3);
-          for (let at = row % 2 ? 20 : 0; at <= w; at += 40) if (at > 0 && at < w) c.fillRect(x + at - 1.5, y + row * 20, 3, 18);
+          for (let at = row % 2 ? 20 : 0; at <= w; at += 40) if (at < w && (at > 0 || isOn(left, row * 20))) c.fillRect(x + at - 1.5, y + row * 20, 3, 18);
         }
       } else if (b.look === 'wood') {
         c.fillStyle = dark;
-        for (let at = 20; at < h; at += 20) c.fillRect(x, y + at - 1, w, 2);
-        for (let at = 0; at < w; at += U) c.fillRect(x + at + dots(at, y) * 30, y + 4 + (at % 80 ? 20 : 0), 12, 2);
+        for (let at = 0; at < h; at += 20) if (at || !top.length) c.fillRect(x, y + at - 1, w, 2);
+        for (let at = 0; at < w; at += U) c.fillRect(x + at + dots(x + at, y) * 26, y + 4 + ((x + at) % 80 ? 20 : 0), 12, 2);
       } else if (b.look === 'hedge') {
-        for (let row = 0; row < h / U; row += 1) for (let at = 0; at < w / U; at += 1) for (let n = 0; n < 3; n += 1) ball(c, x + at * U + 8 + dots(at + n, row) * 26, y + row * U + 8 + dots(row + n * 3, at) * 26, 5, n % 2 ? light : dark, 0);
+        for (let row = 0; row < h / U; row += 1) for (let at = 0; at < w / U; at += 1) for (let n = 0; n < 3; n += 1) ball(c, x + at * U + 8 + dots(b.x + at + n, b.y + row) * 26, y + row * U + 8 + dots(b.y + row + n * 3, b.x + at) * 26, 5, n % 2 ? light : dark, 0);
       }
-      if (b.look === 'grass' || (isSide(g) && b.look !== 'plain' && h > U)) {
+      if (b.look === 'grass' || (isSide(g) && b.look !== 'plain' && (h > U || !bottom.length))) {
         c.fillStyle = b.look === 'grass' ? '#62b04a' : light;
-        c.fillRect(x, y, w, b.look === 'grass' ? 11 : 6);
+        for (const [from, to] of top) c.fillRect(x + from * U, y, (to - from) * U + (to === b.w ? more : 0), b.look === 'grass' ? 11 : 6);
       }
       if (!isSide(g)) { // from above: a front, so it stands up
         c.fillStyle = light;
-        c.fillRect(x, y, w, 5);
+        for (const [from, to] of top) c.fillRect(x + from * U, y, (to - from) * U, 5);
         c.fillStyle = '#0003';
-        c.fillRect(x, y + h, w, 6);
+        for (const [from, to] of bottom) c.fillRect(x + from * U, y + h, (to - from) * U, 6);
       }
-      c.lineWidth = 2.5;
-      c.strokeStyle = mix(b.color, -0.5);
-      c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+      outline(c, g, b, { x, y, w, h }, mix(b.color, -0.5));
     },
-    ice(c, b, { x, y, w, h }) {
-      box(c, x, y, w, h, '#b7ecff', { round: 2, edge: '#5fa8c9' });
+    ice(c, b, { x, y, w, h }, g) {
+      c.fillStyle = '#b7ecff';
+      fill(c, g, b, { x, y, w, h });
+      outline(c, g, b, { x, y, w, h }, '#5fa8c9');
       c.fillStyle = '#ffffffb0';
       for (let at = 8; at < w; at += U) { c.beginPath(); c.moveTo(x + at, y + 16); c.lineTo(x + at + 12, y + 4); c.lineTo(x + at + 18, y + 4); c.lineTo(x + at + 6, y + 16); c.fill(); }
     },
     lava(c, b, { x, y, w, h }, g, time) {
-      const top = isSide(g) ? 8 : 0;
-      c.beginPath();
-      c.moveTo(x, y + h);
-      c.lineTo(x, y + top);
-      for (let at = 0; at <= w; at += 8) c.lineTo(x + at, y + top + (isSide(g) ? Math.sin(at / 14 + time * 2.5) * 3 : 0));
-      c.lineTo(x + w, y + h);
+      const { top, more, down } = open(g, b);
       c.fillStyle = b.color;
+      c.beginPath();
+      if (isSide(g)) { // the waves are in the place of the world, so they go on in the next block
+        c.rect(x, y + 14, w + more, h - 14 + down);
+        let last = 0;
+        for (const [from, to] of [...top, [b.w, b.w]]) {
+          if (from > last) c.rect(x + last * U, y, (from - last) * U + more, 15); // more lava on top
+          last = to;
+          if (from === to) continue;
+          c.moveTo(x + from * U, y + 15);
+          for (let at = from * U; at <= to * U; at += 5) c.lineTo(x + at, y + 8 + Math.sin((x + at) / 14 + time * 2.5) * 3);
+          if (to === b.w) c.lineTo(x + w + more, y + 8 + Math.sin((x + w) / 14 + time * 2.5) * 3);
+          c.lineTo(x + to * U + more, y + 15);
+        }
+      } else c.rect(x, y, w + more, h + down);
       c.fill();
       for (let at = 0; at < w / U; at += 1) for (let row = 0; row < h / U; row += 1) {
-        const phase = (time * 0.5 + dots(at, row)) % 1;
-        ball(c, x + at * U + 8 + dots(at, 3) * 24, y + row * U + 32 - phase * 20, 5 * Math.sin(phase * Math.PI), mix(b.color, 0.4), 0);
+        const phase = (time * 0.5 + dots(b.x + at, b.y + row)) % 1;
+        ball(c, x + at * U + 8 + dots(b.x + at, b.y + row + 3) * 24, y + row * U + 32 - phase * 20, 5 * Math.sin(phase * Math.PI), mix(b.color, 0.4), 0);
       }
     },
-    water(c, b, { x, y, w, h }, g, time) {
+    water(c, all, g, time) { // all of it at once: you can see through it, so two layers would be darker
       c.fillStyle = isSide(g) ? '#3b9ddd99' : '#3b9ddd';
-      c.fillRect(x, y, w, h);
+      c.beginPath();
+      for (const b of all) c.rect(b.x * U, b.y * U, b.w * U + open(g, b).more, b.h * U + open(g, b).down);
+      c.fill();
       c.strokeStyle = '#d4f1ff';
       c.lineWidth = 3;
-      for (let row = isSide(g) ? 0 : 0.5; row < (isSide(g) ? 0.5 : h / U); row += 1) {
-        c.beginPath();
-        for (let at = 0; at <= w; at += 6) c.lineTo(x + at, y + row * U + 3 + Math.sin(at / 11 + time * 2 + row) * 2.5);
-        c.stroke();
+      c.beginPath();
+      const wave = (from, to, y, row) => { for (let x = from; x <= to; x += 5) c[x === from ? 'moveTo' : 'lineTo'](x, y + 3 + Math.sin(x / 11 + time * 2 + row) * 2.5); };
+      for (const b of all) {
+        if (isSide(g)) for (const [from, to] of open(g, b).top) wave((b.x + from) * U, (b.x + to) * U, b.y * U, 0);
+        else for (let row = 0.5; row < b.h; row += 1) wave(b.x * U, (b.x + b.w) * U, (b.y + row) * U, b.y + row);
       }
+      c.stroke();
     },
     ladder(c, b, { x, y, w, h }) {
       c.strokeStyle = '#8a5a2b';
@@ -131,23 +188,32 @@ window.SpelBeeld = (() => {
     },
     mud(c, b, { x, y, w, h }, g, time, view) {
       c.fillStyle = b.color;
-      c.fillRect(x, y, w, h);
+      fill(c, g, b, { x, y, w, h });
       c.fillStyle = mix(b.color, -0.15);
       for (let row = Math.max(0, Math.floor(view.y - y / U)); row < Math.min(h / U, view.y + view.h - y / U); row += 1) for (let at = Math.max(0, Math.floor(view.x - x / U)); at < Math.min(w / U, view.x + view.w - x / U); at += 1) {
-        const left = x + at * U + dots(at, row) * 28;
-        const top = y + row * U + dots(row, at) * 28;
+        const left = x + at * U + dots(b.x + at, b.y + row) * 28;
+        const top = y + row * U + dots(b.y + row, b.x + at) * 28;
         c.fillRect(left, top, 3, 9);
         c.fillRect(left + 5, top + 3, 3, 6);
       }
     },
-    road(c, b, { x, y, w, h }) {
+    road(c, b, place, g) {
       c.fillStyle = b.color;
-      c.fillRect(x, y, w, h);
+      fill(c, g, b, place);
     },
   };
 
   // ---------- everything else ----------
   const middle = ({ x, y, w, h }) => [x + w / 2, y + h / 2];
+  function price(c, b, g) {
+    const [x, y] = [(b.x + b.w / 2) * U, b.y * U + (isSide(g) && !say(b.text) ? 10 : -26)];
+    const text = String(b.price);
+    c.font = '600 15px "Pixelify Sans", monospace';
+    const wide = c.measureText(text).width + 28;
+    box(c, x - wide / 2, y - 11, wide, 22, g.money >= b.price || g.isLit ? '#fff3a0' : '#cfc8dd', { round: 8, line: 2 });
+    ball(c, x - wide / 2 + 11, y, 5, '#f5c431', 1.5);
+    letters(c, text, x + 7, y + 1, 15);
+  }
   const DRAW = {
     sign(c, b, { x, y, w, h }, g) {
       const text = say(b.text);
@@ -193,6 +259,30 @@ window.SpelBeeld = (() => {
     portal(c, b, { x, y, w, h }, g, time) {
       const color = `hsl(${b.pair * 67 + 200} 80% 60%)`;
       const [mx, my] = middle({ x, y, w, h });
+      if (b.look === 'door') { // seen from the front, with the dark behind it. Same colour: they belong together
+        box(c, x + 3, y + 2, w - 6, h - 3, mix(color, -0.45), { round: [12, 12, 2, 2] });
+        box(c, x + 8, y + 7, w - 16, h - 8, INK, { round: [8, 8, 0, 0], line: 0 });
+        const wide = (w - 16) * 0.62; // it stands ajar
+        c.beginPath();
+        c.moveTo(x + 8, y + 9);
+        c.lineTo(x + 8 + wide, y + 13);
+        c.lineTo(x + 8 + wide, y + h + 2);
+        c.lineTo(x + 8, y + h - 1);
+        c.closePath();
+        c.fillStyle = color;
+        c.fill();
+        c.lineWidth = 2;
+        c.strokeStyle = INK;
+        c.stroke();
+        ball(c, x + 3 + wide, my + 3, 2.5, '#ffe58a', 1);
+        return;
+      }
+      if (b.look === 'hole') { // an arch in the skirting board. You see somebody's eyes now and then
+        box(c, x + 3, y + 3, w - 6, h - 3, mix(color, -0.3), { round: [w / 2, w / 2, 2, 2] });
+        box(c, x + 8, y + 9, w - 16, h - 9, INK, { round: [w / 2, w / 2, 0, 0], line: 0 });
+        if (Math.sin(time * 0.9 + b.x) > 0.2 && Math.sin(time * 5 + b.x) > -0.95) for (const side of [-4, 4]) ball(c, mx + side, y + h - 14, 2.2, '#fff', 0);
+        return;
+      }
       for (let i = 3; i > 0; i -= 1) {
         c.beginPath();
         c.ellipse(mx, my, (w / 2) * (i / 3) * (0.86 + Math.sin(time * 3 + i) * 0.06), (h / 2) * (i / 3), time * (i % 2 ? 1 : -1) * 0.4, 0, TAU);
@@ -201,6 +291,23 @@ window.SpelBeeld = (() => {
       }
     },
     crate(c, b, { x, y, w, h }) {
+      if (b.look === 'stone') {
+        box(c, x + 1, y + 1, w - 2, h - 2, b.color, { round: 10 });
+        c.fillStyle = mix(b.color, 0.25);
+        c.fillRect(x + 9, y + 6, w * 0.4, 4);
+        c.fillStyle = mix(b.color, -0.25);
+        for (const [px, py] of [[0.62, 0.45], [0.3, 0.62], [0.7, 0.75]]) c.fillRect(x + w * px, y + h * py, 6, 4);
+        return;
+      }
+      if (b.look === 'gift') {
+        const band = mix(b.color, 0.6);
+        box(c, x + 2, y + 8, w - 4, h - 9, b.color);
+        c.fillStyle = band;
+        c.fillRect(x + w / 2 - 4, y + 9, 8, h - 11);
+        c.fillRect(x + 4, y + h / 2, w - 8, 7);
+        for (const side of [-1, 1]) { c.beginPath(); c.ellipse(x + w / 2 + side * 7, y + 6, 7, 4.5, side * 0.4, 0, TAU); c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); }
+        return;
+      }
       box(c, x + 1, y + 1, w - 2, h - 2, b.color);
       c.strokeStyle = mix(b.color, -0.35);
       c.lineWidth = 4;
@@ -218,10 +325,18 @@ window.SpelBeeld = (() => {
       c.rect(x, y, w, h);
       c.clip();
       const at = isTall ? { x, y: y - h * gone, w, h } : { x: x - w * gone, y, w, h };
-      box(c, at.x + 2, at.y + 1, at.w - 4, at.h - 2, b.color);
-      c.fillStyle = mix(b.color, -0.25);
-      if (isTall) for (let row = 8; row < h - 8; row += 20) c.fillRect(at.x + 8, at.y + row, w - 16, 7);
-      else for (let row = 8; row < w - 8; row += 20) c.fillRect(at.x + row, at.y + 8, 7, h - 16);
+      if (b.look === 'bars') { // you can look through it
+        for (let n = 6; n < (isTall ? w : h) - 3; n += 10) isTall ? box(c, at.x + n - 2, at.y + 1, 5, at.h - 2, b.color, { line: 1.5, round: 2 }) : box(c, at.x + 1, at.y + n - 2, at.w - 2, 5, b.color, { line: 1.5, round: 2 });
+        for (const part of [0.15, 0.85]) isTall ? box(c, at.x + 1, at.y + h * part - 3, at.w - 2, 6, b.color, { line: 1.5, round: 2 }) : box(c, at.x + w * part - 3, at.y + 1, 6, at.h - 2, b.color, { line: 1.5, round: 2 });
+      } else {
+        box(c, at.x + 2, at.y + 1, at.w - 4, at.h - 2, b.color);
+        c.fillStyle = mix(b.color, -0.25);
+        if (b.look === 'wood') {
+          for (let n = 12; n < (isTall ? w : h) - 6; n += 10) isTall ? c.fillRect(at.x + n, at.y + 3, 2, h - 6) : c.fillRect(at.x + 3, at.y + n, w - 6, 2);
+          ball(c, at.x + (isTall ? w - 10 : w / 2), at.y + (isTall ? h / 2 : h - 10), 3.5, '#ffe58a', 1.5);
+        } else if (isTall) for (let row = 8; row < h - 8; row += 20) c.fillRect(at.x + 8, at.y + row, w - 16, 7);
+        else for (let row = 8; row < w - 8; row += 20) c.fillRect(at.x + row, at.y + 8, 7, h - 16);
+      }
       c.restore();
     },
     wind(c, b, { x, y, w, h }, g, time) {
@@ -262,7 +377,15 @@ window.SpelBeeld = (() => {
         c.globalAlpha = 1;
         return;
       }
-      if (isSide(g)) {
+      if (b.look === 'lever') {
+        const [fx, fy] = [x + w / 2, isSide(g) ? y + h - 5 : y + h / 2 + 5];
+        const turn = down ? 0.7 : -0.7;
+        c.lineCap = 'round';
+        for (const [color, wide] of [[INK, 9], ['#cfc8dd', 4.5]]) { c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + Math.sin(turn) * 24, fy - Math.cos(turn) * 24); c.lineWidth = wide; c.strokeStyle = color; c.stroke(); }
+        c.lineCap = 'butt';
+        ball(c, fx + Math.sin(turn) * 24, fy - Math.cos(turn) * 24, 6.5, down ? mix(b.color, 0.45) : b.color);
+        box(c, fx - 12, fy - 5, 24, 10, '#5d5470');
+      } else if (isSide(g)) {
         box(c, x + 4, y + h - (down ? 10 : 15), w - 8, down ? 7 : 12, b.color); // it goes down into its foot
         box(c, x + 1, y + h - 5, w - 2, 5, '#5d5470');
       } else {
@@ -358,7 +481,17 @@ window.SpelBeeld = (() => {
       c.globalAlpha = 1;
     },
     check(c, b, { x, y, w, h }, g) {
-      if (g.game.control === 'car') return;
+      if (g.game.control === 'car') { // on the road you do not see it, only in the editor
+        if (!g.isLit) return;
+        c.fillStyle = '#c4cd2666';
+        c.fillRect(x, y, w, h);
+        c.setLineDash([8, 6]);
+        c.lineWidth = 3;
+        c.strokeStyle = '#c4cd26';
+        c.strokeRect(x + 2, y + 2, w - 4, h - 4);
+        c.setLineDash([]);
+        return;
+      }
       if (!isSide(g)) return void box(c, x + 6, y + 6, w - 12, h - 12, b.on ? '#c4cd26' : '#fff8', { round: 14 });
       c.fillStyle = '#8f86a8';
       c.fillRect(x + w / 2 - 2.5, y + h * 0.25, 5, h * 0.75);
@@ -370,8 +503,21 @@ window.SpelBeeld = (() => {
       c.save();
       c.translate(mx, my);
       c.scale(wide, 1);
-      ball(c, 0, 0, 10, '#f5c431');
-      ball(c, 0, 0, 5.5, '#ffe58a', 0);
+      if (b.look === 'gem' || b.look === 'star') {
+        c.beginPath();
+        if (b.look === 'gem') for (const [px, py] of [[-7, -9], [7, -9], [12, -2], [0, 12], [-12, -2]]) c.lineTo(px, py);
+        else for (let i = 0; i < 10; i += 1) c.lineTo(Math.sin((i * TAU) / 10) * (i % 2 ? 5.5 : 13), -Math.cos((i * TAU) / 10) * (i % 2 ? 5.5 : 13));
+        c.closePath();
+        c.fillStyle = b.look === 'gem' ? '#4fd6e8' : '#ffd84a';
+        c.fill();
+        c.lineWidth = 2.5;
+        c.strokeStyle = INK;
+        c.stroke();
+        if (b.look === 'gem') { c.fillStyle = '#ffffffa0'; c.fillRect(-6, -6, 6, 4); }
+      } else {
+        ball(c, 0, 0, 10, '#f5c431');
+        ball(c, 0, 0, 5.5, '#ffe58a', 0);
+      }
       c.restore();
     },
     heart(c, b, { x, y, w, h }, g, time) {
@@ -520,7 +666,7 @@ window.SpelBeeld = (() => {
     const at = (b) => [(b.x + b.w / 2) * U, (b.y + b.h / 2) * U];
     for (const b of g.things) {
       const { hidden, name, sends, ins } = Blokken.BLOCKS[b.type];
-      if (!hidden && !sends && !ins) continue;
+      if (!hidden && !sends && !Object.keys(ins || {}).some((one) => one !== 'weg' && one !== 'komt')) continue;
       if (b.type === 'path') { const [x, y] = at(b); ball(c, x, y, 9, '#fff'); letters(c, String(b.order), x, y, 12); continue; }
       const [x, y] = at(b);
       c.font = '600 11px "Pixelify Sans", monospace';
@@ -532,6 +678,7 @@ window.SpelBeeld = (() => {
     }
     c.lineWidth = 3;
     for (const [from, to] of g.fixed.wires) {
+      if (from === to) { itself(c, g.things[from]); continue; }
       const [x, y] = at(g.things[from]);
       const [toX, toY] = at(g.things[to]);
       const down = Math.min(60, Math.hypot(toX - x, toY - y) / 4) + 8;
@@ -566,7 +713,32 @@ window.SpelBeeld = (() => {
       for (const b of all) { ball(c, ...heart(b), 12, '#fff'); letters(c, String(b.order), ...heart(b), 15); }
     }
     const at = new Map(g.game.blocks.map((b) => [b.id, b]));
+    const pairs = {};
+    for (const b of g.game.blocks) if (b.type === 'portal') (pairs[b.pair] ||= []).push(b);
+    for (const all of Object.values(pairs)) for (const [i, b] of all.entries()) if (i) { // where you come out
+      c.beginPath();
+      c.moveTo(...heart(all[i - 1]));
+      c.lineTo(...heart(b));
+      c.lineWidth = 3;
+      c.strokeStyle = `hsl(${b.pair * 67 + 200} 80% 60%)`;
+      c.setLineDash([4, 8]);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    for (const b of g.game.blocks) { // from who walks a route to where it begins
+      const [first] = (b.act === 'path' && routes[b.route]) || [];
+      if (!first) continue;
+      c.beginPath();
+      c.moveTo(...heart(b));
+      c.lineTo(...heart(first));
+      c.lineWidth = 3;
+      c.strokeStyle = '#ffffffaa';
+      c.setLineDash([3, 7]);
+      c.stroke();
+      c.setLineDash([]);
+    }
     for (const [from, to] of g.game.wires) {
+      if (from === to) { itself(c, at.get(from)); continue; }
       const isPicked = picked?.has(from) || picked?.has(to);
       wire(c, heart(at.get(from)), heart(at.get(to)), isPicked ? '#ffe14d' : '#ffffffcc');
     }
@@ -595,6 +767,8 @@ window.SpelBeeld = (() => {
       letters(c, text, x, y + 1, Array.isArray(sign) ? (text.length > 3 ? 14 : 17) : 21);
     }
   }
+  // A wire to itself: it is gone after use
+  const itself = (c, b) => { ball(c, (b.x + b.w) * U - 3, b.y * U + 3, 9, '#ffb3ba', 2); letters(c, '✕', (b.x + b.w) * U - 3, b.y * U + 4, 12); };
   // A wire hangs a little, and its arrow says which way the power goes. bend() is its middle, to click on
   const bend = ([x, y], [toX, toY]) => [(x + toX) / 2, (y + toY) / 2 + Math.min(60, Math.hypot(toX - x, toY - y) / 4) + 8];
   function wire(c, from, to, color) {
@@ -674,7 +848,7 @@ window.SpelBeeld = (() => {
     };
     const p = g.player;
     hole(p.x + p.w / 2, p.y + p.h / 2, g.game.dark);
-    for (const b of g.things) if (!b.gone && ['portal', 'key', 'finish', 'button', 'note'].includes(b.type)) hole(b.x + b.w / 2, b.y + b.h / 2, b.type === 'button' ? 1.1 : 0.8);
+    for (const b of g.things) if (!b.gone && b.seen !== false && ['portal', 'key', 'finish', 'button', 'note'].includes(b.type)) hole(b.x + b.w / 2, b.y + b.h / 2, b.type === 'button' ? 1.1 : 0.8);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.drawImage(night, 0, 0);
   }
@@ -701,9 +875,18 @@ window.SpelBeeld = (() => {
       c.fillRect(0, 0, w * U, h * U);
     }
     scenery(c, g, seen);
+    const show = (b, paint) => { // what is not visible: pale in the editor and with the wires on
+      if (b.seen !== false && !(isPlan && b.isWaiting)) return paint();
+      if (!isPlan && !wires) return null;
+      const old = c.globalAlpha;
+      c.globalAlpha = 0.35;
+      const later = paint();
+      c.globalAlpha = old;
+      return later;
+    };
     const isSeen = (b) => b.x < seen.x + seen.w + 1 && b.x + b.w > seen.x - 1 && b.y < seen.y + seen.h + 1 && b.y + b.h > seen.y - 2;
     const at = (b) => ({ x: b.x * U, y: b.y * U, w: b.w * U, h: b.h * U });
-    for (const b of g.game.blocks) if (GROUND[b.type] && b.type !== 'water' && isSeen(b)) GROUND[b.type](c, b, at(b), g, time, seen);
+    for (const b of g.game.blocks) if (GROUND[b.type] && b.type !== 'water' && isSeen(b)) show(b, () => GROUND[b.type](c, b, at(b), g, time, seen));
     if (control === 'car') arrows(c, g.fixed.routes[1]);
     if (control === 'jump' && seen.y + seen.h > h) { // a tall screen: no sky below the floor
       c.fillStyle = INK;
@@ -714,8 +897,10 @@ window.SpelBeeld = (() => {
     const order = control === 'jump' ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
     for (const b of order) {
       if (b.gone || !DRAW[b.type] || (!isSeen(b) && b.type !== 'sign')) continue;
-      const later = DRAW[b.type](c, b, at(b), g, time, chosen);
-      if (later) last.push(later);
+      const later = show(b, () => DRAW[b.type](c, b, at(b), g, time, chosen));
+      if (typeof later === 'function') last.push(later);
+      if (b.type === 'button' && b.price > 0 && !(b.on && b.mode === 'once') && b.seen !== false) price(c, b, g);
+      if (b.use && !isPlan && Motor.canUse(g, b)) last.push(() => bubble(c, matchMedia('(pointer: coarse)').matches ? say(['Gebruik', 'Use']) : 'E', (b.x + b.w / 2) * U, b.y * U - 8 - (b.type === 'button' ? 14 : 0)));
     }
     const alive = g.enemies.filter(isSeen);
     if (control === 'jump' || control === 'car') { for (const one of alive) enemy(c, one, g, time); if (hasPlayer) player(c, g, time, { parts, avatar }); }
@@ -725,7 +910,8 @@ window.SpelBeeld = (() => {
       if (hasPlayer) player(c, g, time, { parts, avatar });
       for (const one of alive) if (one.y + one.h > foot) enemy(c, one, g, time);
     }
-    for (const b of g.game.blocks) if (b.type === 'water' && isSeen(b)) GROUND.water(c, b, at(b), g, time);
+    GROUND.water(c, g.game.blocks.filter((b) => b.type === 'water' && b.seen !== false && isSeen(b)), g, time);
+    if (isPlan || wires) show({ seen: false }, () => GROUND.water(c, g.game.blocks.filter((b) => b.type === 'water' && b.seen === false && isSeen(b)), g, time));
     c.restore();
     if (isPlan) {
       plan(c, g, picked);

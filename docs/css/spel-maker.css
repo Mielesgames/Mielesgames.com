@@ -259,6 +259,22 @@
     color: white;
 }
 
+.maker-route {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    border: 2px dashed #8d7bc0;
+    border-radius: 8px;
+}
+.maker .maker-route h3,
+.maker .maker-route p {
+    margin: 0;
+}
+.maker-wire select {
+    width: auto;
+    min-width: 0;
+    margin-left: auto;
+}
 .maker-wire {
     display: flex;
     gap: 8px;
@@ -296,6 +312,19 @@
 }
 
 /* ---------- windows ---------- */
+.maker-field-one.is-yes {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+}
+.maker .maker-field-one.is-yes input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--green, #c4cd26);
+}
 .maker-dialog {
     width: min(560px, calc(100vw - 24px));
     max-height: calc(100dvh - 24px);

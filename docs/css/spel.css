@@ -368,6 +368,9 @@
 }
 
 .box-buttons {
+    display: flex;
+    align-items: end;
+    gap: 12px;
     position: absolute;
     right: 16px;
     bottom: 20px;
@@ -378,6 +381,10 @@
     height: 92px;
     border-radius: 50%;
     touch-action: none;
+}
+
+.box-buttons[hidden] {
+    display: none;
 }
 
 .box-over {

@@ -9,6 +9,7 @@
     ['/avatar', 'Het pashokje', 'The fitting room'],
     ['/winkel', 'De winkel', 'The shop'],
     ['/gereedschap', 'De gereedschapskist', 'The toolbox'],
+    ['/spel', 'De spellendoos', 'The game box'],
     ['/kippenschuur', 'De Kippenschuur', 'The Chicken Barn'],
     ['/komeetlus', 'Komeetlus', 'Comet Loop'],
     ['/bungelbrigade', 'De Bungelbrigade', 'The Dangle Brigade'],

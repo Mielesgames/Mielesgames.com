@@ -66,7 +66,7 @@
     key: () => tune(660, 880, 1100), unlock: () => tune(440, 660), door: () => beep(160, 110, 0.2), button: () => beep(700, 500, 0.06), portal: () => beep(900, 300, 0.15, { shape: 'sine', loud: 0.08 }),
     check: () => tune(523, 784), heart: () => tune(660, 990, 1320), gone: () => beep(500, 120, 0.14), hit: () => beep(240, 180, 0.04, { loud: 0.025 }), shoot: () => beep(900, 500, 0.05, { loud: 0.018 }),
     boom: () => beep(140, 40, 0.3, { shape: 'sawtooth', loud: 0.07 }), build: () => tune(330, 494), bite: () => beep(300, 100, 0.25, { shape: 'sawtooth', loud: 0.07 }), push: () => beep(120, 90, 0.09), undo: () => beep(400, 300, 0.06),
-    crash: () => beep(120, 60, 0.12, { shape: 'sawtooth', loud: 0.04 }), lap: () => tune(659, 880), count: () => beep(440, 440, 0.15), go: () => beep(880, 880, 0.4), passed: () => beep(300, 200, 0.3),
+    cut: () => beep(520, 260, 0.09, { loud: 0.03 }), appear: () => beep(300, 620, 0.1, { loud: 0.03 }), poor: () => tune(220, 180), crash: () => beep(120, 60, 0.12, { shape: 'sawtooth', loud: 0.04 }), lap: () => tune(659, 880), count: () => beep(440, 440, 0.15), go: () => beep(880, 880, 0.4), passed: () => beep(300, 200, 0.3),
     won: () => tune(523, 659, 784, 1047, 1319), lost: () => tune(392, 330, 262),
   };
   const TUNES = { ping: SOUNDS.key, good: SOUNDS.check, bad: SOUNDS.hurt, boom: SOUNDS.boom };
@@ -77,8 +77,9 @@
     if (kind === 'crash') { if (g.tick - lastCrash < 20) return; lastCrash = g.tick; }
     if (kind === 'tune') TUNES[which](); else SOUNDS[kind]?.();
     if (kind === 'coin') sparks.push({ x, y: y - 0.4, dx: 0, dy: -1.2, life: 1, text: `+${many}`, color: '#ffd84a', size: 20 });
+    if (kind === 'poor') sparks.push({ x, y: y - 0.7, dx: 0, dy: -0.8, life: 1, text: SpelBeeld.say(['Te weinig munten', 'Not enough coins']), color: '#ff9b9b', size: 18 });
     if (kind === 'boom') sparks.push({ x, y, dx: 0, dy: 0, life: 1, ring: size, color: '#ff9b3d', fast: 2.5 });
-    const burst = { gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], crash: [4, '#ffe58a'] }[kind];
+    const burst = { cut: [8, '#fff'], appear: [8, '#fff'], gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], crash: [4, '#ffe58a'] }[kind];
     if (!burst || isCalm) return;
     for (let i = 0; i < burst[0]; i += 1) {
       const angle = Math.random() * Math.PI * 2;
@@ -88,7 +89,7 @@
 
   // ---------- keys, mouse and fingers ----------
   const held = new Set();
-  const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump', KeyZ: 'undo', Backspace: 'undo' };
+  const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump', KeyE: 'use', KeyZ: 'undo', Backspace: 'undo' };
   const pressed = new Set(); // pressed since the last moment, so a quick tap counts too
   const stick = { x: 0, y: 0, id: null, fromX: 0, fromY: 0 };
   let click = null;
@@ -123,9 +124,9 @@
 
   // In a game where you point, the keys walk from place to place
   let marked = null;
-  const places = () => g.things.filter(({ type, gone }) => !gone && ['spot', 'button', 'note'].includes(type));
+  const places = () => g.things.filter((b) => (b.type === 'spot' && b.seen && !b.gone) || Motor.canClick(g, b));
   function point(key) {
-    const all = places();
+    const all = places().filter(({ seen }) => seen);
     if (!all.length) return;
     const now = all.find(({ id }) => id === marked);
     if (!now) { marked = all[0].id; return; }
@@ -149,7 +150,7 @@
     const y = event.clientY / view.scale + view.y;
     // On a phone a tile is smaller than a finger: the nearest one within 24 pixels is good too
     const away = (one) => Math.hypot(Math.max(one.x - x, 0, x - one.x - one.w), Math.max(one.y - y, 0, y - one.y - one.h)) * view.scale;
-    const b = places().filter((one) => (game.control === 'mouse' || one.type === 'note') && away(one) <= (event.pointerType === 'mouse' ? 0 : 24)).sort((one, other) => away(one) - away(other))[0];
+    const b = places().filter((one) => (one.seen || event.pointerType === 'mouse') && away(one) <= (event.pointerType === 'mouse' ? 0 : 24)).sort((one, other) => away(one) - away(other))[0];
     if (b) { marked = null; use(b); return; }
     if (game.control === 'mouse') { marked = null; choose(null); return; }
     if (event.pointerType === 'mouse' || stick.id !== null) return;
@@ -174,8 +175,9 @@
     $('stick').firstElementChild.style.transform = '';
   }
   for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, letGo);
+  const hasUse = () => game.control !== 'mouse' && game.blocks.some(({ use }) => use);
   function touchButtons() {
-    const list = { jump: [['jump', 'Spring', 'Jump']], step: [['undo', 'Terug', 'Undo']] }[game.control] || [];
+    const list = [...(hasUse() ? [['use', 'Gebruik', 'Use']] : []), ...({ jump: [['jump', 'Spring', 'Jump']], step: [['undo', 'Terug', 'Undo']] }[game.control] || [])];
     $('buttons').hidden = !isTouch || !list.length;
     $('buttons').replaceChildren(...list.map(([key, nl, en]) => {
       const el = button(both(nl, en), '', () => {});
@@ -235,7 +237,7 @@
       return el;
     }), button(both('Sluiten', 'Close'), '', () => choose(null)));
     placeTowers();
-    $('towers').querySelector('button:not(:disabled)')?.focus();
+    if (game.control === 'mouse') $('towers').querySelector('button:not(:disabled)')?.focus(); // else the keys are for walking
   }
   function placeTowers() {
     if (chosen === null) return;
@@ -260,7 +262,7 @@
       if (g.things.some(({ type }) => type === 'racer')) list.push(`<span>${both('Plek', 'Place')} ${Motor.placeNow(g)}</span>`);
     }
     if (Number.isFinite(g.lives)) list.push(`<span class="box-lives" aria-label="${g.lives} levens / lives">${g.lives > 5 ? `❤ ${g.lives}` : '❤'.repeat(g.lives)}</span>`);
-    if (g.money || game.money || g.things.some(({ type }) => type === 'coin')) list.push(`<span><i style="background:#f5c431"></i>${g.money}</span>`);
+    if (g.money || game.money || g.things.some(({ type, price }) => type === 'coin' || price > 0)) list.push(`<span><i style="background:#f5c431"></i>${g.money}</span>`);
     for (const [color, many] of Object.entries(g.keys)) if (many > 0) list.push(`<span>🔑 <i style="background:${color}"></i>${many > 1 ? many : ''}</span>`); // a clean colour, see spel-blokken.js
     if (game.control === 'step') list.push(`<span>${both('Stappen', 'Steps')} ${g.moves}</span>`);
     else if (game.control !== 'mouse') list.push(`<span>${clock(Math.floor(g.tick / 60))}</span>`);
@@ -278,7 +280,7 @@
     walk: ['Lopen met de pijltjes of WASD.', 'Walk with the arrows or WASD.', 'Sleep over het scherm om te lopen.', 'Drag over the screen to walk.'],
     step: ['Lopen en duwen met de pijltjes of WASD, Z is een stap terug, R is opnieuw.', 'Walk and push with the arrows or WASD, Z takes a step back, R starts over.', 'Sleep over het scherm om te lopen en te duwen.', 'Drag over the screen to walk and push.'],
     car: ['Gas en remmen met de pijltjes omhoog en omlaag, sturen met links en rechts.', 'Drive and brake with the arrows up and down, steer with left and right.', 'Sleep over het scherm: de auto rijdt die kant op.', 'Drag over the screen: the car goes that way.'],
-    mouse: ['Klik op een tegel om te bouwen. Met de pijltjes en spatie kan het ook.', 'Click a tile to build. The arrows and space work too.', 'Tik op een tegel om te bouwen.', 'Tap a tile to build.'],
+    mouse: ['Klik op een tegel om te bouwen.', 'Click a tile to build.', 'Tik op een tegel om te bouwen.', 'Tap a tile to build.'],
   };
   function over(title, texts, buttons) {
     const box = $('over');
@@ -303,7 +305,12 @@
       leave(),
     ]);
   }
-  const howTo = () => { const [nl, en, nlTouch, enTouch] = HOW[game.control]; return paragraph(isTouch ? both(nlTouch, enTouch) : both(nl, en), 'box-keys'); };
+  const howTo = () => {
+    const more = game.control !== 'mouse' && game.blocks.some(({ type }) => type === 'spot') ? HOW.mouse : ['', '', '', ''];
+    const use = hasUse() ? ['Met E gebruik je iets waar je bij staat.', 'With E you use what you stand at.', 'De knop Gebruik is voor deuren en knoppen waar je bij staat.', 'The button Use is for doors and buttons you stand at.'] : ['', '', '', ''];
+    const [nl, en, nlTouch, enTouch] = HOW[game.control].map((text, i) => [text, more[i], use[i]].filter(Boolean).join(' '));
+    return paragraph(isTouch ? both(nlTouch, enTouch) : both(nl, en), 'box-keys');
+  };
   function go() {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
     audio.resume();
