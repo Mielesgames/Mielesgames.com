@@ -1,0 +1,43 @@
+// The file of a game: .mggame. Made like .mgavatar (avatar-bestand.js), and it uses the same checksum and compression.
+//
+//   4 bytes  MGGM
+//   1 byte   version. Only goes up when an old site can not read the file at all anymore
+//   1 byte   1 = the rest is compressed (deflate-raw), 0 = it is not
+//   4 bytes  checksum (CRC-32) of the content
+//   content  the game as JSON: only settings, blocks and wires, see spel-blokken.js. Never code
+window.SpelBestand = (() => {
+  const EXTENSION = '.mggame';
+  const VERSION = 1;
+  const MAGIC = [0x4d, 0x47, 0x47, 0x4d]; // MGGM
+  const HEAD = 10;
+  const MAX_FILE = 1e6;
+  const MAX_CONTENT = 4e6; // what is in it, so a small file can not fill the memory
+  const { checksum, through } = window.AvatarBestand;
+
+  async function pack(input) {
+    const content = new TextEncoder().encode(JSON.stringify(Blokken.clean(input)));
+    const isSmall = typeof CompressionStream === 'function';
+    const rest = isSmall ? await through(content, new CompressionStream('deflate-raw')) : content;
+    const file = new Uint8Array(HEAD + rest.length);
+    file.set([...MAGIC, VERSION, isSmall ? 1 : 0]);
+    new DataView(file.buffer).setUint32(6, checksum(content));
+    file.set(rest, HEAD);
+    return new Blob([file], { type: 'application/octet-stream' });
+  }
+
+  // Throws when it is not a game, or a broken one
+  async function open(file) {
+    if (file.size > MAX_FILE) throw new Error('too big');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length <= HEAD || MAGIC.some((byte, i) => bytes[i] !== byte)) throw new Error('no game');
+    if (bytes[4] > VERSION) throw new Error('newer');
+    const rest = bytes.slice(HEAD);
+    if (!bytes[5] && rest.length > MAX_CONTENT) throw new Error('too big');
+    const content = bytes[5] ? await through(rest, new DecompressionStream('deflate-raw'), MAX_CONTENT)
+      .catch((problem) => { throw problem.message === 'too big' ? problem : new Error('broken'); }) : rest;
+    if (checksum(content) !== new DataView(bytes.buffer).getUint32(6)) throw new Error('broken');
+    return Blokken.clean(JSON.parse(new TextDecoder().decode(content)));
+  }
+
+  return { EXTENSION, pack, open };
+})();

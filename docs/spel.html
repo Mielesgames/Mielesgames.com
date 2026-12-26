@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Game box - Mielesgames" data-nl="Spellendoos - Mielesgames">Game box - Mielesgames</title>
+  <!-- Not finished yet: no page links to this one, and Google may not show it -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2e1f51">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="darkreader-lock">
+  <meta name="description" content="Play games that are made of blocks.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/avatar-bestand.js" defer></script>
+  <script src="js/spel-blokken.js" defer></script>
+  <script src="js/spel-bestand.js" defer></script>
+  <script src="js/spel-motor.js" defer></script>
+  <script src="js/spel-beeld.js" defer></script>
+  <script src="js/spel-voorbeelden.js" defer></script>
+  <script src="js/spel.js" defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/spel.css">
+</head>
+<body class="game-box">
+  <main class="box-menu" id="menu">
+    <a class="back" href="/games"><span lang="en">Back to the arcade</span><span lang="nl">Terug naar de arcade</span></a>
+    <h1><span lang="en">Game box</span><span lang="nl">Spellendoos</span></h1>
+    <p><span lang="en">Five games of five kinds, all made with the same blocks and wires. Your avatar plays along.</span><span lang="nl">Vijf games van vijf soorten, allemaal gemaakt met dezelfde blokken en draadjes. Je avatar speelt mee.</span></p>
+    <ul class="box-games" id="games"></ul>
+    <div class="box-open">
+      <button class="pixel-button gold" type="button" id="open"><span lang="en">Open a .mggame</span><span lang="nl">Open een .mggame</span></button>
+      <input type="file" id="file" accept=".mggame" hidden>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </main>
+
+  <section class="box-stage" id="stage" hidden>
+    <canvas id="screen" tabindex="0"></canvas>
+    <div class="box-top">
+      <button type="button" id="pause" aria-label="Pauze / Pause">❚❚</button>
+      <p class="box-hud" id="hud"></p>
+    </div>
+    <p class="box-says" id="says" role="status"></p>
+    <p class="box-count" id="count" aria-hidden="true"></p>
+    <div class="box-towers" id="towers" role="dialog" aria-label="Toren / Tower" hidden></div>
+    <div class="box-stick" id="stick" hidden><i></i></div>
+    <div class="box-buttons" id="buttons" hidden></div>
+    <div class="box-over" id="over" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden></div>
+  </section>
+</body>
+</html>

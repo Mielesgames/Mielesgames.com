@@ -26,6 +26,17 @@
     justify-content: center;
 }
 
+/* A whole avatar: also a row of buttons above the paper. Left and right apart is three boxes next to each other */
+@media (min-width: 1001px) {
+    .tekenen.is-sheet {
+        grid-template-columns: minmax(0, 230px) minmax(0, min(100vh - 166px, 100vw - 620px)) minmax(0, 340px);
+    }
+
+    .tekenen.is-sheet:has([data-is="pair"]:not(:checked)) {
+        grid-template-columns: minmax(0, 230px) minmax(0, min(150vh - 249px, 100vw - 620px)) minmax(0, 340px);
+    }
+}
+
 .tekenen::backdrop {
     background: var(--dark-purple);
 }
@@ -51,9 +62,27 @@
     font: 600 18px/1.1 var(--pixel-font);
 }
 
-.tekenen-paper {
+.tekenen-middle {
     grid-area: paper;
     align-self: start;
+}
+
+.tekenen-zoom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.tekenen-zoom[hidden] {
+    display: none;
+}
+
+.tekenen-zoom button {
+    flex: 1 1 auto;
+}
+
+.tekenen-paper {
     border: 6px solid #1a1130;
     background: conic-gradient(#efe9dc 25%, #e3dccb 0 50%, #efe9dc 0 75%, #e3dccb 0) 0 0 / 24px 24px;
 }
@@ -104,6 +133,7 @@
     font-size: 15px;
 }
 
+.tekenen-zoom button,
 .tekenen-row button {
     min-height: 44px;
     padding: 6px 4px 9px;
@@ -115,10 +145,12 @@
     cursor: pointer;
 }
 
+.tekenen-zoom button:hover,
 .tekenen-row button:hover {
     background: #5b4790;
 }
 
+.tekenen-zoom button[aria-pressed="true"],
 .tekenen-row button[aria-pressed="true"] {
     background: var(--yellow);
     box-shadow: inset 0 -4px #8d9410;

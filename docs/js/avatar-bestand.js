@@ -174,5 +174,5 @@ window.AvatarBestand = (() => {
     return avatar;
   }
 
-  return { EXTENSION, pack, open, unpack };
+  return { EXTENSION, pack, open, unpack, checksum, through }; // the last two are for spel-bestand.js too
 })();

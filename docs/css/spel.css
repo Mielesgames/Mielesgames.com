@@ -1,0 +1,328 @@
+/* The game box: choosing and playing a .mggame. js/spel.js */
+.game-box {
+    min-height: 100dvh;
+    margin: 0;
+    background: var(--dark-purple);
+    color: white;
+}
+
+.game-box [hidden] {
+    display: none !important;
+}
+
+.box-menu {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+}
+
+.box-menu h1 {
+    margin: 20px 0 8px;
+    font: 600 48px/1.1 var(--pixel-font);
+}
+
+.box-menu > p {
+    max-width: 60ch;
+    margin: 0 0 24px;
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.box-menu .back {
+    display: inline-block;
+    padding: 10px 0;
+    color: #d8cdf5;
+    font: 600 18px/1.1 var(--pixel-font);
+}
+
+.box-games {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.box-games li {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    background: var(--purple);
+}
+
+.box-games canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+}
+
+.box-games div {
+    padding: 14px 16px 4px;
+}
+
+.box-games h2 {
+    margin: 0 0 6px;
+    font: 600 24px/1.1 var(--pixel-font);
+}
+
+.box-games small {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--yellow);
+    font: 600 16px/1.1 var(--pixel-font);
+}
+
+.box-games p {
+    margin: 0;
+    line-height: 1.4;
+}
+
+.box-games footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    padding: 12px 16px 16px;
+}
+
+.box-games .pixel-button {
+    min-height: 52px;
+    padding: 6px 22px 12px;
+    font-size: 22px;
+}
+
+.box-link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #d8cdf5;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.box-open {
+    margin-top: 28px;
+}
+
+.game-box button:focus-visible,
+.box-menu a:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 2px;
+}
+
+/* ---------- playing ---------- */
+.box-stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #1c1230;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.box-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: 0;
+}
+
+.box-top {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    pointer-events: none;
+}
+
+.box-top button,
+.box-buttons button {
+    min-width: 48px;
+    min-height: 48px;
+    border: 2px solid #ffffff66;
+    border-radius: 12px;
+    background: #120b24cc;
+    color: white;
+    font: 600 18px/1 var(--pixel-font);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.box-hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.box-hud > span {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: #120b24cc;
+    font: 600 20px/1 var(--pixel-font);
+    font-variant-numeric: tabular-nums;
+}
+
+.box-hud .box-lives {
+    color: #ff7088;
+}
+
+.box-hud i {
+    width: 14px;
+    height: 14px;
+    border: 2px solid white;
+    border-radius: 50%;
+}
+
+.box-says {
+    position: absolute;
+    top: 68px;
+    left: 50%;
+    width: max-content;
+    max-width: min(560px, 92vw);
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: #120b24e6;
+    font: 600 20px/1.25 var(--pixel-font);
+    text-align: center;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.box-says:empty,
+.box-count:empty {
+    display: none;
+}
+
+.box-count {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--yellow);
+    font: 600 min(30vw, 200px)/1 var(--pixel-font);
+    text-shadow: 0 6px #120b24;
+    pointer-events: none;
+}
+
+.box-towers {
+    position: absolute;
+    display: grid;
+    gap: 6px;
+    width: 230px;
+    padding: 8px;
+    border-radius: 12px;
+    background: #120b24f2;
+}
+
+.box-towers button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+    min-height: 48px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--purple);
+    color: white;
+    font: 600 18px/1.1 var(--pixel-font);
+    text-align: left;
+    cursor: pointer;
+}
+
+.box-towers button:hover:not(:disabled) {
+    background: #5b4790;
+}
+
+.box-towers button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.box-towers small {
+    grid-column: 1 / -1;
+    font: 14px/1.2 Helvetica, Arial, sans-serif;
+}
+
+.box-stick {
+    position: absolute;
+    width: 128px;
+    height: 128px;
+    margin: -64px 0 0 -64px;
+    border: 3px solid #ffffff77;
+    border-radius: 50%;
+    background: #120b2466;
+    pointer-events: none;
+}
+
+.box-stick i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+    border-radius: 50%;
+    background: #ffffffaa;
+}
+
+.box-buttons {
+    position: absolute;
+    right: 16px;
+    bottom: 20px;
+}
+
+.box-buttons button {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    touch-action: none;
+}
+
+.box-over {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    padding: 20px;
+    overflow: auto;
+    background: #120b24d9;
+    text-align: center;
+    touch-action: auto;
+}
+
+.box-over h2 {
+    margin: 0;
+    font: 600 clamp(34px, 8vw, 56px)/1.05 var(--pixel-font);
+}
+
+.box-over p {
+    max-width: 46ch;
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.45;
+}
+
+.box-over .pixel-button {
+    min-width: 260px;
+}
+
+.box-keys {
+    color: #d8cdf5;
+}

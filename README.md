@@ -132,6 +132,24 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 
 The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`. Sans sits on the bench and stands up when you click him (`docs/js/home.js`), his images are in `docs/assets/Sans/`. Which pictures are not drawn by hand yet is in `TEKENLIJST.md` (Dutch).
 
+## Games made of blocks: `.mggame`
+
+`/spel` (`docs/spel.html`) plays a `.mggame`: a game made of blocks with wires between them, without any code. **It is not finished**: there is no editor yet, no page links to it, and Google does not show it.
+
+| File | What it does |
+| --- | --- |
+| `docs/js/spel-blokken.js` | All blocks with their settings and inputs, the settings of a game, and `Blokken.clean()` that makes a file from anybody safe |
+| `docs/js/spel-bestand.js` | The file itself, made like `.mgavatar` |
+| `docs/js/spel-motor.js` | What every block does. It knows nothing about the screen, so a test can play without a browser |
+| `docs/js/spel-beeld.js` | What every block looks like |
+| `docs/js/spel.js`, `docs/css/spel.css` | The page: menu, keys, fingers, sound, towers and the end screen |
+| `docs/js/spel-voorbeelden.js` | Five example games of five kinds: a platformer, a maze, a race, a puzzle and tower defence |
+
+- **Wires**: a block that is on sends power through its wires. In a game T shows them. Power takes one moment (1/60 of a second) per block, so a circle of wires cannot hang.
+- **A new block**: a line in `BLOCKS`, a `case` in `runThing()` and a function in `DRAW`. The names are in the files of visitors: never change or reuse one.
+- **The kind of game** is a setting: `control` (jump, walk, step, car or mouse), `camera`, `gravity`, `dark`, `lives` and `money`.
+- Texts of a game are always shown as text and never as HTML, because the maker can be anybody. These games earn no Miebux.
+
 ## Avatars
 
 On `/avatar` visitors build an avatar from 6 parts: head, torso, right arm, left arm, right leg and left leg. It is saved in the browser and can be exported and imported as a `.mgavatar` file: a small format of our own, described at the top of `docs/js/avatar-bestand.js`. The old `.json` files can still be imported.
@@ -140,7 +158,8 @@ A visitor can have 12 avatars (`localStorage`, key `avatars`). The one they are 
 
 **Drawing your own parts.** `docs/js/tekenen.js` and `docs/css/tekenen.css` are the drawing tool: `Tekenen.open()` on top of one of the body types in `BODIES` in `docs/js/avatar.js`.
 
-- A drawing of an arm or a leg fits on both sides, so a whole avatar is 4 drawings.
+- With a `part` you draw one part. Without it you get a sheet with a box for every part, to draw a whole avatar at once (`SHEET`). An empty box costs nothing and leaves that part as it is.
+- A drawing of an arm or a leg fits on both sides, so a whole avatar is 4 drawings. On the sheet left and right can be different too.
 - Drawings are in `localStorage` as `tekening-<id>`, at most 60. `Avatar.drawings` reads and writes them. A part that is drawn has `drawing: '<id>'` and keeps the item `Template`.
 - With an account they are the same on every device (`/api/tekening`, table `drawings`).
 - **Nobody else sees a drawing**: others get the ordinary part. That stays so until visitors can report something.

@@ -460,19 +460,20 @@
       target.parts[p].drawing = id;
     }
   }
-  function openDrawing(one) {
+  function openDrawing(one, isWhole = false) {
     Tekenen.open({
       avatar,
-      part,
+      part: isWhole ? null : part,
       one,
-      done(id, parts) {
-        draw(avatar, parts, id);
+      done(drawn) {
+        for (const { id, parts } of drawn) draw(avatar, parts, id);
         changed();
         say(both('Je tekening zit op je avatar.', 'Your drawing is on your avatar.'));
         Eggs.unlock('zelfgetekend');
       },
     });
   }
+  $('draw-whole').addEventListener('click', () => openDrawing(null, true));
   function showDrawing(one) {
     const box = $('drawing-actions');
     const button = (text, action) => {

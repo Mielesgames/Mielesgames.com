@@ -607,14 +607,14 @@
   }
 
   // The parts back to front, each with its picture and frame. The editor uses this to find which part you click.
-  // draft: a drawing that is not finished, for js/tekenen.js: {parts: ['rightArm'], body, picture: a canvas}
+  // draft: a drawing that is not finished, for js/tekenen.js: {pictures: {rightArm: a canvas}, body}
   async function layers(avatar, draft = null) {
     avatar = clean(avatar);
     const drawnOn = {};
     const pics = await Promise.all(ORDER.map(async (part) => {
-      if (draft?.parts.includes(part)) {
+      if (draft?.pictures[part]) {
         drawnOn[part] = BODIES[draft.body];
-        return draft.picture;
+        return draft.pictures[part];
       }
       const drawing = drawingOf(avatar, part);
       const own = drawing && await drawnPicture(drawing.id);

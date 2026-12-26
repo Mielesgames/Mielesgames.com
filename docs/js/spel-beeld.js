@@ -1,0 +1,691 @@
+// What a .mggame looks like: every block of spel-blokken.js on a canvas. It only reads the game, spel-motor.js changes it.
+//
+//   SpelBeeld.draw(ctx, g, { width, height, time, parts, avatar, wires, sparks, chosen })   gives back { scale, x, y }
+//
+// Everything is drawn in units of U for one cell, the scale makes it fit. A new block: a function in DRAW.
+window.SpelBeeld = (() => {
+  const U = 40;
+  const INK = '#1c1230';
+  const TAU = Math.PI * 2;
+  const isDutch = () => document.documentElement.lang !== 'en';
+  const say = (words) => (Array.isArray(words) ? words[isDutch() ? 0 : 1] || words[0] || words[1] : words);
+  const SKIES = { day: ['#8fd3f4', '#d8f3ff'], night: ['#141233', '#3a2c6b'], cave: ['#241c38', '#241c38'], grass: ['#7cb35a', '#7cb35a'], floor: ['#d9d2e6', '#d9d2e6'], kitchen: ['#ffe9c4', '#ffd199'] };
+
+  const mix = (hex, by) => { // lighter or darker, by from -1 to 1
+    const goal = by > 0 ? 255 : 0;
+    return `#${[1, 3, 5].map((i) => { const part = parseInt(hex.slice(i, i + 2), 16); return Math.round(part + (goal - part) * Math.abs(by)).toString(16).padStart(2, '0'); }).join('')}`;
+  };
+  const box = (c, x, y, w, h, color, { line = 2.5, round = 4, edge = INK } = {}) => {
+    c.beginPath();
+    c.roundRect(x, y, w, h, round);
+    c.fillStyle = color;
+    c.fill();
+    if (line) { c.lineWidth = line; c.strokeStyle = edge; c.stroke(); }
+  };
+  const ball = (c, x, y, r, color, line = 2.5) => {
+    c.beginPath();
+    c.arc(x, y, r, 0, TAU);
+    c.fillStyle = color;
+    c.fill();
+    if (line) { c.lineWidth = line; c.strokeStyle = INK; c.stroke(); }
+  };
+  const letters = (c, text, x, y, size, color = INK, align = 'center') => {
+    c.font = `600 ${size}px "Pixelify Sans", monospace`;
+    c.textAlign = align;
+    c.textBaseline = 'middle';
+    c.fillStyle = color;
+    c.fillText(text, x, y);
+  };
+  function lines(c, text, wide) { // where a text goes on to the next line
+    const out = [];
+    for (const word of String(text).split(' ')) {
+      const last = out.at(-1);
+      if (last !== undefined && c.measureText(`${last} ${word}`).width <= wide) out[out.length - 1] = `${last} ${word}`;
+      else out.push(word);
+    }
+    return out;
+  }
+  const dots = (x, y) => ((x * 73 + y * 151) % 97) / 97; // always the same chance for a cell
+  const eyes = (c, x, y, look, isAngry) => {
+    for (const side of [-1, 1]) {
+      ball(c, x + side * 6, y, 5, '#fff', 1.5);
+      ball(c, x + side * 6 + look * 2, y + 0.5, 2.2, INK, 0);
+      if (isAngry) { c.beginPath(); c.moveTo(x + side * 11, y - 9); c.lineTo(x + side * 2, y - 5); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); }
+    }
+  };
+
+  // ---------- the ground. x, y, w and h are in units of U ----------
+  const isSide = (g) => g.game.control === 'jump';
+  const GROUND = {
+    wall(c, b, { x, y, w, h }, g) {
+      c.fillStyle = b.color;
+      c.fillRect(x, y, w, h);
+      const dark = mix(b.color, -0.22);
+      const light = mix(b.color, 0.18);
+      if (b.look === 'brick') {
+        c.fillStyle = dark;
+        for (let row = 0; row * 20 < h; row += 1) {
+          c.fillRect(x, y + row * 20 + 17, w, 3);
+          for (let at = row % 2 ? 20 : 0; at <= w; at += 40) if (at > 0 && at < w) c.fillRect(x + at - 1.5, y + row * 20, 3, 18);
+        }
+      } else if (b.look === 'wood') {
+        c.fillStyle = dark;
+        for (let at = 20; at < h; at += 20) c.fillRect(x, y + at - 1, w, 2);
+        for (let at = 0; at < w; at += U) c.fillRect(x + at + dots(at, y) * 30, y + 4 + (at % 80 ? 20 : 0), 12, 2);
+      } else if (b.look === 'hedge') {
+        for (let row = 0; row < h / U; row += 1) for (let at = 0; at < w / U; at += 1) for (let n = 0; n < 3; n += 1) ball(c, x + at * U + 8 + dots(at + n, row) * 26, y + row * U + 8 + dots(row + n * 3, at) * 26, 5, n % 2 ? light : dark, 0);
+      }
+      if (b.look === 'grass' || (isSide(g) && b.look !== 'plain' && h > U)) {
+        c.fillStyle = b.look === 'grass' ? '#62b04a' : light;
+        c.fillRect(x, y, w, b.look === 'grass' ? 11 : 6);
+      }
+      if (!isSide(g)) { // from above: a front, so it stands up
+        c.fillStyle = light;
+        c.fillRect(x, y, w, 5);
+        c.fillStyle = '#0003';
+        c.fillRect(x, y + h, w, 6);
+      }
+      c.lineWidth = 2.5;
+      c.strokeStyle = mix(b.color, -0.5);
+      c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    },
+    ice(c, b, { x, y, w, h }) {
+      box(c, x, y, w, h, '#b7ecff', { round: 2, edge: '#5fa8c9' });
+      c.fillStyle = '#ffffffb0';
+      for (let at = 8; at < w; at += U) { c.beginPath(); c.moveTo(x + at, y + 16); c.lineTo(x + at + 12, y + 4); c.lineTo(x + at + 18, y + 4); c.lineTo(x + at + 6, y + 16); c.fill(); }
+    },
+    lava(c, b, { x, y, w, h }, g, time) {
+      const top = isSide(g) ? 8 : 0;
+      c.beginPath();
+      c.moveTo(x, y + h);
+      c.lineTo(x, y + top);
+      for (let at = 0; at <= w; at += 8) c.lineTo(x + at, y + top + (isSide(g) ? Math.sin(at / 14 + time * 2.5) * 3 : 0));
+      c.lineTo(x + w, y + h);
+      c.fillStyle = b.color;
+      c.fill();
+      for (let at = 0; at < w / U; at += 1) for (let row = 0; row < h / U; row += 1) {
+        const phase = (time * 0.5 + dots(at, row)) % 1;
+        ball(c, x + at * U + 8 + dots(at, 3) * 24, y + row * U + 32 - phase * 20, 5 * Math.sin(phase * Math.PI), mix(b.color, 0.4), 0);
+      }
+    },
+    water(c, b, { x, y, w, h }, g, time) {
+      c.fillStyle = isSide(g) ? '#3b9ddd99' : '#3b9ddd';
+      c.fillRect(x, y, w, h);
+      c.strokeStyle = '#d4f1ff';
+      c.lineWidth = 3;
+      for (let row = isSide(g) ? 0 : 0.5; row < (isSide(g) ? 0.5 : h / U); row += 1) {
+        c.beginPath();
+        for (let at = 0; at <= w; at += 6) c.lineTo(x + at, y + row * U + 3 + Math.sin(at / 11 + time * 2 + row) * 2.5);
+        c.stroke();
+      }
+    },
+    ladder(c, b, { x, y, w, h }) {
+      c.strokeStyle = '#8a5a2b';
+      c.lineWidth = 5;
+      c.beginPath();
+      for (const at of [8, w - 8]) { c.moveTo(x + at, y); c.lineTo(x + at, y + h); }
+      for (let at = 7; at < h; at += 13) { c.moveTo(x + 8, y + at); c.lineTo(x + w - 8, y + at); }
+      c.stroke();
+    },
+    mud(c, b, { x, y, w, h }, g, time, view) {
+      c.fillStyle = b.color;
+      c.fillRect(x, y, w, h);
+      c.fillStyle = mix(b.color, -0.15);
+      for (let row = Math.max(0, Math.floor(view.y - y / U)); row < Math.min(h / U, view.y + view.h - y / U); row += 1) for (let at = Math.max(0, Math.floor(view.x - x / U)); at < Math.min(w / U, view.x + view.w - x / U); at += 1) {
+        const left = x + at * U + dots(at, row) * 28;
+        const top = y + row * U + dots(row, at) * 28;
+        c.fillRect(left, top, 3, 9);
+        c.fillRect(left + 5, top + 3, 3, 6);
+      }
+    },
+    road(c, b, { x, y, w, h }) {
+      c.fillStyle = b.color;
+      c.fillRect(x, y, w, h);
+    },
+  };
+
+  // ---------- everything else ----------
+  const middle = ({ x, y, w, h }) => [x + w / 2, y + h / 2];
+  const DRAW = {
+    sign(c, b, { x, y, w, h }, g) {
+      const text = say(b.text);
+      if (!isSide(g)) { box(c, x + 4, y + 8, w - 8, h - 14, '#c98f4e'); letters(c, '…', x + w / 2, y + h / 2 - 3, 18); }
+      else {
+        c.fillStyle = '#7a4b22';
+        c.fillRect(x + w / 2 - 3, y + h - 6, 6, U + 6);
+        box(c, x, y, w, h - 4, '#c98f4e');
+        letters(c, '!', x + w / 2, y + h / 2 - 1, 24);
+      }
+      const p = g.player;
+      if (g.game.control !== 'mouse' && Math.hypot(p.x + p.w / 2 - b.x - b.w / 2, p.y + p.h / 2 - b.y - b.h / 2) > 3.2) return null;
+      return () => bubble(c, text, x + w / 2, y - 8); // on top of everything
+    },
+    lift(c, b, { x, y, w, h }) {
+      box(c, x, y, w, h * 0.55, b.color);
+      c.fillStyle = mix(b.color, -0.25);
+      for (let at = 10; at < w - 8; at += 20) c.fillRect(x + at, y + 7, 8, 8);
+    },
+    belt(c, b, { x, y, w, h }, g, time) {
+      box(c, x, y, w, h, '#4a4a58');
+      c.save();
+      c.beginPath();
+      c.rect(x + 3, y + 3, w - 6, h - 6);
+      c.clip();
+      c.strokeStyle = b.isOn ? '#f1c40f' : '#777';
+      c.lineWidth = 4;
+      const way = Math.sign(b.speed) || 1;
+      const move = b.isOn ? ((time * b.speed * U) % 20 + 20) % 20 : 0;
+      for (let at = -20; at < w + 20; at += 20) { c.beginPath(); c.moveTo(x + at + move - way * 4, y + 5); c.lineTo(x + at + move + way * 3, y + 11); c.lineTo(x + at + move - way * 4, y + 17); c.stroke(); }
+      c.restore();
+    },
+    spring(c, b, { x, y, w, h }, g) {
+      const press = Math.max(0, 1 - (g.tick - (b.hit ?? -99)) / 18);
+      const top = y + h * 0.45 - press * 14;
+      c.strokeStyle = '#9aa3b5';
+      c.lineWidth = 4;
+      c.beginPath();
+      for (let i = 0; i <= 5; i += 1) c.lineTo(x + w / 2 + (i % 2 ? 9 : -9), y + h - 3 - ((y + h - 3 - top) * i) / 5);
+      c.stroke();
+      box(c, x + 3, top - 5, w - 6, 9, '#ff5f7e');
+    },
+    portal(c, b, { x, y, w, h }, g, time) {
+      const color = `hsl(${b.pair * 67 + 200} 80% 60%)`;
+      const [mx, my] = middle({ x, y, w, h });
+      for (let i = 3; i > 0; i -= 1) {
+        c.beginPath();
+        c.ellipse(mx, my, (w / 2) * (i / 3) * (0.86 + Math.sin(time * 3 + i) * 0.06), (h / 2) * (i / 3), time * (i % 2 ? 1 : -1) * 0.4, 0, TAU);
+        c.fillStyle = i % 2 ? color : '#fff9';
+        c.fill();
+      }
+    },
+    crate(c, b, { x, y, w, h }) {
+      box(c, x + 1, y + 1, w - 2, h - 2, b.color);
+      c.strokeStyle = mix(b.color, -0.35);
+      c.lineWidth = 4;
+      c.strokeRect(x + 7, y + 7, w - 14, h - 14);
+      c.beginPath();
+      c.moveTo(x + 9, y + h - 9);
+      c.lineTo(x + w - 9, y + 9);
+      c.stroke();
+    },
+    door(c, b, { x, y, w, h }) {
+      const isTall = h >= w;
+      const gone = b.gap * 0.86;
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+      const at = isTall ? { x, y: y - h * gone, w, h } : { x: x - w * gone, y, w, h };
+      box(c, at.x + 2, at.y + 1, at.w - 4, at.h - 2, b.color);
+      c.fillStyle = mix(b.color, -0.25);
+      if (isTall) for (let row = 8; row < h - 8; row += 20) c.fillRect(at.x + 8, at.y + row, w - 16, 7);
+      else for (let row = 8; row < w - 8; row += 20) c.fillRect(at.x + row, at.y + 8, 7, h - 16);
+      c.restore();
+    },
+    wind(c, b, { x, y, w, h }, g, time) {
+      if (!b.isOn) return;
+      const angle = Math.atan2(b.dy, b.dx);
+      const isCar = g.game.control === 'car';
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+      if (isCar) { c.fillStyle = '#ffce3a55'; c.fillRect(x, y, w, h); }
+      c.strokeStyle = isCar ? '#ffe27a' : '#ffffffaa';
+      c.lineWidth = isCar ? 6 : 3;
+      for (let row = 0; row < h / U; row += 1) for (let at = 0; at < w / U; at += 1) {
+        c.save();
+        const part = ((time * 1.6 + (isCar ? at / 3 : dots(at, row))) % 1) - 0.5;
+        c.translate(x + (at + 0.5) * U, y + (row + 0.5) * U);
+        c.rotate(angle);
+        c.globalAlpha = 1 - Math.abs(part) * 1.8;
+        c.beginPath();
+        if (isCar) { c.moveTo(-8, -12); c.lineTo(6, 0); c.lineTo(-8, 12); } else { c.moveTo(part * U - 10, 0); c.lineTo(part * U + 10, 0); }
+        c.stroke();
+        c.restore();
+      }
+      c.restore();
+    },
+    button(c, b, { x, y, w, h }, g, time) {
+      const down = b.on || b.isIn;
+      const text = say(b.text);
+      if (g.game.control === 'mouse') {
+        const isDone = b.on && b.mode === 'once';
+        box(c, x + 3, y + 10, w - 6, h - 13, mix(b.color, -0.35), { round: 10 });
+        box(c, x + 3, y + (isDone ? 9 : 3), w - 6, h - 13, isDone ? mix(b.color, -0.2) : b.color, { round: 10 });
+        letters(c, text || '●', x + w / 2, y + h / 2 + (isDone ? 2 : -4), 26, '#fff');
+        if (!isDone) { c.globalAlpha = 0.5 + Math.sin(time * 4) * 0.4; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.roundRect(x - 2, y - 2, w + 4, h + 2, 13); c.stroke(); c.globalAlpha = 1; }
+        return;
+      }
+      if (isSide(g)) {
+        box(c, x + 4, y + h - (down ? 7 : 13), w - 8, 14, b.color);
+        box(c, x + 1, y + h - 5, w - 2, 5, '#5d5470');
+      } else {
+        box(c, x + 4, y + 4, w - 8, h - 8, '#5d5470', { round: 8 });
+        ball(c, x + w / 2, y + h / 2, down ? 9 : 12, down ? mix(b.color, 0.45) : b.color);
+      }
+      if (text) letters(c, text, x + w / 2, y - 8, 14, g.game.sky === 'cave' || g.game.sky === 'night' ? '#fff' : INK);
+    },
+    key(c, b, { x, y, w, h }, g, time) {
+      const [mx, my] = middle({ x, y, w, h });
+      c.save();
+      c.translate(mx, my + Math.sin(time * 3) * 3);
+      c.fillStyle = b.color;
+      c.strokeStyle = INK;
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.roundRect(-3, -3.5, 19, 7, 2);
+      c.roundRect(6, 1, 4, 8, 1);
+      c.roundRect(12, 1, 4, 7, 1);
+      c.stroke();
+      c.fill();
+      c.beginPath();
+      c.arc(-7, 0, 8, 0, TAU);
+      c.arc(-7, 0, 3, 0, TAU, true);
+      c.fill();
+      c.stroke();
+      c.restore();
+    },
+    lock(c, b, { x, y, w, h }) {
+      box(c, x + 1, y + 1, w - 2, h - 2, mix(b.color, -0.1));
+      const [mx, my] = middle({ x, y, w, h });
+      ball(c, mx, my - 4, 6, INK, 0);
+      c.beginPath();
+      c.moveTo(mx - 3, my - 3);
+      c.lineTo(mx + 3, my - 3);
+      c.lineTo(mx + 5, my + 11);
+      c.lineTo(mx - 5, my + 11);
+      c.fill();
+    },
+    turret(c, b, { x, y, w, h }) { tower(c, middle({ x, y, w, h }), b.aim || 0, '#7f8c9b', 1); },
+    spot(c, b, { x, y, w, h }, g, time, chosen) {
+      box(c, x + 3, y + 3, w - 6, h - 6, '#a9b08f', { round: 7, edge: '#69704f' });
+      if (b.level) return void tower(c, middle({ x, y, w, h }), b.aim, { arrow: '#c0392b', ice: '#38a3d6', bomb: '#3d3d4d' }[b.tower], b.level, b.tower);
+      if (chosen !== b.id) letters(c, '+', x + w / 2, y + h / 2 - 1, 26, g.money >= b.cost ? '#fff' : '#69704f');
+    },
+    base(c, b, { x, y, w, h }) {
+      const part = b.health / b.most;
+      if (b.look === 'castle') {
+        box(c, x + 4, y + 14, w - 8, h - 16, '#9aa3b5');
+        for (let at = 0; at < 3; at += 1) box(c, x + 4 + (at * (w - 8)) / 2.6, y + 4, (w - 8) / 4.4, 14, '#9aa3b5');
+        box(c, x + w / 2 - 8, y + h - 24, 16, 22, '#5a3b22', { round: 8 });
+      } else { // a cake, and every bite is a piece less
+        const [mx, my] = middle({ x, y, w, h });
+        const r = Math.min(w, h) * 0.44;
+        ball(c, mx, my + 5, r + 4, '#fff');
+        for (const [down, color] of [[5, '#a0603a'], [0, '#ff9dbb']]) { c.beginPath(); c.moveTo(mx, my + down); c.arc(mx, my + down, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, part)); c.closePath(); c.fillStyle = color; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); }
+        for (let i = 0; i < b.most && i < 12; i += 1) { const angle = -Math.PI / 2 + ((i + 0.5) / Math.min(12, b.most)) * TAU; if ((i + 0.5) / Math.min(12, b.most) < part) ball(c, mx + Math.cos(angle) * r * 0.72, my + Math.sin(angle) * r * 0.72, 4.5, '#d6283f', 1.5); }
+      }
+      bar(c, x + w / 2, y - 7, w * 0.8, part);
+    },
+    racer(c, b, at) { car(c, middle(at), b.angle, b.color); },
+    spikes(c, b, { x, y, w, h }) {
+      const up = b.isOn ? 1 : 0.2;
+      c.fillStyle = '#c3cad6';
+      c.strokeStyle = INK;
+      c.lineWidth = 2;
+      for (let at = 0; at < w - 5; at += U / 3) { c.beginPath(); c.moveTo(x + at + 1, y + h); c.lineTo(x + at + U / 6, y + h - h * 0.6 * up); c.lineTo(x + at + U / 3 - 1, y + h); c.closePath(); c.fill(); c.stroke(); }
+    },
+    finish(c, b, { x, y, w, h }, g, time) {
+      if (g.game.control === 'car') {
+        for (let row = 0; row < h / 10; row += 1) for (let at = 0; at < w / 10; at += 1) { c.fillStyle = (row + at) % 2 ? '#fff' : INK; c.fillRect(x + at * 10, y + row * 10, 10, 10); }
+        return;
+      }
+      if (b.isOpen === false) c.globalAlpha = 0.4;
+      if (!isSide(g)) box(c, x + 3, y + 3, w - 6, h - 6, '#ffffffaa', { round: 8, edge: '#27ae60' });
+      c.fillStyle = '#e8e2f2';
+      c.strokeStyle = INK;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.rect(x + 7, y + 4, 5, h - 4);
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      const flag = (row, end) => { const list = []; for (let i = 0; i <= 6; i += 1) list.push([x + 12 + i * 4, y + row + Math.sin(time * 5 + i) * i * 0.35]); return end ? list.reverse() : list; };
+      for (const [px, py] of [...flag(5), ...flag(24, true)]) c.lineTo(px, py);
+      c.closePath();
+      c.fillStyle = '#c4cd26';
+      c.fill();
+      c.stroke();
+      c.globalAlpha = 1;
+    },
+    check(c, b, { x, y, w, h }, g) {
+      if (g.game.control === 'car') return;
+      if (!isSide(g)) return void box(c, x + 6, y + 6, w - 12, h - 12, b.on ? '#c4cd26' : '#fff8', { round: 14 });
+      c.fillStyle = '#8f86a8';
+      c.fillRect(x + w / 2 - 2.5, y + h * 0.25, 5, h * 0.75);
+      ball(c, x + w / 2, y + h * 0.25, 9, b.on ? '#c4cd26' : '#cfc8dd');
+    },
+    coin(c, b, { x, y, w, h }, g, time) {
+      const [mx, my] = middle({ x, y, w, h });
+      const wide = Math.max(0.15, Math.abs(Math.cos(time * 2.5 + b.x)));
+      c.save();
+      c.translate(mx, my);
+      c.scale(wide, 1);
+      ball(c, 0, 0, 10, '#f5c431');
+      ball(c, 0, 0, 5.5, '#ffe58a', 0);
+      c.restore();
+    },
+    heart(c, b, { x, y, w, h }, g, time) {
+      const [mx, my] = middle({ x, y, w, h });
+      c.save();
+      c.translate(mx, my);
+      c.scale(1 + Math.sin(time * 5) * 0.07, 1 + Math.sin(time * 5) * 0.07);
+      c.beginPath();
+      c.moveTo(0, 11);
+      c.bezierCurveTo(-18, -2, -9, -15, 0, -5);
+      c.bezierCurveTo(9, -15, 18, -2, 0, 11);
+      c.fillStyle = '#e8425a';
+      c.fill();
+      c.lineWidth = 2.5;
+      c.strokeStyle = INK;
+      c.stroke();
+      c.restore();
+    },
+    light(c, b, { x, y, w, h }) {
+      const [mx, my] = middle({ x, y, w, h });
+      ball(c, mx, my, 9, b.isOn ? '#fff3a0' : '#6b6480');
+      c.fillStyle = '#9aa3b5';
+      c.fillRect(mx - 4, my + 8, 8, 6);
+    },
+  };
+
+  function tower(c, [x, y], aim, color, level, kind) {
+    ball(c, x, y, 13, mix(color, 0.35));
+    c.save();
+    c.translate(x, y);
+    c.rotate(aim);
+    if (kind === 'ice') box(c, 2, -7, 15, 14, color, { round: 7 });
+    else if (kind === 'bomb') box(c, 0, -8, 18, 16, color, { round: 3 });
+    else box(c, 0, -4, 20, 8, color, { round: 2 });
+    c.restore();
+    ball(c, x, y, 7, color);
+    for (let i = 0; i < level && level > 1; i += 1) ball(c, x - (level - 1) * 4 + i * 8, y + 15, 3, '#ffe58a', 1.5);
+  }
+  function bar(c, x, y, wide, part) {
+    c.fillStyle = INK;
+    c.fillRect(x - wide / 2 - 2, y - 4, wide + 4, 8);
+    c.fillStyle = part > 0.5 ? '#5fd35f' : part > 0.25 ? '#f1c40f' : '#e8425a';
+    c.fillRect(x - wide / 2, y - 2, wide * Math.max(0, part), 4);
+  }
+  function car(c, [x, y], angle, color, face) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.fillStyle = INK;
+    for (const [dx, dy] of [[-15, -14], [7, -14], [-15, 8], [7, 8]]) c.fillRect(dx, dy, 10, 6);
+    box(c, -20, -11, 40, 22, color, { round: 7 });
+    box(c, 4, -8, 8, 16, '#cdeefb', { round: 3 });
+    c.fillStyle = '#fff6';
+    c.fillRect(-17, -3, 34, 2.5);
+    c.restore();
+    if (face) face(x, y);
+    else ball(c, x - Math.cos(angle) * 3, y - Math.sin(angle) * 3, 6.5, mix(color, 0.55));
+  }
+  function bubble(c, text, x, y, wide = 230) {
+    c.font = '600 15px "Pixelify Sans", monospace';
+    const all = lines(c, text, wide);
+    const w = Math.max(...all.map((one) => c.measureText(one).width)) + 24;
+    const h = all.length * 19 + 14;
+    box(c, x - w / 2, y - h, w, h, '#fffdf5', { round: 8 });
+    all.forEach((one, i) => letters(c, one, x, y - h + 17 + i * 19, 15));
+  }
+
+  function enemy(c, one, g, time) {
+    const [x, y, w, h] = [one.x * U, one.y * U, one.w * U, one.h * U];
+    const isHit = g.tick - (one.hit ?? -99) < 6;
+    const color = isHit ? '#ffffff' : one.cold > 0 ? '#8fd6f5' : one.color;
+    const hop = one.act === 'still' ? 0 : Math.abs(Math.sin(time * one.speed * 2.6 + one.id)) * 3;
+    if (!isSide(g)) { c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x + w / 2, y + h, w * 0.42, 5, 0, 0, TAU); c.fill(); }
+    if (one.act === 'fly') {
+      const flap = Math.sin(time * 18) * 8;
+      c.fillStyle = '#ffffffcc';
+      c.strokeStyle = INK;
+      c.lineWidth = 2;
+      for (const side of [-1, 1]) { c.beginPath(); c.ellipse(x + w / 2 + side * 17, y + 8 - flap / 2, 11, 6, side * (0.5 - flap / 20), 0, TAU); c.fill(); c.stroke(); }
+    } else { // feet
+      c.fillStyle = INK;
+      for (const side of [-1, 1]) c.fillRect(x + w / 2 + side * 8 - 4, y + h - 5 + (side * Math.sin(time * one.speed * 5.2 + one.id) > 0 ? -2 : 0), 8, 5);
+    }
+    c.beginPath();
+    c.moveTo(x + 2, y + h - 4 - hop);
+    c.bezierCurveTo(x - 1, y - 6 - hop, x + w + 1, y - 6 - hop, x + w - 2, y + h - 4 - hop);
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+    c.lineWidth = 2.5;
+    c.strokeStyle = INK;
+    c.stroke();
+    eyes(c, x + w / 2 + one.dir * 3, y + h * 0.42 - hop, one.dir, one.isAngry);
+    if (one.most > 1 && one.health < one.most) bar(c, x + w / 2, y - 8 - hop, w, one.health / one.most);
+  }
+
+  function player(c, g, time, { parts, avatar }) {
+    const p = g.player;
+    if (g.state === 'play' && p.safe > 0.2 && g.tick % 10 < 4) return;
+    const isWon = g.state === 'won';
+    const x = (p.x + p.w / 2) * U;
+    const foot = (p.y + p.h) * U;
+    const place = (scale, pose, dir = p.dir, down = 0) => {
+      if (!parts) return void box(c, x - 10, foot - 50, 20, 50, '#c4cd26');
+      c.save();
+      c.translate(x, foot + down);
+      c.scale(scale * dir, scale);
+      c.translate(-65, -248);
+      Avatar.paint(c, parts, pose);
+      c.restore();
+    };
+    const is = (kind, at) => Avatar.move(avatar, kind, at);
+    if (g.game.control === 'car') {
+      car(c, [x, (p.y + p.h / 2) * U], p.angle, '#c4cd26', (cx, cy) => {
+        const head = parts?.find(({ part }) => part === 'head');
+        if (!head) return;
+        const size = 34 * (head.size / 87);
+        c.drawImage(head.picture, cx - size / 2 - Math.cos(p.angle) * 3, cy - size * 0.66, size, size);
+      });
+      return;
+    }
+    if (g.game.control === 'mouse') return place(0.28, isWon ? is('win', time) : g.state === 'lost' ? is('death', 1) : is('idle', time / 2.6));
+    if (!isSide(g)) { c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x, foot, 13, 5, 0, 0, TAU); c.fill(); }
+    const pose = isWon ? is('win', time)
+      : p.isSwimming ? is('swim', time)
+        : p.isClimbing ? { rightArm: 160 + Math.sin(p.y * 4) * 25, leftArm: -160 + Math.sin(p.y * 4) * 25, rightLeg: Math.sin(p.y * 4) * 20, leftLeg: -Math.sin(p.y * 4) * 20 }
+          : isSide(g) && !p.isDown ? is('jump', Math.min(0.85, Math.max(0.15, 0.5 + p.vy / 40)))
+            : p.isMoving ? is('walk', p.walked * 0.42) : is('idle', time / 2.6);
+    place(isSide(g) ? 0.245 : 0.2, pose, p.dir, isSide(g) ? 1 : 2);
+  }
+
+  // ---------- the wires, to see how a game works ----------
+  function drawWires(c, g, time) {
+    c.fillStyle = '#120b2499';
+    c.fillRect(0, 0, g.game.w * U, g.game.h * U);
+    const at = (b) => [(b.x + b.w / 2) * U, (b.y + b.h / 2) * U];
+    for (const b of g.things) {
+      const { hidden, name, sends, ins } = Blokken.BLOCKS[b.type];
+      if (!hidden && !sends && !ins) continue;
+      if (b.type === 'path') { const [x, y] = at(b); ball(c, x, y, 9, '#fff'); letters(c, String(b.order), x, y, 12); continue; }
+      const [x, y] = at(b);
+      c.font = '600 11px "Pixelify Sans", monospace';
+      const wide = c.measureText(say(name)).width + 12;
+      box(c, x - wide / 2, y - 10, wide, 20, b.on || b.isOn ? '#fff3a0' : '#cfc8dd', { round: 6 });
+      letters(c, say(name), x, y, 11);
+      if (b.type === 'counter') letters(c, `${b.count}/${b.target}`, x, y + 18, 11, '#fff');
+      if (b.type === 'timer' && b.left > 0) letters(c, b.left.toFixed(1), x, y + 18, 11, '#fff');
+    }
+    c.lineWidth = 3;
+    for (const [from, to] of g.fixed.wires) {
+      const [x, y] = at(g.things[from]);
+      const [toX, toY] = at(g.things[to]);
+      const down = Math.min(60, Math.hypot(toX - x, toY - y) / 4) + 8;
+      c.strokeStyle = g.things[from].on ? '#ffe14d' : '#8d84b0';
+      c.setLineDash(g.things[from].on ? [9, 6] : []);
+      c.lineDashOffset = -time * 40;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo((x + toX) / 2, (y + toY) / 2 + down, toX, toY);
+      c.stroke();
+    }
+    c.setLineDash([]);
+  }
+
+  // ---------- everything together ----------
+  const eye = new WeakMap(); // where the camera of a game is
+  function camera(g, width, height) {
+    const { w, h, control } = g.game;
+    if (g.game.camera === 'whole') {
+      const scale = Math.min(width / (w * U), height / (h * U));
+      return { scale, x: (width / scale / U - w) / -2, y: (height / scale / U - h) / -2 };
+    }
+    // About 14 cells high, and never less than 11 wide
+    const seen = Math.min(control === 'jump' ? Math.min(14, h) : control === 'car' ? 17 : 13, (height / width) * 40);
+    const scale = Math.min(height / (seen * U), width / (11 * U));
+    const [wide, high] = [width / scale / U, height / scale / U];
+    const p = g.player;
+    const ahead = control === 'car' ? [Math.cos(p.angle) * p.speed * 0.25, Math.sin(p.angle) * p.speed * 0.25] : control === 'jump' ? [p.dir * 1.2, 0] : [0, 0];
+    const goal = { x: p.x + p.w / 2 + ahead[0], y: p.y + p.h / 2 + ahead[1] };
+    const old = eye.get(g);
+    const now = old && Math.hypot(old.x - goal.x, old.y - goal.y) < 14 ? { x: old.x + (goal.x - old.x) * 0.1, y: old.y + (goal.y - old.y) * 0.12 } : goal;
+    eye.set(g, now);
+    const fit = (at, size, all) => (size >= all ? (all - size) / 2 : Math.max(0, Math.min(all - size, at - size / 2)));
+    return { scale, x: fit(now.x, wide, w), y: fit(now.y, high, h) };
+  }
+
+  let night = null; // the dark is a layer with holes in it
+  function darkness(c, g, view, width, height, ratio) {
+    night ||= document.createElement('canvas');
+    if (night.width !== width || night.height !== height) { night.width = width; night.height = height; }
+    const d = night.getContext('2d');
+    d.globalCompositeOperation = 'source-over';
+    d.clearRect(0, 0, width, height);
+    d.fillStyle = '#0b0716f7';
+    d.fillRect(0, 0, width, height);
+    d.globalCompositeOperation = 'destination-out';
+    const hole = (x, y, size) => {
+      const [cx, cy, r] = [(x - view.x) * U * view.scale, (y - view.y) * U * view.scale, size * U * view.scale];
+      const glow = d.createRadialGradient(cx, cy, r * 0.45, cx, cy, r);
+      glow.addColorStop(0, '#000');
+      glow.addColorStop(1, '#0000');
+      d.fillStyle = glow;
+      d.fillRect(cx - r, cy - r, r * 2, r * 2);
+    };
+    const p = g.player;
+    hole(p.x + p.w / 2, p.y + p.h / 2, g.game.dark);
+    for (const b of g.things) if (!b.gone && ['portal', 'key', 'finish', 'button'].includes(b.type)) hole(b.x + b.w / 2, b.y + b.h / 2, b.type === 'button' ? 1.1 : 0.8);
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.drawImage(night, 0, 0);
+  }
+
+  function draw(c, g, { width, height, ratio = 1, time = 0, parts = null, avatar = null, wires = false, sparks = [], chosen = null, tower: wanted = null }) {
+    const view = camera(g, width, height);
+    const seen = { x: view.x, y: view.y, w: width / view.scale / U, h: height / view.scale / U };
+    const { w, h, sky, control } = g.game;
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const back = c.createLinearGradient(0, 0, 0, height);
+    back.addColorStop(0, SKIES[sky][0]);
+    back.addColorStop(1, SKIES[sky][1]);
+    c.fillStyle = control === 'jump' ? back : '#1c1230';
+    c.fillRect(0, 0, width, height);
+    c.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, -view.x * U * view.scale * ratio, -view.y * U * view.scale * ratio);
+    if (control !== 'jump') {
+      c.fillStyle = SKIES[sky][0];
+      c.fillRect(0, 0, w * U, h * U);
+    }
+    scenery(c, g, seen);
+    const isSeen = (b) => b.x < seen.x + seen.w + 1 && b.x + b.w > seen.x - 1 && b.y < seen.y + seen.h + 1 && b.y + b.h > seen.y - 2;
+    const at = (b) => ({ x: b.x * U, y: b.y * U, w: b.w * U, h: b.h * U });
+    for (const b of g.game.blocks) if (GROUND[b.type] && b.type !== 'water' && isSeen(b)) GROUND[b.type](c, b, at(b), g, time, seen);
+    if (control === 'car') arrows(c, g.fixed.routes[1]);
+    if (control === 'jump' && seen.y + seen.h > h) { // a tall screen: no sky below the floor
+      c.fillStyle = INK;
+      c.fillRect(0, h * U, w * U, (seen.y + seen.h - h) * U);
+    }
+    const last = [];
+    const FLAT = ['button', 'wind', 'finish', 'check', 'spot', 'portal']; // you walk over these
+    const order = control === 'jump' ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
+    for (const b of order) {
+      if (b.gone || !DRAW[b.type] || (!isSeen(b) && b.type !== 'sign')) continue;
+      const later = DRAW[b.type](c, b, at(b), g, time, chosen);
+      if (later) last.push(later);
+    }
+    const alive = g.enemies.filter(isSeen);
+    if (control === 'jump' || control === 'car') { for (const one of alive) enemy(c, one, g, time); player(c, g, time, { parts, avatar }); }
+    else { // who stands lower is in front
+      const foot = g.player.y + g.player.h;
+      for (const one of alive) if (one.y + one.h <= foot) enemy(c, one, g, time);
+      player(c, g, time, { parts, avatar });
+      for (const one of alive) if (one.y + one.h > foot) enemy(c, one, g, time);
+    }
+    for (const b of g.game.blocks) if (b.type === 'water' && isSeen(b)) GROUND.water(c, b, at(b), g, time);
+    for (const shot of g.shots) ball(c, shot.x * U, shot.y * U, shot.tower === 'bomb' ? 6 : 4, { ice: '#8fe0ff', bomb: INK }[shot.tower] || '#ffde59', 2);
+    if (chosen !== null) {
+      const b = g.things[g.fixed.at.get(chosen)];
+      const range = Motor.rangeOf(b, b.tower || wanted || 'arrow', Math.max(1, b.level));
+      c.beginPath();
+      c.arc((b.x + b.w / 2) * U, (b.y + b.h / 2) * U, range * U, 0, TAU);
+      c.fillStyle = '#ffffff30';
+      c.fill();
+      c.lineWidth = 3;
+      c.strokeStyle = '#fff';
+      c.stroke();
+    }
+    for (const one of sparks) {
+      c.globalAlpha = Math.max(0, Math.min(1, one.life * 2));
+      if (one.text) letters(c, one.text, one.x * U, one.y * U, one.size || 18, one.color);
+      else if (one.ring) { c.beginPath(); c.arc(one.x * U, one.y * U, one.ring * U * (1 - one.life), 0, TAU); c.lineWidth = 5; c.strokeStyle = one.color; c.stroke(); }
+      else ball(c, one.x * U, one.y * U, one.size, one.color, 0);
+      c.globalAlpha = 1;
+    }
+    if (g.game.dark && !g.isLit && !wires) {
+      darkness(c, g, view, Math.round(width), Math.round(height), ratio);
+      c.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, -view.x * U * view.scale * ratio, -view.y * U * view.scale * ratio);
+    }
+    for (const later of last) later();
+    if (wires) drawWires(c, g, time);
+    return { scale: view.scale * U, x: view.x, y: view.y };
+  }
+
+  function arrows(c, route = []) { // which way the race goes
+    c.strokeStyle = '#ffffff55';
+    c.lineWidth = 5;
+    route.forEach((from, i) => {
+      const to = route[(i + 1) % route.length];
+      const long = Math.hypot(to.x - from.x, to.y - from.y);
+      for (let at = 2.5; at < long - 1.5; at += 3) {
+        c.save();
+        c.translate((from.x + ((to.x - from.x) * at) / long) * U, (from.y + ((to.y - from.y) * at) / long) * U);
+        c.rotate(Math.atan2(to.y - from.y, to.x - from.x));
+        c.beginPath();
+        c.moveTo(-7, -12);
+        c.lineTo(5, 0);
+        c.lineTo(-7, 12);
+        c.stroke();
+        c.restore();
+      }
+    });
+  }
+
+  function scenery(c, g, seen) { // something far away, so you see that you move
+    const { sky, w, h, control } = g.game;
+    if (control !== 'jump') {
+      if (sky !== 'floor' && sky !== 'cave' && sky !== 'kitchen') return;
+      c.fillStyle = '#00000012';
+      for (let y = Math.max(0, Math.floor(seen.y)); y < Math.min(h, seen.y + seen.h); y += 1) for (let x = Math.max(0, Math.floor(seen.x)); x < Math.min(w, seen.x + seen.w); x += 1) if ((x + y) % 2) c.fillRect(x * U, y * U, U, U);
+      return;
+    }
+    const slow = seen.x * 0.6;
+    for (let i = Math.floor((seen.x - slow) / 7) - 1; i < (seen.x - slow + seen.w) / 7 + 1; i += 1) {
+      const x = (slow + i * 7) * U;
+      const y = (2 + dots(i + 50, 3) * 4) * U;
+      if (sky === 'kitchen') { // tiles and pans on the wall
+        c.fillStyle = '#ffffff55';
+        c.fillRect(x, 0, 4, h * U);
+        ball(c, x + 130, y + 40, 26, '#e0a96d', 0);
+        c.fillStyle = '#e0a96d';
+        c.fillRect(x + 127, y - 30, 7, 50);
+      } else if (sky === 'night' || sky === 'cave') for (let n = 0; n < 4; n += 1) ball(c, x + dots(i + n, 1) * 260, dots(n + 9, i + 70) * h * U * 0.7, 2, '#ffffff88', 0);
+      else for (const [dx, dy, r] of [[0, 0, 26], [28, -10, 32], [60, 0, 24]]) ball(c, x + dx, y + dy, r, '#ffffffb0', 0);
+    }
+  }
+
+  return { draw, say, U };
+})();

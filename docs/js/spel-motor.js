@@ -1,0 +1,772 @@
+// The engine of a .mggame: what every block does. It knows nothing about the screen, so a test can play without a browser.
+//
+//   const g = Motor.start(game);             // a clean game from spel-blokken.js
+//   Motor.step(g, { left, right, up, down, jump, undo, stick: {x, y}, click: {x, y} });   // 1/60 of a second
+//   g.state                                  // 'play', 'won' or 'lost'
+//   g.events                                 // what happened, for sounds and sparks. The one who shows it empties the list
+//
+// Everything is measured in cells. All of g is plain data, except g.fixed: that never changes while you play.
+window.Motor = (() => {
+  const DT = 1 / 60;
+  const SOLID = 1, ICE = 2, WATER = 4, LAVA = 8, LADDER = 16, MUD = 32;
+  const CELLS = { wall: SOLID, ice: SOLID | ICE, water: WATER, lava: LAVA, ladder: LADDER, mud: MUD, road: 0 };
+  const GRAVITY = 32;
+  const JUMP = 14.3; // 3 cells high
+  const STEP_TIME = 0.13;
+  const EDGE = 1e-6;
+  // What you can build on a spot. cost: times the price of the spot. A higher level: more damage and a bit further
+  const TOWERS = {
+    arrow: { name: ['Prikker', 'Prodder'], text: ['Snel, één tegelijk', 'Fast, one at a time'], cost: 1, damage: 1, every: 0.55, range: 3.2 },
+    ice: { name: ['Vriezer', 'Freezer'], text: ['Maakt ze langzaam', 'Slows them down'], cost: 1.5, damage: 0.5, every: 0.9, range: 2.8, slow: 2 },
+    bomb: { name: ['Knaller', 'Banger'], text: ['Raakt een hele groep', 'Hits a whole group'], cost: 2, damage: 2, every: 1.7, range: 3, area: 1.5 },
+  };
+  const MAX_LEVEL = 3;
+
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const toward = (n, goal, by) => (n < goal ? Math.min(goal, n + by) : Math.max(goal, n - by));
+  const meets = (a, b, less = EDGE) => a.x + a.w - less > b.x && a.x + less < b.x + b.w && a.y + a.h - less > b.y && a.y + less < b.y + b.h;
+  const middle = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const isSide = (g) => g.game.control === 'jump';
+
+  // ---------- the start ----------
+  function start(game, { random = Math.random } = {}) {
+    const { w, h } = game;
+    const cells = new Uint8Array(w * h);
+    const things = [];
+    const at = new Map();
+    for (const block of game.blocks) {
+      if (block.type in CELLS) {
+        for (let y = block.y; y < block.y + block.h; y += 1) cells.fill(CELLS[block.type], y * w + block.x, y * w + block.x + block.w);
+        continue;
+      }
+      at.set(block.id, things.length);
+      things.push({ ...block, on: false, ins: {}, was: {} });
+    }
+    const wires = game.wires.map(([from, to, input]) => [at.get(from), at.get(to), input]);
+    const count = {}; // how many wires go into an input
+    for (const [, to, input] of wires) count[`${to}:${input}`] = (count[`${to}:${input}`] || 0) + 1;
+    const routes = {};
+    for (const { type, route, order, ...block } of things) if (type === 'path') (routes[route] ||= []).push({ order, ...middle(block) });
+    for (const route of Object.values(routes)) route.sort((a, b) => a.order - b.order);
+
+    const first = things.find(({ type }) => type === 'start') || { x: 1, y: 1, w: 1, h: 1, angle: 0 };
+    const size = { jump: [0.7, 1.4], walk: [0.62, 0.62], step: [0.8, 0.8], car: [0.8, 0.8], mouse: [0.7, 0.7] }[game.control];
+    const g = {
+      game, tick: 0, state: 'play', money: game.money, lives: game.lives || Infinity, keys: {}, events: [], says: null,
+      things, enemies: [], shots: [], flow: null, past: [], moves: 0,
+      wait: game.control === 'car' ? 3 : 0, lap: 0, seen: {}, place: 0, isLit: false,
+      player: { w: size[0], h: size[1], x: 0, y: 0, vx: 0, vy: 0, dir: 1, angle: (first.angle * Math.PI) / 180, speed: 0, ground: -1, isDown: false, air: 9, asked: 9, safe: 0, walked: 0, isMoving: false, point: 0, round: 0, port: false, isClimbing: false, to: null, clock: 0 },
+      fixed: { cells, w, h, at, wires, count, routes, random, solids: [], crates: [], hasHunters: false, coins: things.filter(({ type }) => type === 'coin').length, checks: things.filter(({ type }) => type === 'check').length, laps: things.find(({ type }) => type === 'finish')?.laps || 1 },
+    };
+    g.back = middle(first);
+    placePlayer(g);
+    things.forEach((b, i) => {
+      if (Blokken.BLOCKS[b.type].solid && (b.type !== 'belt' || isSide(g))) g.fixed.solids.push(i);
+      if (b.type === 'crate') g.fixed.crates.push(i);
+      if (b.type === 'lift') Object.assign(b, { fromX: b.x, fromY: b.y, phase: 0 });
+      if (b.type === 'door') b.gap = 0;
+      if (b.type === 'timer') b.left = wired(g, i, 'start') ? -1 : b.seconds;
+      if (b.type === 'counter') b.count = 0;
+      if (b.type === 'spawner') Object.assign(b, { made: 0, left: 0, isBusy: !wired(g, i, 'start') });
+      if (b.type === 'turret') b.left = b.every;
+      if (b.type === 'spot') Object.assign(b, { level: 0, tower: null, left: 0, aim: 0 });
+      if (b.type === 'base') b.most = b.health;
+      if (b.type === 'racer') Object.assign(b, { w: 0.8, h: 0.8, angle: g.player.angle, point: 0, round: 0, isDone: false });
+      if (b.type === 'enemy') { b.lives = 1; makeEnemy(g, b); }
+      if ((b.type === 'enemy' || b.type === 'spawner') && b.act === 'chase') g.fixed.hasHunters = true;
+      if (b.type === 'crate' && b.w === 1 && b.h === 1 && game.control !== 'step') Object.assign(b, { w: 0.94, h: 0.94, x: b.x + 0.03, y: b.y + 0.06, vy: 0 });
+    });
+    return g;
+  }
+  // A copy to try something out with
+  const copy = (g) => { const { fixed, game, ...rest } = g; return { ...structuredClone(rest), fixed, game }; };
+
+  const wired = (g, i, input) => (g.fixed.count[`${i}:${input}`] || 0) > 0;
+  const powered = (g, i, input, standard) => (wired(g, i, input) ? g.things[i].ins[input] > 0 : standard);
+  const happen = (g, kind, thing, more) => g.events.push({ kind, ...(thing ? middle(thing) : {}), ...more });
+  function placePlayer(g) {
+    const p = g.player;
+    p.x = g.back.x - p.w / 2;
+    p.y = isSide(g) ? g.back.y + 0.5 - p.h : g.back.y - p.h / 2;
+    Object.assign(p, { vx: 0, vy: 0, speed: 0, to: null, isClimbing: false, ground: -1, isDown: false });
+  }
+  function end(g, state) {
+    if (g.state !== 'play') return;
+    g.state = state;
+    happen(g, state);
+  }
+  function hurt(g) {
+    if (g.player.safe > 0 || g.state !== 'play') return;
+    happen(g, 'hurt', g.player);
+    g.lives -= 1;
+    if (g.lives <= 0) return end(g, 'lost');
+    placePlayer(g);
+    g.player.safe = 1.5;
+  }
+  function earn(g, many, thing) {
+    g.money = Math.max(0, g.money + many);
+    if (thing) happen(g, 'coin', thing, { many });
+  }
+
+  // ---------- walls ----------
+  const cellAt = (g, x, y) => {
+    const { cells, w, h } = g.fixed;
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (x < 0 || x >= w) return SOLID;
+    if (y < 0) return isSide(g) ? 0 : SOLID;
+    if (y >= h) return isSide(g) ? 0 : SOLID;
+    return cells[y * w + x];
+  };
+  const isShut = (b) => !b.gone && !(b.type === 'door' && b.gap > 0.5);
+  // What this body is in: a thing, or 'cell', or null
+  function wallFor(g, body, skip) {
+    for (let y = Math.floor(body.y + EDGE); y <= Math.floor(body.y + body.h - EDGE); y += 1) {
+      for (let x = Math.floor(body.x + EDGE); x <= Math.floor(body.x + body.w - EDGE); x += 1) {
+        if (cellAt(g, x, y) & SOLID) return { x, y, w: 1, h: 1, isIce: Boolean(cellAt(g, x, y) & ICE), thing: -1 };
+      }
+    }
+    for (const i of g.fixed.solids) {
+      const b = g.things[i];
+      if (b !== body && i !== skip && isShut(b) && meets(body, b)) return { x: b.x, y: b.y, w: b.w, h: b.h, thing: i };
+    }
+    return null;
+  }
+  // Moves over one axis and stops at a wall. Gives back what it bumped into
+  function slide(g, body, axis, by, { skip = -1, canPush = false } = {}) {
+    if (!by) return null;
+    const size = axis === 'x' ? 'w' : 'h';
+    body[axis] += by;
+    let bump = null;
+    for (let tries = 0; tries < 4; tries += 1) {
+      let wall = wallFor(g, body, skip);
+      if (!wall) break;
+      const thing = g.things[wall.thing];
+      if (canPush && thing?.type === 'crate' && !(isSide(g) && axis === 'y')) {
+        slide(g, thing, axis, by * 0.7);
+        thing.pushed = g.tick;
+        wall = { ...wall, x: thing.x, y: thing.y };
+      }
+      bump = wall;
+      body[axis] = by > 0 ? wall[axis] - body[size] : wall[axis] + wall[size];
+    }
+    return bump;
+  }
+
+  // ---------- things ----------
+  const rises = (b, input) => Math.max(0, (b.ins[input] || 0) - (b.was[input] || 0));
+  function pulse(g, b) { b.until = g.tick + 2; }
+
+  function isPressed(g, b, who) {
+    const { player } = g;
+    if (g.game.control === 'mouse') return false;
+    const less = isSide(g) ? 0.05 : 0.2;
+    if ((who === 'any' || who === 'player') && meets(player, b, less)) return true;
+    if ((who === 'any' || who === 'crate') && g.fixed.crates.some((i) => meets(g.things[i], b, less))) return true;
+    return who === 'enemy' && g.enemies.some((one) => meets(one, b, less));
+  }
+
+  function moveLift(g, b, i) {
+    const isOn = powered(g, i, 'aan', true);
+    if (b.way === 'power') b.phase = toward(b.phase, isOn ? 1 : 0, DT / b.seconds);
+    else if (isOn) b.phase = (b.phase + DT / b.seconds) % 2;
+    const part = (1 - Math.cos(b.phase * Math.PI)) / 2;
+    const dx = b.fromX + b.dx * part - b.x;
+    const dy = b.fromY + b.dy * part - b.y;
+    if (!dx && !dy) return;
+    const others = [g.player, ...g.fixed.crates.map((n) => g.things[n]), ...g.enemies];
+    const riders = isSide(g) ? others.filter((one) => Math.abs(one.y + one.h - b.y) < 0.09 && one.x + one.w > b.x && one.x < b.x + b.w && !(one.vy < 0)) : [];
+    b.x += dx;
+    b.y += dy;
+    for (const one of others) {
+      const isRider = riders.includes(one);
+      if (!isRider && !meets(one, b)) continue;
+      slide(g, one, 'x', dx, { skip: i });
+      slide(g, one, 'y', isRider ? b.y - one.h - one.y : dy, { skip: i });
+      if (one === g.player && meets(one, b, 0.15)) hurt(g); // squeezed
+    }
+  }
+
+  function runThing(g, b, i) {
+    const p = g.player;
+    const isTouched = !b.gone && g.game.control !== 'mouse' && meets(p, b, 0.08);
+    const take = (kind) => { b.gone = b.on = true; happen(g, kind, b); };
+    switch (b.type) {
+      case 'lift': moveLift(g, b, i); break;
+      case 'belt':
+        b.isOn = powered(g, i, 'aan', true);
+        if (!isSide(g) && b.isOn) for (const one of [p, ...g.fixed.crates.map((n) => g.things[n])]) if (g.game.control !== 'step' && meets(one, b, 0.1)) slide(g, one, 'x', b.speed * DT);
+        break;
+      case 'spring':
+        if (isSide(g) && isTouched && p.vy > 0.5) {
+          p.vy = -Math.sqrt(2 * GRAVITY * g.game.gravity * b.high);
+          p.isJump = false;
+          b.hit = g.tick;
+          happen(g, 'spring', b);
+        }
+        break;
+      case 'portal': break; // see goThrough
+      case 'door': {
+        const isOpen = powered(g, i, 'open', false);
+        const isBlocked = b.gap > 0.5 && [p, ...g.enemies, ...g.fixed.crates.map((n) => g.things[n])].some((one) => meets(one, b));
+        if (isOpen !== b.on) happen(g, 'door', b);
+        b.on = isOpen;
+        b.gap = toward(b.gap, isOpen || isBlocked ? 1 : 0, DT * 4);
+        break;
+      }
+      case 'wind':
+        b.isOn = powered(g, i, 'aan', true);
+        if (b.isOn && isTouched && g.game.control !== 'step') { p.vx += b.dx * DT; p.vy += b.dy * DT; if (g.game.control === 'walk') { slide(g, p, 'x', b.dx * DT * 0.15); slide(g, p, 'y', b.dy * DT * 0.15); } }
+        break;
+      case 'button': {
+        const isIn = isPressed(g, b, 'any') || b.click === g.tick;
+        if (isIn && !b.isIn) happen(g, 'button', b);
+        if (b.mode === 'hold') b.on = isIn;
+        else if (isIn && !b.isIn) b.on = b.mode === 'once' ? true : !b.on;
+        b.isIn = isIn;
+        break;
+      }
+      case 'zone': b.on = isPressed(g, b, b.who); break;
+      case 'key': if (isTouched) { g.keys[b.color] = (g.keys[b.color] || 0) + 1; take('key'); } break;
+      case 'lock':
+        if (!b.gone && g.keys[b.color] && meets(p, { x: b.x - 0.12, y: b.y - 0.12, w: b.w + 0.24, h: b.h + 0.24 })) { g.keys[b.color] -= 1; take('unlock'); }
+        break;
+      case 'empty': b.on = !g.enemies.length; break;
+      case 'purse': b.on = b.many ? g.money >= b.many : g.fixed.coins > 0 && !g.things.some((one) => one.type === 'coin' && !one.gone); break;
+      case 'counter':
+        b.count = rises(b, 'reset') ? 0 : b.count + rises(b, 'plus');
+        b.on = b.count >= b.target;
+        break;
+      case 'timer':
+        if (rises(b, 'start')) b.left = b.seconds;
+        if (b.left >= 0) {
+          b.left -= DT;
+          if (b.left < 0) {
+            pulse(g, b);
+            b.left = b.repeat === 'yes' && powered(g, i, 'start', true) ? b.seconds : -1;
+          }
+        }
+        b.on = g.tick < b.until;
+        break;
+      case 'and': b.on = wired(g, i, 'aan') && b.ins.aan >= g.fixed.count[`${i}:aan`]; break;
+      case 'or': b.on = b.ins.aan > 0; break;
+      case 'not': b.on = !b.ins.aan; break;
+      case 'random':
+        if (rises(b, 'aan') && g.fixed.random() * 100 < b.chance) pulse(g, b);
+        b.on = g.tick < b.until;
+        break;
+      case 'memory':
+        if (rises(b, 'aan')) b.on = true;
+        if (rises(b, 'uit')) b.on = false;
+        break;
+      case 'spawner':
+        if (rises(b, 'start') && !b.isBusy) Object.assign(b, { isBusy: true, made: 0, left: 0, on: false });
+        if (!b.isBusy) break;
+        b.left -= DT;
+        if (b.left > 0 || g.enemies.length >= 200) break;
+        makeEnemy(g, b);
+        b.made += 1;
+        b.left = b.every;
+        if (b.made >= b.count) { b.isBusy = false; b.on = true; }
+        break;
+      case 'turret': runTurret(g, b, i); break;
+      case 'spot': if (b.level) runTower(g, b); break;
+      case 'base':
+        for (const one of g.enemies) {
+          if (!meets(one, b, 0.1)) continue;
+          one.gone = true;
+          b.health -= 1;
+          happen(g, 'bite', b);
+        }
+        if (b.health <= 0) { b.on = true; end(g, 'lost'); }
+        break;
+      case 'racer': if (g.wait <= 0) drive(g, b); break;
+      case 'spikes': b.isOn = powered(g, i, 'aan', true); if (b.isOn && isTouched && meets(p, b, 0.15)) hurt(g); break;
+      case 'finish': {
+        const isOpen = powered(g, i, 'open', true);
+        b.isOpen = isOpen;
+        if (g.game.control !== 'car') { if (isTouched && isOpen) { b.on = true; end(g, 'won'); } break; }
+        if (isTouched && !b.isIn && isOpen && Object.keys(g.seen).length >= g.fixed.checks) {
+          if (g.fixed.checks || g.lap || b.hasLeft) { g.lap += 1; g.seen = {}; happen(g, 'lap', b); }
+          if (g.lap >= b.laps) {
+            g.place = 1 + g.things.filter((one) => one.isDone).length;
+            b.on = true;
+            end(g, g.place <= b.place ? 'won' : 'lost');
+          }
+        }
+        if (!isTouched) b.hasLeft = true;
+        b.isIn = isTouched;
+        break;
+      }
+      case 'check':
+        if (!isTouched) break;
+        if (g.game.control === 'car') { if (!g.seen[i]) { g.seen[i] = true; } } else if (!b.on) { for (const one of g.things) if (one.type === 'check') one.on = false; happen(g, 'check', b); }
+        b.on = true;
+        g.back = g.game.control === 'car' ? middle(b) : { x: b.x + b.w / 2, y: b.y + b.h - 0.5 };
+        break;
+      case 'coin': if (isTouched) { take('taken'); earn(g, b.worth, b); } break;
+      case 'heart': if (isTouched) { g.lives += 1; take('heart'); } break;
+      case 'light': b.isOn = powered(g, i, 'aan', true); if (b.isOn) g.isLit = true; break;
+      case 'show': if (rises(b, 'aan') || (!wired(g, i, 'aan') && g.tick === 1)) g.says = { text: b.text, until: g.tick + b.seconds * 60 }; break;
+      case 'sound': if (rises(b, 'aan')) happen(g, 'tune', null, { tune: b.tune }); break;
+      case 'pay': if (rises(b, 'aan')) earn(g, b.many * rises(b, 'aan')); break;
+      case 'win': if (b.ins.aan > 0) end(g, 'won'); break;
+      case 'lose': if (b.ins.aan > 0) end(g, 'lost'); break;
+      default:
+    }
+  }
+
+  // ---------- shooting ----------
+  function runTurret(g, b, i) {
+    if (!powered(g, i, 'aan', true)) return;
+    b.left -= DT;
+    const me = middle(b);
+    if (b.at === 'enemy') {
+      const goal = firstEnemy(g, me, b.range);
+      if (goal) b.aim = Math.atan2(middle(goal).y - me.y, middle(goal).x - me.x);
+      if (goal && b.left <= 0) { b.left = b.every; shoot(g, me, goal, { damage: b.damage }); }
+      return;
+    }
+    const goal = middle(g.player);
+    if (far(me, goal) > b.range) return;
+    b.aim = Math.atan2(goal.y - me.y, goal.x - me.x);
+    if (b.left > 0) return;
+    b.left = b.every;
+    g.shots.push({ ...me, vx: Math.cos(b.aim) * 6, vy: Math.sin(b.aim) * 6, left: b.range / 6 + 0.5, from: i });
+    happen(g, 'shoot', b);
+  }
+  const firstEnemy = (g, me, range) => g.enemies.filter((one) => !one.gone && far(me, middle(one)) <= range).sort((a, b) => b.gone_ - a.gone_)[0];
+  const shoot = (g, me, goal, more) => { g.shots.push({ ...me, goal: goal.id, left: 2, ...more }); happen(g, 'shoot', { x: me.x, y: me.y, w: 0, h: 0 }); };
+  function runTower(g, b) {
+    const kind = TOWERS[b.tower];
+    const me = middle(b);
+    b.left -= DT;
+    const goal = firstEnemy(g, me, rangeOf(b));
+    if (!goal) return;
+    b.aim = Math.atan2(middle(goal).y - me.y, middle(goal).x - me.x);
+    if (b.left > 0) return;
+    b.left = kind.every;
+    shoot(g, me, goal, { damage: kind.damage * b.level, slow: kind.slow, area: kind.area, tower: b.tower });
+  }
+  const rangeOf = (b, tower = b.tower, level = b.level || 1) => TOWERS[tower].range + (level - 1) * 0.5;
+  const priceOf = (b, tower = b.tower) => Math.round(b.cost * TOWERS[tower].cost * (b.level + 1));
+  // Builds a tower on a spot, or makes the one that is there better. The id is the one of the block
+  function build(g, id, tower) {
+    const b = g.things[g.fixed.at.get(id)];
+    if (b?.type !== 'spot' || !Object.hasOwn(TOWERS, tower) || (b.tower && b.tower !== tower) || b.level >= MAX_LEVEL) return false;
+    const price = priceOf(b, tower);
+    if (g.money < price) return false;
+    g.money -= price;
+    b.tower = tower;
+    b.level += 1;
+    happen(g, 'build', b);
+    return true;
+  }
+  function runShots(g) {
+    for (const shot of g.shots) {
+      shot.left -= DT;
+      if (shot.goal === undefined) {
+        shot.x += shot.vx * DT;
+        shot.y += shot.vy * DT;
+        const spot = { x: shot.x - 0.12, y: shot.y - 0.12, w: 0.24, h: 0.24 };
+        const wall = wallFor(g, spot, shot.from);
+        if (wall) shot.left = 0;
+        if (meets(spot, g.player)) { shot.left = 0; hurt(g); }
+        continue;
+      }
+      const goal = g.enemies.find((one) => one.id === shot.goal && !one.gone);
+      if (!goal) { shot.left = 0; continue; }
+      const at = middle(goal);
+      const way = far(shot, at);
+      const by = 14 * DT;
+      if (way > by) { shot.x += ((at.x - shot.x) / way) * by; shot.y += ((at.y - shot.y) / way) * by; continue; }
+      shot.left = 0;
+      const all = shot.area ? g.enemies.filter((one) => !one.gone && far(middle(one), at) <= shot.area) : [goal];
+      if (shot.area) happen(g, 'boom', goal, { size: shot.area });
+      for (const one of all) {
+        if (shot.slow) one.cold = shot.slow;
+        harm(g, one, shot.damage);
+      }
+    }
+    g.shots = g.shots.filter((shot) => shot.left > 0);
+  }
+
+  // ---------- enemies ----------
+  function makeEnemy(g, b) {
+    const size = 0.76;
+    const id = (g.lastEnemy = (g.lastEnemy || 0) + 1);
+    const at = middle(b);
+    const y = isSide(g) && b.act !== 'path' ? b.y + b.h - size : at.y - size / 2;
+    g.enemies.push({ id, from: b.id, x: at.x - size / 2, y, w: size, h: size, act: b.act, speed: b.speed, health: b.health, most: b.health, reward: b.reward, route: b.route, color: b.color, dir: -1, vy: 0, point: 0, cold: 0, gone_: 0, to: null, homeX: at.x, isDown: false });
+  }
+  function harm(g, one, damage) {
+    one.health -= damage;
+    one.hit = g.tick;
+    if (one.health > 0) return happen(g, 'hit', one);
+    one.gone = true;
+    happen(g, 'gone', one, { color: one.color });
+    if (one.reward) earn(g, one.reward, one);
+  }
+  const isFree = (g, x, y) => !(cellAt(g, x, y) & (SOLID | LAVA)) && !g.fixed.solids.some((i) => isShut(g.things[i]) && meets({ x, y, w: 1, h: 1 }, g.things[i], 0.2));
+  const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+  // How many steps every cell is away from the player, so a hunter only has to go downhill
+  function findPlayer(g) {
+    const { w, h } = g.fixed;
+    const flow = new Int16Array(w * h).fill(-1);
+    const at = middle(g.player);
+    const first = Math.floor(at.y) * w + Math.floor(at.x);
+    if (first < 0 || first >= flow.length) return;
+    flow[first] = 0;
+    const list = [first];
+    for (let n = 0; n < list.length; n += 1) {
+      const x = list[n] % w;
+      const y = Math.floor(list[n] / w);
+      if (flow[list[n]] >= 30) break;
+      for (const [dx, dy] of WAYS) {
+        if (x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h) continue;
+        const next = (y + dy) * w + x + dx;
+        if (flow[next] >= 0 || !isFree(g, x + dx, y + dy)) continue;
+        flow[next] = flow[list[n]] + 1;
+        list.push(next);
+      }
+    }
+    g.flow = flow;
+  }
+  function chooseWay(g, one, x, y) {
+    const ways = WAYS.filter(([dx, dy]) => isFree(g, x + dx, y + dy));
+    if (!ways.length) return null;
+    const steps = (dx, dy) => g.flow?.[(y + dy) * g.fixed.w + x + dx] ?? -1;
+    if (one.act === 'chase' && steps(0, 0) >= 0 && steps(0, 0) <= 8 && g.player.safe <= 0) {
+      one.isAngry = true;
+      const best = ways.filter((way) => steps(...way) >= 0).sort((a, b) => steps(...a) - steps(...b))[0];
+      if (best) return best;
+    }
+    one.isAngry = false;
+    const onward = ways.filter(([dx, dy]) => !one.way || dx !== -one.way[0] || dy !== -one.way[1]);
+    if (one.act === 'walk' && one.way && onward.some(([dx, dy]) => dx === one.way[0] && dy === one.way[1])) return one.way;
+    const list = onward.length ? onward : ways;
+    return list[Math.floor(g.fixed.random() * list.length)];
+  }
+
+  function runEnemy(g, one) {
+    const speed = one.speed * (one.cold > 0 ? 0.45 : 1);
+    one.cold = Math.max(0, one.cold - DT);
+    const p = g.player;
+    if (one.act === 'path') {
+      const route = g.fixed.routes[one.route];
+      let by = speed * DT;
+      while (route && one.point < route.length && by > 0) {
+        const goal = route[one.point];
+        const at = middle(one);
+        const way = far(at, goal);
+        const part = way ? Math.min(1, by / way) : 1;
+        if (Math.abs(goal.x - at.x) > 0.01) one.dir = Math.sign(goal.x - at.x);
+        one.x += (goal.x - at.x) * part;
+        one.y += (goal.y - at.y) * part;
+        one.gone_ += Math.min(by, way);
+        by -= way;
+        if (part === 1) one.point += 1;
+      }
+    } else if (one.act === 'fly') {
+      if (slide(g, one, 'x', one.dir * speed * DT) || Math.abs(middle(one).x - one.homeX) > 4) one.dir = middle(one).x > one.homeX ? -1 : 1;
+    } else if (isSide(g)) {
+      one.vy = Math.min(18, one.vy + GRAVITY * g.game.gravity * DT);
+      const floor = slide(g, one, 'y', one.vy * DT);
+      one.isDown = Boolean(floor && one.vy > 0);
+      if (floor) one.vy = 0;
+      const away = middle(p).x - middle(one).x;
+      const isNear = one.act === 'chase' && Math.abs(away) < 8 && Math.abs(p.y - one.y) < 4;
+      if (isNear && Math.abs(away) > 0.3) one.dir = Math.sign(away);
+      one.isAngry = isNear;
+      if (one.act !== 'still' && one.isDown) {
+        const front = one.dir > 0 ? one.x + one.w + 0.05 : one.x - 0.05;
+        const hasFloor = wallFor(g, { x: front - 0.05, y: one.y + one.h + 0.1, w: 0.1, h: 0.2 }, -1);
+        if (!hasFloor || slide(g, one, 'x', one.dir * speed * DT)) { if (!isNear) one.dir *= -1; }
+      }
+      if (cellAt(g, middle(one).x, one.y + one.h - 0.1) & LAVA || one.y > g.fixed.h + 2) { one.gone = true; happen(g, 'gone', one, { color: one.color }); }
+    } else if (one.act !== 'still') {
+      if (one.to) {
+        const goal = { x: one.to[0] + 0.5 - one.w / 2, y: one.to[1] + 0.5 - one.h / 2 };
+        one.x = toward(one.x, goal.x, speed * DT);
+        one.y = toward(one.y, goal.y, speed * DT);
+        if (one.x === goal.x && one.y === goal.y) one.to = null;
+      }
+      if (!one.to) {
+        const x = Math.floor(middle(one).x);
+        const y = Math.floor(middle(one).y);
+        const way = chooseWay(g, one, x, y);
+        one.way = way;
+        if (way) { one.to = [x + way[0], y + way[1]]; if (way[0]) one.dir = way[0]; }
+      }
+    }
+    if (g.game.control === 'mouse' || one.gone || !meets(p, one, 0.1)) return;
+    if (isSide(g) && p.vy > 0 && p.y + p.h < one.y + 0.5) {
+      harm(g, one, 1);
+      p.vy = -10;
+      p.isJump = false;
+      p.safe = Math.max(p.safe, 0.15);
+    } else hurt(g);
+  }
+
+  // ---------- the player ----------
+  function walkSide(g, input) {
+    const p = g.player;
+    const body = cellAt(g, middle(p).x, middle(p).y + 0.2);
+    const isWet = Boolean(body & WATER);
+    const wants = (input.right ? 1 : 0) - (input.left ? 1 : 0) || clamp((input.stick?.x || 0) * 1.4, -1, 1);
+    const up = input.up || input.stick?.y < -0.6;
+    const down = input.down || input.stick?.y > 0.6;
+    const isJumping = input.jump || (up && !(body & LADDER) && !p.isClimbing);
+    if (isJumping && !p.isHeld) p.asked = 0;
+    p.isHeld = isJumping;
+    p.asked += DT;
+    p.air += DT;
+
+    const isIce = p.isOnIce;
+    p.vx = toward(p.vx, wants * (isWet ? 4 : 6.5), DT * (isIce ? 7 : p.isDown ? 60 : 40));
+    if (wants) p.dir = Math.sign(wants);
+
+    const hasLadder = (body | cellAt(g, middle(p).x, p.y + p.h - 0.05)) & LADDER;
+    if (hasLadder && (up || (down && !p.isDown))) p.isClimbing = true;
+    if (!hasLadder || (p.isDown && !up)) p.isClimbing = false;
+    if (p.isClimbing) {
+      p.vy = ((down ? 1 : 0) - (up ? 1 : 0)) * 4.5;
+      if (input.jump && p.asked < 0.05) { p.isClimbing = false; p.vy = -JUMP * 0.8; p.asked = 9; }
+    } else {
+      p.vy = Math.min(isWet ? 3.5 : 20, p.vy + GRAVITY * g.game.gravity * (isWet ? 0.3 : 1) * DT);
+      if (isWet && isJumping) p.vy = Math.max(-6, p.vy - 45 * DT);
+      else if (p.isSwimming && isJumping && p.vy < 0) p.vy = -12; // out of the water, onto the side
+      else if (p.asked < 0.12 && p.air < 0.1) { p.vy = -JUMP; p.asked = p.air = 9; p.isJump = true; happen(g, 'jump', p); }
+      if (p.isJump && !isJumping && p.vy < -5) p.vy = -5; // a short press is a small jump
+      if (p.vy >= 0) p.isJump = false;
+    }
+
+    const side = slide(g, p, 'x', p.vx * DT, { canPush: true });
+    if (side) p.vx = g.things[side.thing]?.type === 'crate' ? p.vx * 0.9 : 0;
+    const bump = slide(g, p, 'y', p.vy * DT);
+    p.isDown = Boolean(bump && p.vy > 0);
+    if (bump) p.vy = 0;
+    if (p.isDown) { p.air = 0; p.isOnIce = bump.isIce; }
+    const under = p.isDown ? g.things[bump.thing] : null;
+    if (under?.type === 'belt' && under.isOn) slide(g, p, 'x', under.speed * DT);
+    p.isMoving = Math.abs(p.vx) > 0.5;
+    p.isSwimming = isWet;
+    p.walked += Math.abs(p.vx) * DT;
+    if (p.y > g.fixed.h + 1) { p.safe = 0; hurt(g); }
+  }
+
+  function walkTop(g, input) {
+    const p = g.player;
+    let x = (input.right ? 1 : 0) - (input.left ? 1 : 0) || input.stick?.x || 0;
+    let y = (input.down ? 1 : 0) - (input.up ? 1 : 0) || input.stick?.y || 0;
+    const size = Math.hypot(x, y);
+    if (size > 1) { x /= size; y /= size; }
+    const body = cellAt(g, middle(p).x, middle(p).y);
+    const speed = 5 * (body & (MUD | WATER) ? 0.5 : 1);
+    p.vx = toward(p.vx, x * speed, 60 * DT);
+    p.vy = toward(p.vy, y * speed, 60 * DT);
+    if (Math.abs(x) > 0.1) p.dir = Math.sign(x);
+    // Around the corner: whoever walks just next to an opening slides into it
+    const bumpX = slide(g, p, 'x', p.vx * DT, { canPush: true });
+    if (bumpX && !y) nudge(g, p, 'y', Math.sign(p.vx), 0);
+    const bumpY = slide(g, p, 'y', p.vy * DT, { canPush: true });
+    if (bumpY && !x) nudge(g, p, 'x', 0, Math.sign(p.vy));
+    p.isMoving = size > 0.1;
+    p.walked += Math.hypot(p.vx, p.vy) * DT;
+  }
+  function nudge(g, p, axis, dx, dy) {
+    const size = axis === 'x' ? 'w' : 'h';
+    const goal = Math.floor(p[axis] + p[size] / 2) + 0.5 - p[size] / 2;
+    if (!wallFor(g, { ...p, [axis]: goal, x: axis === 'x' ? goal : p.x + dx * 0.3, y: axis === 'y' ? goal : p.y + dy * 0.3 })) slide(g, p, axis, clamp(goal - p[axis], -3 * DT, 3 * DT));
+  }
+
+  function stepTop(g, input) {
+    const p = g.player;
+    if (p.to) {
+      p.clock = Math.min(1, p.clock + DT / STEP_TIME);
+      const go = (body, [x, y], [toX, toY]) => { body.x = x + (toX - x) * p.clock; body.y = y + (toY - y) * p.clock; };
+      go(p, p.fromAt, p.to);
+      if (p.push) go(g.things[p.push.thing], p.push.from, p.push.to);
+      p.walked += DT * 6;
+      if (p.clock < 1) return;
+      p.to = p.push = null;
+    }
+    p.isMoving = false;
+    if (input.undo) { if (!g.isUndone) undo(g); g.isUndone = true; return; }
+    g.isUndone = false;
+    const stick = input.stick || { x: 0, y: 0 };
+    const isFlat = Math.abs(stick.x) > Math.abs(stick.y);
+    const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0) || (isFlat && Math.abs(stick.x) > 0.4 ? Math.sign(stick.x) : 0);
+    const dy = dx ? 0 : (input.down ? 1 : 0) - (input.up ? 1 : 0) || (!isFlat && Math.abs(stick.y) > 0.4 ? Math.sign(stick.y) : 0);
+    if (!dx && !dy) return;
+    if (dx) p.dir = dx;
+    const x = Math.floor(middle(p).x) + dx;
+    const y = Math.floor(middle(p).y) + dy;
+    const cell = { x, y, w: 1, h: 1 };
+    let push = null;
+    if (cellAt(g, x, y) & SOLID) return;
+    for (const i of g.fixed.solids) {
+      const b = g.things[i];
+      if (!isShut(b) || !meets(cell, b, 0.2)) continue;
+      if (b.type !== 'crate' || push || !isFree(g, x + dx, y + dy)) return;
+      push = { thing: i, from: [b.x, b.y], to: [b.x + dx, b.y + dy] };
+    }
+    const { player, things, money, keys, moves } = structuredClone({ player: p, things: g.things, money: g.money, keys: g.keys, moves: g.moves });
+    g.past.push({ player, things, money, keys, moves });
+    if (g.past.length > 300) g.past.shift();
+    g.moves += 1;
+    Object.assign(p, { fromAt: [p.x, p.y], to: [p.x + dx, p.y + dy], push, clock: 0, isMoving: true });
+    if (push) happen(g, 'push', g.things[push.thing]);
+  }
+  function undo(g) {
+    const last = g.past.pop();
+    if (!last) return;
+    const { angle } = g.player;
+    Object.assign(g, last);
+    g.player.angle = angle;
+    happen(g, 'undo', g.player);
+  }
+
+  function driveCar(g, input) {
+    const p = g.player;
+    if (g.wait > 0) return;
+    let gas = (input.up || input.jump ? 1 : 0) - (input.down ? 1 : 0);
+    let turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const { x = 0, y = 0 } = input.stick || {};
+    if (Math.hypot(x, y) > 0.3) { // a stick: drive to where it points
+      let away = Math.atan2(y, x) - p.angle;
+      away = Math.atan2(Math.sin(away), Math.cos(away));
+      turn = clamp(away * 2.5, -1, 1);
+      gas = Math.abs(away) > 2 ? 0.4 : 1;
+    }
+    const isRough = Boolean(cellAt(g, middle(p).x, middle(p).y) & (MUD | WATER));
+    const most = isRough ? 3.6 : 10;
+    const goal = gas > 0 ? most * gas : gas < 0 ? -3 : 0;
+    p.speed = toward(p.speed, goal, DT * (gas < 0 && p.speed > 0 ? 18 : isRough && p.speed > most ? 22 : gas ? 7 : 5));
+    p.angle += turn * DT * 3.3 * clamp(p.speed / 3, -1, 1);
+    // p.vx and p.vy are only what wind and bumps add
+    p.vx = toward(p.vx, 0, DT * 14);
+    p.vy = toward(p.vy, 0, DT * 14);
+    const hitX = slide(g, p, 'x', (Math.cos(p.angle) * p.speed + p.vx) * DT, { canPush: true });
+    const hitY = slide(g, p, 'y', (Math.sin(p.angle) * p.speed + p.vy) * DT, { canPush: true });
+    if (hitX || hitY) { if (Math.abs(p.speed) > 4) happen(g, 'crash', p); p.speed *= 0.9; }
+    p.isMoving = Math.abs(p.speed) > 0.5;
+    p.walked += p.speed * DT;
+    follow(g, p, 4);
+  }
+  // Which point of route 1 is next, to know who is in front
+  function follow(g, car, reach, route = g.fixed.routes[1]) {
+    if (!route) return;
+    if (far(middle(car), route[car.point]) > reach) return;
+    car.point += 1;
+    if (car.point < route.length) return;
+    car.point = 0;
+    car.round += 1;
+  }
+  const progress = (g, car, route = g.fixed.routes[1]) => (route ? car.round * 1000 + car.point * 10 - Math.min(9, far(middle(car), route[car.point]) / 5) : 0);
+  const placeNow = (g) => 1 + g.things.filter((one) => one.type === 'racer' && (one.isDone || progress(g, one) > progress(g, g.player))).length;
+
+  function drive(g, b) {
+    const route = g.fixed.routes[b.route];
+    if (!route) return;
+    const goal = route[b.point];
+    const at = middle(b);
+    let away = Math.atan2(goal.y - at.y, goal.x - at.x) - b.angle;
+    away = Math.atan2(Math.sin(away), Math.cos(away));
+    b.angle += clamp(away, -4 * DT, 4 * DT);
+    const speed = b.speed * (Math.abs(away) > 0.6 ? 0.65 : 1) * (1 + Math.sin(g.tick / 97 + b.id) * 0.08) * (b.isDone ? 0.5 : 1);
+    b.now = toward(b.now || 0, speed, 6 * DT);
+    slide(g, b, 'x', Math.cos(b.angle) * b.now * DT);
+    slide(g, b, 'y', Math.sin(b.angle) * b.now * DT);
+    follow(g, b, 1.6, route);
+    if (b.round >= g.fixed.laps && !b.isDone) { b.isDone = true; happen(g, 'passed', b); }
+    for (const other of [g.player, ...g.things.filter((one) => one.type === 'racer' && one !== b)]) { // nobody drives through somebody
+      const way = far(middle(b), middle(other)) || 0.01;
+      if (way > 0.85) continue;
+      const by = (0.85 - way) / 2;
+      const dx = ((middle(other).x - middle(b).x) / way) * by;
+      const dy = ((middle(other).y - middle(b).y) / way) * by;
+      slide(g, other, 'x', dx); slide(g, other, 'y', dy);
+      slide(g, b, 'x', -dx); slide(g, b, 'y', -dy);
+      if (other === g.player && Math.abs(g.player.speed) > 5) happen(g, 'crash', b);
+    }
+  }
+
+  function goThrough(g) {
+    for (const one of [g.player, ...g.fixed.crates.map((i) => g.things[i])]) {
+      if (g.game.control === 'mouse' || (one === g.player ? one.to : g.player.push && g.things[g.player.push.thing] === one)) continue;
+      const portals = g.things.filter(({ type }) => type === 'portal');
+      const here = portals.find((b) => meets(one, b, 0.25));
+      if (!here) { one.port = false; continue; }
+      if (one.port) continue;
+      const pair = portals.filter(({ pair: number }) => number === here.pair);
+      const there = pair[(pair.indexOf(here) + 1) % pair.length];
+      if (there === here) continue;
+      const at = middle(there);
+      const goal = { ...one, x: at.x - one.w / 2, y: isSide(g) ? there.y + there.h - one.h : at.y - one.h / 2 };
+      if (g.game.control === 'step' && g.fixed.crates.some((i) => g.things[i] !== one && meets(g.things[i], goal, 0.2))) continue;
+      happen(g, 'portal', one);
+      one.x = goal.x;
+      one.y = goal.y;
+      one.port = true;
+      happen(g, 'portal', one);
+    }
+  }
+  function dropCrates(g) {
+    if (!isSide(g)) return;
+    for (const i of g.fixed.crates) {
+      const b = g.things[i];
+      b.vy = Math.min(18, b.vy + GRAVITY * g.game.gravity * DT);
+      const floor = slide(g, b, 'y', b.vy * DT);
+      if (floor) b.vy = 0;
+      const under = g.things[floor?.thing];
+      if (under?.type === 'belt' && under.isOn) slide(g, b, 'x', under.speed * DT);
+    }
+  }
+
+  // ---------- one moment ----------
+  function step(g, input = {}) {
+    if (g.state !== 'play') return;
+    g.tick += 1;
+    if (g.wait > 0) {
+      const last = Math.ceil(g.wait);
+      g.wait -= DT;
+      if (Math.ceil(g.wait) !== last) happen(g, g.wait > 0 ? 'count' : 'go');
+    }
+    for (const b of g.things) { b.was = b.ins; b.ins = {}; }
+    for (const [from, to, name] of g.fixed.wires) if (g.things[from].on) g.things[to].ins[name] = (g.things[to].ins[name] || 0) + 1;
+
+    if (input.click) press(g, input.click);
+    g.isLit = false;
+    if (g.fixed.hasHunters && !isSide(g) && g.tick % 12 === 1) findPlayer(g);
+    g.things.forEach((b, i) => { if (g.state === 'play') runThing(g, b, i); });
+    dropCrates(g);
+    const p = g.player;
+    p.safe = Math.max(0, p.safe - DT);
+    if (g.state === 'play') ({ jump: walkSide, walk: walkTop, step: stepTop, car: driveCar, mouse: () => {} })[g.game.control](g, input);
+    goThrough(g);
+    if (g.game.control !== 'mouse') {
+      const foot = cellAt(g, middle(p).x, isSide(g) ? p.y + p.h - 0.15 : middle(p).y);
+      if (foot & LAVA && !(g.game.control === 'step' && p.to)) { p.safe = 0; hurt(g); }
+    }
+    for (const one of g.enemies) if (!one.gone && g.state === 'play') runEnemy(g, one);
+    runShots(g);
+    if (g.enemies.some((one) => one.gone)) {
+      for (const one of g.enemies) {
+        const b = one.gone && g.things[g.fixed.at.get(one.from)];
+        if (b?.type === 'enemy') b.on = true;
+      }
+      g.enemies = g.enemies.filter((one) => !one.gone);
+    }
+  }
+  // Pointing at something: a button, only in a game where you point
+  function press(g, at) {
+    if (g.game.control !== 'mouse') return;
+    const b = g.things.find((one) => one.type === 'button' && at.x >= one.x && at.x <= one.x + one.w && at.y >= one.y && at.y <= one.y + one.h);
+    if (b) b.click = g.tick;
+  }
+
+  return { DT, TOWERS, MAX_LEVEL, start, step, copy, build, priceOf, rangeOf, placeNow, middle, SOLID, cellAt };
+})();

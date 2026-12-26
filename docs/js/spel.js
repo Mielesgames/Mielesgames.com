@@ -1,0 +1,422 @@
+// The game box on /spel: choose an example or open a .mggame, and play it. This is the screen, the keys and the sound. What
+// the blocks do is in spel-motor.js, and what they look like in spel-beeld.js.
+//
+// A game can come from somebody else: its texts only go on the page as text, never as HTML.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const both = (nl, en) => `<span lang="nl">${nl}</span><span lang="en">${en}</span>`;
+  const isDutch = () => document.documentElement.lang !== 'en';
+  const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  // A text of a game, as an element
+  function words(tag, value) {
+    const el = document.createElement(tag);
+    const [nl, en] = Array.isArray(value) ? value : [value, value];
+    for (const [lang, text] of [['nl', nl || en], ['en', en || nl]]) {
+      const span = document.createElement('span');
+      span.lang = lang;
+      span.textContent = text || (lang === 'nl' ? 'Naamloos' : 'Nameless');
+      el.append(span);
+    }
+    return el;
+  }
+  const button = (html, className, action) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = className;
+    el.innerHTML = html;
+    el.addEventListener('click', action);
+    return el;
+  };
+
+  let game = null;
+  let g = null;
+  let isPaused = true;
+  let hasWires = false;
+  let sparks = [];
+  let chosen = null; // the spot where you are building
+  let wanted = null;
+  let view = { scale: 40, x: 0, y: 0 };
+  const avatar = Avatar.load();
+  let parts = null;
+  Avatar.layers(avatar).then((layers) => { parts = layers; }).catch(() => {});
+
+  // ---------- sound ----------
+  const store = { get: (key) => { try { return localStorage.getItem(key); } catch { return null; } }, set: (key, value) => { try { localStorage.setItem(key, value); } catch { /* then not */ } } };
+  let isMuted = store.get('spel-stil') === '1';
+  let audio = null;
+  function beep(from, to, long, { shape = 'square', loud = 0.05, wait = 0 } = {}) {
+    if (isMuted || !audio) return;
+    const at = audio.currentTime + wait;
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    tone.type = shape;
+    tone.frequency.setValueAtTime(from, at);
+    tone.frequency.exponentialRampToValueAtTime(to, at + long);
+    gain.gain.setValueAtTime(loud, at);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + long);
+    tone.connect(gain).connect(audio.destination);
+    tone.start(at);
+    tone.stop(at + long);
+  }
+  const tune = (...notes) => notes.forEach((note, i) => beep(note, note, 0.13, { wait: i * 0.09 }));
+  const SOUNDS = {
+    jump: () => beep(300, 620, 0.12), spring: () => beep(200, 900, 0.22), coin: () => tune(988, 1319), hurt: () => beep(400, 90, 0.3, { shape: 'sawtooth' }),
+    key: () => tune(660, 880, 1100), unlock: () => tune(440, 660), door: () => beep(160, 110, 0.2), button: () => beep(700, 500, 0.06), portal: () => beep(900, 300, 0.15, { shape: 'sine', loud: 0.08 }),
+    check: () => tune(523, 784), heart: () => tune(660, 990, 1320), gone: () => beep(500, 120, 0.14), hit: () => beep(240, 180, 0.04, { loud: 0.025 }), shoot: () => beep(900, 500, 0.05, { loud: 0.018 }),
+    boom: () => beep(140, 40, 0.3, { shape: 'sawtooth', loud: 0.07 }), build: () => tune(330, 494), bite: () => beep(300, 100, 0.25, { shape: 'sawtooth', loud: 0.07 }), push: () => beep(120, 90, 0.09), undo: () => beep(400, 300, 0.06),
+    crash: () => beep(120, 60, 0.12, { shape: 'sawtooth', loud: 0.04 }), lap: () => tune(659, 880), count: () => beep(440, 440, 0.15), go: () => beep(880, 880, 0.4), passed: () => beep(300, 200, 0.3),
+    won: () => tune(523, 659, 784, 1047, 1319), lost: () => tune(392, 330, 262),
+  };
+  const TUNES = { ping: SOUNDS.key, good: SOUNDS.check, bad: SOUNDS.hurt, boom: SOUNDS.boom };
+
+  // ---------- what happened, as sound and sparks ----------
+  let lastCrash = 0;
+  function react({ kind, x, y, many, color, size, tune: which }) {
+    if (kind === 'crash') { if (g.tick - lastCrash < 20) return; lastCrash = g.tick; }
+    if (kind === 'tune') TUNES[which](); else SOUNDS[kind]?.();
+    if (kind === 'coin') sparks.push({ x, y: y - 0.4, dx: 0, dy: -1.2, life: 1, text: `+${many}`, color: '#ffd84a', size: 20 });
+    if (kind === 'boom') sparks.push({ x, y, dx: 0, dy: 0, life: 1, ring: size, color: '#ff9b3d', fast: 2.5 });
+    const burst = { gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], crash: [4, '#ffe58a'] }[kind];
+    if (!burst || isCalm) return;
+    for (let i = 0; i < burst[0]; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      sparks.push({ x, y, dx: Math.cos(angle) * (1 + Math.random() * 3), dy: Math.sin(angle) * (1 + Math.random() * 3) - 1, life: 0.4 + Math.random() * 0.4, size: 2 + Math.random() * 4, color: burst[1] });
+    }
+  }
+
+  // ---------- keys, mouse and fingers ----------
+  const held = new Set();
+  const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump', KeyZ: 'undo', Backspace: 'undo' };
+  const pressed = new Set(); // pressed since the last moment, so a quick tap counts too
+  const stick = { x: 0, y: 0, id: null, fromX: 0, fromY: 0 };
+  let click = null;
+  addEventListener('keydown', (event) => {
+    if ($('stage').hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === 'Escape' || event.code === 'KeyP') {
+      event.preventDefault();
+      if (chosen !== null) return choose(null);
+      if (g.state === 'play') return isPaused ? go() : pause();
+      return;
+    }
+    if (!$('over').hidden || $('towers').contains(event.target)) return;
+    if (event.code === 'KeyR') return begin(game);
+    if (event.code === 'KeyT') { hasWires = !hasWires; return; }
+    const key = KEYS[event.code];
+    if (!key || (event.target.closest?.('button') && key === 'jump')) return;
+    event.preventDefault();
+    if (game.control === 'mouse') return point(key);
+    held.add(key);
+    if (!event.repeat) pressed.add(key);
+  });
+  addEventListener('keyup', (event) => held.delete(KEYS[event.code]));
+  addEventListener('blur', () => { held.clear(); if (g?.state === 'play' && !isPaused) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && g?.state === 'play' && !isPaused) pause(); });
+
+  // In a game where you point, the keys walk from place to place
+  let marked = null;
+  const places = () => g.things.filter(({ type }) => type === 'spot' || type === 'button');
+  function point(key) {
+    const all = places();
+    if (!all.length) return;
+    const now = all.find(({ id }) => id === marked);
+    if (!now) { marked = all[0].id; return; }
+    if (key === 'jump') return use(now);
+    const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[key] || [0, 0];
+    const best = all.filter((one) => one !== now && (one.x - now.x) * dx + (one.y - now.y) * dy > 0.5)
+      .sort((a, b) => cost(a) - cost(b))[0];
+    function cost(one) { const along = (one.x - now.x) * dx + (one.y - now.y) * dy; const beside = Math.abs((one.x - now.x) * dy) + Math.abs((one.y - now.y) * dx); return along + beside * 2; }
+    if (best) marked = best.id;
+  }
+  function use(b) {
+    if (b.type === 'button') click = Motor.middle(b);
+    else choose(b.id);
+  }
+  const canvas = $('screen');
+  canvas.addEventListener('pointerdown', (event) => {
+    if (isPaused || g.state !== 'play') return;
+    event.preventDefault();
+    canvas.focus({ preventScroll: true });
+    if (game.control === 'mouse') {
+      const x = event.clientX / view.scale + view.x;
+      const y = event.clientY / view.scale + view.y;
+      // On a phone a tile is smaller than a finger: the nearest one within 24 pixels is good too
+      const away = (one) => Math.hypot(Math.max(one.x - x, 0, x - one.x - one.w), Math.max(one.y - y, 0, y - one.y - one.h)) * view.scale;
+      const b = places().filter((one) => away(one) <= (event.pointerType === 'mouse' ? 0 : 24)).sort((one, other) => away(one) - away(other))[0];
+      marked = null;
+      if (b) use(b); else choose(null);
+      return;
+    }
+    if (event.pointerType === 'mouse' || stick.id !== null) return;
+    Object.assign(stick, { id: event.pointerId, fromX: event.clientX, fromY: event.clientY });
+    $('stick').style.cssText = `left:${event.clientX}px;top:${event.clientY}px`;
+    $('stick').hidden = false;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== stick.id) return;
+    const dx = event.clientX - stick.fromX;
+    const dy = event.clientY - stick.fromY;
+    const size = Math.max(50, Math.hypot(dx, dy));
+    stick.x = dx / size;
+    stick.y = dy / size;
+    $('stick').firstElementChild.style.transform = `translate(${stick.x * 44}px, ${stick.y * 44}px)`;
+  });
+  function letGo(event) {
+    if (event && event.pointerId !== stick.id) return;
+    Object.assign(stick, { x: 0, y: 0, id: null });
+    $('stick').hidden = true;
+    $('stick').firstElementChild.style.transform = '';
+  }
+  for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, letGo);
+  function touchButtons() {
+    const list = { jump: [['jump', 'Spring', 'Jump']], step: [['undo', 'Terug', 'Undo']] }[game.control] || [];
+    $('buttons').hidden = !isTouch || !list.length;
+    $('buttons').replaceChildren(...list.map(([key, nl, en]) => {
+      const el = button(both(nl, en), '', () => {});
+      el.addEventListener('pointerdown', (event) => { event.preventDefault(); el.setPointerCapture(event.pointerId); held.add(key); pressed.add(key); });
+      for (const end of ['pointerup', 'pointercancel']) el.addEventListener(end, () => held.delete(key));
+      return el;
+    }));
+  }
+
+  // ---------- building towers ----------
+  function choose(id) {
+    chosen = id;
+    wanted = null;
+    $('towers').hidden = id === null;
+    if (id === null) { canvas.focus({ preventScroll: true }); return; }
+    const b = g.things[g.fixed.at.get(id)];
+    const list = b.tower ? [b.tower] : Object.keys(Motor.TOWERS);
+    const isFull = b.level >= Motor.MAX_LEVEL;
+    $('towers').replaceChildren(...list.map((tower) => {
+      const { name, text } = Motor.TOWERS[tower];
+      const price = Motor.priceOf(b, tower);
+      const el = button(`<span>${both(...name)}${b.tower ? ` ${b.level}${isFull ? '' : ` → ${b.level + 1}`}` : ''}</span><b>${isFull ? '' : `● ${price}`}</b><small>${isFull ? both('Beter wordt hij niet', 'It does not get better') : both(...text)}</small>`, '', () => {
+        if (Motor.build(g, id, tower)) choose(null);
+      });
+      el.dataset.price = isFull ? Infinity : price;
+      for (const kind of ['pointerenter', 'focus']) el.addEventListener(kind, () => { wanted = tower; });
+      return el;
+    }), button(both('Sluiten', 'Close'), '', () => choose(null)));
+    placeTowers();
+    $('towers').querySelector('button:not(:disabled)')?.focus();
+  }
+  function placeTowers() {
+    if (chosen === null) return;
+    const b = g.things[g.fixed.at.get(chosen)];
+    const box = $('towers');
+    for (const el of box.querySelectorAll('[data-price]')) el.disabled = g.money < Number(el.dataset.price);
+    const x = (b.x + b.w / 2 - view.x) * view.scale;
+    const y = (b.y - view.y) * view.scale;
+    const [w, h] = [box.offsetWidth, box.offsetHeight];
+    const isAbove = y - h - 8 > 0;
+    box.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x - w / 2))}px`;
+    box.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, isAbove ? y - h - 8 : y + b.h * view.scale + 8))}px`;
+  }
+
+  // ---------- what is on top of the game ----------
+  let hudNow = '';
+  function showHud() {
+    const list = [];
+    if (game.control === 'car') {
+      const finish = g.things.find(({ type }) => type === 'finish');
+      if (finish) list.push(`<span>${both('Ronde', 'Lap')} ${Math.min(finish.laps, g.lap + 1)}/${finish.laps}</span>`);
+      if (g.things.some(({ type }) => type === 'racer')) list.push(`<span>${both('Plek', 'Place')} ${Motor.placeNow(g)}</span>`);
+    }
+    if (Number.isFinite(g.lives)) list.push(`<span class="box-lives" aria-label="${g.lives} levens / lives">${g.lives > 5 ? `❤ ${g.lives}` : '❤'.repeat(g.lives)}</span>`);
+    if (g.money || game.money || g.things.some(({ type }) => type === 'coin')) list.push(`<span><i style="background:#f5c431"></i>${g.money}</span>`);
+    for (const [color, many] of Object.entries(g.keys)) if (many > 0) list.push(`<span>🔑 <i style="background:${color}"></i>${many > 1 ? many : ''}</span>`); // a clean colour, see spel-blokken.js
+    if (game.control === 'step') list.push(`<span>${both('Stappen', 'Steps')} ${g.moves}</span>`);
+    else if (game.control !== 'mouse') list.push(`<span>${clock(Math.floor(g.tick / 60))}</span>`);
+    const html = list.join('');
+    if (html !== hudNow) $('hud').innerHTML = hudNow = html;
+    const says = g.says && g.says.until > g.tick ? SpelBeeld.say(g.says.text) : '';
+    if ($('says').textContent !== says) $('says').textContent = says;
+    const count = g.wait > 0 ? String(Math.ceil(g.wait)) : '';
+    if ($('count').textContent !== count) $('count').textContent = count;
+  }
+  const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+  const HOW = {
+    jump: ['Lopen met de pijltjes of A en D, springen met spatie. In het water zwem je omhoog met spatie.', 'Walk with the arrows or A and D, jump with space. In water you swim up with space.', 'Sleep links om te lopen, tik op de knop om te springen.', 'Drag on the left to walk, tap the button to jump.'],
+    walk: ['Lopen met de pijltjes of WASD.', 'Walk with the arrows or WASD.', 'Sleep over het scherm om te lopen.', 'Drag over the screen to walk.'],
+    step: ['Lopen en duwen met de pijltjes of WASD, Z is een stap terug, R is opnieuw.', 'Walk and push with the arrows or WASD, Z takes a step back, R starts over.', 'Sleep over het scherm om te lopen en te duwen.', 'Drag over the screen to walk and push.'],
+    car: ['Gas en remmen met de pijltjes omhoog en omlaag, sturen met links en rechts.', 'Drive and brake with the arrows up and down, steer with left and right.', 'Sleep over het scherm: de auto rijdt die kant op.', 'Drag over the screen: the car goes that way.'],
+    mouse: ['Klik op een tegel om te bouwen. Met de pijltjes en spatie kan het ook.', 'Click a tile to build. The arrows and space work too.', 'Tik op een tegel om te bouwen.', 'Tap a tile to build.'],
+  };
+  function over(title, texts, buttons) {
+    const box = $('over');
+    title.id = 'over-title';
+    box.replaceChildren(title, ...texts, ...buttons);
+    box.hidden = false;
+    box.querySelector('button').focus();
+  }
+  const paragraph = (html, className = '') => { const el = document.createElement('p'); el.className = className; el.innerHTML = html; return el; };
+  const heading = (nl, en) => { const el = document.createElement('h2'); el.innerHTML = both(nl, en); return el; };
+  const leave = () => button(both('Andere game', 'Another game'), 'box-link', stop);
+  const again = (className) => button(both('Opnieuw', 'Again'), className, () => begin(game));
+  function pause() {
+    isPaused = true;
+    choose(null);
+    held.clear();
+    letGo();
+    over(heading('Pauze', 'Pause'), [howTo()], [
+      button(both('Verder', 'Go on'), 'pixel-button', go), again('pixel-button gold'),
+      button(hasWires ? both('Draadjes verbergen', 'Hide the wires') : both('Laat de draadjes zien (T)', 'Show the wires (T)'), 'box-link', () => { hasWires = !hasWires; go(); }),
+      button(isMuted ? both('Geluid aan', 'Sound on') : both('Geluid uit', 'Sound off'), 'box-link', () => { isMuted = !isMuted; store.set('spel-stil', isMuted ? '1' : '0'); pause(); }),
+      leave(),
+    ]);
+  }
+  const howTo = () => { const [nl, en, nlTouch, enTouch] = HOW[game.control]; return paragraph(isTouch ? both(nlTouch, enTouch) : both(nl, en), 'box-keys'); };
+  function go() {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    $('over').hidden = true;
+    isPaused = false;
+    pressed.clear();
+    canvas.focus({ preventScroll: true });
+  }
+  function finish() {
+    choose(null);
+    const isWon = g.state === 'won';
+    const time = clock(Math.floor(g.tick / 60));
+    const text = game.control === 'car' ? both(`Je werd nummer ${g.place || '?'}. Tijd: ${time}.`, `You came in at number ${g.place || '?'}. Time: ${time}.`)
+      : game.control === 'step' ? both(`In ${g.moves} stappen.`, `In ${g.moves} steps.`)
+        : both(`Tijd: ${time}.${g.money ? ` Munten: ${g.money}.` : ''}`, `Time: ${time}.${g.money ? ` Coins: ${g.money}.` : ''}`);
+    over(isWon ? heading('Gewonnen!', 'You won!') : heading('Helaas', 'Too bad'), [paragraph(text)], [again('pixel-button'), leave()]);
+  }
+
+  // ---------- starting and stopping ----------
+  function begin(next, isFirst = false) {
+    game = next;
+    g = Motor.start(game);
+    sparks = [];
+    marked = click = null;
+    hudNow = '';
+    held.clear();
+    letGo();
+    choose(null);
+    $('menu').hidden = true;
+    $('stage').hidden = false;
+    touchButtons();
+    fit();
+    isPaused = isFirst;
+    ended = 0;
+    if (!isFirst) return go();
+    const texts = [words('p', game.goal), howTo()];
+    if (isTouch && game.camera === 'whole' && innerHeight > innerWidth && game.w > game.h) texts.push(paragraph(both('Draai je telefoon, dan is alles groter.', 'Turn your phone, then everything is bigger.')));
+    if (game.maker && String(game.maker).trim()) { const by = paragraph(both('Gemaakt door ', 'Made by ')); for (const span of by.children) span.append(SpelBeeld.say(game.maker)); texts.push(by); }
+    over(words('h2', game.name), String(game.goal).replace(',', '').trim() ? texts : texts.slice(1), [button(both('Spelen', 'Play'), 'pixel-button', go), leave()]);
+  }
+  function stop() {
+    g = null;
+    isPaused = true;
+    $('over').hidden = $('stage').hidden = true;
+    $('menu').hidden = false;
+    $('games').querySelector('button')?.focus({ preventScroll: true });
+  }
+  let ratio = 1;
+  function fit() {
+    ratio = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(innerWidth * ratio);
+    canvas.height = Math.round(innerHeight * ratio);
+  }
+  addEventListener('resize', () => { if (g) fit(); });
+  $('pause').addEventListener('click', () => { if (g.state === 'play') pause(); });
+
+  let last = 0;
+  let left = 0;
+  let ended = 0; // a moment to see what happened, before the end screen
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const passed = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (!g) return;
+    if (!isPaused) {
+      left += passed;
+      while (left >= Motor.DT) {
+        left -= Motor.DT;
+        const input = { stick: { x: stick.x, y: stick.y }, click };
+        for (const key of [...held, ...pressed]) input[key] = true;
+        pressed.clear();
+        click = null;
+        Motor.step(g, input);
+      }
+      for (const event of g.events.splice(0)) react(event);
+      for (const one of sparks) { one.x += one.dx * passed; one.y += one.dy * passed; one.life -= passed * (one.fast || 1); }
+      sparks = sparks.filter(({ life }) => life > 0);
+      if (g.state !== 'play') {
+        ended += passed;
+        if (ended > 1.1) { isPaused = true; finish(); }
+      }
+    }
+    view = SpelBeeld.draw(canvas.getContext('2d'), g, { width: innerWidth, height: innerHeight, ratio, time: now / 1000, parts, avatar, wires: hasWires, sparks, chosen: chosen ?? null, tower: wanted });
+    if (marked !== null && chosen === null) mark();
+    placeTowers();
+    showHud();
+  }
+  function mark() { // where the keys are
+    const b = g.things[g.fixed.at.get(marked)];
+    const c = canvas.getContext('2d');
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.lineWidth = 4;
+    c.strokeStyle = '#fff';
+    c.strokeRect((b.x - view.x) * view.scale - 3, (b.y - view.y) * view.scale - 3, b.w * view.scale + 6, b.h * view.scale + 6);
+  }
+  requestAnimationFrame(frame);
+  window.Spellendoos = { now: () => g }; // to look at in the console
+
+  // ---------- the menu ----------
+  const say = (html, isBad = false) => { $('status').innerHTML = html; $('status').classList.toggle('bad', isBad); };
+  async function save(one, id) {
+    const file = await SpelBestand.pack(one);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = `${id}${SpelBestand.EXTENSION}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  }
+  async function openFile(file) {
+    if (!file) return;
+    say('');
+    try {
+      begin(await SpelBestand.open(file), true);
+    } catch (problem) {
+      say({
+        newer: both('Deze game is gemaakt met een nieuwere versie. Ververs de pagina.', 'This game was made with a newer version. Refresh the page.'),
+        broken: both('Dit bestand is kapot.', 'This file is broken.'),
+        'too big': both('Dit bestand is te groot.', 'This file is too big.'),
+      }[problem.message] || both('Dit is geen .mggame.', 'This is not a .mggame.'), true);
+    }
+  }
+  $('open').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', () => { openFile($('file').files[0]); $('file').value = ''; });
+  addEventListener('dragover', (event) => event.preventDefault());
+  addEventListener('drop', (event) => { event.preventDefault(); openFile(event.dataTransfer.files[0]); });
+
+  const pictures = [];
+  $('games').append(...Voorbeelden.list.map(({ id, make, kind }) => {
+    const one = make();
+    const li = document.createElement('li');
+    const picture = document.createElement('canvas');
+    picture.width = 640;
+    picture.height = 360;
+    pictures.push([picture, one]);
+    const text = document.createElement('div');
+    text.append(words('small', kind), words('h2', one.name), words('p', one.goal));
+    const foot = document.createElement('footer');
+    foot.append(button(both('Spelen', 'Play'), 'pixel-button', () => begin(one, true)), button(both('Bewaar als .mggame', 'Save as .mggame'), 'box-link', () => save(one, id)));
+    li.append(picture, text, foot);
+    return li;
+  }));
+  // A picture of every game: its first moment
+  Promise.all([Avatar.layers(avatar).catch(() => null), document.fonts?.load('600 20px "Pixelify Sans"')]).then(([layers]) => {
+    for (const [picture, one] of pictures) {
+      const first = Motor.start(one);
+      Motor.step(first, {});
+      first.isLit = true;
+      SpelBeeld.draw(picture.getContext('2d'), first, { width: 640, height: 360, time: 1, parts: layers, avatar });
+    }
+  });
+})();

@@ -910,8 +910,8 @@
       gold.time += dt;
       gold.x += (gold.dir * (W + 60) * dt) / gold.all;
       if (gold.time > gold.all) gold = null;
-      if (!gold) goldAt = now + between(70, 150) * 1000;
-    } else if (goldAt < now) goldAt = now + between(70, 150) * 1000;
+      goldAt = now + between(70, 150) * 1000; // every frame, so the wait also starts when you catch it
+    }
     if (!bird && now > birdAt && crowd.length > 8) callBird();
     if (bird) {
       moveBird(dt);
