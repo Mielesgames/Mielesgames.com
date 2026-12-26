@@ -7,7 +7,7 @@
   const root = document.documentElement;
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const now = new Date();
-  const path = location.pathname.replace(/\.html$/, '').replace(/\/(index)?$/, '') || '/';
+  const path = (window.Adres?.path() ?? location.pathname).replace(/\.html$/, '').replace(/\/(index)?$/, '') || '/';
 
   // A message once per visit, not on every page
   function once(id, icon, title, text) {

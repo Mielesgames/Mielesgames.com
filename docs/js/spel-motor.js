@@ -3,6 +3,7 @@
 //   const g = Motor.start(game);             // a clean game from spel-blokken.js
 //   Motor.step(g, { left, right, up, down, jump, undo, stick: {x, y}, click: {x, y} });   // 1/60 of a second
 //   g.state                                  // 'play', 'won' or 'lost'
+//   g.reads                                  // the id of the text button that is open, or null. The game waits for input.close
 //   g.events                                 // what happened, for sounds and sparks. The one who shows it empties the list
 //
 // Everything is measured in cells. All of g is plain data, except g.fixed: that never changes while you play.
@@ -30,7 +31,8 @@ window.Motor = (() => {
   const isSide = (g) => g.game.control === 'jump';
 
   // ---------- the start ----------
-  function start(game, { random = Math.random } = {}) {
+  // from: {x, y} to begin somewhere else than at the start, for the editor
+  function start(game, { random = Math.random, from = null } = {}) {
     const { w, h } = game;
     const cells = new Uint8Array(w * h);
     const things = [];
@@ -53,13 +55,13 @@ window.Motor = (() => {
     const first = things.find(({ type }) => type === 'start') || { x: 1, y: 1, w: 1, h: 1, angle: 0 };
     const size = { jump: [0.7, 1.4], walk: [0.62, 0.62], step: [0.8, 0.8], car: [0.8, 0.8], mouse: [0.7, 0.7] }[game.control];
     const g = {
-      game, tick: 0, state: 'play', money: game.money, lives: game.lives || Infinity, keys: {}, events: [], says: null,
+      game, tick: 0, state: 'play', money: game.money, lives: game.lives || Infinity, keys: {}, events: [], says: null, reads: null,
       things, enemies: [], shots: [], flow: null, past: [], moves: 0,
       wait: game.control === 'car' ? 3 : 0, lap: 0, seen: {}, place: 0, isLit: false,
       player: { w: size[0], h: size[1], x: 0, y: 0, vx: 0, vy: 0, dir: 1, angle: (first.angle * Math.PI) / 180, speed: 0, ground: -1, isDown: false, air: 9, asked: 9, safe: 0, walked: 0, isMoving: false, point: 0, round: 0, port: false, isClimbing: false, to: null, clock: 0 },
       fixed: { cells, w, h, at, wires, count, routes, random, solids: [], crates: [], hasHunters: false, coins: things.filter(({ type }) => type === 'coin').length, checks: things.filter(({ type }) => type === 'check').length, laps: things.find(({ type }) => type === 'finish')?.laps || 1 },
     };
-    g.back = middle(first);
+    g.back = from || middle(first);
     placePlayer(g);
     things.forEach((b, i) => {
       if (Blokken.BLOCKS[b.type].solid && (b.type !== 'belt' || isSide(g))) g.fixed.solids.push(i);
@@ -77,6 +79,13 @@ window.Motor = (() => {
       if ((b.type === 'enemy' || b.type === 'spawner') && b.act === 'chase') g.fixed.hasHunters = true;
       if (b.type === 'crate' && b.w === 1 && b.h === 1 && game.control !== 'step') Object.assign(b, { w: 0.94, h: 0.94, x: b.x + 0.03, y: b.y + 0.06, vy: 0 });
     });
+    return g;
+  }
+  // The game as it looks before anything moves, for the editor
+  function preview(game) {
+    const g = start(game);
+    g.isLit = true;
+    g.things.forEach((b, i) => { b.isOn = !wired(g, i, 'aan'); });
     return g;
   }
   // A copy to try something out with
@@ -224,6 +233,15 @@ window.Motor = (() => {
         if (isIn && !b.isIn) happen(g, 'button', b);
         if (b.mode === 'hold') b.on = isIn;
         else if (isIn && !b.isIn) b.on = b.mode === 'once' ? true : !b.on;
+        b.isIn = isIn;
+        if (b.on && b.mode === 'once' && g.game.control === 'mouse') b.gone = true; // nothing left to click. It still gives power
+        break;
+      }
+      case 'note': {
+        const isIn = isPressed(g, b, 'player');
+        if (((isIn && !b.isIn) || b.click === g.tick || rises(b, 'aan')) && g.reads === null) {
+          if ([].concat(b.text).some((text) => text.trim())) { g.reads = b.id; happen(g, 'button', b); } else b.on = true;
+        }
         b.isIn = isIn;
         break;
       }
@@ -510,6 +528,16 @@ window.Motor = (() => {
     } else hurt(g);
   }
 
+  // The belt under somebody who stands. Not only what stopped the fall: a belt can lie in a floor, at the same height
+  function carry(g, body) {
+    for (const i of g.fixed.solids) {
+      const b = g.things[i];
+      if (b.type !== 'belt' || !b.isOn || Math.abs(b.y - body.y - body.h) > 0.05 || body.x + body.w <= b.x || body.x >= b.x + b.w) continue;
+      slide(g, body, 'x', b.speed * DT);
+      return;
+    }
+  }
+
   // ---------- the player ----------
   function walkSide(g, input) {
     const p = g.player;
@@ -549,8 +577,7 @@ window.Motor = (() => {
     p.isDown = Boolean(bump && p.vy > 0);
     if (bump) p.vy = 0;
     if (p.isDown) { p.air = 0; p.isOnIce = bump.isIce; }
-    const under = p.isDown ? g.things[bump.thing] : null;
-    if (under?.type === 'belt' && under.isOn) slide(g, p, 'x', under.speed * DT);
+    if (p.isDown) carry(g, p);
     p.isMoving = Math.abs(p.vx) > 0.5;
     p.isSwimming = isWet;
     p.walked += Math.abs(p.vx) * DT;
@@ -582,6 +609,35 @@ window.Motor = (() => {
     if (!wallFor(g, { ...p, [axis]: goal, x: axis === 'x' ? goal : p.x + dx * 0.3, y: axis === 'y' ? goal : p.y + dy * 0.3 })) slide(g, p, axis, clamp(goal - p[axis], -3 * DT, 3 * DT));
   }
 
+  // The cells from where a crate can still get onto a button, as 'x,y'. Counts back from the buttons, and acts as if every door
+  // is open and there are no other crates: so what is not in here can really never get there. null: this game has no such thing
+  function hopeful(g) {
+    if (g.things.some(({ type }) => type === 'portal')) return null;
+    const isOpen = (x, y) => x >= 0 && y >= 0 && x < g.fixed.w && y < g.fixed.h && !(cellAt(g, x, y) & SOLID);
+    const list = [];
+    for (const b of g.things) {
+      if (b.type !== 'button' && !(b.type === 'zone' && ['any', 'crate'].includes(b.who))) continue;
+      for (let y = Math.floor(b.y); y < b.y + b.h; y += 1) for (let x = Math.floor(b.x); x < b.x + b.w; x += 1) list.push([x, y]);
+    }
+    if (!list.length) return null;
+    const cells = new Set(list.map(String));
+    for (const [x, y] of list) { // it grows while it goes
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const from = [x - dx, y - dy];
+        if (cells.has(String(from)) || !isOpen(...from) || !isOpen(x - dx * 2, y - dy * 2)) continue; // somebody has to stand behind it
+        cells.add(String(from));
+        list.push(from);
+      }
+    }
+    return cells;
+  }
+  const STUCK = { text: ['Die doos komt nooit meer op een knop. Een stap terug: Z, of de knop Terug.', 'That box can never get onto a button any more. A step back: Z, or the Undo button.'] };
+  function warn(g, crate) {
+    if (g.fixed.hopeful === undefined) g.fixed.hopeful = hopeful(g);
+    const at = middle(crate);
+    if (g.fixed.hopeful && !g.fixed.hopeful.has(String([Math.floor(at.x), Math.floor(at.y)]))) g.says = { ...STUCK, isStuck: true, until: g.tick + 480 };
+  }
+
   function stepTop(g, input) {
     const p = g.player;
     if (p.to) {
@@ -591,6 +647,7 @@ window.Motor = (() => {
       if (p.push) go(g.things[p.push.thing], p.push.from, p.push.to);
       p.walked += DT * 6;
       if (p.clock < 1) return;
+      if (p.push) warn(g, g.things[p.push.thing]);
       p.to = p.push = null;
     }
     p.isMoving = false;
@@ -626,6 +683,7 @@ window.Motor = (() => {
     const { angle } = g.player;
     Object.assign(g, last);
     g.player.angle = angle;
+    if (g.says?.isStuck) g.says = null;
     happen(g, 'undo', g.player);
   }
 
@@ -721,14 +779,18 @@ window.Motor = (() => {
       b.vy = Math.min(18, b.vy + GRAVITY * g.game.gravity * DT);
       const floor = slide(g, b, 'y', b.vy * DT);
       if (floor) b.vy = 0;
-      const under = g.things[floor?.thing];
-      if (under?.type === 'belt' && under.isOn) slide(g, b, 'x', under.speed * DT);
+      if (floor) carry(g, b);
     }
   }
 
   // ---------- one moment ----------
   function step(g, input = {}) {
     if (g.state !== 'play') return;
+    if (g.reads !== null) {
+      if (!input.close) return;
+      g.things[g.fixed.at.get(g.reads)].on = true;
+      g.reads = null;
+    }
     g.tick += 1;
     if (g.wait > 0) {
       const last = Math.ceil(g.wait);
@@ -761,12 +823,11 @@ window.Motor = (() => {
       g.enemies = g.enemies.filter((one) => !one.gone);
     }
   }
-  // Pointing at something: a button, only in a game where you point
+  // Pointing at something: a text button, and an ordinary one only in a game where you point
   function press(g, at) {
-    if (g.game.control !== 'mouse') return;
-    const b = g.things.find((one) => one.type === 'button' && at.x >= one.x && at.x <= one.x + one.w && at.y >= one.y && at.y <= one.y + one.h);
+    const b = g.things.find((one) => !one.gone && (one.type === 'note' || (one.type === 'button' && g.game.control === 'mouse')) && at.x >= one.x && at.x <= one.x + one.w && at.y >= one.y && at.y <= one.y + one.h);
     if (b) b.click = g.tick;
   }
 
-  return { DT, TOWERS, MAX_LEVEL, start, step, copy, build, priceOf, rangeOf, placeNow, middle, SOLID, cellAt };
+  return { DT, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, SOLID, cellAt };
 })();

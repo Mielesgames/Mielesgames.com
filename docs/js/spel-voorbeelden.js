@@ -204,6 +204,10 @@ window.Voorbeelden = (() => {
       { count: 20, every: 0.55, speed: 2, health: 11, reward: 4, color: '#c0392b' },
     ];
     const go = add('button', 0, 11, { w: 4, h: 2, mode: 'once', color: '#27ae60', text: ['BEGIN', 'START'] });
+    add('note', 5, 11, { w: 3, text: [
+      'De vijanden lopen over het pad naar je taart. Elke vijand die er komt, neemt een hap.\n\nKlik op een tegel met een + om een toren te bouwen. Dat kost munten. Voor elke vijand die weg is, krijg je er munten bij.\n\nKlik op een toren die er al staat om hem beter te maken. Klaar? Druk op BEGIN.',
+      'The enemies walk along the path to your cake. Every one that gets there takes a bite.\n\nClick a tile with a + to build a tower. That costs coins. You get coins for every enemy that is gone.\n\nClick a tower that is there already to make it better. Ready? Press START.',
+    ], label: ['UITLEG', 'HELP'] });
     let before = go;
     waves.forEach((wave, i) => {
       const text = add('show', i * 2, 0, { text: [`Golf ${i + 1} van ${waves.length}`, `Wave ${i + 1} of ${waves.length}`], seconds: 2.5 });
@@ -231,5 +235,5 @@ window.Voorbeelden = (() => {
     { id: 'dozen', make: boxes, kind: ['Puzzel', 'Puzzle'] },
     { id: 'taart', make: cake, kind: ['Toren verdedigen', 'Tower defence'] },
   ];
-  return { list };
+  return { list, make }; // make is for spel-lessen.js
 })();

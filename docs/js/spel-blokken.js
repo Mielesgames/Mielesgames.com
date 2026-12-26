@@ -10,7 +10,7 @@ window.Blokken = (() => {
   const num = (standard, min, max, name) => ({ kind: 'number', standard, min, max, name });
   const choice = (options, name) => ({ kind: 'choice', standard: Object.keys(options)[0], options, name });
   const colour = (standard) => ({ kind: 'colour', standard, name: ['Kleur', 'Colour'] });
-  const words = (name = ['Tekst', 'Text']) => ({ kind: 'text', standard: '', name });
+  const words = (name = ['Tekst', 'Text'], more = {}) => ({ kind: 'text', standard: '', name, ...more });
 
   const GROUPS = { bouwen: ['Bouwen', 'Building'], bewegen: ['Bewegen', 'Moving'], merken: ['Merken', 'Noticing'], denken: ['Denken', 'Thinking'], leven: ['Leven', 'Living'], spel: ['Spel', 'Game'] };
   const ACTS = { walk: ['Loopt heen en weer', 'Walks up and down'], chase: ['Zit achter je aan', 'Chases you'], fly: ['Vliegt', 'Flies'], path: ['Volgt een route', 'Follows a route'], still: ['Staat stil', 'Stands still'] };
@@ -41,6 +41,7 @@ window.Blokken = (() => {
     // ---------- noticing ----------
     button: { group: 'merken', sends: true, name: ['Knop', 'Button'], set: { mode: choice({ hold: ['Zolang er iets op staat', 'While something is on it'], once: ['Blijft ingedrukt', 'Stays pressed'], switch: ['Aan en uit', 'On and off'] }, ['Hoe', 'How']), text: words(), color: colour('#e74c3c') } },
     zone: { group: 'merken', sends: true, hidden: true, name: ['Is er iemand?', 'Is somebody there?'], set: { who: choice({ player: ['Speler', 'Player'], enemy: ['Vijand', 'Enemy'], crate: ['Duwblok', 'Crate'] }, ['Wie', 'Who']) } },
+    note: { group: 'merken', sends: true, name: ['Tekstknop', 'Text button'], ins: power, set: { text: words(['Tekst (een lege regel is een nieuwe bladzijde)', 'Text (an empty line is a new page)'], { long: true }), label: words(['Wat er op de knop staat (leeg is ?)', 'What is on the button (empty is ?)']), color: colour('#2e86de') } },
     key: { group: 'merken', sends: true, name: ['Sleutel', 'Key'], set: { color: colour('#f1c40f') } },
     lock: { group: 'merken', solid: true, sends: true, name: ['Slot', 'Lock'], set: { color: colour('#f1c40f') } },
     empty: { group: 'merken', sends: true, hidden: true, name: ['Alle vijanden weg', 'No enemies left'], set: {} },
@@ -79,6 +80,58 @@ window.Blokken = (() => {
     lose: { group: 'spel', hidden: true, name: ['Verloren', 'Lost'], ins: power, set: {} },
   };
 
+  // What a block does, for the editor. sends: also says when it is on
+  const HELP = {
+    wall: ['Hier kan niemand doorheen. Sleep om hem groter te maken.', 'Nobody gets through. Drag to make it bigger.'],
+    ice: ['Een gladde muur: je glijdt door als je erop loopt.', 'A slippery wall: you keep sliding when you walk on it.'],
+    lava: ['Wie erin komt, verliest een leven.', 'Whoever gets in loses a life.'],
+    water: ['Van opzij kun je erin zwemmen. Van boven ga je er langzamer.', 'From the side you can swim in it. From above it slows you down.'],
+    ladder: ['Klimmen met omhoog en omlaag.', 'Climb with up and down.'],
+    mud: ['Je gaat hier langzamer, ook met de auto.', 'You are slower here, in the car too.'],
+    road: ['Alleen voor hoe het eruitziet: hier loop of rijd je gewoon overheen.', 'Only for the looks: you just walk or drive over it.'],
+    sign: ['Laat de tekst zien als je in de buurt komt. Het spel gaat door.', 'Shows its text when you come near. The game goes on.'],
+    lift: ['Een plaat die heen en weer gaat en je meeneemt. Rechts zie je hoe ver.', 'A platform that goes back and forth and takes you along. The settings say how far.'],
+    belt: ['Schuift je opzij. Een snelheid onder de 0 is naar links.', 'Moves you sideways. A speed below 0 is to the left.'],
+    spring: ['Spring erop en je vliegt omhoog. Alleen in een game van opzij.', 'Land on it and you fly up. Only in a game from the side.'],
+    portal: ['Zet er twee neer met hetzelfde paar: wie in de ene stapt, komt uit de andere.', 'Place two with the same pair: whoever steps into one comes out of the other.'],
+    crate: ['Kun je duwen, en kan een knop ingedrukt houden.', 'You can push it, and it can hold down a button.'],
+    door: ['Gaat open zolang er stroom op staat. Trek een draadje van een knop naar de deur.', 'Is open while it has power. Run a wire from a button to the door.'],
+    wind: ['Duwt je een kant op. In een race is dit een turbostrook.', 'Pushes you one way. In a race this is a boost.'],
+    button: ['Aan als er iets op staat. In een game waarin je aanwijst, klik je erop.', 'On when something stands on it. In a game where you point, you click it.'],
+    zone: ['Onzichtbaar. Aan zolang er iemand in dit vak is.', 'Invisible. On while somebody is in this area.'],
+    note: ['Tik erop of loop ertegenaan en je leest de tekst. Het spel wacht zolang. Goed voor uitleg. Aan als het gelezen is.', 'Tap it or walk into it to read the text. The game waits. Good for a tutorial. On when it has been read.'],
+    key: ['Past op een slot met dezelfde kleur. Aan als hij gepakt is.', 'Fits a lock of the same colour. On when it is taken.'],
+    lock: ['Gaat weg als je de sleutel met dezelfde kleur hebt. Aan als het open is.', 'Goes away when you have the key of the same colour. On when it is open.'],
+    empty: ['Onzichtbaar. Aan als er geen vijanden zijn.', 'Invisible. On when there are no enemies.'],
+    purse: ['Onzichtbaar. Aan als de speler genoeg munten heeft.', 'Invisible. On when the player has enough coins.'],
+    counter: ['Telt hoe vaak er stroom kwam. Aan als het genoeg is.', 'Counts how often power came. On when that is enough.'],
+    timer: ['Wacht, en geeft dan een tikje stroom. Zonder draadje erin begint hij meteen.', 'Waits, and then gives a short bit of power. Without a wire going in it starts right away.'],
+    and: ['Aan als alles wat eraan vastzit aan is.', 'On when everything connected to it is on.'],
+    or: ['Aan als er minstens één ding aan is.', 'On when at least one thing is on.'],
+    not: ['Andersom: aan als er geen stroom komt.', 'The other way around: on when no power comes in.'],
+    random: ['Geeft soms stroom door, en soms niet.', 'Sometimes passes the power on, and sometimes not.'],
+    memory: ['Onthoudt of hij aan of uit gezet is.', 'Remembers whether it was turned on or off.'],
+    enemy: ['Raakt je hem aan, dan kost dat een leven. Van opzij kun je erop springen. Aan als hij weg is.', 'Touching it costs a life. From the side you can jump on it. On when it is gone.'],
+    spawner: ['Onzichtbaar. Maakt vijanden op deze plek. Aan als ze er allemaal uit zijn.', 'Invisible. Makes enemies on this spot. On when they are all out.'],
+    path: ['Onzichtbaar. Zet er een paar achter elkaar: vijanden en auto\'s volgen ze op volgorde.', 'Invisible. Place a few in a row: enemies and cars follow them in order.'],
+    turret: ['Schiet op de speler of op vijanden.', 'Shoots at the player or at enemies.'],
+    spot: ['Hier kan de speler een toren bouwen, voor munten.', 'The player can build a tower here, for coins.'],
+    base: ['Komen er te veel vijanden bij, dan is het spel verloren.', 'When too many enemies reach it, the game is lost.'],
+    racer: ['Rijdt mee over een route. Zet er punten voor neer.', 'Races along a route. Place points for it.'],
+    spikes: ['Kosten een leven als je ze raakt.', 'Cost a life when you touch them.'],
+    start: ['Hier begint de speler. Er is er maar één van.', 'The player begins here. There is only one.'],
+    finish: ['Kom hier en je hebt gewonnen. Met een draadje eraan moet er eerst stroom op staan.', 'Get here and you win. With a wire going in, it needs power first.'],
+    check: ['Ga je af, dan begin je hier weer. In een race moet je erlangs voordat een ronde telt.', 'When you lose a life you start here again. In a race you have to pass it before a lap counts.'],
+    coin: ['Om te pakken. Aan als hij gepakt is.', 'To collect. On when it is taken.'],
+    heart: ['Een leven erbij.', 'One more life.'],
+    light: ['Maakt een donkere game licht.', 'Lights up a dark game.'],
+    show: ['Onzichtbaar. Laat even tekst zien als er stroom komt. Het spel gaat door.', 'Invisible. Shows a text for a moment when power comes. The game goes on.'],
+    sound: ['Onzichtbaar. Geluid als er stroom komt.', 'Invisible. A sound when power comes.'],
+    pay: ['Onzichtbaar. Geeft munten als er stroom komt. Onder de 0 kost het munten.', 'Invisible. Gives coins when power comes. Below 0 it costs coins.'],
+    win: ['Onzichtbaar. Komt hier stroom, dan is het spel gewonnen.', 'Invisible. When power comes, the game is won.'],
+    lose: ['Onzichtbaar. Komt hier stroom, dan is het spel verloren.', 'Invisible. When power comes, the game is lost.'],
+  };
+
   // The settings of the whole game
   const GAME = {
     name: words(['Naam', 'Name']),
@@ -94,14 +147,14 @@ window.Blokken = (() => {
     w: num(30, 5, 300, ['Breedte', 'Width']),
     h: num(15, 5, 100, ['Hoogte', 'Height']),
   };
-  const MAX = { blocks: 3000, wires: 1000, text: 160, cells: 20000 };
+  const MAX = { blocks: 3000, wires: 1000, text: 160, long: 1500, cells: 20000 };
 
   // ---------- making sure a game is safe and complete: a file can come from anybody ----------
-  function cleanValue({ kind, standard, min, max, options }, value) {
+  function cleanValue({ kind, standard, min, max, options, long }, value) {
     if (kind === 'number') return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : standard;
     if (kind === 'choice') return typeof value === 'string' && Object.hasOwn(options, value) ? value : standard;
     if (kind === 'colour') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : standard;
-    const line = (one) => (typeof one === 'string' ? one.replace(/\p{Cc}/gu, ' ').slice(0, MAX.text) : '');
+    const line = (one) => (typeof one !== 'string' ? '' : long ? one.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n]/gu, ' ').slice(0, MAX.long) : one.replace(/\p{Cc}/gu, ' ').slice(0, MAX.text));
     return Array.isArray(value) ? [line(value[0]), line(value[1])] : line(value); // one language, or [Dutch, English]
   }
   const whole = (value, min, max) => (Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : min);
@@ -130,5 +183,7 @@ window.Blokken = (() => {
     return game;
   }
 
-  return { BLOCKS, GROUPS, GAME, MAX, clean };
+  const fresh = (type) => Object.fromEntries(Object.entries(BLOCKS[type].set).map(([key, { standard }]) => [key, standard])); // the settings of a new block
+
+  return { BLOCKS, GROUPS, GAME, HELP, MAX, clean, cleanValue, fresh };
 })();

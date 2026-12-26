@@ -40,6 +40,10 @@ Styling is in `docs/css/`, scripts are in `docs/js/`, images are in `docs/assets
 
 Make `docs/something.html` (copy an existing page) and it is available at `/something`. Keep the file name lowercase: `404.html` sends visitors of `/Something` to `/something`. The menu (`<header class="header">`) is in every page, so add the link there too. It is one menu for desktop and phone: `style.css` turns it into a full-screen menu on small screens.
 
+## Two addresses
+
+A page with a Dutch name has an English address too: `/winkel` is `/shop`. The page is `docs/winkel.html`. `docs/shop.html` only sends you there and has the English preview for Discord, and `docs/js/adres.js` puts the address of the chosen language in the bar. Both links work for everybody, also with a room code behind it. A new page: a line in `PAGES` in `adres.js`, that script in the `<head>` of the page, and a copy of `docs/shop.html` with the English name. In scripts use `Adres.path()` and not `location.pathname`. Links in the site itself keep the Dutch name.
+
 ## Languages
 
 The site is in Dutch and English. Every text is in the HTML twice, and `style.css` hides the language that is not chosen:
@@ -92,7 +96,7 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 - **Everybody without the name of a friend** (`docs/js/voorbijgangers.js`) does things too: `ALONE` and `TOGETHER`. In the console: `mieles.voorbij('rij')`. More of them are in `docs/js/ontmoetingen.js`.
 - **The theatre** (`docs/js/toneel.js`): short scenes written as a script, in `docs/js/toneel-*.js`. The top of `toneel.js` explains every step. Scenes you have not seen yet go first. In the console: `mieles.voorbij('graffiti-snor')`.
 - **What stays behind** (`docs/js/sporen.js`): a thing on the street or a drawing on the wall stays for a while, and somebody who comes by later reacts to it (scenes with `sees`). Some things are still there at your next visit.
-- **The thief and the police** (`docs/js/boef.js`): the burglar takes something (`LOOT`), an alarm goes off or somebody shouts, and an officer who happens to be there runs after him. Nobody there? Then a police car comes later. Everything comes back, and the links keep working. In the console: `mieles.boef('knop', 'verstopt')` and `mieles.politie()`.
+- **The thief and the police** (`docs/js/boef.js`): the burglar takes something (`LOOT`), an alarm goes off or somebody shouts, and an officer who happens to be there runs after him. Nobody there? Then a police car comes later. Most thieves who get away keep it (`KEEPS`, or `mieles.boef('knop', 'houdt')`): then there comes a new one, so the links keep working. In the console: `mieles.boef('knop', 'verstopt')` and `mieles.politie()`.
   Something does not work? Then he tries something else: the one is more stubborn (`tries`) than the other. In the console: `mieles.boef('winkel', 'koppig')`, and `mieles.boef('logo')` for who is on the roof.
 - **Inside** (`docs/js/binnen.js`): player 1 can walk into the biscuit shop, the garage and the barn. Add things to a room in `ROOMS`.
 - **Wanted**: a thief who got away gets a poster on the wall, by the poster maker of `/avatar`. It blows away, or he comes to get it. In the console: `mieles.opsporing('steelt')`.
@@ -138,7 +142,7 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 
 ## Games made of blocks: `.mggame`
 
-`/spel` (`docs/spel.html`) plays a `.mggame`: a game made of blocks with wires between them, without any code. **It is not finished**: there is no editor yet, no page links to it, and Google does not show it.
+`/spel` (`docs/spel.html`) is where visitors make and play a `.mggame`: a game made of blocks with wires between them, without any code. No page links to it yet, and Google does not show it.
 
 | File | What it does |
 | --- | --- |
@@ -147,10 +151,14 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 | `docs/js/spel-motor.js` | What every block does. It knows nothing about the screen, so a test can play without a browser |
 | `docs/js/spel-beeld.js` | What every block looks like |
 | `docs/js/spel.js`, `docs/css/spel.css` | The page: menu, keys, fingers, sound, towers and the end screen |
+| `docs/js/spel-maker.js`, `docs/css/spel-maker.css` | The editor: blocks, wires, settings, undo, a list of things to check, and trying the game right away |
+| `docs/js/spel-bewaar.js` | The games of a visitor, in this browser (IndexedDB) |
+| `docs/js/spel-lessen.js` | The start of a new game for every kind (`fresh`), six tiny lessons (`lessons`) and ready-made pieces for the editor (`kits`) |
 | `docs/js/spel-voorbeelden.js` | Five example games of five kinds: a platformer, a maze, a race, a puzzle and tower defence |
 
 - **Wires**: a block that is on sends power through its wires. In a game T shows them. Power takes one moment (1/60 of a second) per block, so a circle of wires cannot hang.
-- **A new block**: a line in `BLOCKS`, a `case` in `runThing()` and a function in `DRAW`. The names are in the files of visitors: never change or reuse one.
+- **Text button** (`note`): tap it or walk into it, and the game waits until you have read it. An empty line in the text is a new page. Good for a tutorial.
+- **A new block**: a line in `BLOCKS` and in `HELP`, a `case` in `runThing()` and a function in `DRAW` (or in `SIGNS` when you only see it in the editor). It is in the editor by itself. Does it get bigger when you drag? Then also in `WIDE` in `spel-maker.js`. The names are in the files of visitors: never change or reuse one.
 - **The kind of game** is a setting: `control` (jump, walk, step, car or mouse), `camera`, `gravity`, `dark`, `lives` and `money`.
 - Texts of a game are always shown as text and never as HTML, because the maker can be anybody. These games earn no Miebux.
 

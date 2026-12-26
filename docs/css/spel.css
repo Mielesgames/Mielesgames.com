@@ -21,6 +21,46 @@
     font: 600 48px/1.1 var(--pixel-font);
 }
 
+.box-menu h2 {
+    margin: 36px 0 8px;
+    font: 600 32px/1.1 var(--pixel-font);
+}
+
+.box-menu p {
+    max-width: 60ch;
+}
+
+.box-new {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.box-new button {
+    display: block;
+    width: 100%;
+    padding: 0 0 12px;
+    border: 0;
+    background: var(--purple);
+    color: white;
+    font: 600 20px/1.1 var(--pixel-font);
+    cursor: pointer;
+}
+
+.box-new button:hover {
+    background: #5b4790;
+}
+
+.box-new canvas {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+    aspect-ratio: 16 / 9;
+}
+
 .box-menu > p {
     max-width: 60ch;
     margin: 0 0 24px;
@@ -256,6 +296,53 @@
 .box-towers small {
     grid-column: 1 / -1;
     font: 14px/1.2 Helvetica, Arial, sans-serif;
+}
+
+/* A text button: the game waits until you have read it */
+.box-read {
+    position: absolute;
+    bottom: max(24px, 8vh);
+    left: 50%;
+    display: grid;
+    gap: 14px;
+    width: min(620px, calc(100vw - 24px));
+    max-height: 80vh;
+    padding: 20px 22px;
+    border: 3px solid #1c1230;
+    border-radius: 14px;
+    outline: 0;
+    background: #fffdf5;
+    color: #1c1230;
+    transform: translateX(-50%);
+}
+
+.box-read p {
+    margin: 0;
+    overflow: auto;
+    font: 600 21px/1.4 var(--pixel-font);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.box-read footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: 600 17px/1 var(--pixel-font);
+}
+
+.box-read button {
+    min-width: 120px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--purple);
+    color: white;
+    font: 600 20px/1 var(--pixel-font);
+    cursor: pointer;
 }
 
 .box-stick {

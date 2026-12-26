@@ -8,8 +8,9 @@
   <meta name="theme-color" content="#2e1f51">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="darkreader-lock">
-  <meta name="description" content="Play games that are made of blocks.">
+  <meta name="description" content="Make your own platformer, race, maze, puzzle or tower defence game, and play it as your own avatar. No code needed.">
   <link rel="icon" href="favicon.ico">
+  <script src="js/adres.js"></script>
   <script src="js/site.js"></script>
   <script src="js/avatar.js"></script>
   <script src="js/avatar-bestand.js" defer></script>
@@ -18,15 +19,31 @@
   <script src="js/spel-motor.js" defer></script>
   <script src="js/spel-beeld.js" defer></script>
   <script src="js/spel-voorbeelden.js" defer></script>
+  <script src="js/spel-lessen.js" defer></script>
   <script src="js/spel.js" defer></script>
+  <script src="js/spel-bewaar.js" defer></script>
+  <script src="js/spel-maker.js" defer></script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/spel.css">
+  <link rel="stylesheet" href="css/spel-maker.css">
 </head>
 <body class="game-box">
   <main class="box-menu" id="menu">
     <a class="back" href="/games"><span lang="en">Back to the arcade</span><span lang="nl">Terug naar de arcade</span></a>
     <h1><span lang="en">Game box</span><span lang="nl">Spellendoos</span></h1>
-    <p><span lang="en">Five games of five kinds, all made with the same blocks and wires. Your avatar plays along.</span><span lang="nl">Vijf games van vijf soorten, allemaal gemaakt met dezelfde blokken en draadjes. Je avatar speelt mee.</span></p>
+    <p><span lang="en">Make your own platformer, race, maze, puzzle or tower defence game, and play it as your own avatar. No code needed.</span><span lang="nl">Maak je eigen platformer, race, doolhof, puzzel of tower defence, en speel hem met je eigen avatar. Zonder code.</span></p>
+    <h2><span lang="en">Make your own</span><span lang="nl">Zelf maken</span></h2>
+    <p><span lang="en">What kind of game? There is already a small start, and everything can change later.</span><span lang="nl">Wat voor game? Er staat al een klein begin, en je kunt alles later nog veranderen.</span></p>
+    <ul class="box-new" id="new"></ul>
+    <section id="mine-part" hidden>
+      <h2><span lang="en">Your games</span><span lang="nl">Jouw games</span></h2>
+      <p><span lang="en">They are only in this browser. Save one as a file to keep it or to send it to somebody.</span><span lang="nl">Ze staan alleen in deze browser. Bewaar een game als bestand om hem te houden of naar iemand te sturen.</span></p>
+      <ul class="box-games" id="mine"></ul>
+    </section>
+    <h2><span lang="en">Learn how it works</span><span lang="nl">Leer hoe het werkt</span></h2>
+    <p><span lang="en">Six tiny games with one trick each. Play one, and then look at how it is made.</span><span lang="nl">Zes piepkleine games met elk één truc. Speel er een, en kijk daarna hoe hij gemaakt is.</span></p>
+    <ul class="box-games" id="lessons"></ul>
+    <h2><span lang="en">Bigger examples</span><span lang="nl">Grotere voorbeelden</span></h2>
     <ul class="box-games" id="games"></ul>
     <div class="box-open">
       <button class="pixel-button gold" type="button" id="open"><span lang="en">Open a .mggame</span><span lang="nl">Open een .mggame</span></button>
@@ -46,7 +63,13 @@
     <div class="box-towers" id="towers" role="dialog" aria-label="Toren / Tower" hidden></div>
     <div class="box-stick" id="stick" hidden><i></i></div>
     <div class="box-buttons" id="buttons" hidden></div>
+    <div class="box-read" id="read" role="dialog" aria-modal="true" aria-labelledby="read-text" tabindex="-1" hidden>
+      <p id="read-text"></p>
+      <footer><span id="read-page"></span><button type="button" id="read-next"></button></footer>
+    </div>
     <div class="box-over" id="over" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden></div>
   </section>
+
+  <section class="maker" id="maker" hidden></section>
 </body>
 </html>

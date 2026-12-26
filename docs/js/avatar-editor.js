@@ -19,10 +19,15 @@
     politie: ['burgerarrest', 'Nog op slot. Houd eerst een dief op de homepage tegen: klik op hem.', 'Still locked. First stop a thief on the homepage: click on him.'],
     kerst: ['kerst', 'Nog op slot. Kom langs met kerst: 24, 25 of 26 december.', 'Still locked. Come by at Christmas: 24, 25 or 26 December.'],
   };
-  // For sale in the shop (js/koopwaar.js), and not bought yet: a price instead of a lock
-  const priceTag = ({ price }) => `<small class="price"><img src="/assets/Icons/miebux.png" alt="Miebux" width="16" height="16"> ${price}</small>`;
-  function toShop(good) {
-    say(both(`Te koop voor ${good.price} Miebux. <a href="/winkel#${good.id}">Bekijk hem in de winkel</a>.`, `For sale for ${good.price} Miebux. <a href="/winkel#${good.id}">See it in the shop</a>.`));
+  // What is still in the shop (js/koopwaar.js) is not here, only the way to it. good: the first one you see there
+  function toShop(kind) {
+    const good = Koopwaar.GOODS.find((one) => one.kind === kind && !Koopwaar.has(one));
+    if (!good) return [];
+    const link = document.createElement('a');
+    link.className = 'draw-new';
+    link.href = `/winkel#${good.id}`;
+    link.innerHTML = `<b aria-hidden="true">🛍️</b><span>${both('Naar de winkel', 'To the shop')}</span>`;
+    return [link];
   }
   const isLocked = (id) => Boolean(NEEDS[id]) && !Eggs.has(NEEDS[id][0]);
   function lock(button, id) { // true: he cannot have it yet
@@ -128,7 +133,7 @@
   function listMoves() {
     for (const tab of $('move-tabs').children) tab.setAttribute('aria-pressed', tab.dataset.kind === kind);
     movesStart = performance.now();
-    $('moves').replaceChildren(...Avatar.MOVES[kind].map((move) => {
+    $('moves').replaceChildren(...Avatar.MOVES[kind].filter(({ id }) => id === avatar.moves[kind] || !Koopwaar.isLocked(kind, id)).map((move) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.move = move.id;
@@ -137,24 +142,21 @@
       const label = document.createElement('span');
       label.innerHTML = both(...move.name);
       button.append(picture, label);
-      const good = avatar.moves[kind] !== move.id && Koopwaar.isLocked(kind, move.id) && Koopwaar.find(kind, move.id);
-      if (good) button.insertAdjacentHTML('beforeend', priceTag(good));
       button.addEventListener('click', () => {
-        if (good && avatar.moves[kind] !== move.id) return toShop(good);
         avatar.moves[kind] = move.id;
         store();
         markMoves();
         if (!still.matches) playing = { kind, start: performance.now() };
       });
       return button;
-    }));
+    }), ...toShop(kind));
     markMoves();
   }
 
   addEventListener('gekocht', () => { listMoves(); showPart(); });
 
   function markMoves() {
-    for (const button of $('moves').children) button.setAttribute('aria-pressed', avatar.moves[kind] === button.dataset.move);
+    for (const button of $('moves').querySelectorAll('button')) button.setAttribute('aria-pressed', avatar.moves[kind] === button.dataset.move);
   }
 
   // Your avatar does every move of this tab, in the buttons
@@ -164,7 +166,7 @@
     if (!movesSeen) return;
     const [length, rest] = TIMES[kind];
     const seconds = still.matches ? length * (kind === 'death' ? 1 : 0.3) : (Math.max(0, time - movesStart) / 1000) % (length + rest);
-    for (const button of $('moves').children) {
+    for (const button of $('moves').querySelectorAll('button')) {
       const worn = avatar.moves[kind];
       avatar.moves[kind] = button.dataset.move;
       const p = movePose(kind, seconds);
@@ -542,28 +544,25 @@
     $('colours').hidden = true;
     $('skin').hidden = true;
     const isBusy = $('items').contains(document.activeElement);
-    $('items').replaceChildren(...[null, ...Object.keys(Avatar.HATS)].map((id) => {
+    $('items').replaceChildren(...[null, ...Object.keys(Avatar.HATS).filter((id) => id === avatar.hat || !Koopwaar.isLocked('hat', id))].map((id) => {
       const button = document.createElement('button');
       button.type = 'button';
       const isOn = (avatar.hat || null) === id;
       button.setAttribute('aria-pressed', isOn);
       const thumb = id ? Koopwaar.picture(id) : document.createElement('canvas');
       if (!id) thumb.width = thumb.height = 96;
-      const good = id && !isOn && Koopwaar.isLocked('hat', id) && Koopwaar.find('hat', id);
       const label = document.createElement('span');
       label.innerHTML = id ? both(...Avatar.HATS[id].name) : both('Geen hoed', 'No hat');
       button.append(thumb, label);
       if (id && !isOn) lock(button, id);
-      if (good) button.insertAdjacentHTML('beforeend', priceTag(good));
       button.addEventListener('click', () => {
-        if (good) return toShop(good);
         if (id && !isOn && !mayWear(id)) return;
         if (id) avatar.hat = id;
         else delete avatar.hat;
         changed();
       });
       return button;
-    }));
+    }), ...toShop('hat'));
     if (isBusy) $('items').querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
   }
   addEventListener('prestatie', () => {

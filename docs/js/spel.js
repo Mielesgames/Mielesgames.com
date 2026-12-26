@@ -30,6 +30,7 @@
   };
 
   let game = null;
+  let how = {}; // how it was started, see play()
   let g = null;
   let isPaused = true;
   let hasWires = false;
@@ -95,11 +96,18 @@
     if ($('stage').hidden || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
+      if (!$('read').hidden && $('over').hidden) return turnPage();
       if (chosen !== null) return choose(null);
       if (g.state === 'play') return isPaused ? go() : pause();
       return;
     }
     if (!$('over').hidden || $('towers').contains(event.target)) return;
+    if (!$('read').hidden) {
+      if (!['Space', 'Enter'].includes(event.code)) return;
+      event.preventDefault();
+      if (!event.repeat) turnPage(); // not when you were still holding the jump
+      return;
+    }
     if (event.code === 'KeyR') return begin(game);
     if (event.code === 'KeyT') { hasWires = !hasWires; return; }
     const key = KEYS[event.code];
@@ -115,7 +123,7 @@
 
   // In a game where you point, the keys walk from place to place
   let marked = null;
-  const places = () => g.things.filter(({ type }) => type === 'spot' || type === 'button');
+  const places = () => g.things.filter(({ type, gone }) => !gone && ['spot', 'button', 'note'].includes(type));
   function point(key) {
     const all = places();
     if (!all.length) return;
@@ -129,24 +137,21 @@
     if (best) marked = best.id;
   }
   function use(b) {
-    if (b.type === 'button') click = Motor.middle(b);
-    else choose(b.id);
+    if (b.type === 'spot') choose(b.id);
+    else click = Motor.middle(b);
   }
   const canvas = $('screen');
   canvas.addEventListener('pointerdown', (event) => {
-    if (isPaused || g.state !== 'play') return;
+    if (isPaused || g.state !== 'play' || g.reads !== null) return;
     event.preventDefault();
     canvas.focus({ preventScroll: true });
-    if (game.control === 'mouse') {
-      const x = event.clientX / view.scale + view.x;
-      const y = event.clientY / view.scale + view.y;
-      // On a phone a tile is smaller than a finger: the nearest one within 24 pixels is good too
-      const away = (one) => Math.hypot(Math.max(one.x - x, 0, x - one.x - one.w), Math.max(one.y - y, 0, y - one.y - one.h)) * view.scale;
-      const b = places().filter((one) => away(one) <= (event.pointerType === 'mouse' ? 0 : 24)).sort((one, other) => away(one) - away(other))[0];
-      marked = null;
-      if (b) use(b); else choose(null);
-      return;
-    }
+    const x = event.clientX / view.scale + view.x;
+    const y = event.clientY / view.scale + view.y;
+    // On a phone a tile is smaller than a finger: the nearest one within 24 pixels is good too
+    const away = (one) => Math.hypot(Math.max(one.x - x, 0, x - one.x - one.w), Math.max(one.y - y, 0, y - one.y - one.h)) * view.scale;
+    const b = places().filter((one) => (game.control === 'mouse' || one.type === 'note') && away(one) <= (event.pointerType === 'mouse' ? 0 : 24)).sort((one, other) => away(one) - away(other))[0];
+    if (b) { marked = null; use(b); return; }
+    if (game.control === 'mouse') { marked = null; choose(null); return; }
     if (event.pointerType === 'mouse' || stick.id !== null) return;
     Object.assign(stick, { id: event.pointerId, fromX: event.clientX, fromY: event.clientY });
     $('stick').style.cssText = `left:${event.clientX}px;top:${event.clientY}px`;
@@ -179,6 +184,36 @@
       return el;
     }));
   }
+
+  // ---------- reading a text button ----------
+  let reading = null; // { id, pages, page }
+  let isRead = false; // tells the game that it can go on
+  function showRead() {
+    if (g.reads === (reading?.id ?? null)) return;
+    if (g.reads === null) { reading = null; $('read').hidden = true; return; }
+    const text = SpelBeeld.say(g.things[g.fixed.at.get(g.reads)].text);
+    reading = { id: g.reads, page: 0, pages: text.split(/\n\s*\n/).map((one) => one.trim()).filter(Boolean) };
+    held.clear();
+    letGo();
+    choose(null);
+    showPage();
+  }
+  function showPage() {
+    const { page, pages } = reading;
+    $('read-text').textContent = pages[page] || '';
+    $('read-page').textContent = pages.length > 1 ? `${page + 1} / ${pages.length}` : '';
+    $('read-next').innerHTML = page < pages.length - 1 ? both('Volgende', 'Next') : both('Oké', 'OK');
+    $('read').hidden = false;
+    $('read').focus({ preventScroll: true });
+  }
+  function turnPage() {
+    if (!reading) return;
+    reading.page += 1;
+    if (reading.page < reading.pages.length) return showPage();
+    isRead = true;
+    canvas.focus({ preventScroll: true });
+  }
+  $('read-next').addEventListener('click', turnPage);
 
   // ---------- building towers ----------
   function choose(id) {
@@ -254,7 +289,7 @@
   }
   const paragraph = (html, className = '') => { const el = document.createElement('p'); el.className = className; el.innerHTML = html; return el; };
   const heading = (nl, en) => { const el = document.createElement('h2'); el.innerHTML = both(nl, en); return el; };
-  const leave = () => button(both('Andere game', 'Another game'), 'box-link', stop);
+  const leave = () => button(how.back ? both('Terug naar de editor', 'Back to the editor') : both('Andere game', 'Another game'), how.back ? 'pixel-button gold' : 'box-link', stop);
   const again = (className) => button(both('Opnieuw', 'Again'), className, () => begin(game));
   function pause() {
     isPaused = true;
@@ -275,7 +310,7 @@
     $('over').hidden = true;
     isPaused = false;
     pressed.clear();
-    canvas.focus({ preventScroll: true });
+    (reading ? $('read') : canvas).focus({ preventScroll: true });
   }
   function finish() {
     choose(null);
@@ -290,7 +325,10 @@
   // ---------- starting and stopping ----------
   function begin(next, isFirst = false) {
     game = next;
-    g = Motor.start(game);
+    g = Motor.start(game, { from: how.from });
+    reading = null;
+    isRead = false;
+    $('read').hidden = true;
     sparks = [];
     marked = click = null;
     hudNow = '';
@@ -307,14 +345,22 @@
     const texts = [words('p', game.goal), howTo()];
     if (isTouch && game.camera === 'whole' && innerHeight > innerWidth && game.w > game.h) texts.push(paragraph(both('Draai je telefoon, dan is alles groter.', 'Turn your phone, then everything is bigger.')));
     if (game.maker && String(game.maker).trim()) { const by = paragraph(both('Gemaakt door ', 'Made by ')); for (const span of by.children) span.append(SpelBeeld.say(game.maker)); texts.push(by); }
-    over(words('h2', game.name), String(game.goal).replace(',', '').trim() ? texts : texts.slice(1), [button(both('Spelen', 'Play'), 'pixel-button', go), leave()]);
+    over(words('h2', game.name), String(game.goal).replace(',', '').trim() ? texts : texts.slice(1), [button(both('Spelen', 'Play'), 'pixel-button', go), button(both('Bewerk een kopie', 'Edit a copy'), 'box-link', () => { const one = game; stop(); window.Spelmaker.open(one); }), leave()]);
+  }
+  // back: comes from the editor and goes back there. from: the place to begin
+  function play(next, { back = null, from = null } = {}) {
+    how = { back, from };
+    begin(next, !back);
   }
   function stop() {
+    const { back } = how;
+    how = {};
     g = null;
     isPaused = true;
     $('over').hidden = $('stage').hidden = true;
+    if (back) return back();
     $('menu').hidden = false;
-    $('games').querySelector('button')?.focus({ preventScroll: true });
+    $('menu').querySelector('button')?.focus({ preventScroll: true });
   }
   let ratio = 1;
   function fit() {
@@ -337,7 +383,8 @@
       left += passed;
       while (left >= Motor.DT) {
         left -= Motor.DT;
-        const input = { stick: { x: stick.x, y: stick.y }, click };
+        const input = { stick: { x: stick.x, y: stick.y }, click, close: isRead };
+        isRead = false;
         for (const key of [...held, ...pressed]) input[key] = true;
         pressed.clear();
         click = null;
@@ -355,9 +402,11 @@
     if (marked !== null && chosen === null) mark();
     placeTowers();
     showHud();
+    showRead();
   }
   function mark() { // where the keys are
     const b = g.things[g.fixed.at.get(marked)];
+    if (b.gone) { marked = null; return; }
     const c = canvas.getContext('2d');
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.lineWidth = 4;
@@ -365,7 +414,6 @@
     c.strokeRect((b.x - view.x) * view.scale - 3, (b.y - view.y) * view.scale - 3, b.w * view.scale + 6, b.h * view.scale + 6);
   }
   requestAnimationFrame(frame);
-  window.Spellendoos = { now: () => g }; // to look at in the console
 
   // ---------- the menu ----------
   const say = (html, isBad = false) => { $('status').innerHTML = html; $('status').classList.toggle('bad', isBad); };
@@ -381,7 +429,7 @@
     if (!file) return;
     say('');
     try {
-      begin(await SpelBestand.open(file), true);
+      play(await SpelBestand.open(file));
     } catch (problem) {
       say({
         newer: both('Deze game is gemaakt met een nieuwere versie. Ververs de pagina.', 'This game was made with a newer version. Refresh the page.'),
@@ -393,30 +441,38 @@
   $('open').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', () => { openFile($('file').files[0]); $('file').value = ''; });
   addEventListener('dragover', (event) => event.preventDefault());
-  addEventListener('drop', (event) => { event.preventDefault(); openFile(event.dataTransfer.files[0]); });
+  addEventListener('drop', (event) => { event.preventDefault(); if (!$('menu').hidden) openFile(event.dataTransfer.files[0]); });
 
-  const pictures = [];
-  $('games').append(...Voorbeelden.list.map(({ id, make, kind }) => {
-    const one = make();
+  // A game in the menu: a picture of its first moment, its name and what you can do with it
+  const ready = Promise.all([Avatar.layers(avatar).catch(() => null), document.fonts?.load('600 20px "Pixelify Sans"')]);
+  function paint(picture, one) {
+    ready.then(([layers]) => {
+      const first = Motor.preview(one);
+      SpelBeeld.draw(picture.getContext('2d'), first, { width: picture.width, height: picture.height, time: 1, parts: layers, avatar });
+    });
+  }
+  function card(one, kind, buttons) {
     const li = document.createElement('li');
     const picture = document.createElement('canvas');
     picture.width = 640;
     picture.height = 360;
-    pictures.push([picture, one]);
+    paint(picture, one);
     const text = document.createElement('div');
     text.append(words('small', kind), words('h2', one.name), words('p', one.goal));
     const foot = document.createElement('footer');
-    foot.append(button(both('Spelen', 'Play'), 'pixel-button', () => begin(one, true)), button(both('Bewaar als .mggame', 'Save as .mggame'), 'box-link', () => save(one, id)));
+    foot.append(...buttons);
     li.append(picture, text, foot);
     return li;
+  }
+  $('games').append(...Voorbeelden.list.map(({ id, make, kind }) => {
+    const one = make();
+    return card(one, kind, [
+      button(both('Spelen', 'Play'), 'pixel-button', () => play(one)),
+      button(both('Bewerk een kopie', 'Edit a copy'), 'box-link', () => window.Spelmaker.open(one)),
+      button(both('Bewaar als .mggame', 'Save as .mggame'), 'box-link', () => save(one, id)),
+    ]);
   }));
-  // A picture of every game: its first moment
-  Promise.all([Avatar.layers(avatar).catch(() => null), document.fonts?.load('600 20px "Pixelify Sans"')]).then(([layers]) => {
-    for (const [picture, one] of pictures) {
-      const first = Motor.start(one);
-      Motor.step(first, {});
-      first.isLit = true;
-      SpelBeeld.draw(picture.getContext('2d'), first, { width: 640, height: 360, time: 1, parts: layers, avatar });
-    }
-  });
+
+  // For the editor (spel-maker.js), and now() is to look at in the console
+  window.Spellendoos = { now: () => g, play, save, card, paint, button, both, avatar, ready, store };
 })();

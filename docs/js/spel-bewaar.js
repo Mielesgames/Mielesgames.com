@@ -1,0 +1,32 @@
+// The games a visitor makes on /spel, kept in this browser (IndexedDB, because a big game does not fit well in localStorage).
+//
+//   await SpelBewaar.all()             [{ id, game, time }], the newest first
+//   await SpelBewaar.get(id)
+//   await SpelBewaar.put(id, game)
+//   await SpelBewaar.remove(id)
+//
+// Everything that comes out has been through Blokken.clean(). They throw when the browser does not allow it.
+window.SpelBewaar = (() => {
+  let base = null;
+  const open = () => (base ||= new Promise((resolve, reject) => {
+    const ask = indexedDB.open('mielesgames-spellen', 1);
+    ask.onupgradeneeded = () => ask.result.createObjectStore('games', { keyPath: 'id' });
+    ask.onsuccess = () => resolve(ask.result);
+    ask.onerror = () => { base = null; reject(ask.error); };
+  }));
+  async function run(mode, action) {
+    const store = (await open()).transaction('games', mode);
+    const ask = action(store.objectStore('games'));
+    return new Promise((resolve, reject) => {
+      store.oncomplete = () => resolve(ask.result);
+      store.onerror = store.onabort = () => reject(store.error);
+    });
+  }
+  const read = (one) => ({ ...one, game: Blokken.clean(one.game) });
+  return {
+    all: async () => (await run('readonly', (store) => store.getAll())).map(read).sort((a, b) => b.time - a.time),
+    get: async (id) => { const one = await run('readonly', (store) => store.get(id)); return one ? read(one) : null; },
+    put: (id, game) => run('readwrite', (store) => store.put({ id, game, time: Date.now() })),
+    remove: (id) => run('readwrite', (store) => store.delete(id)),
+  };
+})();

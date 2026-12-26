@@ -1,0 +1,443 @@
+/* The editor on /spel: js/spel-maker.js */
+.maker {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 236px minmax(0, 1fr) 292px;
+    background: #1c1230;
+    font-size: 15px;
+}
+
+.maker button {
+    min-height: 40px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #4a3777;
+    color: white;
+    font: 600 16px/1.1 var(--pixel-font);
+    cursor: pointer;
+}
+
+.maker button:hover:not(:disabled) {
+    background: #604a96;
+}
+
+.maker button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.maker button[aria-pressed="true"] {
+    background: var(--yellow);
+    color: black;
+}
+
+.maker-top {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px;
+    background: var(--purple);
+}
+
+.maker-top b {
+    overflow: hidden;
+    padding-left: 6px;
+    font: 600 20px/1.2 var(--pixel-font);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.maker-top > span {
+    flex: 1;
+    color: #cfc3ee;
+}
+
+.maker .maker-go {
+    padding: 4px 18px;
+    background: var(--yellow);
+    color: black;
+    font-size: 18px;
+}
+
+.maker .maker-go:hover {
+    background: #d9e23a;
+}
+
+/* ---------- the blocks ---------- */
+.maker-blocks {
+    overflow: hidden auto;
+    padding: 8px;
+    background: var(--dark-purple);
+    scrollbar-width: thin;
+}
+
+.maker-blocks summary {
+    padding: 8px 2px;
+    font: 600 18px/1.1 var(--pixel-font);
+    cursor: pointer;
+}
+
+.maker-blocks details > div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.maker .maker-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    min-width: 0;
+    padding: 6px 1px;
+    background: var(--purple);
+    font: 12px/1.15 Helvetica, Arial, sans-serif;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+.maker-block canvas {
+    width: 40px;
+    height: 40px;
+    border-radius: 5px;
+}
+
+/* ---------- the world ---------- */
+.maker-field {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.maker-field > canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.maker-tools,
+.maker-zoom {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+    padding: 6px;
+    border-radius: 12px;
+    background: #120b24d9;
+}
+
+.maker-zoom {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: auto;
+}
+
+.maker-says {
+    position: absolute;
+    bottom: 70px;
+    left: 50%;
+    width: max-content;
+    max-width: min(480px, 92%);
+    margin: 0;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #120b24f2;
+    font: 600 17px/1.3 var(--pixel-font);
+    text-align: center;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.maker-says:empty {
+    display: none;
+}
+
+.maker .maker-set,
+.maker .maker-close {
+    display: none;
+}
+
+/* ---------- the settings ---------- */
+.maker-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden auto;
+    padding: 14px;
+    background: var(--dark-purple);
+    scrollbar-width: thin;
+}
+
+.maker-panel > * {
+    flex: none;
+}
+
+.maker-panel h2 {
+    margin: 0;
+    font: 600 24px/1.1 var(--pixel-font);
+}
+
+.maker-panel h3 {
+    margin: 6px 0 -4px;
+    font: 600 17px/1.1 var(--pixel-font);
+}
+
+.maker-panel p {
+    margin: 0;
+    line-height: 1.4;
+}
+
+.maker-panel .maker-hint {
+    color: #cfc3ee;
+}
+
+.maker-field-one {
+    display: grid;
+    gap: 5px;
+}
+
+.maker-text {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+}
+
+.maker-text label {
+    width: 100%;
+}
+
+.maker input,
+.maker select,
+.maker textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 2px solid #6a559e;
+    border-radius: 8px;
+    background: #1c1230;
+    color: white;
+    font: 16px/1.3 Helvetica, Arial, sans-serif;
+}
+
+.maker textarea {
+    resize: vertical;
+}
+
+.maker input[type="color"] {
+    height: 44px;
+    padding: 4px;
+    cursor: pointer;
+}
+
+.maker .maker-link {
+    min-height: 32px;
+    padding: 0;
+    background: none;
+    color: #d8cdf5;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+}
+
+.maker .maker-link:hover {
+    background: none;
+    color: white;
+}
+
+.maker-wire {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.maker-size,
+.maker-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.maker-size b {
+    grid-column: 1 / -1;
+    font: 600 17px/1.1 var(--pixel-font);
+}
+
+.maker .maker-bad {
+    background: #8c2f3f;
+}
+
+.maker .maker-bad:hover {
+    background: #a93d4f;
+}
+
+.maker input:focus-visible,
+.maker select:focus-visible,
+.maker textarea:focus-visible,
+.maker summary:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 1px;
+}
+
+/* ---------- windows ---------- */
+.maker-dialog {
+    width: min(560px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 22px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--purple);
+    color: white;
+    overflow: auto;
+}
+
+.maker-dialog::backdrop {
+    background: #120b24b3;
+}
+
+.maker-dialog h2 {
+    margin: 0 0 14px;
+    font: 600 30px/1.1 var(--pixel-font);
+}
+
+.maker-dialog p {
+    margin: 0 0 12px;
+    font-size: 17px;
+    line-height: 1.45;
+}
+
+.maker-dialog .maker-row {
+    display: block;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 10px 12px;
+    font: 16px/1.3 Helvetica, Arial, sans-serif;
+    text-align: left;
+}
+
+.maker .maker-dialog .pixel-button {
+    display: flex;
+    min-height: 60px;
+    margin-top: 16px;
+    padding: 6px 26px 14px;
+    border-radius: 0;
+    background: var(--yellow);
+    color: black;
+    font-size: 22px;
+}
+
+/* A small screen: the blocks are a strip at the bottom, and the settings slide over it */
+@media (max-width: 900px) {
+    .maker {
+        grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    }
+
+    .maker-top {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px;
+    }
+
+    .maker-top b,
+    .maker-top > span {
+        display: none;
+    }
+
+    .maker-top button {
+        padding: 4px 10px;
+    }
+
+    .maker .maker-go {
+        margin-left: auto;
+    }
+
+    .maker-field {
+        grid-row: 2;
+    }
+
+    .maker-blocks {
+        grid-row: 3;
+        display: flex;
+        gap: 14px;
+        overflow: auto hidden;
+        padding: 4px 8px 8px;
+    }
+
+    .maker-blocks summary {
+        position: sticky;
+        left: 0;
+        width: max-content;
+        padding: 4px 2px;
+        font-size: 15px;
+        list-style: none;
+        pointer-events: none;
+    }
+
+    .maker-blocks details {
+        flex: none;
+    }
+
+    .maker-blocks details > div {
+        display: flex;
+        margin: 0;
+    }
+
+    .maker .maker-block {
+        width: 74px;
+        min-height: 78px;
+        font-size: 12px;
+    }
+
+    .maker-tools {
+        gap: 4px;
+        padding: 4px;
+    }
+
+    .maker-tools button {
+        padding: 4px 9px;
+        font-size: 15px;
+    }
+
+    .maker .maker-set {
+        position: absolute;
+        bottom: 14px;
+        left: 8px;
+        display: block;
+    }
+
+    .maker-panel {
+        position: absolute;
+        inset: auto 0 0;
+        display: none;
+        max-height: 62dvh;
+        border-top: 3px solid var(--yellow);
+        border-radius: 14px 14px 0 0;
+    }
+
+    .has-panel .maker-panel {
+        display: flex;
+    }
+
+    .maker .maker-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: block;
+    }
+}

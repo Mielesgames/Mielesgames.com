@@ -2,7 +2,7 @@
 // something: a button of the site, the poster, a machine of the arcade, the sandwich of somebody else. He is not good at it.
 // The police is there by chance too. An officer who is near comes running when there is an alarm or a shout, also when he walks
 // by a moment later. Nobody there? Then a police car comes, later, and by then he may have hidden himself, or be gone.
-// Everything always comes back.
+// Who gets away often keeps it (KEEPS). The site has to keep working, so then there comes a new one.
 //
 // js/voorbijgangers.js loads this and lends its tools. A robbery is one object, job, that the thief (rob), the officer (chase,
 // drive) and the victim (robbed) all look at. An act is a generator, see the top of js/sloper.js.
@@ -17,6 +17,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   const POLICE = 0.05;
   const FIRST = 20000; // milliseconds after you came
   const BETWEEN = 240000; // between two robberies
+  const KEEPS = 0.65; // of the thieves who get away: the others drop it, or feel sorry
   const LATE = [8, 20]; // seconds until the car is there
 
   const fresh = (list, key) => list[window.Afwisseling.choose(list.map((one, i) => String(i)), { group: `boef ${key}`, must: true })];
@@ -326,6 +327,17 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     [['Niemand beweegt!', 'Nobody move!'], ['O. Er is ook niemand meer.', 'Oh. There is nobody left either.'], ['Maar {it} lag op de hoek. Met een briefje: sorry.', 'But {it} was on the corner. With a note: sorry.']],
     [['Ik kwam zo snel als ik kon! Er was een rotonde. Een leuke.', 'I came as fast as I could! There was a roundabout. A fun one.'], ['Hij stond te wachten op een stoplicht. Er is daar geen stoplicht.', 'He was waiting at a traffic light. There is no traffic light there.']],
   ];
+  // He really has it. The officer has a new one with him
+  const KEPT = [
+    [['Weg. Met {it} en al.', 'Gone. With {it} and everything.'], ['Gelukkig heb ik een reserve. Dit gebeurt vaker.', 'Luckily I have a spare one. This happens a lot.']],
+    [['Die zien we nooit meer terug. {it} ook niet.', 'We will never see him again. Or {it}.'], ['Hier is een nieuwe. Niet tegen de baas zeggen.', 'Here is a new one. Do not tell the boss.']],
+    [['Hij heeft gewonnen. Dat komt in mijn rapport. In kleine letters.', 'He won. That goes in my report. In small print.'], ['Zo. Vers uit de doos.', 'There. Fresh from the box.']],
+  ];
+  const MINE = [
+    [['Dit wordt mijn mooiste vitrine.', 'This will be my finest display case.'], ['Een vitrine heb ik nog niet. Die steel ik morgen.', 'I do not have a display case yet. I will steal that tomorrow.']],
+    [['Van mij. Helemaal van mij. Waar laat ik het?', 'Mine. All mine. Where do I put it?']],
+    [['Misdaad loont. Ongeveer drie euro.', 'Crime pays. About three euros.']],
+  ];
   const SOLVED = [
     [['Politie! Wat is er aan de hand?', 'Police! What is going on?'], ['Al opgelost? En ik had de zwaailichten al aan.', 'Solved already? And I already had the lights on.']],
     [['Waar is de dief?', 'Where is the thief?'], ['Al gevangen? Door wie? Door die muis daar?', 'Caught already? By whom? By that mouse over there?'], ['Netjes, collega.', 'Nicely done, colleague.']],
@@ -565,7 +577,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       j.thief = null;
       j.over = true;
       if (j.state !== 'gone') w.dir = dir;
-      if (!j.cop && !j.isAway) finish(j);
+      if (!j.cop && !j.isAway) (j.isKeeper && j.state === 'gone' && j.prop ? renew : finish)(j);
     }
   }
 
@@ -759,7 +771,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     for (let time = 0, dt = 0; !act.next(dt).done && !(j.isNoticed && time > 0.8 && patrolling()); time += dt) dt = yield;
   }
   function taken(w, j) {
-    j.isNoticed = j.end ? j.end !== 'spijt' : Boolean(patrolling()) || Math.random() < 0.8;
+    j.isNoticed = j.end ? j.end !== 'spijt' : Boolean(patrolling()) || Math.random() < 0.94;
     grabbed(w, j);
     j.isTaken = true;
   }
@@ -777,7 +789,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   // Up and down the street, with the officer behind him
   function* flee(w, j) {
     const { cop } = j;
-    const isCaught = j.end ? j.end !== 'ontsnapt' : Math.random() < 0.6;
+    const isCaught = j.end ? !['ontsnapt', 'houdt'].includes(j.end) : Math.random() < 0.6;
     const speed = 235 * size() / 0.75;
     let way = w.x < cop.x ? -1 : 1;
     if (Math.abs(w.x - cop.x) < 40) way = w.x < center() ? 1 : -1;
@@ -798,7 +810,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     if (!j.isTripped && !isCaught) {
       yield* go(w, () => (way > 0 ? view().right - 150 : view().left + 150), speed, () => j.isTripped);
       if (!j.isTripped) {
-        yield* loose(w, j);
+        if (!j.isKeeper) yield* loose(w, j);
         return yield* away(w, j, way, speed * 1.15);
       }
     }
@@ -822,6 +834,9 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     yield* go(w, () => (way > 0 ? view().right + 130 : view().left - 130), speed);
     if (!document.hidden) unlock('ontsnapt');
     w.dir = way;
+    if (j.holder !== w) return;
+    j.holder = null;
+    j.prop.style.visibility = 'hidden';
   }
   function* fall(w, j) {
     yield* during(0.6, (t) => {
@@ -865,8 +880,6 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     if (j.isNear) return yield* flee(w, j);
     if (j.isTripped) return yield* fallen(w, j);
     yield* away(w, j, way, speed);
-    j.holder = null;
-    j.prop.style.visibility = 'hidden';
   }
 
   function* hide(w, j) {
@@ -911,7 +924,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       speak(w, fresh(BOLT, 'ervandoor'), j, 1.6);
       yield* go(w, () => (way > 0 ? view().right - 110 : view().left + 110), speed, () => j.isTripped);
       if (!j.isTripped) {
-        yield* loose(w, j);
+        if (!j.isKeeper) yield* loose(w, j);
         return yield* away(w, j, way, speed);
       }
     }
@@ -923,8 +936,39 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     }
     if (j.isTripped) return yield* fallen(w, j);
     yield* tells(w, [['Hij is weg. Ik heb gewonnen!', 'He is gone. I won!']], j);
+    if (j.isKeeper) {
+      j.state = 'run';
+      yield* tells(w, fresh(MINE, 'buit'), j);
+      const way = w.x < center() ? -1 : 1;
+      if (!j.isTripped) yield* go(w, () => (way > 0 ? view().right - 90 : view().left + 90), 115, () => j.isTripped);
+      if (j.isTripped) return yield* fallen(w, j);
+      return yield* away(w, j, way, 115);
+    }
     yield* tells(w, fresh(CONSCIENCE.slice(1), 'geweten'), j);
     yield* giveBack(w, j);
+  }
+  // Nobody of the police is there any more. A new one drops into its place
+  function renew(j) {
+    setTimeout(() => {
+      finish(j);
+      const { el, how } = j.loot;
+      if (how !== 'up' || !el?.isConnected) return;
+      const { x, up, high } = j.loot.home();
+      el.animate([{ transform: 'translateY(-140px)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.7 }, { transform: 'translateY(-10px)', offset: 0.85 }, { transform: 'none' }], { duration: 800, easing: 'ease-in' });
+      const words = put(window.Eggs.both(['NIEUW!', 'NEW!']), 'friend-words');
+      words.style.transform = `translate(${inView(x, 60)}px, ${-(up + high + 6)}px)`;
+      setTimeout(() => words.remove(), 2200);
+    }, 4000);
+  }
+  // The officer puts a new one in the place of what the thief kept
+  function* replace(c, j) {
+    for (let time = 0; j.thief && time < 8; time += yield) c.pose = standing(c, time); // until he is out of sight
+    yield* tells(c, fresh(KEPT, 'gehouden'), j);
+    j.at = null;
+    j.holder = c;
+    j.prop.style.visibility = '';
+    yield* giveBack(c, j);
+    yield* putUp(c, j);
   }
 
   // ---------- wanted ----------
@@ -1063,7 +1107,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     try {
       yield* carrying(j, run());
     } finally {
-      if (j.isMissed && j.thief) j.cop = null; // he did not find him: the thief brings it back
+      if (j.isMissed && j.thief) Object.assign(j, { cop: null, isAway: false }); // he did not find him: the thief is not done yet
       else {
         j.over = true;
         finish(j);
@@ -1090,6 +1134,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       }
       if (j.state === 'down') return yield* arrest(c, j);
       if (!j.prop || j.isBack) return;
+      if (j.isKeeper) return yield* replace(c, j);
       yield* go(c, inView(j.where[0] - Math.sign(j.where[0] - c.x) * 30, 30), speed);
       yield* during(0.6, (t) => { c.pose = { body: 40 * t, rightArm: -60, leftArm: -50 }; });
       j.at = null;
@@ -1146,6 +1191,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     }
     if (j.state === 'down' && j.thief) return yield* arrest(c, j, car);
     if (!j.prop || j.isBack) return;
+    if (j.isKeeper) return yield* replace(c, j);
     yield* go(c, inView(j.where[0] - Math.sign(j.where[0] - c.x) * 30, 30), 190 * unit);
     yield* during(0.6, (t) => { c.pose = { body: 40 * t, rightArm: -60, leftArm: -50 }; });
     j.at = null;
@@ -1224,8 +1270,11 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       el.remove();
       siren.remove();
       for (const w of guests) Object.assign(w, { x: outside(way) + way * 260, dir: way, fade: 0 });
-      j.over = true;
-      finish(j);
+      if (j.isMissed && j.thief) Object.assign(j, { cop: null, isAway: false });
+      else {
+        j.over = true;
+        finish(j);
+      }
     }
     function* run() {
       const from = outside(-way);
@@ -1247,6 +1296,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       for (let time = 0; j.state === 'sorry' && !j.isSolved && !j.isBack && j.thief && time < 15; time += yield) c.pose = standing(c, time); // he is bringing it back
       if (j.isSolved || j.isBack) yield* tells(c, fresh(SOLVED, 'opgelost'), j);
       else if (j.state === 'hidden' || j.state === 'down') yield* search(c, j, stop, car);
+      else if (j.isKeeper && j.prop) yield* replace(c, j);
       else {
         yield* tells(c, fresh(LATE_LINES, 'laat'), j);
         if (j.prop) j.prop.style.visibility = '';
@@ -1318,7 +1368,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
 
   // ---------- by chance ----------
   function start(w, loot, end) {
-    const j = job = { loot, end, thief: w, cop: null, prop: null, holder: null, where: [w.x, 100], at: null, goal: null, state: 'plan', since: performance.now(), tried: new Set(), tries: end === 'koppig' ? 4 : end ? 1 : pick([1, 2, 2, 3, 3, 5]) };
+    const j = job = { loot, end, thief: w, cop: null, prop: null, holder: null, isKeeper: end ? ['houdt', 'gemist'].includes(end) : Math.random() < KEEPS, where: [w.x, 100], at: null, goal: null, state: 'plan', since: performance.now(), tried: new Set(), tries: end === 'koppig' ? 4 : end ? 1 : pick([1, 2, 2, 3, 3, 5]) };
     w.plot = false;
     loot.hold?.();
     begin(w, rob(w, j));
@@ -1343,7 +1393,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   const burglar = (role, from) => add({ avatar: Avatar.random(), lines: BURGLAR_LINES, role, isSprite: true }, from).catch(() => {});
 
   if (window.mieles) {
-    const ENDS = ['gepakt', 'ontsnapt', 'verstopt', 'ontkomt', 'gemist', 'weg', 'spijt', 'los', 'koppig'];
+    const ENDS = ['gepakt', 'ontsnapt', 'verstopt', 'ontkomt', 'gemist', 'weg', 'houdt', 'spijt', 'los', 'koppig'];
     window.mieles.boef = (kind, end) => { // which loot, and how it ends
       unlock('console');
       if ((kind && !LOOT[kind] && !EXTRA[kind]) || (end && !ENDS.includes(end))) return `${Object.keys({ ...LOOT, ...EXTRA }).join(', ')} | ${ENDS.join(', ')}`;

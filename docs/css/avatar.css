@@ -472,26 +472,24 @@
     font-size: 24px;
 }
 
-/* For sale in the shop: js/koopwaar.js */
-.items .price {
-    display: flex;
-    gap: 5px;
-    align-items: center;
-    font-size: 16px;
-}
-
-.items .price img {
-    width: 16px;
-    height: 16px;
-    image-rendering: pixelated;
-}
-
-.to-shop {
+/* The way to the shop, between what is yours */
+.items a.draw-new {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 8px 4px 10px;
+    color: white;
+    font: 600 16px/1.1 var(--pixel-font);
+    text-align: center;
     text-decoration: none;
 }
 
-.status a {
-    color: var(--yellow);
+.items a.draw-new:hover {
+    background: #46337a;
+}
+
+.items a.draw-new:focus-visible {
+    outline: 3px solid white;
 }
 
 /* A part you drew yourself: js/tekenen.js */

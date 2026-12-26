@@ -1,6 +1,8 @@
 // What a .mggame looks like: every block of spel-blokken.js on a canvas. It only reads the game, spel-motor.js changes it.
 //
 //   SpelBeeld.draw(ctx, g, { width, height, time, parts, avatar, wires, sparks, chosen })   gives back { scale, x, y }
+//   The editor (spel-maker.js) gives a camera of its own, and isPlan: then you see the invisible blocks and the wires too.
+//   SpelBeeld.icon(canvas, type, control, parts)                                            a picture of one block
 //
 // Everything is drawn in units of U for one cell, the scale makes it fit. A new block: a function in DRAW.
 window.SpelBeeld = (() => {
@@ -250,21 +252,27 @@ window.SpelBeeld = (() => {
       const down = b.on || b.isIn;
       const text = say(b.text);
       if (g.game.control === 'mouse') {
-        const isDone = b.on && b.mode === 'once';
-        box(c, x + 3, y + 10, w - 6, h - 13, mix(b.color, -0.35), { round: 10 });
-        box(c, x + 3, y + (isDone ? 9 : 3), w - 6, h - 13, isDone ? mix(b.color, -0.2) : b.color, { round: 10 });
-        letters(c, text || '●', x + w / 2, y + h / 2 + (isDone ? 2 : -4), 26, '#fff');
-        if (!isDone) { c.globalAlpha = 0.5 + Math.sin(time * 4) * 0.4; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.roundRect(x - 2, y - 2, w + 4, h + 2, 13); c.stroke(); c.globalAlpha = 1; }
+        plate(c, { x, y, w, h }, text || '●', b.color);
+        c.globalAlpha = 0.5 + Math.sin(time * 4) * 0.4;
+        c.strokeStyle = '#fff';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.roundRect(x - 2, y - 2, w + 4, h + 2, 13);
+        c.stroke();
+        c.globalAlpha = 1;
         return;
       }
       if (isSide(g)) {
-        box(c, x + 4, y + h - (down ? 7 : 13), w - 8, 14, b.color);
+        box(c, x + 4, y + h - (down ? 10 : 15), w - 8, down ? 7 : 12, b.color); // it goes down into its foot
         box(c, x + 1, y + h - 5, w - 2, 5, '#5d5470');
       } else {
         box(c, x + 4, y + 4, w - 8, h - 8, '#5d5470', { round: 8 });
         ball(c, x + w / 2, y + h / 2, down ? 9 : 12, down ? mix(b.color, 0.45) : b.color);
       }
       if (text) letters(c, text, x + w / 2, y - 8, 14, g.game.sky === 'cave' || g.game.sky === 'night' ? '#fff' : INK);
+    },
+    note(c, b, at, g, time) { // pale when you have read it
+      plate(c, { ...at, y: at.y + Math.sin(time * 3 + b.x) * (b.on ? 0 : 2) }, say(b.label).trim() || '?', b.on ? mix(b.color, 0.45) : b.color);
     },
     key(c, b, { x, y, w, h }, g, time) {
       const [mx, my] = middle({ x, y, w, h });
@@ -390,6 +398,16 @@ window.SpelBeeld = (() => {
     },
   };
 
+  // Something to tap, with a text that always fits
+  function plate(c, { x, y, w, h }, text, color) {
+    const thick = Math.min(7, h / 6);
+    box(c, x + 3, y + 3 + thick, w - 6, h - 6 - thick, mix(color, -0.35), { round: 9 });
+    box(c, x + 3, y + 3, w - 6, h - 6 - thick, color, { round: 9 });
+    let size = Math.min(26, h * 0.62);
+    c.font = `600 ${size}px "Pixelify Sans", monospace`;
+    size = Math.max(7, Math.min(size, (size * (w - 14)) / c.measureText(text).width));
+    letters(c, text, x + w / 2, y + (h - thick) / 2 + 1, size, '#fff');
+  }
   function tower(c, [x, y], aim, color, level, kind) {
     ball(c, x, y, 13, mix(color, 0.35));
     c.save();
@@ -528,6 +546,92 @@ window.SpelBeeld = (() => {
     c.setLineDash([]);
   }
 
+  // ---------- the plan: what the editor shows on top of the game ----------
+  const SIGNS = { zone: '👁', empty: '👻', purse: '👛', counter: '🔢', timer: '⏰', and: ['EN', 'AND'], or: ['OF', 'OR'], not: ['NIET', 'NOT'], random: '🎲', memory: '🧠', spawner: '👾', show: '💬', sound: '🔊', pay: '💰', win: '🏆', lose: '💔' };
+  const TINTS = { merken: '#bfe3ff', denken: '#ffe49a', leven: '#e3c4ff', spel: '#c9f0b8' };
+  const heart = (b) => [(b.x + b.w / 2) * U, (b.y + b.h / 2) * U];
+  function plan(c, g, picked) {
+    const routes = {};
+    for (const b of g.game.blocks) if (b.type === 'path') (routes[b.route] ||= []).push(b);
+    for (const [route, all] of Object.entries(routes)) {
+      all.sort((a, b) => a.order - b.order);
+      c.beginPath();
+      for (const b of all) c.lineTo(...heart(b));
+      if (g.game.control === 'car') c.closePath();
+      c.lineWidth = 4;
+      c.strokeStyle = `hsl(${route * 67 + 200} 80% 60%)`;
+      c.setLineDash([10, 8]);
+      c.stroke();
+      c.setLineDash([]);
+      for (const b of all) { ball(c, ...heart(b), 12, '#fff'); letters(c, String(b.order), ...heart(b), 15); }
+    }
+    const at = new Map(g.game.blocks.map((b) => [b.id, b]));
+    for (const [from, to] of g.game.wires) {
+      const isPicked = picked?.has(from) || picked?.has(to);
+      wire(c, heart(at.get(from)), heart(at.get(to)), isPicked ? '#ffe14d' : '#ffffffcc');
+    }
+    for (const b of g.game.blocks) {
+      if (b.type === 'lift') { // where it goes to
+        c.setLineDash([6, 5]);
+        c.lineWidth = 2.5;
+        c.strokeStyle = b.color;
+        c.beginPath();
+        c.moveTo(...heart(b));
+        c.lineTo(...heart({ ...b, x: b.x + b.dx, y: b.y + b.dy }));
+        c.roundRect((b.x + b.dx) * U, (b.y + b.dy) * U, b.w * U, b.h * U * 0.55, 4);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      if (b.type === 'turret' && picked?.has(b.id)) { c.beginPath(); c.arc(...heart(b), b.range * U, 0, TAU); c.fillStyle = '#ffffff30'; c.fill(); }
+    }
+    for (const b of g.game.blocks) { // on top of the wires
+      const sign = SIGNS[b.type];
+      if (!sign) continue;
+      const [x, y] = heart(b);
+      const tint = TINTS[Blokken.BLOCKS[b.type].group];
+      if (b.w > 1 || b.h > 1) { c.globalAlpha = 0.35; box(c, b.x * U, b.y * U, b.w * U, b.h * U, tint); c.globalAlpha = 1; }
+      box(c, x - 18, y - 18, 36, 36, tint, { round: 8 });
+      const text = say(sign);
+      letters(c, text, x, y + 1, Array.isArray(sign) ? (text.length > 3 ? 14 : 17) : 21);
+    }
+  }
+  // A wire hangs a little, and its arrow says which way the power goes. bend() is its middle, to click on
+  const bend = ([x, y], [toX, toY]) => [(x + toX) / 2, (y + toY) / 2 + Math.min(60, Math.hypot(toX - x, toY - y) / 4) + 8];
+  function wire(c, from, to, color) {
+    const [x, y] = bend(from, to);
+    const path = () => { c.beginPath(); c.moveTo(...from); c.quadraticCurveTo(x, y, ...to); c.stroke(); };
+    c.lineCap = 'round';
+    c.lineWidth = 7;
+    c.strokeStyle = INK;
+    path();
+    c.lineWidth = 3.5;
+    c.strokeStyle = color;
+    path();
+    c.lineCap = 'butt';
+    const angle = Math.atan2(to[1] - y, to[0] - x);
+    c.save();
+    c.translate(to[0] - Math.cos(angle) * 27, to[1] - Math.sin(angle) * 27); // next to the middle, so you still see what it is
+    c.rotate(angle);
+    c.beginPath();
+    c.moveTo(11, 0);
+    c.lineTo(-5, -9);
+    c.lineTo(-5, 9);
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+    c.lineWidth = 2.5;
+    c.strokeStyle = INK;
+    c.stroke();
+    c.restore();
+  }
+  function icon(canvas, type, control, parts = null, avatar = null) {
+    const size = { base: 2, sign: 1 }[type] || 1;
+    const one = Blokken.clean({ control, w: 7, h: 7, sky: 'cave', blocks: [{ id: 1, type, x: 3, y: 3, w: size, h: size }] });
+    const wide = type === 'start' && control !== 'car' ? 2.1 : size + 0.25;
+    const camera_ = { scale: canvas.width / wide / U, x: 3 + size / 2 - wide / 2, y: 3 + size / 2 - wide / 2 - (type === 'start' && control !== 'car' ? 0.55 : 0) };
+    draw(canvas.getContext('2d'), Motor.preview(one), { width: canvas.width, height: canvas.height, time: 1, parts, avatar, camera: camera_, isPlan: true, hasPlayer: type === 'start' });
+  }
+
   // ---------- everything together ----------
   const eye = new WeakMap(); // where the camera of a game is
   function camera(g, width, height) {
@@ -570,23 +674,29 @@ window.SpelBeeld = (() => {
     };
     const p = g.player;
     hole(p.x + p.w / 2, p.y + p.h / 2, g.game.dark);
-    for (const b of g.things) if (!b.gone && ['portal', 'key', 'finish', 'button'].includes(b.type)) hole(b.x + b.w / 2, b.y + b.h / 2, b.type === 'button' ? 1.1 : 0.8);
+    for (const b of g.things) if (!b.gone && ['portal', 'key', 'finish', 'button', 'note'].includes(b.type)) hole(b.x + b.w / 2, b.y + b.h / 2, b.type === 'button' ? 1.1 : 0.8);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.drawImage(night, 0, 0);
   }
 
-  function draw(c, g, { width, height, ratio = 1, time = 0, parts = null, avatar = null, wires = false, sparks = [], chosen = null, tower: wanted = null }) {
-    const view = camera(g, width, height);
+  function draw(c, g, { width, height, ratio = 1, time = 0, parts = null, avatar = null, wires = false, sparks = [], chosen = null, tower: wanted = null, camera: fixed = null, isPlan = false, hasPlayer = true, picked = null }) {
+    const view = fixed || camera(g, width, height);
     const seen = { x: view.x, y: view.y, w: width / view.scale / U, h: height / view.scale / U };
     const { w, h, sky, control } = g.game;
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     const back = c.createLinearGradient(0, 0, 0, height);
     back.addColorStop(0, SKIES[sky][0]);
     back.addColorStop(1, SKIES[sky][1]);
-    c.fillStyle = control === 'jump' ? back : '#1c1230';
+    c.fillStyle = control === 'jump' && !isPlan ? back : '#1c1230';
     c.fillRect(0, 0, width, height);
     c.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, -view.x * U * view.scale * ratio, -view.y * U * view.scale * ratio);
-    if (control !== 'jump') {
+    c.save();
+    if (isPlan) { // the plan shows where the world stops
+      c.beginPath();
+      c.rect(0, 0, w * U, h * U);
+      c.clip();
+    }
+    if (control !== 'jump' || isPlan) {
       c.fillStyle = SKIES[sky][0];
       c.fillRect(0, 0, w * U, h * U);
     }
@@ -600,7 +710,7 @@ window.SpelBeeld = (() => {
       c.fillRect(0, h * U, w * U, (seen.y + seen.h - h) * U);
     }
     const last = [];
-    const FLAT = ['button', 'wind', 'finish', 'check', 'spot', 'portal']; // you walk over these
+    const FLAT = ['button', 'note', 'wind', 'finish', 'check', 'spot', 'portal']; // you walk over these
     const order = control === 'jump' ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
     for (const b of order) {
       if (b.gone || !DRAW[b.type] || (!isSeen(b) && b.type !== 'sign')) continue;
@@ -608,14 +718,19 @@ window.SpelBeeld = (() => {
       if (later) last.push(later);
     }
     const alive = g.enemies.filter(isSeen);
-    if (control === 'jump' || control === 'car') { for (const one of alive) enemy(c, one, g, time); player(c, g, time, { parts, avatar }); }
+    if (control === 'jump' || control === 'car') { for (const one of alive) enemy(c, one, g, time); if (hasPlayer) player(c, g, time, { parts, avatar }); }
     else { // who stands lower is in front
       const foot = g.player.y + g.player.h;
       for (const one of alive) if (one.y + one.h <= foot) enemy(c, one, g, time);
-      player(c, g, time, { parts, avatar });
+      if (hasPlayer) player(c, g, time, { parts, avatar });
       for (const one of alive) if (one.y + one.h > foot) enemy(c, one, g, time);
     }
     for (const b of g.game.blocks) if (b.type === 'water' && isSeen(b)) GROUND.water(c, b, at(b), g, time);
+    c.restore();
+    if (isPlan) {
+      plan(c, g, picked);
+      return { scale: view.scale * U, x: view.x, y: view.y };
+    }
     for (const shot of g.shots) ball(c, shot.x * U, shot.y * U, shot.tower === 'bomb' ? 6 : 4, { ice: '#8fe0ff', bomb: INK }[shot.tower] || '#ffde59', 2);
     if (chosen !== null) {
       const b = g.things[g.fixed.at.get(chosen)];
@@ -687,5 +802,5 @@ window.SpelBeeld = (() => {
     }
   }
 
-  return { draw, say, U };
+  return { draw, icon, wire, bend, say, U };
 })();

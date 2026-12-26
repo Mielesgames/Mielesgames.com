@@ -39,7 +39,7 @@
   for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click']) button.addEventListener(type, (event) => event.stopPropagation());
   button.addEventListener('click', () => {
     if (button.classList.contains('is-sure')) {
-      location.href = `/games#${location.pathname.split('/').pop().replace('.html', '')}`;
+      location.href = `/games#${(window.Adres?.path() ?? location.pathname).split('/').pop().replace('.html', '')}`;
       return;
     }
     ask(true);

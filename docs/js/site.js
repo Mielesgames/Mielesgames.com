@@ -15,6 +15,7 @@ function getLanguage() {
 
 function showLanguage(language = getLanguage()) {
   document.documentElement.lang = language;
+  window.Adres?.show(language); // js/adres.js: /winkel or /shop
 
   // Pages with a translated title have it in <title data-nl="…" data-en="…">
   const title = document.querySelector('title')?.dataset[language];

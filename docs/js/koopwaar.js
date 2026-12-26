@@ -1,5 +1,5 @@
 // What is for sale on /winkel, and who has it already. The hats and moves themselves are in js/avatar.js. The fitting room
-// (js/avatar-editor.js) and the drawing tool (js/tekenen.js) use this too: what you did not buy stays locked there.
+// (js/avatar-editor.js) and the drawing tool (js/tekenen.js) use this too: what you did not buy is not there.
 // What you earn with an achievement is never for sale. Who wears something already keeps it.
 //
 //   Koopwaar.GOODS                       [{id, kind, item, name, price, text}], kind: 'hat' or a kind of Avatar.MOVES
