@@ -64,7 +64,7 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
     } catch { /* then everybody is as high as the others */ }
     return w.tall;
   };
-  const legs = (w) => Math.min(...['rightLeg', 'leftLeg'].map((part) => Avatar.find(part, w.person.avatar.parts[part]?.item)?.short || 0));
+  const legs = (w) => Math.min(...['rightLeg', 'leftLeg'].map((part) => Avatar.shortOf(w.person.avatar, part)));
 
   // One visit is everything within half an hour
   const before = read('bezoek') || { times: 0, last: 0, isNew: !read('mieles-scenes') }; // was he here before we counted?

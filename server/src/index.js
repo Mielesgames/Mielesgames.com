@@ -65,7 +65,7 @@ async function api(request, env, url) {
   let input;
   try {
     const data = await request.text();
-    input = data.length < ({ '/api/kast': 12000, '/api/prijzen': 12000, '/api/tuin': 12000, '/api/miebux': 60000 }[url.pathname] || 2000) ? JSON.parse(data || '{}') : null;
+    input = data.length < ({ '/api/kast': 12000, '/api/prijzen': 12000, '/api/tuin': 12000, '/api/miebux': 60000, '/api/tekening': 110000 }[url.pathname] || 2000) ? JSON.parse(data || '{}') : null;
   } catch {
     // Not JSON
   }

@@ -89,6 +89,26 @@ window.Profiel = (function () {
       kast = answer.kast; // another device was just before us
     }
   }
+  // ---------- the same drawings on every device ----------
+  // js/tekenen.js. One by one, because they are big. The last change of a drawing counts, also when that was throwing it away
+  async function meetDrawings() {
+    if (!token || !Avatar.drawings) return;
+    const { list } = await ask('tekeningen');
+    const there = new Map(list.map(({ id, changed }) => [id, changed]));
+    const mine = new Map(Avatar.drawings.all().map((one) => [one.id, one]));
+    for (const [id, changed] of there) {
+      if (mine.get(id)?.changed >= changed) continue;
+      const { drawing } = await ask('tekening', { id });
+      if (drawing) Avatar.drawings.save(drawing, true);
+    }
+    for (const drawing of mine.values()) if (!(there.get(drawing.id) >= drawing.changed)) await ask('tekening', { drawing });
+  }
+  let drawingTimer;
+  addEventListener('tekening', (event) => {
+    if (event.detail.isSynced) return;
+    clearTimeout(drawingTimer);
+    drawingTimer = setTimeout(() => meetDrawings().catch(() => {}), 1500);
+  });
   // ---------- the same achievements on every device ----------
   // Both together, so you never lose one. Only starting over on /prestaties takes them away, everywhere: 'prestaties-wis' is
   // when that was. What friends left behind in the language menu goes along, as 'vondst-flurps'
@@ -136,7 +156,7 @@ window.Profiel = (function () {
   let metAt = 0;
   function sync() { // never fails: next time better
     metAt = Date.now();
-    meeting ||= Promise.all([meet().catch(() => {}), meetPrizes().catch(() => {})]).finally(() => { meeting = null; });
+    meeting ||= Promise.all([meetDrawings().catch(() => {}), meet().catch(() => {}), meetPrizes().catch(() => {})]).finally(() => { meeting = null; });
     return meeting;
   }
   addEventListener('load', sync);

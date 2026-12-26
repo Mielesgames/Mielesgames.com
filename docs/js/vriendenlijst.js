@@ -220,8 +220,8 @@
         el('summary', '', ['Mijn account', 'My account']),
         form(['Andere naam', 'Another name'], async (name) => showMe((await ask('naam', { name })).me), ['Bewaren', 'Save'], { name: 'nickname', minLength: 2, maxLength: 20 }),
         el('p', '', me.isDiscord
-          ? ['We bewaren je naam, je avatars, je prestaties, je Miebux, je wormpjestuin, je Discord-nummer en wie je vrienden zijn. Meer niet.', 'We keep your name, your avatars, your achievements, your Miebux, your worm garden, your Discord number and who your friends are. Nothing else.']
-          : ['We bewaren je bijnaam, je avatars, je prestaties, je Miebux, je wormpjestuin en wie je vrienden zijn. Meer niet. Heb je je herstelcode nog? Zonder die code kun je na het uitloggen niet meer terug.', 'We keep your nickname, your avatars, your achievements, your Miebux, your worm garden and who your friends are. Nothing else. Do you still have your recovery code? Without it you cannot get back in after logging out.']),
+          ? ['We bewaren je naam, je avatars en tekeningen, je prestaties, je Miebux, je wormpjestuin, je Discord-nummer en wie je vrienden zijn. Meer niet.', 'We keep your name, your avatars and drawings, your achievements, your Miebux, your worm garden, your Discord number and who your friends are. Nothing else.']
+          : ['We bewaren je bijnaam, je avatars en tekeningen, je prestaties, je Miebux, je wormpjestuin en wie je vrienden zijn. Meer niet. Heb je je herstelcode nog? Zonder die code kun je na het uitloggen niet meer terug.', 'We keep your nickname, your avatars and drawings, your achievements, your Miebux, your worm garden and who your friends are. Nothing else. Do you still have your recovery code? Without it you cannot get back in after logging out.']),
         el('div', 'friends-buttons', '',
           sure(['Uitloggen', 'Log out'], async () => { await ask('uit'); logout(); }),
           sure(['Account verwijderen', 'Delete account'], async () => { await ask('weg'); window.Miebux?.forget(); logout(); tell(['Alles is weg. Tot ziens!', 'Everything is gone. Goodbye!']); }))),

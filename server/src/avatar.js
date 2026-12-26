@@ -26,7 +26,22 @@ export function cleanWardrobe({ list, active }) {
   if (!Array.isArray(list) || !list.length || list.length > 12) return null;
   const out = list.map((one) => {
     const avatar = cleanAvatar(one);
+    // Which drawing is on a part. Only for himself: the avatar that others see does not have it
+    for (const part in avatar?.parts) if (/^[0-9a-f]{16}$/.test(one.parts[part].drawing)) avatar.parts[part].drawing = one.parts[part].drawing;
     return avatar && { ...avatar, name: typeof one.name === 'string' ? one.name.slice(0, 20) : '' };
   });
   return out.every(Boolean) ? { list: out, active: Number.isInteger(active) && active >= 0 && active < out.length ? active : 0 } : null;
+}
+
+// A part that a visitor drew (docs/js/tekenen.js), or {id, changed, gone} when it was thrown away. The same check is in
+// docs/js/avatar.js. The picture is only for the member himself, nobody else gets it
+export function cleanDrawing(input) {
+  const { id, kind, body, png, isBought, gone } = input && typeof input === 'object' ? input : {};
+  if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) return null;
+  const changed = Number.isFinite(input.changed) ? Math.min(Math.max(0, Math.floor(input.changed)), Date.now() + 86400000) : 0;
+  if (gone) return { id, changed, gone: true };
+  if (!['head', 'torso', 'arm', 'leg'].includes(kind) || !['normal', 'big', 'small'].includes(body)) return null;
+  // The first bytes of every PNG
+  if (typeof png !== 'string' || png.length > 100000 || !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(png)) return null;
+  return { id, kind, body, png, changed, ...(isBought && { isBought: true }) };
 }

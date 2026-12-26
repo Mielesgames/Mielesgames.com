@@ -99,8 +99,8 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
   a stamp card (one stamp a day, a missed day costs nothing), games, clicking things on the homepage, walking down the street
   and bringing back lost property. All amounts and the maximum per day are at the top of that file. `js/eggs.js` loads it on
   every normal page. A new game needs `<script src="js/miebux.js" data-game defer></script>`: then it pays while somebody
-  really plays. With an account they are the same on every device (table `purses`, `server/src/miebux.js`). There is nothing
-  to buy yet.
+  really plays. With an account they are the same on every device (table `purses`, `server/src/miebux.js`). You
+  spend them on drawing parts for your avatar, see [Avatars](#avatars). The prices are in `PRICES` in the same file.
 - **Lost property** (`docs/js/verloren.js`): somebody drops something, a finder takes it to the box, and the owner comes back for it later, or at your next visit. In the console: `mieles.verloren('kwijt')` and `mieles.verloren('terug')`. The visitor can find something too, in one of two bushes: `mieles.verloren('bosje')`.
 - **The roof** (`docs/js/dak.js`): very seldom the sleeping boss does something: `mieles.dak('dorst')`, `'vraag'`, `'schrik'` or `'speel'`. How seldom: `CHANCE` and `PAUSE`.
 - **Talking to things** (`docs/js/toneel-grond.js`): scenes that fit everything that lies on the street (`sees: '*'`).
@@ -137,6 +137,15 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 On `/avatar` visitors build an avatar from 6 parts: head, torso, right arm, left arm, right leg and left leg. It is saved in the browser and can be exported and imported as a `.mgavatar` file: a small format of our own, described at the top of `docs/js/avatar-bestand.js`. The old `.json` files can still be imported.
 
 A visitor can have 12 avatars (`localStorage`, key `avatars`). The one they are wearing is also under the key `avatar`, and that is the only one a game needs: `Avatar.load()` gives it. `Avatar.loadAll()` gives them all, as `{active, list}`.
+
+**Drawing your own parts.** `docs/js/tekenen.js` and `docs/css/tekenen.css` are the drawing tool: `Tekenen.open()` on top of one of the body types in `BODIES` in `docs/js/avatar.js`.
+
+- A drawing of an arm or a leg fits on both sides, so a whole avatar is 4 drawings.
+- Drawings are in `localStorage` as `tekening-<id>`, at most 60. `Avatar.drawings` reads and writes them. A part that is drawn has `drawing: '<id>'` and keeps the item `Template`.
+- With an account they are the same on every device (`/api/tekening`, table `drawings`).
+- **Nobody else sees a drawing**: others get the ordinary part. That stays so until visitors can report something.
+- A `.mgavatar` file has the drawings in it. Whoever imports it pays for each drawing, or takes the avatar without them. Your own drawings are free, and a bought one cannot be changed.
+- A part or hat that is still locked is replaced when you import it: an achievement cannot be bought or skipped.
 
 `docs/js/avatar.js` knows all parts and draws an avatar. The page itself is `docs/avatar.html`, `docs/js/avatar-editor.js`, `docs/js/avatar-bestand.js` and `docs/css/avatar.css`.
 

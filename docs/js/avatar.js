@@ -27,6 +27,9 @@
 //    "parts": {"head": {"item": "Kip"}, "torso": {"item": "Template", "color": "#2e86de"}, ...},
 //    "moves": {"walk": "ninja", "jump": "salto", "death": "pannenkoek"}, "hat": "politie"}      the hat is optional, see HATS
 //
+// A visitor can draw a part too, with js/tekenen.js. Then the part also has {"drawing": "0123456789abcdef"}, see drawings below.
+// Who does not have that drawing sees the item.
+//
 // Add a part: draw a PNG in the same frame as the Template part of that body part (heads are
 // 200 x 200, the rest 300 x 300, with the arm or leg hanging down from the middle at the top),
 // put it in assets/AvatarItems/<folder>/ and add a line to ITEMS below. See README.md.
@@ -233,6 +236,107 @@
   // How fast this avatar walks, compared to the standard walk
   const walkSpeed = (avatar) => findMove('walk', avatar?.moves?.walk)?.speed || 1;
 
+  // ---------- drawn by the visitor ----------
+  // A drawing is 300 x 300 in the frame of PARTS, and fits both arms or both legs. Every drawing is under its own key, as
+  // {id, kind, body, png, changed}. isBought: it came with an avatar of somebody else. {id, changed, gone} was thrown away.
+  // js/profiel.js keeps them the same on every device
+  const KINDS = { head: 'head', torso: 'torso', rightArm: 'arm', leftArm: 'arm', rightLeg: 'leg', leftLeg: 'leg' };
+  // spread and hip: how much further apart the arms and legs are on this torso. drop: how much lower its shoulders are.
+  // short: see ITEMS. The shapes themselves are in js/tekenen.js
+  const BODIES = {
+    normal: { name: ['Normaal', 'Normal'] },
+    big: { name: ['Groot', 'Big'], spread: 14, hip: 6 },
+    small: { name: ['Klein', 'Small'], drop: 20, short: 26 },
+  };
+  const DRAWING = 'tekening-';
+  const DRAWN = 300;
+  const isId = (id) => typeof id === 'string' && /^[0-9a-f]{16}$/.test(id);
+  function cleanDrawing(input) {
+    const { id, kind, body, png, isBought, gone } = input || {};
+    const changed = Number.isFinite(input?.changed) ? input.changed : 0;
+    if (!isId(id)) return null;
+    if (gone) return { id, changed, gone: true };
+    if (!Object.values(KINDS).includes(kind) || !Object.hasOwn(BODIES, body) || typeof png !== 'string' || png.length > drawings.MAX_SIZE || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png)) return null;
+    return { id, kind, body, png, changed, ...(isBought && { isBought: true }) };
+  }
+  const known = new Map(); // the drawings of this page: { one, picture }
+  function drawn(id) {
+    if (!known.has(id)) {
+      let one = null;
+      try { one = cleanDrawing(JSON.parse(localStorage.getItem(DRAWING + id))); } catch { /* no storage or broken */ }
+      known.set(id, { one, picture: null });
+    }
+    return known.get(id);
+  }
+  // The drawing on this part of an avatar, or null
+  function drawingOf(avatar, part) {
+    const { drawing } = avatar?.parts?.[part] || {};
+    const one = drawing ? drawn(drawing).one : null;
+    return one && !one.gone && one.kind === KINDS[part] ? one : null;
+  }
+  function drawnPicture(id) {
+    const entry = drawn(id);
+    entry.picture ??= new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = DRAWN;
+        canvas.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, DRAWN, DRAWN);
+        resolve(canvas);
+      };
+      img.onerror = () => resolve(null); // broken: then the item
+      img.src = entry.one.png;
+    });
+    return entry.picture;
+  }
+  const tellDrawing = (isSynced) => dispatchEvent(new CustomEvent('tekening', { detail: { isSynced } }));
+  const drawings = {
+    KINDS,
+    BODIES,
+    SIZE: DRAWN,
+    MAX: 60,
+    MAX_SIZE: 100000, // characters of one PNG
+    clean: cleanDrawing,
+    // Only the ones that are kept, not those of show()
+    has(id) {
+      try { return Boolean(localStorage.getItem(DRAWING + id)) && !drawn(id).one?.gone; } catch { return false; }
+    },
+    // Also those that were thrown away
+    all() {
+      try {
+        return Object.keys(localStorage).filter((key) => key.startsWith(DRAWING)).map((key) => drawn(key.slice(DRAWING.length)).one).filter(Boolean);
+      } catch {
+        return [];
+      }
+    },
+    list: () => drawings.all().filter((one) => !one.gone).sort((a, b) => b.changed - a.changed),
+    // Only on this page, for an avatar from a file
+    show(input) {
+      const one = cleanDrawing(input);
+      if (one && !drawings.has(one.id)) known.set(one.id, { one, picture: null });
+    },
+    // False: there is no room in this browser. isSynced: it comes from another device
+    save(input, isSynced = false) {
+      const one = cleanDrawing(input);
+      if (!one) return false;
+      try { localStorage.setItem(DRAWING + one.id, JSON.stringify(one)); } catch { return false; }
+      known.set(one.id, { one, picture: null });
+      tellDrawing(isSynced);
+      return true;
+    },
+    remove: (id) => drawings.save({ id, changed: Date.now(), gone: true }),
+  };
+  addEventListener('storage', (event) => { // changed in another tab
+    if (!event.key?.startsWith(DRAWING)) return;
+    known.delete(event.key.slice(DRAWING.length));
+    tellDrawing(true);
+  });
+  // How much shorter this leg is, see ITEMS
+  function shortOf(avatar, part) {
+    const drawing = drawingOf(avatar, part);
+    return (drawing ? BODIES[drawing.body].short : find(part, avatar.parts[part]?.item)?.short) || 0;
+  }
+
   const KEY = 'avatar';
   const KEY_ALL = 'avatars';
   const MAX = 12; // avatars per visitor
@@ -272,6 +376,7 @@
       const item = chosen && find(part, chosen.item) ? chosen.item : 'Template';
       out.parts[part] = { item };
       if (chosen && isColor(chosen.color) && find(part, item).color) out.parts[part].color = chosen.color.toLowerCase();
+      if (chosen && isId(chosen.drawing) && !find(part, item).whole) out.parts[part].drawing = chosen.drawing;
     }
     if (typeof input.hat === 'string' && Object.hasOwn(HATS, input.hat)) out.hat = input.hat;
     // Somebody who once wore a single arm or leg of Super Gerit has the drawing of then, and that one is called Boer Harm now
@@ -502,14 +607,28 @@
   }
 
   // The parts back to front, each with its picture and frame. The editor uses this to find which part you click.
-  async function layers(avatar) {
+  // draft: a drawing that is not finished, for js/tekenen.js: {parts: ['rightArm'], body, picture: a canvas}
+  async function layers(avatar, draft = null) {
     avatar = clean(avatar);
-    const pics = await Promise.all(ORDER.map((part) => picture(avatar, part)));
-    const itemOf = (part) => find(part, avatar.parts[part].item);
+    const drawnOn = {};
+    const pics = await Promise.all(ORDER.map(async (part) => {
+      if (draft?.parts.includes(part)) {
+        drawnOn[part] = BODIES[draft.body];
+        return draft.picture;
+      }
+      const drawing = drawingOf(avatar, part);
+      const own = drawing && await drawnPicture(drawing.id);
+      if (own) drawnOn[part] = BODIES[drawing.body];
+      return own || picture(avatar, part);
+    }));
+    const itemOf = (part) => drawnOn[part] || find(part, avatar.parts[part].item);
     const lower = Math.min(itemOf('rightLeg').short || 0, itemOf('leftLeg').short || 0);
+    const { spread = 0, hip = 0, drop = 0 } = drawnOn.torso || {};
+    const MOVED = { head: [0, drop], rightArm: [-spread, drop], leftArm: [spread, drop], rightLeg: [-hip, 0], leftLeg: [hip, 0] };
     return ORDER.map((part, i) => {
       const { pivot = PARTS[part].pivot, frame = PARTS[part], pockets = false, short = 0 } = itemOf(part);
-      const layer = { part, picture: pics[i], ...PARTS[part], x: frame.x, y: frame.y + lower, size: frame.size, pivot: [pivot[0], pivot[1] + lower], pockets, short };
+      const [right, down] = MOVED[part] || [0, 0];
+      const layer = { part, picture: pics[i], ...PARTS[part], x: frame.x + right, y: frame.y + lower + down, size: frame.size, pivot: [pivot[0] + right, pivot[1] + lower + down], pockets, short };
       return part === 'head' && avatar.hat ? withHat(layer, avatar.hat) : layer;
     });
   }
@@ -601,5 +720,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, HATS, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed };
+  window.Avatar = { PARTS, ORDER, ITEMS, HATS, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed, drawings, drawingOf, shortOf };
 })();

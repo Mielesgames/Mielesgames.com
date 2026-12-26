@@ -1,4 +1,4 @@
-// The file of an avatar: .mgavatar. Small, our own, and made to grow: later a body type and drawn parts can go in as well.
+// The file of an avatar: .mgavatar. Small, our own, and made to grow. Parts that the visitor drew are in it too.
 //
 //   4 bytes  MGAV
 //   1 byte   version. Only goes up when an old site can not read the file at all anymore
@@ -24,7 +24,8 @@ window.AvatarBestand = (() => {
     move: 4, // text, like walk=run
     odd: 5, // nothing: it being there is enough
     hat: 6, // text
-    // Kept free for the drawn avatars: 16 = the body type (text, like "big"), 17 = a drawing ([part] and then a PNG)
+    drawing: 17, // [id: 8 bytes] [how many parts] [those parts] [length of the body type] [body type, like big] [PNG]
+    // 16 was never used
   };
   const PART = { head: 1, torso: 2, rightArm: 3, leftArm: 4, rightLeg: 5, leftLeg: 6 };
 
@@ -66,7 +67,8 @@ window.AvatarBestand = (() => {
     const add = (kind, content) => {
       const size = new DataView(new ArrayBuffer(4));
       size.setUint32(0, content.length);
-      blocks.push(kind, ...new Uint8Array(size.buffer), ...content);
+      blocks.push(kind, ...new Uint8Array(size.buffer));
+      for (const byte of content) blocks.push(byte); // a drawing is too long to push at once
     };
     if (avatar.name) add(KIND.name, text(avatar.name));
     add(KIND.skin, toBytes(avatar.skin));
@@ -77,6 +79,16 @@ window.AvatarBestand = (() => {
     for (const kind in avatar.moves) add(KIND.move, text(`${kind}=${avatar.moves[kind]}`));
     if (avatar.odd) add(KIND.odd, []);
     if (avatar.hat) add(KIND.hat, text(avatar.hat));
+    const drawings = new Map(); // the same one can be on two arms
+    for (const part in PART) {
+      const one = Avatar.drawingOf(avatar, part);
+      if (one) drawings.set(one, [...(drawings.get(one) || []), PART[part]]);
+    }
+    for (const [one, parts] of drawings) {
+      const body = text(one.body);
+      add(KIND.drawing, [...toBytes(`#${one.id.slice(0, 6)}`), ...toBytes(`#${one.id.slice(6, 12)}`), parseInt(one.id.slice(12, 14), 16), parseInt(one.id.slice(14), 16),
+        parts.length, ...parts, body.length, ...body, ...Uint8Array.from(atob(one.png.split(',')[1]), (letter) => letter.charCodeAt(0))]);
+    }
 
     const plain = new Uint8Array(blocks);
     const small = window.CompressionStream ? await through(plain, new CompressionStream('deflate-raw')).catch(() => plain) : plain;
@@ -89,15 +101,28 @@ window.AvatarBestand = (() => {
     return new Blob([head.buffer, isSmaller ? small : plain], { type: 'application/octet-stream' });
   }
 
-  // A file as an avatar. Also reads the .json files from before. Throws when it is not an avatar; error.isNewer when the
+  // Drawn on a canvas of our own, so only a picture of the right size comes out. Null: not a picture
+  async function picture(bytes) {
+    try {
+      const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = Avatar.drawings.SIZE;
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+
+  // A file as {avatar, drawings}. Also reads the .json files from before. Throws when it is not an avatar; error.isNewer when the
   // file is from a newer version of the site
-  async function unpack(file) {
+  async function open(file) {
     if (file.size > MAX_FILE) throw new Error('too big');
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!MAGIC.every((byte, i) => bytes[i] === byte)) {
       const json = JSON.parse(read(bytes));
       if (!json || typeof json !== 'object' || !json.parts || typeof json.parts !== 'object') throw new Error('no avatar');
-      return Avatar.clean(json);
+      return { avatar: Avatar.clean(json), drawings: [] };
     }
     if (bytes.length < HEAD || bytes[4] === 0) throw new Error('broken');
     if (bytes[4] > VERSION) throw Object.assign(new Error('newer'), { isNewer: true });
@@ -106,6 +131,8 @@ window.AvatarBestand = (() => {
     if (checksum(blocks) !== new DataView(bytes.buffer).getUint32(6)) throw new Error('broken');
 
     const avatar = { parts: {}, moves: {} };
+    const drawings = [];
+    const drawn = [];
     const view = new DataView(blocks.buffer, blocks.byteOffset, blocks.length);
     for (let at = 0; at < blocks.length;) {
       const kind = blocks[at];
@@ -116,6 +143,7 @@ window.AvatarBestand = (() => {
       else if (kind === KIND.skin) avatar.skin = toColour(content);
       else if (kind === KIND.odd) avatar.odd = true;
       else if (kind === KIND.hat) avatar.hat = read(content);
+      else if (kind === KIND.drawing) drawn.push(content);
       else if (kind === KIND.move) {
         const [which, id] = read(content).split('=');
         avatar.moves[which] = id;
@@ -125,8 +153,26 @@ window.AvatarBestand = (() => {
         if (part) avatar.parts[part] = { item: read(content.subarray(hasColour ? 5 : 2)), ...(hasColour && { color: toColour(content.subarray(2, 5)) }) };
       }
     }
-    return Avatar.clean(avatar);
+    for (const content of drawn.slice(0, 6)) {
+      const id = toColour(content.subarray(0, 8)).slice(1);
+      const at = 9 + content[8];
+      const parts = [...content.subarray(9, at)].map((number) => Object.keys(PART).find((key) => PART[key] === number)).filter((part) => avatar.parts[part]);
+      const body = read(content.subarray(at + 1, at + 1 + content[at]));
+      const png = parts.length && await picture(content.subarray(at + 1 + content[at]));
+      const one = png && Avatar.drawings.clean({ id, kind: Avatar.drawings.KINDS[parts[0]], body, png, changed: Date.now(), isBought: true });
+      if (!one) continue; // then that part is an ordinary one
+      drawings.push(one);
+      for (const part of parts) avatar.parts[part].drawing = id;
+    }
+    return { avatar: Avatar.clean(avatar), drawings };
   }
 
-  return { EXTENSION, pack, unpack };
+  // Just the avatar, for a page that only wants to show it
+  async function unpack(file) {
+    const { avatar, drawings } = await open(file);
+    drawings.forEach(Avatar.drawings.show);
+    return avatar;
+  }
+
+  return { EXTENSION, pack, open, unpack };
 })();

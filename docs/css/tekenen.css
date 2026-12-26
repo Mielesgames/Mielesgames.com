@@ -1,0 +1,283 @@
+/* Drawing a part of your avatar: js/tekenen.js. The paper in the middle, the avatar next to it, the tools below or beside it */
+.is-tekenen {
+    overflow: hidden;
+}
+
+.tekenen {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 12px 20px 16px;
+    border: 0;
+    background: var(--dark-purple);
+    color: white;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.tekenen[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 230px) minmax(0, min(100vh - 110px, 100vw - 620px)) minmax(0, 340px);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "top top top" "side paper tools" "side paper end";
+    gap: 12px 24px;
+    justify-content: center;
+}
+
+.tekenen::backdrop {
+    background: var(--dark-purple);
+}
+
+.tekenen-top {
+    grid-area: top;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.tekenen-top .window-close {
+    margin-right: -12px;
+}
+
+.tekenen h2 {
+    margin: 0;
+    font: 600 30px/1.1 var(--pixel-font);
+}
+
+.tekenen h3 {
+    margin: 0 0 8px;
+    font: 600 18px/1.1 var(--pixel-font);
+}
+
+.tekenen-paper {
+    grid-area: paper;
+    align-self: start;
+    border: 6px solid #1a1130;
+    background: conic-gradient(#efe9dc 25%, #e3dccb 0 50%, #efe9dc 0 75%, #e3dccb 0) 0 0 / 24px 24px;
+}
+
+.tekenen-paper canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.tekenen-paper canvas[data-tool="gum"] {
+    cursor: cell;
+}
+
+.tekenen-side {
+    grid-area: side;
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
+.tekenen-side canvas {
+    width: 100%;
+    background: linear-gradient(#1a1130, #2a1f50);
+}
+
+.tekenen-tools {
+    grid-area: tools;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+}
+
+.tekenen-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.tekenen-side .tekenen-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tekenen-side .tekenen-row button {
+    padding-inline: 0;
+    font-size: 15px;
+}
+
+.tekenen-row button {
+    min-height: 44px;
+    padding: 6px 4px 9px;
+    border: 0;
+    background: var(--purple);
+    box-shadow: inset 0 -4px #0006;
+    color: white;
+    font: 600 17px/1.1 var(--pixel-font);
+    cursor: pointer;
+}
+
+.tekenen-row button:hover {
+    background: #5b4790;
+}
+
+.tekenen-row button[aria-pressed="true"] {
+    background: var(--yellow);
+    box-shadow: inset 0 -4px #8d9410;
+    color: black;
+}
+
+.tekenen-row button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.tekenen button:focus-visible,
+.tekenen-buy button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 2px;
+}
+
+.tekenen-check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+    cursor: pointer;
+}
+
+.tekenen-check[hidden] {
+    display: none;
+}
+
+.tekenen-check input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--yellow);
+}
+
+.tekenen-wide {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 600 17px/1.1 var(--pixel-font);
+}
+
+.tekenen-wide input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--yellow);
+}
+
+.tekenen-wide i {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    background: #efe9dc;
+}
+
+.tekenen-wide b {
+    border-radius: 50%;
+    outline: 1px dashed #7a5cc0;
+}
+
+.tekenen .own-colour.is-on {
+    outline: 3px solid white;
+    outline-offset: 1px;
+}
+
+.tekenen-end {
+    grid-area: end;
+    display: grid;
+    gap: 12px;
+    align-content: end;
+}
+
+.tekenen-end .status {
+    margin: 0;
+}
+
+.tekenen .pixel-button,
+.tekenen-buy .pixel-button {
+    width: 100%;
+    min-height: 60px;
+    font-size: 24px;
+}
+
+.pixel-button img {
+    width: 24px;
+    height: 24px;
+    vertical-align: -4px;
+    image-rendering: pixelated;
+}
+
+.tekenen-buy {
+    width: 440px;
+    box-sizing: border-box;
+    padding-top: 44px;
+}
+
+.tekenen-buy h2 {
+    margin: 0 0 12px;
+    font: 600 28px/1.1 var(--pixel-font);
+}
+
+.tekenen-buy-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 16px;
+    line-height: 1.4;
+}
+
+.tekenen-buy-row canvas {
+    width: 110px;
+}
+
+.tekenen-buy .gold {
+    margin-top: 8px;
+}
+
+.tekenen-buy .status {
+    margin: 0;
+}
+
+/* Tablets and phones: everything below each other, the avatar next to the body types */
+@media (max-width: 1000px) {
+    .tekenen {
+        padding: 4px 12px 20px;
+    }
+
+    .tekenen[open] {
+        grid-template-columns: minmax(0, 560px);
+        grid-template-rows: none;
+        grid-template-areas: "top" "paper" "tools" "side" "end";
+        gap: 10px;
+    }
+
+    .tekenen h2 {
+        font-size: 24px;
+    }
+
+    .tekenen-row {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .tekenen-tools .tekenen-row:last-child {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .tekenen-row button {
+        font-size: 15px;
+    }
+
+    .tekenen-wide i {
+        width: 60px;
+        height: 60px;
+    }
+
+    .tekenen-side {
+        grid-template-columns: 110px minmax(0, 1fr);
+        align-items: center;
+    }
+}

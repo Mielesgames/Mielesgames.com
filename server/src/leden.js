@@ -9,7 +9,7 @@
 // friend has to say yes: from then on everybody sees that avatar, never the name. The owner is the member whose friend code is
 // in EIGENAAR, a secret at Cloudflare. Knowing that code gives you nothing: it only counts when you are logged in as that member.
 import { DurableObject } from 'cloudflare:workers';
-import { cleanAvatar, cleanWardrobe } from './avatar.js';
+import { cleanAvatar, cleanDrawing, cleanWardrobe } from './avatar.js';
 import { mergePrizes } from './prijzen.js';
 import { cleanGarden } from './tuin.js';
 import { cleanPurse, mergePurses } from './miebux.js';
@@ -17,6 +17,7 @@ import { cleanPurse, mergePurses } from './miebux.js';
 const DAY = 86400000;
 const SESSION = 180 * DAY;
 const MOST_FRIENDS = 100;
+const MOST_DRAWINGS = 60; // the same as Avatar.drawings.MAX
 const ROLES = ['bart', 'max', 'pejoe', 'tomsom']; // the owner is 'mieles'. See docs/js/figuren.js
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32, without I, O, 0 and 1
 
@@ -52,6 +53,7 @@ export class Leden extends DurableObject {
       CREATE TABLE IF NOT EXISTS wardrobes (member TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS prizes (member TEXT PRIMARY KEY, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS gardens (member TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS drawings (member TEXT NOT NULL, id TEXT NOT NULL, changed INTEGER NOT NULL, isGone INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (member, id));
       CREATE TABLE IF NOT EXISTS purses (member TEXT PRIMARY KEY, data TEXT NOT NULL);
     `);
     // Later than the rest: the profile picture
@@ -190,6 +192,22 @@ export class Leden extends DurableObject {
     this.sql.exec('INSERT OR REPLACE INTO gardens VALUES (?, ?, ?)', id, JSON.stringify(clean), version);
     return answer({ version, isSaved: true });
   }
+  // The parts he drew himself, only for him. With a drawing: save it, when it is newer. With an id: give that one
+  drawing(id, input) {
+    if (this.isTooMuch(`tekening ${id}`, 600)) return wrong('slow', 429);
+    if (!input.drawing) {
+      const row = this.one('SELECT data FROM drawings WHERE member = ? AND id = ?', id, String(input.id));
+      return answer({ drawing: row ? JSON.parse(row.data) : null });
+    }
+    const one = cleanDrawing(input.drawing);
+    if (!one) return wrong('input');
+    const old = this.one('SELECT changed FROM drawings WHERE member = ? AND id = ?', id, one.id);
+    if (old && old.changed >= one.changed) return answer({});
+    const count = this.one('SELECT COUNT(*) AS n FROM drawings WHERE member = ? AND isGone = ? AND id != ?', id, one.gone ? 1 : 0, one.id).n;
+    if (count >= (one.gone ? 500 : MOST_DRAWINGS)) return wrong('full');
+    this.sql.exec('INSERT OR REPLACE INTO drawings VALUES (?, ?, ?, ?, ?)', id, one.id, one.changed, one.gone ? 1 : 0, JSON.stringify(one));
+    return answer({});
+  }
   // The Miebux of all his devices together. owner says of which account the ones on that device were: those of somebody else
   // are not added to his. A new account gets what was on the device
   async purse(id, input) {
@@ -248,6 +266,7 @@ export class Leden extends DurableObject {
       this.sql.exec('DELETE FROM prizes WHERE member = ?', me);
       this.sql.exec('DELETE FROM gardens WHERE member = ?', me);
       this.sql.exec('DELETE FROM purses WHERE member = ?', me);
+      this.sql.exec('DELETE FROM drawings WHERE member = ?', me);
       this.sql.exec('DELETE FROM sessions WHERE member = ?', me);
       this.sql.exec('DELETE FROM members WHERE id = ?', me);
       this.seen.delete(me);
@@ -257,6 +276,8 @@ export class Leden extends DurableObject {
     if (what === 'prijzen') return this.prizes(me, input);
     if (what === 'tuin') return this.garden(me, input);
     if (what === 'miebux') return this.purse(me, input);
+    if (what === 'tekening') return this.drawing(me, input);
+    if (what === 'tekeningen') return answer({ list: this.sql.exec('SELECT id, changed FROM drawings WHERE member = ?', me).toArray() });
     if (what === 'naam') {
       const name = cleanName(input.name);
       if (!name) return wrong('name');

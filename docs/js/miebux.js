@@ -8,8 +8,8 @@
 //   Games                 while you really play: a game has <script src="js/miebux.js" data-game defer></script>
 //
 // All but the first two have a maximum per day (CAPS), so nobody has to click all day. js/eggs.js loads this file on every
-// page that is not a game. With an account it is the same on every device: each device only writes down what it earned itself,
-// and server/src/miebux.js puts them together. There is nothing to buy yet: `out` is for later.
+// page that is not a game. With an account it is the same on every device: each device only writes down what it earned and
+// spent itself (in and out), and server/src/miebux.js puts them together. What things cost: PRICES.
 window.Miebux = (function () {
   const NAME = 'Miebux';
   const KEY = 'miebux';
@@ -19,6 +19,7 @@ window.Miebux = (function () {
   const PRIZES = 20; // the other achievements
   const STAMPS = [10, 15, 20, 25, 30, 35, 60]; // a full card, and then a new one
   const CAPS = { kijken: 20, spelen: 30, straat: 30, vinden: 45 };
+  const PRICES = { draw: 100, copy: 40, copies: 200 }; // js/tekenen.js: drawing a part, a drawn part of somebody else, and the most for one avatar
   const AGAIN = 60000; // the same thing pays once in this many milliseconds
   const DAY = 86400000;
   const isGame = document.currentScript?.dataset.game !== undefined;
@@ -97,6 +98,16 @@ window.Miebux = (function () {
     straat: ['Genoeg gewandeld voor geld. Vanaf nu is het gewoon gezond.', 'Enough walking for money. From now on it is just healthy.'],
     vinden: ['Je vond genoeg voor vandaag. Laat ook iets kwijt voor een ander.', 'You found enough for today. Leave something lost for somebody else.'],
   };
+  // False: he does not have enough
+  function spend(amount) {
+    const purse = read();
+    if (balance(purse) < amount) return false;
+    const me = device();
+    const mine = purse.devices[me] || { in: 0, out: 0 };
+    purse.devices[me] = { ...mine, out: mine.out + amount };
+    save(purse);
+    return true;
+  }
   const touched = new WeakMap();
   function touch(el, reason) {
     if (Date.now() - (touched.get(el) || 0) < AGAIN) return 0;
@@ -237,7 +248,7 @@ window.Miebux = (function () {
       <ul class="miebux-list">${ROWS.map(([reason, name]) => `<li><span>${both(name)}</span><b>${done(reason, purse)} / ${CAPS[reason]}</b><i style="--part:${Math.min(100, (100 * done(reason, purse)) / CAPS[reason])}%"></i></li>`).join('')}</ul>
       <p>${both([`Elke <a href="/prestaties">prestatie</a>: ${PRIZES}, één keer.`, `Every <a href="/prestaties">achievement</a>: ${PRIZES}, once.`])}</p>
       <h3>${both(['Uitgeven', 'Spending'])}</h3>
-      <p>${both(['Er is nog niks te koop. Later betaal je hiermee voor zelf getekende avatars. Sparen mag vast.', 'There is nothing to buy yet. Later you can use them for avatars you draw yourself. You can start saving.'])}</p>
+      <p>${both([`Teken zelf een onderdeel voor je avatar in <a href="/avatar">het pashokje</a>: ${PRICES.draw}.`, `Draw a part for your avatar yourself in <a href="/avatar">the fitting room</a>: ${PRICES.draw}.`])}</p>
       ${token() ? '' : `<p>${both(['<a href="/vrienden">Log in</a>, dan heb je ze op al je apparaten.', '<a href="/vrienden">Log in</a> to have them on all your devices.'])}</p>`}`;
     const button = panel.querySelector('.miebux-stamp');
     button?.addEventListener('click', () => {
@@ -343,5 +354,5 @@ window.Miebux = (function () {
   if (isGame) document.addEventListener('DOMContentLoaded', start);
   else start();
 
-  return { earn, touch, balance, forget: () => set(OWNER, null) }; // forget: the account is gone, the Miebux stay here
+  return { PRICES, coin, earn, spend, touch, balance, forget: () => set(OWNER, null) }; // forget: the account is gone, the Miebux stay here
 })();

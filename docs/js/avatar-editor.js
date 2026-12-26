@@ -348,9 +348,12 @@
     const test = structuredClone(avatar);
     delete test.hat;
     // Just like a click on it: Super Gerit alone on one part would turn into Boer Harm, see clean() in js/avatar.js
-    if (avatar.parts[item.part].item !== item.item) Avatar.wear(test, item.part, item.item);
+    if (avatar.parts[item.part].item !== item.item || avatar.parts[item.part].drawing) Avatar.wear(test, item.part, item.item);
     const layer = (await Avatar.layers(test)).find((l) => l.part === item.part);
-    const pic = layer.picture;
+    return cut(layer.picture, item.set === 'Sans');
+  }
+  // isSharp: pixel art stays sharp
+  function cut(pic, isSharp = false) {
     const data = pic.getContext('2d').getImageData(0, 0, pic.width, pic.height).data;
     let left = pic.width, top = pic.height, right = 0, bottom = 0;
     for (let y = 0; y < pic.height; y++) {
@@ -365,7 +368,7 @@
     thumb.width = thumb.height = 96;
     const w = right - left + 1, h = bottom - top + 1, s = Math.min(88 / w, 88 / h);
     const ctx = thumb.getContext('2d');
-    ctx.imageSmoothingEnabled = item.set !== 'Sans'; // pixel art stays sharp
+    ctx.imageSmoothingEnabled = !isSharp;
     ctx.drawImage(pic, left, top, w, h, (96 - w * s) / 2, (96 - h * s) / 2, w * s, h * s);
     return thumb;
   }
@@ -375,9 +378,18 @@
     const ticket = ++showing;
     for (const tab of $('part-tabs').children) tab.setAttribute('aria-pressed', tab.dataset.part === part);
 
+    $('drawing-actions').hidden = true;
     if (part === 'hat') return showHats();
+    const own = Avatar.drawingOf(avatar, part);
+    const drawings = Avatar.drawings.list().filter((one) => one.kind === Avatar.drawings.KINDS[part]);
     const items = Avatar.ITEMS.filter((i) => i.part === part);
     const thumbs = await Promise.all(items.map(thumbnail));
+    const drawn = await Promise.all(drawings.map(async (one) => {
+      const test = structuredClone(avatar);
+      delete test.hat;
+      draw(test, [part], one.id);
+      return cut((await Avatar.layers(test)).find((layer) => layer.part === part).picture);
+    }));
     if (ticket !== showing) return; // another part was chosen meanwhile
 
     const list = $('items');
@@ -387,11 +399,11 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.item = item.item;
-      button.setAttribute('aria-pressed', avatar.parts[part].item === item.item);
+      const isOn = !own && avatar.parts[part].item === item.item;
+      button.setAttribute('aria-pressed', isOn);
       const label = document.createElement('span');
       label.innerHTML = both(...(item.name || [item.item, item.item]));
       button.append(thumbs[i], label);
-      const isOn = avatar.parts[part].item === item.item;
       if (!isOn) lock(button, item.set);
       button.addEventListener('click', () => {
         if (!isOn && !mayWear(item.set)) return;
@@ -401,19 +413,93 @@
       list.append(button);
       if (item.item === focused) button.focus({ preventScroll: true });
     });
+    drawings.forEach((one, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.item = one.id;
+      button.setAttribute('aria-pressed', own?.id === one.id);
+      const label = document.createElement('span');
+      label.innerHTML = one.isBought ? both('Van een ander', 'From somebody') : both('Mijn tekening', 'My drawing');
+      button.append(drawn[i], label);
+      button.addEventListener('click', () => {
+        draw(avatar, [part], one.id);
+        changed();
+      });
+      list.append(button);
+      if (one.id === focused) button.focus({ preventScroll: true });
+    });
+    const pencil = document.createElement('button');
+    pencil.type = 'button';
+    pencil.className = 'draw-new';
+    pencil.innerHTML = `<b aria-hidden="true">✏️</b><span>${both('Zelf tekenen', 'Draw it yourself')}</span>`;
+    pencil.addEventListener('click', () => {
+      if (Avatar.drawings.list().length < Avatar.drawings.MAX) openDrawing(null);
+      else say(both(`Je hebt al ${Avatar.drawings.MAX} tekeningen. Gooi er eerst een weg.`, `You already have ${Avatar.drawings.MAX} drawings. Throw one away first.`), true);
+    });
+    list.append(pencil);
+    if (own) showDrawing(own);
 
     const item = Avatar.find(part, avatar.parts[part].item);
-    $('colours').hidden = !item.color;
-    if (item.color) swatches($('part-colours'), Avatar.COLORS, avatar.parts[part].color || item.color, (colour) => {
+    $('colours').hidden = !item.color || Boolean(own);
+    if (item.color && !own) swatches($('part-colours'), Avatar.COLORS, avatar.parts[part].color || item.color, (colour) => {
       avatar.parts[part] = colour === item.color ? { item: item.item } : { item: item.item, color: colour };
       changed();
     });
-    $('skin').hidden = !item.skin;
-    if (item.skin) swatches($('skin-colours'), Avatar.SKINS, avatar.skin, (colour) => {
+    $('skin').hidden = !item.skin || Boolean(own);
+    if (item.skin && !own) swatches($('skin-colours'), Avatar.SKINS, avatar.skin, (colour) => {
       avatar.skin = colour;
       changed();
     });
   }
+
+  // ---------- drawn by yourself: js/tekenen.js ----------
+  // Others do not have the drawing: they see the item
+  function draw(target, parts, id) {
+    for (const p of parts) {
+      Avatar.wear(target, p, 'Template');
+      target.parts[p].drawing = id;
+    }
+  }
+  function openDrawing(one) {
+    Tekenen.open({
+      avatar,
+      part,
+      one,
+      done(id, parts) {
+        draw(avatar, parts, id);
+        changed();
+        say(both('Je tekening zit op je avatar.', 'Your drawing is on your avatar.'));
+        Eggs.unlock('zelfgetekend');
+      },
+    });
+  }
+  function showDrawing(one) {
+    const box = $('drawing-actions');
+    const button = (text, action) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.innerHTML = both(...text);
+      el.addEventListener('click', () => action(el));
+      return el;
+    };
+    let isSure = false;
+    box.replaceChildren(
+      ...(one.isBought ? [] : [button(['Aanpassen (gratis)', 'Change it (free)'], () => openDrawing(one))]),
+      button(['Tekening weggooien', 'Throw drawing away'], (el) => {
+        if (!isSure) {
+          isSure = true;
+          el.innerHTML = both('Echt weg? Je krijgt geen Miebux terug', 'Really? You get no Miebux back');
+          return;
+        }
+        for (const other of all.list) for (const p of PART_ORDER) if (other.parts[p].drawing === one.id) delete other.parts[p].drawing;
+        Avatar.drawings.remove(one.id);
+        changed();
+        say(both('Tekening weggegooid.', 'Drawing thrown away.'));
+      }),
+    );
+    box.hidden = false;
+  }
+  addEventListener('tekening', () => { showPart(); showAll(); });
 
   // One of them on your head, or nothing
   function showHats() {
@@ -528,14 +614,31 @@
     event.target.value = '';
     if (!file) return;
     try {
-      const imported = await AvatarBestand.unpack(file);
+      const { avatar: imported, drawings } = await AvatarBestand.open(file);
       if (isFull()) {
         say(both(`Je hebt al ${Avatar.MAX} avatars. Gooi er eerst een weg.`, `You already have ${Avatar.MAX} avatars. Throw one away first.`), true);
         return;
       }
+      // What he has to earn himself first does not come along
+      let isLess = false;
+      for (const p of PART_ORDER) {
+        if (!isLocked(Avatar.find(p, imported.parts[p].item).set)) continue;
+        Avatar.wear(imported, p, 'Template');
+        isLess = true;
+      }
+      if (imported.hat && isLocked(imported.hat)) {
+        delete imported.hat;
+        isLess = true;
+      }
+      const fresh = drawings.filter((one) => !Avatar.drawings.has(one.id));
+      if (fresh.length) {
+        const answer = await Tekenen.buy(imported, fresh);
+        if (!answer) return;
+        if (answer === 'without') for (const p of PART_ORDER) if (fresh.some((one) => one.id === imported.parts[p].drawing)) delete imported.parts[p].drawing;
+      }
       if (isUntouched()) all.list = [];
       wear(all.list.length, imported);
-      say(both('Avatar geïmporteerd. Hij staat bij je avatars.', 'Avatar imported. You find it with your avatars.'));
+      say(both(`Avatar geïmporteerd. Hij staat bij je avatars.${isLess ? ' Wat bij jou nog op slot zit, is vervangen.' : ''}`, `Avatar imported. You find it with your avatars.${isLess ? ' What is still locked for you was replaced.' : ''}`));
     } catch (error) {
       if (error.isNewer) {
         say(both('Dit bestand komt van een nieuwere versie van de site. Ververs de pagina en probeer het nog eens.',
