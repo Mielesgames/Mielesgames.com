@@ -26,14 +26,10 @@
     justify-content: center;
 }
 
-/* A whole avatar: also a row of buttons above the paper. Left and right apart is three boxes next to each other */
+/* A whole avatar: also a row of buttons above the paper */
 @media (min-width: 1001px) {
     .tekenen.is-sheet {
         grid-template-columns: minmax(0, 230px) minmax(0, min(100vh - 166px, 100vw - 620px)) minmax(0, 340px);
-    }
-
-    .tekenen.is-sheet:has([data-is="pair"]:not(:checked)) {
-        grid-template-columns: minmax(0, 230px) minmax(0, min(150vh - 249px, 100vw - 620px)) minmax(0, 340px);
     }
 }
 

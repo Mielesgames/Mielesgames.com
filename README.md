@@ -159,7 +159,7 @@ A visitor can have 12 avatars (`localStorage`, key `avatars`). The one they are 
 **Drawing your own parts.** `docs/js/tekenen.js` and `docs/css/tekenen.css` are the drawing tool: `Tekenen.open()` on top of one of the body types in `BODIES` in `docs/js/avatar.js`.
 
 - With a `part` you draw one part. Without it you get a sheet with a box for every part, to draw a whole avatar at once (`SHEET`). An empty box costs nothing and leaves that part as it is.
-- A drawing of an arm or a leg fits on both sides, so a whole avatar is 4 drawings. On the sheet left and right can be different too.
+- A drawing of an arm or a leg fits on both sides, so a whole avatar is 4 drawings. The sheet has six boxes in the shape of an avatar: left and right show the same drawing, until you turn that off.
 - Drawings are in `localStorage` as `tekening-<id>`, at most 60. `Avatar.drawings` reads and writes them. A part that is drawn has `drawing: '<id>'` and keeps the item `Template`.
 - With an account they are the same on every device (`/api/tekening`, table `drawings`).
 - **Nobody else sees a drawing**: others get the ordinary part. That stays so until visitors can report something.

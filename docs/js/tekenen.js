@@ -26,8 +26,9 @@ window.Tekenen = (function () {
   };
   const SECOND = { arm: '#eecf98', leg: '#855c14' }; // hand and shoe
   const NAMES = { head: ['Hoofd', 'Head'], torso: ['Romp', 'Torso'], arm: ['Arm', 'Arm'], leg: ['Been', 'Leg'] };
-  // The sheet of a whole avatar: which part is in which box, row by row. Apart: when left and right are not the same
-  const SHEET = { together: [['head', 'torso'], ['rightArm', 'rightLeg']], apart: [['rightArm', 'head', 'leftArm'], ['rightLeg', 'torso', 'leftLeg']] };
+  // The sheet of a whole avatar: where every part is, [column, row], in the shape of an avatar. When left and right are the same,
+  // both places show the same box: what you draw in one, you see in the other
+  const SHEET = { head: [1, 0], rightArm: [0, 1], torso: [1, 1], leftArm: [2, 1], rightLeg: [0.5, 2], leftLeg: [1.5, 2] };
   const APART = { rightArm: ['Rechterarm', 'Right arm'], leftArm: ['Linkerarm', 'Left arm'], rightLeg: ['Rechterbeen', 'Right leg'], leftLeg: ['Linkerbeen', 'Left leg'] };
   const COLORS = [...new Set([LINE, '#ffffff', ...Avatar.COLORS, '#eecf98', '#d8a777', '#8a5530', '#f7a8b8', '#6ec6ff', '#ffe98a'])];
   const TOOLS = { pen: ['Potlood', 'Pencil'], gum: ['Gum', 'Eraser'], fill: ['Vullen', 'Fill'], pick: ['Kleur pakken', 'Pick colour'] };
@@ -41,7 +42,7 @@ window.Tekenen = (function () {
 
   let dialog = null;
   // What is being drawn: { avatar, isSheet, isPair, boxes, zoom, done, body, tool, color, wide, isMirror, isGuide, steps, undone }
-  // A box: { part, parts, kind, one, art, ctx, column, row, isEmpty, isChanged }. Without a sheet there is one box
+  // A box: { part, parts, kind, one, art, ctx, isEmpty, isChanged }. Without a sheet there is one box
   let now = null;
   const $ = (name) => dialog.querySelector(`[data-is="${name}"]`);
 
@@ -128,6 +129,10 @@ window.Tekenen = (function () {
     }
   }
   const inView = () => (now.zoom ? [now.zoom] : now.boxes);
+  // Every place on the paper. How many there are next to each other: across()
+  const places = () => (now.zoom || !now.isSheet ? inView().map((box) => ({ box, part: box.part, column: 0, row: 0 }))
+    : now.boxes.flatMap((box) => box.parts.map((part) => ({ box, part, column: SHEET[part][0], row: SHEET[part][1] }))));
+  const across = () => (now.zoom || !now.isSheet ? 1 : 3);
   function fillShape() { // under what is there already
     const boxes = inView();
     step(boxes);
@@ -152,48 +157,50 @@ window.Tekenen = (function () {
 
   // ---------- what you see ----------
   // On a sheet an empty box is a part you do not draw: the avatar keeps what it has there
-  const draft = () => {
+  const draft = (isAll = !now.isSheet) => {
     const pictures = {};
-    for (const box of now.boxes) if (!now.isSheet || !box.isEmpty) for (const part of box.parts) pictures[part] = box.art;
+    for (const box of now.boxes) if (isAll || !box.isEmpty) for (const part of box.parts) pictures[part] = box.art;
     return { pictures, body: now.body };
   };
   let layers = [];
+  let frames = []; // where a drawing goes. Not always where the part is that the avatar has there now
   let isDirty = false;
   async function look() { // where everything is now
     const { avatar } = now;
-    const parts = await Avatar.layers({ ...avatar, hat: undefined }, draft());
+    const bare = { ...avatar, hat: undefined };
+    const [parts, drawn] = await Promise.all([Avatar.layers(bare, draft()), Avatar.layers(bare, draft(true))]);
     if (!now) return;
     layers = parts;
+    frames = drawn;
     paint();
   }
   function paint() {
     const view = $('view');
     const screen = view.getContext('2d');
-    const boxes = inView();
-    const columns = now.zoom ? 1 : Math.max(...boxes.map(({ column }) => column)) + 1;
-    const rows = now.zoom ? 1 : Math.max(...boxes.map(({ row }) => row)) + 1;
-    const wide = boxes.length > 1 ? 440 : SIZE * 2;
-    if (view.width !== wide * columns || view.height !== wide * rows) {
-      view.width = wide * columns;
-      view.height = wide * rows;
-      view.style.aspectRatio = `${columns} / ${rows}`;
-    }
+    const isAll = across() > 1;
+    const wide = isAll ? 440 : SIZE * 2;
+    if (view.width !== wide * across()) view.width = view.height = wide * across();
     screen.setTransform(1, 0, 0, 1, 0, 0);
     screen.clearRect(0, 0, view.width, view.height);
-    for (const box of boxes) {
-      const left = now.zoom ? 0 : box.column * wide;
-      const top = now.zoom ? 0 : box.row * wide;
+    if (isAll) { // around the boxes there is no paper
+      screen.fillStyle = '#2e1f51';
+      screen.fillRect(0, 0, view.width, view.height);
+    }
+    for (const { box, part, column, row } of places()) {
+      const left = column * wide;
+      const top = row * wide;
       screen.save();
       screen.beginPath();
       screen.rect(left, top, wide, wide);
       screen.clip();
-      const mine = layers.find((layer) => layer.part === box.part);
+      if (isAll) screen.clearRect(left, top, wide, wide);
+      const mine = frames.find((layer) => layer.part === part);
       if (now.isGuide && mine) {
         const scale = wide / mine.size;
-        if (boxes.length === 1) { // what is around it
+        if (!isAll) { // what is around it
           screen.setTransform(scale, 0, 0, scale, left - mine.x * scale, top - mine.y * scale);
           screen.globalAlpha = 0.22;
-          for (const layer of layers) if (layer.part !== box.part) screen.drawImage(layer.picture, layer.x, layer.y, layer.size, layer.size);
+          for (const layer of layers) if (layer.part !== part) screen.drawImage(layer.picture, layer.x, layer.y, layer.size, layer.size);
           screen.globalAlpha = 1;
         }
         screen.setTransform(wide / SIZE, 0, 0, wide / SIZE, left, top);
@@ -211,13 +218,13 @@ window.Tekenen = (function () {
       }
       screen.setTransform(1, 0, 0, 1, 0, 0);
       screen.drawImage(box.art, left, top, wide, wide);
-      if (boxes.length > 1) {
+      if (isAll) {
         screen.strokeStyle = '#1a1130';
         screen.lineWidth = 6;
         screen.strokeRect(left, top, wide, wide);
         screen.fillStyle = '#4a3580';
         screen.font = '600 26px "Pixelify Sans", monospace';
-        screen.fillText(nameOf(box)[isDutch() ? 0 : 1], left + 16, top + 36);
+        screen.fillText((APART[part] || NAMES[box.kind])[isDutch() ? 0 : 1], left + 16, top + 36);
       }
       screen.restore();
     }
@@ -332,18 +339,16 @@ window.Tekenen = (function () {
     document.body.append(dialog);
 
     const view = $('view');
-    // Where on the paper, in the dots of the box it is in. Give a box to stay in that one
-    const place = (event, inBox) => {
+    // Where on the paper, in the dots of the box it is in. Give a spot to stay in that one
+    const place = (event, inSpot) => {
       const frame = view.getBoundingClientRect();
-      const boxes = inView();
-      const columns = now.zoom ? 1 : Math.max(...boxes.map(({ column }) => column)) + 1;
-      const wide = frame.width / columns;
+      const wide = frame.width / across();
       const x = event.clientX - frame.left;
       const y = event.clientY - frame.top;
-      const box = inBox || (boxes.length === 1 ? boxes[0] : boxes.find(({ column, row }) => Math.floor(x / wide) === column && Math.floor(y / wide) === row));
-      if (!box) return null;
-      const [column, row] = boxes.length === 1 ? [0, 0] : [box.column, box.row];
-      return { box, x: ((x - column * wide) / wide) * SIZE, y: ((y - row * wide) / wide) * SIZE };
+      const spot = inSpot || (across() === 1 ? places()[0] : places().find(({ column, row }) => x >= column * wide && x < (column + 1) * wide && y >= row * wide && y < (row + 1) * wide));
+      if (!spot) return null;
+      const { box, column, row } = spot;
+      return { box, spot, x: ((x - column * wide) / wide) * SIZE, y: ((y - row * wide) / wide) * SIZE };
     };
     let last = null; // the end of the line, and its box
     let pointer = null;
@@ -377,7 +382,7 @@ window.Tekenen = (function () {
       if (event.pointerId !== pointer) return;
       const all = event.getCoalescedEvents?.() || [];
       for (const one of all.length ? all : [event]) {
-        const at = place(one, last.box);
+        const at = place(one, last.spot);
         line(last.box, last, at);
         last = at;
       }
@@ -452,20 +457,20 @@ window.Tekenen = (function () {
     });
   }
   const partsOf = (kind) => Object.keys(KINDS).filter((part) => KINDS[part] === kind);
-  function makeBox(part, parts, one = null, column = 0, row = 0) {
+  function makeBox(part, parts, one = null) {
     const art = document.createElement('canvas');
     art.width = art.height = SIZE;
-    return { part, parts, kind: KINDS[part], one, art, ctx: art.getContext('2d', { willReadFrequently: true }), column, row, isEmpty: true, isChanged: false };
+    return { part, parts, kind: KINDS[part], one, art, ctx: art.getContext('2d', { willReadFrequently: true }), isEmpty: true, isChanged: false };
   }
   // The boxes of a sheet, with the drawings this avatar has already. Not the bought ones: you cannot change those
   function sheet(avatar, isPair) {
     const used = new Set();
-    return SHEET[isPair ? 'together' : 'apart'].flatMap((parts, row) => parts.map((part, column) => {
+    return Object.keys(SHEET).filter((part) => !isPair || !/^left/.test(part)).map((part) => {
       let one = Avatar.drawingOf(avatar, part);
       if (one?.isBought || used.has(one?.id)) one = null;
       if (one) used.add(one.id);
-      return makeBox(part, isPair ? partsOf(KINDS[part]) : [part], one, column, row);
-    }));
+      return makeBox(part, isPair ? partsOf(KINDS[part]) : [part], one);
+    });
   }
   function zoomButtons() {
     $('zoom').hidden = !now.isSheet;
@@ -539,7 +544,7 @@ window.Tekenen = (function () {
     $('undo').disabled = $('redo').disabled = true;
     const each = window.Miebux?.PRICES.draw ?? '';
     tell(isKept ? both('Hier was je nog mee bezig.', 'You were still working on this.')
-      : isSheet ? both(`Een vak kost ${each} Miebux, een leeg vak niks: daar blijft je avatar zoals hij is. Je betaalt pas als je klaar bent, en alleen jij ziet je tekening.`, `A box costs ${each} Miebux, an empty box nothing: there your avatar stays as it is. You only pay when you are done, and only you see your drawing.`)
+      : isSheet ? both(`Een tekening kost ${each} Miebux, en twee dezelfde armen of benen zijn er samen één. In een leeg vak blijft je avatar zoals hij is. Je betaalt pas als je klaar bent, en alleen jij ziet het.`, `A drawing costs ${each} Miebux, and two arms or legs that are the same count as one. In an empty box your avatar stays as it is. You only pay when you are done, and only you see it.`)
         : both('Je betaalt pas als je klaar bent. Alleen jij ziet je tekening: anderen zien een gewoon onderdeel.', 'You only pay when you are done. Only you see your drawing: others see an ordinary part.'));
     mark();
     await look();
