@@ -24,7 +24,9 @@ window.AvatarBestand = (() => {
     move: 4, // text, like walk=run
     odd: 5, // nothing: it being there is enough
     hat: 6, // text
+    nature: 7, // text
     drawing: 17, // [id: 8 bytes] [how many parts] [those parts] [length of the body type] [body type, like big] [PNG]
+    drawingName: 18, // [id: 8 bytes] [text]
     // 16 was never used
   };
   const PART = { head: 1, torso: 2, rightArm: 3, leftArm: 4, rightLeg: 5, leftLeg: 6 };
@@ -79,6 +81,7 @@ window.AvatarBestand = (() => {
     for (const kind in avatar.moves) add(KIND.move, text(`${kind}=${avatar.moves[kind]}`));
     if (avatar.odd) add(KIND.odd, []);
     if (avatar.hat) add(KIND.hat, text(avatar.hat));
+    if (avatar.nature) add(KIND.nature, text(avatar.nature));
     const drawings = new Map(); // the same one can be on two arms
     for (const part in PART) {
       const one = Avatar.drawingOf(avatar, part);
@@ -86,7 +89,9 @@ window.AvatarBestand = (() => {
     }
     for (const [one, parts] of drawings) {
       const body = text(one.body);
-      add(KIND.drawing, [...toBytes(`#${one.id.slice(0, 6)}`), ...toBytes(`#${one.id.slice(6, 12)}`), parseInt(one.id.slice(12, 14), 16), parseInt(one.id.slice(14), 16),
+      const id = one.id.match(/../g).map((pair) => parseInt(pair, 16));
+      if (one.name) add(KIND.drawingName, [...id, ...text(one.name)]);
+      add(KIND.drawing, [...id,
         parts.length, ...parts, body.length, ...body, ...Uint8Array.from(atob(one.png.split(',')[1]), (letter) => letter.charCodeAt(0))]);
     }
 
@@ -134,6 +139,7 @@ window.AvatarBestand = (() => {
     const avatar = { parts: {}, moves: {} };
     const drawings = [];
     const drawn = [];
+    const names = new Map();
     const view = new DataView(blocks.buffer, blocks.byteOffset, blocks.length);
     for (let at = 0; at < blocks.length;) {
       const kind = blocks[at];
@@ -144,7 +150,9 @@ window.AvatarBestand = (() => {
       else if (kind === KIND.skin) avatar.skin = toColour(content);
       else if (kind === KIND.odd) avatar.odd = true;
       else if (kind === KIND.hat) avatar.hat = read(content);
+      else if (kind === KIND.nature) avatar.nature = read(content);
       else if (kind === KIND.drawing) drawn.push(content);
+      else if (kind === KIND.drawingName) names.set(toColour(content.subarray(0, 8)).slice(1), read(content.subarray(8)));
       else if (kind === KIND.move) {
         const [which, id] = read(content).split('=');
         avatar.moves[which] = id;
@@ -160,7 +168,7 @@ window.AvatarBestand = (() => {
       const parts = [...content.subarray(9, at)].map((number) => Object.keys(PART).find((key) => PART[key] === number)).filter((part) => avatar.parts[part]);
       const body = read(content.subarray(at + 1, at + 1 + content[at]));
       const png = parts.length && await picture(content.subarray(at + 1 + content[at]), Avatar.drawings.has(id) ? null : Avatar.drawings.KINDS[parts[0]]);
-      const one = png && Avatar.drawings.clean({ id, kind: Avatar.drawings.KINDS[parts[0]], body, png, changed: Date.now(), isBought: true });
+      const one = png && Avatar.drawings.clean({ id, kind: Avatar.drawings.KINDS[parts[0]], body, png, name: names.get(id), changed: Date.now(), isBought: true });
       if (!one) continue; // then that part is an ordinary one
       drawings.push(one);
       for (const part of parts) avatar.parts[part].drawing = id;

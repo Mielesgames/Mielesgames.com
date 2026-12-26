@@ -803,7 +803,7 @@ window.Tekenen = (function () {
     if (price && missing.length && !isSure) return askHalf(missing, price);
     const saved = [];
     for (const { box, one: old, id, png } of todo) {
-      if (Avatar.drawings.save({ id, kind: box.kind, body, png, changed: Date.now() })) saved.push(old || { id, isNew: true });
+      if (Avatar.drawings.save({ id, kind: box.kind, body, png, changed: Date.now(), name: old?.name || Avatar.drawings.newName(box.kind) })) saved.push(old || { id, isNew: true });
       else { // all of them or none
         for (const one of saved) if (one.isNew) Avatar.drawings.remove(one.id); else Avatar.drawings.save({ ...one, changed: Date.now() });
         return tell(noRoom(), true);

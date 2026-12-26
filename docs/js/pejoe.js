@@ -4,6 +4,7 @@
 //   later     he goes on where it says "// later afmaken", and builds a rocket
 //   knopje    a very big machine for a very small thing. It has a real button
 //   kloon     a loop without a break
+//   poes      he meets a cat, and takes pictures of it. Not to program anything. Just because
 //
 // In the console: mieles.pejoe('zwartgat').
 window.Pejoe = function ({ home, building, road, walkers, put, say, tell, size, begin, puppet, during, idle, walkTo, land, snap, hold, shake, isInside, clamp, mix, pick, width, pose, above }) {
@@ -43,7 +44,70 @@ window.Pejoe = function ({ home, building, road, walkers, put, say, tell, size, 
     <g class="gear is-back"><circle cx="96" cy="140" r="17" fill="#c9c2dd" stroke-dasharray="7 5" stroke-width="6"/><circle cx="96" cy="140" r="6" fill="#1d1336"/></g>
     <path fill="#1d1336" d="M130 146h58v26h-58z"/><circle cx="24" cy="70" r="7" fill="#e0312b"/><circle cx="196" cy="70" r="7" fill="#2ecc71"/><path fill="#372759" d="M30 188h22v10H30zM168 188h22v10h-22z"/></g></svg>`;
 
+  // The drawings are Claude's: TEKENLIJST.md
+  const cat = (fur, light) => `<svg viewBox="0 0 110 100" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path class="poes-staart" fill="none" stroke-width="13" d="M30 88C2 88 4 58 18 48"/><path class="poes-staart" fill="none" stroke="${fur}" stroke-width="6" d="M30 88C2 88 4 58 18 48"/><path fill="${fur}" d="M26 94c-4-34 14-50 34-50s30 18 28 50z"/><path fill="${light}" d="M58 94c-4-18 2-30 12-30s16 12 14 30z"/><path fill="${fur}" d="M44 14l12 12h20l12-12 4 26c0 14-12 20-26 20S42 54 42 40z"/><path fill="none" stroke-width="3" d="M58 48q4 5 8 0 4 5 8 0M40 44l-14-3M41 50l-13 3M92 44l12-3M91 50l12 3"/><path fill="#ff9bc4" stroke-width="2" d="M63 43h6l-3 4z"/></g><circle cx="57" cy="37" r="4" fill="#1d1336"/><circle cx="77" cy="37" r="4" fill="#1d1336"/></svg>`;
+  const CATS = [['#f0a04b', '#ffe2b8'], ['#4a4458', '#e9e3f7'], ['#b9b4c6', '#ffffff'], ['#fff3d6', '#ffffff']];
+  const PHONE = '<svg viewBox="0 0 40 60" aria-hidden="true"><path fill="#1d1336" stroke="#1d1336" stroke-width="4" stroke-linejoin="round" d="M6 4h28v52H6z"/><circle cx="14" cy="13" r="4" fill="#8fd3f0"/></svg>';
+  let photos = 4811; // so far
+
   const acts = {
+    // For the collection
+    * poes(w) {
+      const way = clamp(w.x + w.dir * 170, 80, width() - 80) === w.x + w.dir * 170 ? w.dir : -w.dir;
+      w.dir = way;
+      const look = pick(CATS);
+      const one = put(cat(...look), 'friend-poes');
+      const phone = put(PHONE, 'friend-mobiel');
+      const at = { x: w.x + way * 165 * size(), dir: -way, lift: 0 };
+      const show = () => {
+        one.style.width = `${86 * size()}px`;
+        one.style.transform = `translate(${at.x}px, ${-w.lane - at.lift}px) translate(-50%, 0) scaleX(${at.dir})`;
+      };
+      const film = () => { const isLow = w.pose.body > 20; phone.style.width = `${38 * size()}px`; phone.style.transform = `translate(${w.x + way * (isLow ? 84 : 112) * size()}px, ${-w.lane - (isLow ? 62 : 124) * size()}px) translate(-50%, 0)`; };
+      const flash = function* (pose) {
+        yield* during(0.7, () => { w.pose = pose; film(); });
+        const light = put('', 'friend-flits');
+        light.style.transform = `translate(${at.x}px, ${-w.lane - 40 * size()}px)`;
+        yield* during(0.25, () => { w.pose = pose; film(); });
+        light.remove();
+        photos += 1;
+      };
+      phone.hidden = true;
+      show();
+      let print = null;
+      try {
+        yield* tell(w, pick([['KAT.', 'CAT.'], ['Stop alles. Een poes.', 'Stop everything. A cat.'], ['O! Hallo jij!', 'Oh! Hello you!']]), 1.5);
+        phone.hidden = false;
+        say(w, ['Blijf zitten. Blijf zitten. Goed zo.', 'Stay. Stay. Good.'], 1.8);
+        yield* flash({ rightArm: -92, leftArm: -80, head: 4 });
+        yield* flash({ rightArm: -78, leftArm: -66, body: 26, head: -8 });
+        // It does not work for free
+        at.dir = way;
+        show();
+        yield* during(0.8, () => { film(); });
+        say(w, ['Nu alleen je rug. Ook mooi.', 'Only your back now. Lovely too.'], 1.8);
+        yield* flash({ rightArm: -78, leftArm: -66, body: 26, head: -8 });
+        const from = at.x;
+        yield* during(0.7, (t) => { at.x = from + way * 60 * size() * t; at.lift = 40 * size() * 4 * t * (1 - t); show(); film(); });
+        at.dir = -way;
+        show();
+        yield* flash({ rightArm: -78, leftArm: -66, body: 34, head: -14, y: -4 });
+        phone.hidden = true;
+        // The best one
+        print = put(`<div>${cat(...look)}</div><b>${photos}</b>`, 'friend-foto');
+        print.style.transform = `translate(${w.x}px, ${-above(w) - 60}px) translate(-50%, 0)`;
+        print.classList.toggle('is-wazig', Math.random() < 0.4);
+        yield* tell(w, print.classList.contains('is-wazig') ? ['Bewogen. Mijn beste ooit.', 'Blurry. My best one ever.'] : [`Foto ${photos}. Ik heb nog plek voor drie.`, `Picture ${photos}. I have room for three more.`], 2.6);
+        yield* during(0.6, (t, time) => { w.pose = { body: 30, rightArm: -52 + Math.sin(time * 16) * 8, head: 8 }; });
+        yield* tell(w, ['Dag poes. Dag. Dag. Nog eentje dan.', 'Bye cat. Bye. Bye. Okay, one more.'], 2.2);
+      } finally {
+        phone.remove();
+        print?.remove();
+        one.classList.add('is-weg');
+        setTimeout(() => one.remove(), 700);
+      }
+    },
+
     // Everything goes in. And, with some luck, out again
     * zwartgat(w) {
       const isCentered = window.Wereld?.isCentered() !== false;
@@ -365,6 +429,7 @@ window.Pejoe = function ({ home, building, road, walkers, put, say, tell, size, 
   return {
     acts,
     replies: {
+      poes: [['Van mij heb je nog nooit een foto gemaakt.', 'You never took a picture of me.'], ['De kat had het door. De kat wilde het.', 'The cat knew. The cat wanted it.']],
       zwartgat: [['Ik zag de achterkant van mijn eigen hoofd.', 'I saw the back of my own head.'], ['Kan het nog een keer?', 'Can we do that again?']],
       later: [['Hij heeft iets afgemaakt. Noteer de datum.', 'He finished something. Write down the date.']],
       knopje: [['Ik had ook gewoon hoi kunnen zeggen.', 'I could have just said hi.']],

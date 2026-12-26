@@ -6,6 +6,7 @@
 //     art: { stoel: '<svg viewBox="0 0 60 80">…</svg>' },
 //     scenes: {
 //       stoeltje: {
+//         nature: 'gekkie',                        // optional: only for somebody like that, see NATURES in js/avatar.js
 //         cast: 2,                                 // 1 or 2 people, or heads: ['Kip'], ['Boer Harm', 'Kip'], ['*', 'Kip']
 //         when: ({ visits, isNew, hour, day, date }) => hour < 6,   // optional. day: 0 is Sunday. date: '12-24'
 //         mix: { ding: [['een stoel', 'a chair', 'stoel'], …] },   // optional: {ding} in a text or as art. Another one every time
@@ -73,7 +74,16 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
   const now = () => {
     const at = new Date();
     const two = (number) => String(number).padStart(2, '0');
-    return { visits, isNew: Boolean(before.isNew), hour: at.getHours(), day: at.getDay(), date: `${two(at.getMonth() + 1)}-${two(at.getDate())}` };
+    return { visits, isNew: Boolean(before.isNew), hour: window.Dagdeel?.hour() ?? at.getHours(), day: at.getDay(), date: `${two(at.getMonth() + 1)}-${two(at.getDate())}` };
+  };
+
+  // For everybody, or only for somebody like that
+  const natureOf = (kind) => scenes[kind]?.nature;
+  const isFor = (kind, w) => !natureOf(kind) || natureOf(kind) === window.Karakter?.of(w.person);
+  // What goes with somebody goes first, most of the time
+  const own = (kinds, w) => {
+    const mine = kinds.filter((kind) => natureOf(kind) && isFor(kind, w));
+    return mine.length && Math.random() < 0.65 ? mine : kinds.filter((kind) => isFor(kind, w));
   };
 
   const isNow = (kind) => !scenes[kind]?.when || scenes[kind].when(now());
@@ -359,7 +369,7 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
     const one = traces.ahead(w);
     if (!one || !(one.wants || isFree())) return null;
     one.known.add(w);
-    const name = one.wants || (Math.random() < 0.85 ? window.Afwisseling.choose(seers.filter((name) => suits(name, one) && isNow(name)), { group: 'voorbij', minutes: 6 }) : null);
+    const name = one.wants || (Math.random() < 0.85 ? window.Afwisseling.choose(own(seers.filter((name) => suits(name, one) && isNow(name)), w), { group: 'voorbij', minutes: 6 }) : null);
     if (!name) return null;
     one.wants = null;
     one.times += 1;
@@ -387,7 +397,7 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
     }
   }
 
-  const out = { ALONE: {}, TOGETHER: {}, SOLO: {}, PAIRS: {}, isNow, first, look, ask, seers };
+  const out = { ALONE: {}, TOGETHER: {}, SOLO: {}, PAIRS: {}, isNow, isFor, natureOf, own, first, look, ask, seers };
   for (const [name, { cast = 1, sees }] of Object.entries(scenes)) {
     if (sees) continue;
     if (cast === 1) out.ALONE[name] = (w) => play(name, [w]);

@@ -81,6 +81,252 @@
     to { transform: translateY(-4px); opacity: 1; }
 }
 
+/* js/wielen.js */
+.rit {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    transform-origin: 50% 100%;
+    pointer-events: none;
+}
+
+.rit svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.rit-wiel {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: rit-wiel 0.7s infinite linear;
+}
+
+.rit.is-still .rit-wiel {
+    animation-play-state: paused;
+}
+
+@keyframes rit-wiel {
+    to { transform: rotate(360deg); }
+}
+
+/* js/flimflam.js: the Ultimate Trolling GUI */
+.utg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 103;
+    box-sizing: border-box;
+    width: 250px;
+    border: 4px solid #1d1336;
+    background: #2b2b33;
+    color: white;
+    font: 600 15px/1.1 var(--pixel-font);
+    animation: utg 0.2s steps(4);
+}
+
+@keyframes utg {
+    from { scale: 1 0.1; }
+}
+
+.utg h3 {
+    margin: 0;
+    padding: 5px 8px 7px;
+    background: #e0312b;
+    font: inherit;
+    text-align: center;
+}
+
+.utg div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 7px;
+}
+
+.utg b {
+    padding: 6px 4px 8px;
+    background: #4a4a57;
+    font-weight: 600;
+    text-align: center;
+}
+
+.utg b.is-at {
+    outline: 3px solid white;
+}
+
+.utg b.is-on {
+    background: #3ddc84;
+    color: #1d1336;
+}
+
+.utg.is-stuk {
+    animation: utg-stuk 0.24s infinite steps(2);
+}
+
+@keyframes utg-stuk {
+    50% { filter: invert(1); }
+}
+
+.utg-lava {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    width: 100%;
+    height: 44px;
+    border-top: 5px solid #ffd34d;
+    background: repeating-linear-gradient(100deg, #ff6a2b 0 34px, #ff8a3d 34px 58px, #e0312b 58px 90px);
+    animation: utg-lava 1.4s infinite linear;
+}
+
+@keyframes utg-lava {
+    to { background-position-x: 91px; }
+}
+
+.utg-muziek {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 103;
+    color: white;
+    font: 600 30px/1 var(--pixel-font);
+    text-shadow: 0 3px #1d1336;
+}
+
+.is-bevroren canvas {
+    filter: hue-rotate(150deg) brightness(1.3) saturate(0.6);
+}
+
+/* js/vlogger.js: what they hold, from the middle of the picture */
+.film .film-lamp {
+    opacity: 0.25;
+}
+
+.film.is-on .film-lamp {
+    opacity: 1;
+    animation: film-lamp 1s infinite steps(2, jump-none);
+}
+
+@keyframes film-lamp {
+    from { fill: #ff4a3d; }
+    to { fill: #7d1c16; }
+}
+
+.film-teller {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: 1px 6px 2px;
+    border: 2px solid #120b24;
+    background: #e0312b;
+    color: white;
+    font: 700 13px/1.2 var(--number-font);
+    white-space: nowrap;
+    translate: 0 0;
+}
+
+.film-teller i {
+    display: inline-block;
+    position: static;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: white;
+}
+
+/* js/slaap.js */
+.slaap-z {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 101;
+    color: white;
+    font: 600 30px/1 var(--pixel-font);
+    text-shadow: 2px 0 #1d1336, -2px 0 #1d1336, 0 2px #1d1336, 0 -2px #1d1336;
+    pointer-events: none;
+}
+
+/* js/scheet.js */
+.scheet-wolk,
+.scheet-tekst,
+.scheet-vogel {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 101;
+    pointer-events: none;
+}
+
+.scheet-wolk {
+    width: 0;
+    height: 0;
+}
+
+.scheet-wolk i {
+    position: absolute;
+    left: -20px;
+    bottom: -10px;
+    width: 28px;
+    height: 28px;
+    background: #9ccf4a;
+    clip-path: polygon(25% 0, 75% 0, 75% 25%, 100% 25%, 100% 75%, 75% 75%, 75% 100%, 25% 100%, 25% 75%, 0 75%, 0 25%, 25% 25%);
+}
+
+.scheet-wolk i:nth-child(2) {
+    translate: 18px -10px;
+    scale: 0.8;
+    background: #b7de6c;
+}
+
+.scheet-wolk i:nth-child(3) {
+    translate: 8px 10px;
+    scale: 0.6;
+    background: #7fb236;
+}
+
+.scheet-tekst {
+    color: #c9ef7a;
+    font: 700 38px/1 var(--pixel-font);
+    white-space: nowrap;
+    text-shadow: 3px 0 #1d1336, -3px 0 #1d1336, 0 3px #1d1336, 0 -3px #1d1336, 2px 2px #1d1336, -2px -2px #1d1336, 2px -2px #1d1336, -2px 2px #1d1336;
+}
+
+.scheet-vogel svg {
+    display: block;
+    width: 52px;
+    overflow: visible;
+}
+
+.scheet-vogel .wing {
+    transform-origin: 24px 26px;
+}
+
+.scheet-vogel.is-flying .wing {
+    animation: scheet-vleugel 0.22s infinite alternate;
+}
+
+@keyframes scheet-vleugel {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(-1.8); }
+}
+
+.scheet-vogel b {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    padding: 4px 9px 6px;
+    background: white;
+    color: black;
+    font: 16px/1.2 var(--pixel-font);
+    white-space: nowrap;
+    translate: -50% 0;
+}
+
+.scheet-vogel b:empty {
+    display: none;
+}
+
 /* A shoelace, in front of the shoe */
 .friend-lace {
     position: absolute;
@@ -193,6 +439,20 @@
 .player-panel .player-help {
     top: 64px;
     font-size: 16px;
+}
+
+/* js/vingers.js. Next to the coins and the key */
+.player-panel .player-bag {
+    left: 224px;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+    .player-panel .player-bag {
+        top: 92px;
+        bottom: auto;
+        left: 88px;
+        font-size: 16px;
+    }
 }
 
 .player-panel button {
@@ -519,6 +779,21 @@
     z-index: 98;
 }
 
+.thief-sweat {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 101;
+    width: 7px;
+    height: 10px;
+    border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+    background: #9fd8ff;
+}
+
+.set-prop.thief-phone {
+    z-index: 101;
+}
+
 /* The link is still there, and still works */
 .windows a.is-stolen > * {
     opacity: 0;
@@ -731,6 +1006,7 @@ html[lang="en"] .thief-poster img[lang="nl"] {
     translate: -50% 0;
     transform-origin: 50% 100%;
     cursor: pointer;
+    filter: drop-shadow(0 4px 0 rgb(18 11 36 / 25%));
 }
 
 .binnen-ding svg,
@@ -790,13 +1066,13 @@ html[lang="en"] .thief-poster img[lang="nl"] {
     bottom: 0;
     left: 0;
     width: max-content;
-    max-width: min(240px, 80vw);
+    max-width: min(max(240px, 190px * var(--zoom)), 80vw);
     margin: 0;
     padding: 8px 12px 10px;
     border: 4px solid #1d1336;
     background: white;
     color: black;
-    font: 600 18px/1.2 var(--pixel-font);
+    font: 600 max(18px, 15px * var(--zoom))/1.2 var(--pixel-font);
     text-align: center;
     translate: -50% 0;
 }
@@ -815,6 +1091,331 @@ html[lang="en"] .thief-poster img[lang="nl"] {
 
 .binnen-hint b {
     color: var(--yellow);
+}
+
+/* No snow in a room: js/feest.js draws over the whole page. At sea it may */
+body:has(.binnen:not(.is-buiten, .is-gone)) .feest-canvas {
+    visibility: hidden;
+}
+
+/* The walls: js/inrichting.js. --grond: how high the floor is, --zoom: how big everything is */
+.binnen:not(.is-buiten) .binnen-kamer {
+    background:
+        linear-gradient(#1d1336, #1d1336) 0 calc(100% - var(--grond) - 158px * var(--zoom)) / 100% 4px no-repeat,
+        linear-gradient(var(--plint-licht) 40%, var(--plint) 0) 0 calc(100% - var(--grond) - 146px * var(--zoom)) / 100% calc(12px * var(--zoom)) no-repeat,
+        linear-gradient(#1d1336, #1d1336) 0 calc(100% - var(--grond) - 142px * var(--zoom)) / 100% 4px no-repeat,
+        repeating-linear-gradient(90deg, #1d133640 0 3px, var(--plint-licht) 3px 7px, var(--plint) 7px calc(58px * var(--zoom))) 0 100% / 100% calc(var(--grond) + 144px * var(--zoom)) no-repeat,
+        repeating-linear-gradient(90deg, var(--muur) 0 calc(34px * var(--zoom)), var(--streep) 0 calc(48px * var(--zoom)), var(--muur) 0 calc(52px * var(--zoom)), var(--streep) 0 calc(56px * var(--zoom)));
+}
+
+.binnen:not(.is-buiten) .binnen-vloer {
+    background:
+        linear-gradient(rgb(18 11 36 / 35%), transparent 40%),
+        repeating-linear-gradient(90deg, #1d133655 0 3px, transparent 3px calc(130px * var(--zoom))),
+        repeating-linear-gradient(var(--vloer) 0 calc(20px * var(--zoom)), rgb(18 11 36 / 45%) 0 calc(22px * var(--zoom))) var(--vloer);
+}
+
+.binnen-inrichting,
+.kamer-wand,
+.kamer-schemer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.kamer-ding {
+    position: absolute;
+    box-sizing: border-box;
+    translate: -50% 0;
+    filter: drop-shadow(0 5px 0 rgb(18 11 36 / 28%));
+}
+
+.kamer-ding > svg {
+    display: block;
+    position: relative;
+    width: 100%;
+}
+
+/* What you see outside goes with the clock: js/dagdeel.js */
+.kamer-lucht {
+    position: absolute;
+    inset: 5% 5% 12%;
+    background:
+        url("../assets/Home/skyline.png") 30% 100% / calc(320px * var(--zoom)) calc(72px * var(--zoom)) repeat-x,
+        url("../assets/Home/moon.png") 78% 14% / calc(28px * var(--zoom)) auto no-repeat,
+        linear-gradient(#120b24 30%, #2a1a4a 0);
+}
+
+html[data-deel="nacht"] .kamer-lucht {
+    background:
+        url("../assets/Home/skyline.png") 30% 100% / calc(320px * var(--zoom)) calc(72px * var(--zoom)) repeat-x,
+        url("../assets/Home/moon.png") 78% 14% / calc(28px * var(--zoom)) auto no-repeat,
+        #07040f;
+}
+
+html[data-deel="schemer"] .kamer-lucht {
+    background:
+        url("../assets/Home/skyline-schemer.png") 30% 100% / calc(320px * var(--zoom)) calc(72px * var(--zoom)) repeat-x,
+        linear-gradient(#3b2a66 30%, #a34f7c 0 60%, #f0905c 0);
+}
+
+html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-lucht {
+    background:
+        url("../assets/Home/skyline-dag.png") 30% 100% / calc(320px * var(--zoom)) calc(72px * var(--zoom)) repeat-x,
+        url("../assets/Home/sun.png") 80% 10% / calc(44px * var(--zoom)) auto no-repeat,
+        linear-gradient(#5fb0ee 40%, #7cc2f3 0 70%, #a4d8f8 0);
+}
+
+/* The sun comes in */
+.kamer-raam {
+    filter: none;
+}
+
+html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-raam::after {
+    content: "";
+    position: absolute;
+    top: 8%;
+    left: 6%;
+    width: 210%;
+    height: 215%;
+    background: linear-gradient(150deg, rgb(255 244 190 / 42%), rgb(255 244 190 / 0%) 78%);
+    clip-path: polygon(0 0, 42% 0, 100% 100%, 46% 100%);
+}
+
+.kamer-lamp {
+    filter: none;
+}
+
+.kamer-lamp > svg {
+    position: absolute;
+    bottom: 0;
+}
+
+.kamer-lamp::before { /* the cord */
+    content: "";
+    position: absolute;
+    inset: 0 auto 30px calc(50% - 2px);
+    width: 4px;
+    background: #1d1336;
+}
+
+.kamer-lamp::after { /* the light */
+    content: "";
+    position: absolute;
+    top: calc(100% - 40px * var(--zoom));
+    left: 50%;
+    width: calc(420px * var(--zoom));
+    height: calc(420px * var(--zoom));
+    background: radial-gradient(circle at 50% 12%, rgb(255 226 140 / 46%), rgb(255 226 140 / 0%) 62%);
+    clip-path: polygon(38% 6%, 62% 6%, 100% 100%, 0 100%);
+    translate: -50% 0;
+}
+
+.binnen-garage .kamer-lamp::after {
+    background: radial-gradient(circle at 50% 6%, rgb(214 238 255 / 38%), rgb(214 238 255 / 0%) 62%);
+    clip-path: polygon(20% 6%, 80% 6%, 100% 100%, 0 100%);
+}
+
+/* By day the lamps do not have much to do */
+html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-lamp::after {
+    opacity: 0.4;
+}
+
+.kamer-schemer {
+    background: radial-gradient(ellipse at 50% 62%, transparent 45%, rgb(18 11 36 / 42%));
+}
+
+html[data-deel="nacht"] .kamer-schemer {
+    background: radial-gradient(ellipse at 50% 60%, rgb(18 11 36 / 14%) 30%, rgb(18 11 36 / 62%));
+}
+
+html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-schemer {
+    opacity: 0.4;
+}
+
+.binnen-bakery {
+    --muur: #f0cda4;
+    --streep: #e6b688;
+    --plint: #8f5630;
+    --plint-licht: #a9683a;
+    --vloer: #b9793f;
+}
+
+.kamer-slinger {
+    inset: 88px 0 auto;
+    height: calc(58px * var(--zoom));
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 58'%3E%3Cg stroke='%231d1336' stroke-width='4' stroke-linejoin='round'%3E%3Cpath fill='none' d='M0 6q120 26 240 0'/%3E%3Cpath fill='%23e0604a' d='M14 11h36L32 46z'/%3E%3Cpath fill='%23fff3d6' d='M62 17h36L80 52z'/%3E%3Cpath fill='%237fb7a6' d='M142 17h36l-18 35z'/%3E%3Cpath fill='%23f4c95d' d='M190 11h36l-18 35z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / calc(240px * var(--zoom)) 100% repeat-x;
+    translate: none;
+}
+
+.kamer-pijp {
+    border: 4px solid #1d1336;
+    border-width: 0 4px;
+    background:
+        repeating-linear-gradient(0deg, transparent 0 calc(118px * var(--zoom)), #1d1336 0 calc(122px * var(--zoom)), #c3c8dc 0 calc(132px * var(--zoom)), #1d1336 0 calc(136px * var(--zoom))),
+        linear-gradient(90deg, #6d7290, #b4b9ce 35%, #8a8fa6 60%, #5c607a);
+}
+
+.kamer-bord {
+    padding: calc(8px * var(--zoom)) calc(14px * var(--zoom)) calc(12px * var(--zoom));
+    border: calc(9px * var(--zoom)) solid #7a4a22;
+    outline: 4px solid #1d1336;
+    background: #24382f;
+    color: #f4f0dc;
+    font: 600 calc(17px * var(--zoom)) / 1.45 var(--pixel-font);
+}
+
+.kamer-bord h3 {
+    margin: 0 0 calc(4px * var(--zoom));
+    border-bottom: 3px dashed #f4f0dc80;
+    color: #ffdf8a;
+    font: inherit;
+    font-size: 1.2em;
+    text-align: center;
+}
+
+.kamer-bord p {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+}
+
+.kamer-bord b {
+    font-weight: 600;
+}
+
+.binnen-garage {
+    --muur: #6b769f;
+    --streep: #63709a;
+    --plint: #3d4567;
+    --plint-licht: #4b5580;
+    --vloer: #7c8199;
+}
+
+/* Bricks, with a line of warning tape */
+.binnen.binnen-garage .binnen-kamer {
+    background:
+        repeating-linear-gradient(120deg, #f4c95d 0 22px, #1d1336 22px 44px) 0 calc(100% - var(--grond) - 140px * var(--zoom)) / 100% calc(16px * var(--zoom)) no-repeat,
+        linear-gradient(var(--plint), var(--plint)) 0 100% / 100% calc(var(--grond) + 150px * var(--zoom)) no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48'%3E%3Cpath fill='%236b769f' d='M0 0h96v48H0z'/%3E%3Cpath fill='%2374809f' d='M50 2h44v20H50z'/%3E%3Cpath fill='%23636e97' d='M26 26h44v20H26z'/%3E%3Cpath fill='none' stroke='%23525c84' stroke-width='3' d='M0 0h96M0 24h96M48 0v24M24 24v24M72 24v24M0 0v24'/%3E%3C/svg%3E") 0 100% / calc(96px * var(--zoom)) calc(48px * var(--zoom));
+}
+
+.kamer-leiding {
+    inset: 108px 0 auto;
+    height: calc(18px * var(--zoom));
+    border: 4px solid #1d1336;
+    border-width: 4px 0;
+    background:
+        repeating-linear-gradient(90deg, transparent 0 calc(210px * var(--zoom)), #1d1336 0 calc(214px * var(--zoom)), #ffb27a 0 calc(226px * var(--zoom)), #1d1336 0 calc(230px * var(--zoom))),
+        linear-gradient(#e08a50 45%, #b05f33 0);
+    translate: none;
+}
+
+.kamer-neon {
+    padding: calc(6px * var(--zoom)) 0 calc(10px * var(--zoom));
+    border: calc(4px * var(--zoom)) solid #6fe3ff;
+    border-radius: calc(16px * var(--zoom));
+    background: #1d133699;
+    box-shadow: 0 0 calc(18px * var(--zoom)) #6fe3ff99, inset 0 0 calc(14px * var(--zoom)) #6fe3ff66;
+    color: #ffd1ec;
+    font: 600 calc(44px * var(--zoom)) / 1 var(--pixel-font);
+    text-align: center;
+    text-shadow: 0 0 calc(5px * var(--zoom)) #ff4fb0, 0 0 calc(16px * var(--zoom)) #ff4fb0;
+    filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .kamer-neon b { /* one of these days it will be repaired. Tomorrow */
+        animation: kamer-neon 7s infinite steps(1);
+    }
+}
+
+@keyframes kamer-neon {
+    0%, 91%, 95%, 100% { opacity: 1; }
+    90%, 94% { opacity: 0.45; }
+}
+
+.binnen-barn {
+    --muur: #8a3d33;
+    --streep: #7c342c;
+    --plint: #6a4326;
+    --plint-licht: #7e5231;
+    --vloer: #c1964e;
+}
+
+.binnen.binnen-barn .binnen-kamer {
+    background:
+        repeating-linear-gradient(90deg, #1d133670 0 4px, #ffffff12 4px 8px, transparent 8px calc(74px * var(--zoom)), #1d133618 0 calc(148px * var(--zoom))),
+        linear-gradient(#1d1336, #1d1336) 0 calc(100% - var(--grond) - 128px * var(--zoom)) / 100% 4px no-repeat,
+        linear-gradient(#a5643a 30%, #87502c 0) 0 calc(100% - var(--grond) - 102px * var(--zoom)) / 100% calc(26px * var(--zoom)) no-repeat,
+        linear-gradient(#1d1336, #1d1336) 0 calc(100% - var(--grond) - 100px * var(--zoom)) / 100% 4px no-repeat,
+        var(--muur);
+}
+
+.kamer-balk {
+    inset: 96px 0 auto;
+    height: calc(30px * var(--zoom));
+    border: 4px solid #1d1336;
+    border-width: 4px 0;
+    background: linear-gradient(#a5643a 30%, #87502c 0);
+    translate: none;
+}
+
+.kamer-web {
+    margin-top: calc(100px + 34px * var(--zoom));
+    filter: none;
+}
+
+/* js/vingers.js: something was here */
+.binnen-ding.is-gepikt::after {
+    content: "?";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    padding: 2px 12px 6px;
+    border: 4px solid #1d1336;
+    background: #fff3d6;
+    color: #1d1336;
+    font: 600 calc(28px * var(--zoom))/1 var(--pixel-font);
+    translate: -50% -50%;
+    rotate: -6deg;
+}
+
+.binnen-ding.is-gepikt > svg {
+    opacity: 0.5;
+}
+
+.binnen-bureau {
+    --muur: #b9c6de;
+    --streep: #aab9d6;
+    --plint: #35508f;
+    --plint-licht: #4465ad;
+    --vloer: #7f88a3;
+}
+
+.binnen-cel {
+    --plint: #4c5068;
+    --plint-licht: #5c607a;
+    --vloer: #6a6e84;
+}
+
+.binnen.binnen-cel .binnen-kamer {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath fill='%23757a94' d='M0 0h160v80H0z'/%3E%3Cpath fill='%23808599' d='M82 3h74v36H82z'/%3E%3Cpath fill='none' stroke='%23575b75' stroke-width='4' d='M0 0h160M0 40h160M80 0v40M40 40v40M120 40v40M0 0v40'/%3E%3C/svg%3E") 0 100% / calc(160px * var(--zoom)) calc(80px * var(--zoom));
+}
+
+.kamer-tralies {
+    position: absolute;
+    inset: 4% 5% 12%;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(20px * var(--zoom)), #1d1336 0 calc(23px * var(--zoom)), #8a8fa6 0 calc(28px * var(--zoom)), #1d1336 0 calc(31px * var(--zoom)));
+}
+
+.player-pad [data-key="steal"] {
+    display: none;
+}
+
+.has-buit .player-pad [data-key="steal"] {
+    display: block;
 }
 
 /* The light is off in the barn. Only the eyes are left */
@@ -1094,4 +1695,105 @@ html[lang="en"] .thief-poster img[lang="nl"] {
 @keyframes zee-knal {
     60% { opacity: 1; }
     to { transform: translate(var(--x), var(--y)) rotate(400deg); opacity: 0; }
+}
+
+/* ---------- the map: js/kaart.js ---------- */
+.map-button {
+    position: absolute;
+    top: 16px;
+    left: 14px;
+    z-index: 6; /* over a room of js/binnen.js */
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+    border: 4px solid #1d1336;
+    background: #5b4790;
+    cursor: pointer;
+}
+
+.map-button[hidden] {
+    display: none;
+}
+
+.map-button:hover {
+    background: var(--yellow);
+}
+
+.map-button svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.map-button.is-new {
+    animation: map-new 0.5s steps(4) 6 alternate;
+}
+
+@keyframes map-new {
+    to {
+        background: var(--yellow);
+        transform: scale(1.2);
+    }
+}
+
+.map {
+    width: min(420px, calc(100vw - 24px));
+}
+
+.map > p {
+    margin: 12px 16px;
+}
+
+.map-places {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 16px 16px;
+}
+
+.map-places button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 6px 10px;
+    border: 4px solid #1d1336;
+    background: #5b4790;
+    color: white;
+    font: 600 18px/1.1 var(--pixel-font);
+    text-align: left;
+    cursor: pointer;
+}
+
+.map-places button:hover:enabled {
+    background: var(--yellow);
+    color: black;
+}
+
+.map-places button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* Nobody knew that this was there */
+.map-places .is-secret {
+    border-color: var(--gold);
+    background: #1d1336;
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+    /* Next to the arrow of js/wereld.js */
+    .map-button {
+        top: 22px;
+        left: 44px;
+    }
+}
+
+@media (pointer: coarse) {
+    /* His buttons are at the bottom then */
+    body:has(.player-panel) .eggs-toasts {
+        top: 90px;
+        bottom: auto;
+        pointer-events: none;
+    }
 }

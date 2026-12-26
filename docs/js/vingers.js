@@ -1,0 +1,258 @@
+// Player 1 can take things that are not his. Q (or the hand on a phone) next to something with loot, in a room of js/binnen.js.
+// Nobody gets rich of it: there are no Miebux for it, and it always ends at the police station (js/speler.js lends its tools).
+//
+//   E at the empty place           puts it back. That is an achievement
+//   seen? then an officer waits outside, and he runs. Faster than him: he gives up
+//   caught                         the police station ('bureau'): hand in everything, and you can go
+//   caught with a lot              the cell ('cel'): wait, or look behind the poster
+//
+// Both places are secret on the map of js/kaart.js until he was there. To add loot: a line in LOOT, with the room and the thing.
+// What is in his pockets is kept in this browser (key 'zakken').
+window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, arrest, getPlayer, showBag, unlock }) {
+  const { read, write } = window.Eggs;
+  const KEY = 'zakken';
+  const MUCH = 4; // so many things in his pockets: the cell
+  const LOOT = {
+    'bakery schap': ['taart', ['de roze taart', 'the pink cake'], ['Hij past precies onder mijn jas. Bijna.', 'It fits right under my coat. Nearly.']],
+    'bakery oven': ['koekje', ['een heet koekje', 'a hot biscuit'], ['Heet! Heet! Heet! Van mij!', 'Hot! Hot! Hot! Mine!']],
+    'garage gereedschap': ['hamer', ['de hamer', 'the hammer'], ['Nu hangt er nog een omtrek.', 'Now there is one more outline.']],
+    'garage radio': ['radio', ['de radio', 'the radio'], ['Hij speelt door. In mijn broek.', 'It keeps playing. In my trousers.']],
+    'garage banden': ['band', ['een autoband', 'a tyre'], ['Ik loop heel gewoon. Met een band.', 'I am walking very normally. With a tyre.']],
+    'barn nest': ['ei', ['een ei', 'an egg'], ['Voorzichtig. Het tikt terug.', 'Careful. It is tapping back.']],
+    'barn vork': ['vork', ['de hooivork', 'the pitchfork'], ['In mijn mouw. Ik kan mijn arm niet meer buigen.', 'Up my sleeve. I cannot bend my arm any more.']],
+    'bureau donuts': ['donut', ['de donut van de agent', 'the donut of the officer'], ['Dit was een slecht idee.', 'This was a bad idea.']],
+  };
+  const ART = {
+    balie: '<svg viewBox="0 0 280 140" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#2f4a8a" d="M10 44h260v92H10z"/><path fill="#5b7fc0" d="M0 28h280v18H0z"/><path fill="#f4c95d" d="M140 62l8 17 18 2-13 13 3 18-16-9-16 9 3-18-13-13 18-2z"/><path fill="#fff" d="M36 8h50v20H36z"/><path fill="#3a3148" d="M206 4h34v24h-34z"/><path fill="none" d="M46 16h30"/></g></svg>',
+    bak: '<svg viewBox="0 0 120 100" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#a9683a" d="M8 34h104l-8 62H16z"/><path fill="#d9a05b" d="M2 22h116v14H2z"/><path fill="none" d="M34 52h52M38 68h44"/><path fill="#ff9bc4" d="M30 22c0-14 18-18 22-6M66 22V6h14v16"/></g></svg>',
+    donuts: '<svg viewBox="0 0 120 130" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#7a4a22" d="M20 66h80v10H20zM28 76h10v50H28zM82 76h10v50H82z"/><path fill="#fff3d6" d="M14 48h92v18H14z"/><g fill="#ff9bc4"><circle cx="38" cy="36" r="16"/><circle cx="76" cy="36" r="16"/></g><g fill="#fff3d6"><circle cx="38" cy="36" r="5"/><circle cx="76" cy="36" r="5"/></g></g></svg>',
+    celdeur: '<svg viewBox="0 0 110 190" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#1d1336" d="M6 6h98v180H6z"/><path fill="none" stroke="#1d1336" stroke-width="13" d="M22 8v176M44 8v176M66 8v176M88 8v176M8 62h94"/><path fill="none" stroke="#8a8fa6" stroke-width="7" d="M22 8v176M44 8v176M66 8v176M88 8v176M8 62h94"/><path fill="#5c607a" d="M74 88h26v28H74z"/><circle cx="87" cy="100" r="4" fill="#f4c95d"/></g></svg>',
+    bed: '<svg viewBox="0 0 220 90" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#5c607a" d="M8 40h204v12H8zM14 52h10v34H14zM196 52h10v34h-10z"/><path fill="#fff" d="M14 22h48v18H14z"/><path fill="#8aa0c8" d="M62 26h146v14H62z"/><path fill="none" stroke-width="3" d="M90 27v12M126 27v12M162 27v12"/></g></svg>',
+    affiche: '<svg viewBox="0 0 130 170" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#fff3d6" d="M4 4h122v162H4z"/><path fill="#6fd0ff" stroke="none" d="M14 14h102v96H14z"/><path fill="#3f9b52" d="M14 110c18-44 40-44 54-10 12-24 32-26 48 10z"/><circle cx="92" cy="36" r="13" fill="#ffd34d"/><path fill="none" d="M24 128h82M24 144h56"/></g></svg>',
+    gat: '<svg viewBox="0 0 130 170" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#1d1336" d="M24 60c4-34 34-46 60-34 30 12 34 60 20 92-14 30-60 30-76 4-10-18-8-40-4-62z"/><path fill="none" stroke="#8a8fa6" d="M20 48l-12-10M108 36l12-12M112 124l12 10M22 128l-14 12"/></g></svg>',
+    lepel: '<svg viewBox="0 0 80 40" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke-width="12" d="M34 22h40"/><path fill="none" stroke="#cfd6e6" stroke-width="5" d="M34 22h40"/><ellipse cx="20" cy="22" rx="17" ry="11" fill="#cfd6e6"/></g></svg>',
+    emmer: '<svg viewBox="0 0 80 90" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="none" d="M10 24C14-4 66-4 70 24"/><path fill="#8a8fa6" d="M8 24h64l-8 62H16z"/><path fill="#5c607a" d="M8 24h64l-2 10H10z"/></g></svg>',
+  };
+
+  let bag = read(KEY, []);
+  if (!Array.isArray(bag)) bag = [];
+  bag = bag.filter((id) => Object.values(LOOT).some(([one]) => one === id));
+  const keep = () => { write(KEY, bag); showBag(bag.length); };
+  const spotOf = (id) => Object.keys(LOOT).find((spot) => LOOT[spot][0] === id);
+  const nameOf = (id) => LOOT[spotOf(id)][1];
+  const isGone = (kind, art) => bag.includes(LOOT[`${kind} ${art}`]?.[0]);
+  let isHunted = false; // somebody saw it
+  let chase = 0; // the number of the officer who runs now
+
+  // ---------- taking and putting back ----------
+  const mark = (kind, one) => one.el.classList.toggle('is-gepikt', isGone(kind, one.art));
+  // Every time he comes into a room
+  function enter(kind, api) {
+    for (const one of api.things) if (LOOT[`${kind} ${one.art}`]) mark(kind, one);
+  }
+  const canTake = (kind, one) => Boolean(one && LOOT[`${kind} ${one.art}`]) && !isGone(kind, one.art);
+  function take(kind, one, api) {
+    if (!one) return void api.say(api.me, ['Hier valt niks te pikken. Nou ja, de sfeer.', 'Nothing to steal here. Except the mood.'], 1.8);
+    if (!canTake(kind, one)) return void api.say(api.me, isGone(kind, one.art) ? ['Leeg. Wie doet zoiets? O ja.', 'Empty. Who does that? Oh, right.'] : ['Dat past niet in mijn zak. Ik heb het geprobeerd.', 'That does not fit in my pocket. I tried.'], 2);
+    const [id, name, line] = LOOT[`${kind} ${one.art}`];
+    bag.push(id);
+    keep();
+    mark(kind, one);
+    api.lines.length = 0;
+    api.say(api.me, [`*pakt ${name[0]}*`, `*takes ${name[1]}*`], 1.6);
+    api.lines.push(line);
+    if (kind === 'bureau') {
+      api.lines.push(['"Ik zit HIER," zegt de agent.', '"I am sitting RIGHT HERE," says the officer.']);
+      setTimeout(() => arrest(true), 4200);
+      return;
+    }
+    if (Math.random() < 0.3 + bag.length * 0.2) {
+      isHunted = true;
+      api.lines.push(pick([['Buiten roept iemand: "HOUD DE DIEF!"', 'Somebody outside shouts: "STOP THIEF!"'], ['Ik hoor een fluitje. Dat is geen ketel.', 'I hear a whistle. That is not a kettle.']]));
+    }
+  }
+  // E at the empty place. True: it says something itself
+  function putBack(kind, one, api) {
+    if (!isGone(kind, one.art)) return false;
+    const [id, name] = LOOT[`${kind} ${one.art}`];
+    bag = bag.filter((other) => other !== id);
+    keep();
+    mark(kind, one);
+    if (!bag.length) isHunted = false;
+    api.say(api.me, [`Teruggelegd: ${name[0]}. Dat voelt beter.`, `Put back: ${name[1]}. That feels better.`], 2.4);
+    unlock('teruggebracht');
+    return true;
+  }
+
+  // ---------- outside ----------
+  // He comes out of the door: when somebody saw it, there is an officer
+  function outside() {
+    const w = getPlayer();
+    if (!isHunted || !w || !bag.length) return;
+    isHunted = false;
+    const mine = ++chase;
+    const { left, right } = window.Wereld?.view() || { left: 0, right: innerWidth };
+    const from = w.x - left > right - w.x ? left + 30 : right - 30;
+    add({ avatar: { ...Avatar.random(), hat: 'politie' }, lines: [['Doorlopen. Niets te zien.', 'Move along. Nothing to see.']], role: 'cop', isPlain: true }, from).then((cop) => begin(cop, running(cop, mine))).catch(() => {});
+  }
+  function* running(cop, mine) {
+    say(cop, ['STAAN BLIJVEN! ZAKKEN LEEG!', 'STOP! EMPTY YOUR POCKETS!'], 2);
+    const speed = 205; // the player does 260
+    let jump = 0;
+    for (let time = 0; time < 16; ) {
+      const dt = yield;
+      time += dt;
+      const w = getPlayer();
+      if (!w || mine !== chase || !walkers.includes(w)) break;
+      const far = w.x - cop.x;
+      cop.dir = Math.sign(far) || cop.dir;
+      if (w.deep > 0.5) { // he went inside. The officer waits at the door
+        cop.pose = { ...Avatar.move(cop.person.avatar, 'idle', time / 2.6), leftArm: 40, rightArm: -40 };
+        if (Math.floor(time * 2) % 7 === 0 && cop.talk <= -2) say(cop, ['Ik wacht hier wel. Ik heb een broodje.', 'I will wait here. I have a sandwich.'], 2);
+        continue;
+      }
+      if (Math.abs(far) < 44 && w.lift < 110) return arrest(false, cop);
+      if (Math.abs(far) > 8) cop.x += cop.dir * speed * dt;
+      cop.step += dt * speed * 0.05;
+      jump = Math.abs(far) < 100 && w.lift > 60 ? 1 : 0;
+      cop.pose = { ...Avatar.move(cop.person.avatar, 'walk', cop.step / (Math.PI * 2)), rightArm: jump ? 160 : -100, body: 10 };
+    }
+    say(cop, pick([['Pfff... ik stond... voor een brug.', 'Phew... the bridge... was open.'], ['Goed. Jij wint. Maar ik onthoud je schoenen.', 'Fine. You win. But I will remember your shoes.'], ['Hij is sneller dan mijn formulieren.', 'He is faster than my forms.']]), 2.6);
+    for (let time = 0; time < 2.6; time += yield) cop.pose = { body: 34, head: 14, rightArm: -20, leftArm: 20, high: 0.97 + Math.sin(time * 7) * 0.02 };
+    const w = getPlayer();
+    if (w && !(w.deep > 0) && w.talk <= 0) say(w, ['Ontsnapt! Waarom voelt dit dan niet leuk?', 'Got away! Then why does this not feel nice?'], 2.4);
+  }
+
+  // ---------- the police station and the cell ----------
+  const WAIT = 30; // seconds in the cell
+  let left = 0; // how long he still has to
+  let dug = 0;
+  let hasSpoon = false;
+  let officer = null;
+  const isIn = () => left > 0;
+  // An officer in the room. He is a person like everybody else, with the cap of js/avatar.js
+  const staff = (api, x, dir = -1) => {
+    officer = null;
+    api.guest({ ...Avatar.random(), hat: 'politie', nature: 'vrolijk' }, x, dir).then((one) => { officer = one; }).catch(() => {});
+  };
+  const tellHim = (api, line, seconds) => api.say(officer || api.me, line, seconds);
+  // Everything out of his pockets
+  function empty() {
+    const names = bag.map(nameOf);
+    bag = [];
+    isHunted = false;
+    keep();
+    const join = (i, and) => names.map((one) => one[i]).join(', ').replace(/, ([^,]*)$/, ` ${and} $1`);
+    return [join(0, 'en'), join(1, 'and')];
+  }
+  const DOES = {
+    inleveren(one, api) {
+      if (!bag.length) {
+        tellHim(api, pick([['Zakken leeg? Goed zo. Koffie?', 'Empty pockets? Good. Coffee?'], ['U wilt iets aangeven? Doe maar: het zout.', 'You want to hand something over? The salt, please.'], ['Ik zoek nog een inbreker. Hij lijkt op iemand die op een inbreker lijkt.', 'I am still looking for a burglar. He looks like somebody who looks like a burglar.']]), 2.6);
+        return true;
+      }
+      const [nl, en] = empty();
+      tellHim(api, [`Eens kijken: ${nl}. Dat gaat allemaal terug.`, `Let me see: ${en}. All of that goes back.`], 3.4);
+      api.lines.push(['Sorry. Mijn vingers deden het.', 'Sorry. My fingers did it.'], ['Ik mag gaan! Ik ga eerlijk leven. Vanaf nu. Of straks.', 'I can go! I will be honest. From now on. Or later.']);
+      return true;
+    },
+    schuif(one, api) { // the spoon
+      hasSpoon = true;
+      one.hide();
+      api.say(api.me, ['Een lepel onder het bed. Dat kan geen toeval zijn.', 'A spoon under the bed. That cannot be a coincidence.'], 2.4);
+      return true;
+    },
+    graafje(one, api) {
+      if (!hasSpoon) { api.say(api.me, ['Een mooi uitzicht. Er waait wind achter de poster vandaan...', 'A nice view. There is a draught from behind the poster...'], 2.6); return true; }
+      dug += 1;
+      api.dig();
+      if (dug < 4) {
+        api.say(api.me, [['Schep.', 'Scoop.'], ['Schep. Nog driehonderd jaar.', 'Scoop. Three hundred years to go.'], ['Hé! De muur is van karton!', 'Hey! The wall is made of cardboard!']][dug - 1], 1.6);
+        return true;
+      }
+      if (dug === 4) {
+        one.hide();
+        api.things.find((other) => other.art === 'gat').show();
+        api.say(api.me, ['EEN TUNNEL! Zo. Heel rustig.', 'A TUNNEL! There. Very calm.'], 2);
+      }
+      return true;
+    },
+    kruip(one, api) {
+      left = 0;
+      unlock('lepel');
+      api.lines.push(['Kippen? Ik ben er. Waar ik ook ben.', 'Chickens? I made it. Wherever this is.']);
+      api.go('barn');
+      return true;
+    },
+  };
+  const ROOMS = {
+    bureau: {
+      name: ['Politiebureau', 'Police station'],
+      isLocked: true,
+      hello: () => (bag.length ? ['Oeps.', 'Oops.'] : ['Ik kom vrijwillig. Alleen kijken.', 'I came by myself. Just looking.']),
+      exit: { art: 'deur', wide: 86, name: ['Naar buiten', 'Outside'], to: () => (bag.length ? false : null), no: ['Eerst mijn zakken leegmaken. Bij de balie.', 'First I have to empty my pockets. At the desk.'] },
+      things: [
+        { art: 'bak', at: 0.2, wide: 116, name: ['Gevonden voorwerpen', 'Lost property'], does: 'shake', lines: [['Eén sok, een half gebit en een kaasstengel.', 'One sock, half a set of teeth and a cheese straw.'], ['Hier ligt mijn waardigheid.', 'Here is my dignity.']] },
+        { art: 'balie', at: 0.48, wide: 280, name: () => (bag.length ? ['Alles teruggeven', 'Give everything back'] : ['Balie', 'Desk']), does: 'inleveren', lines: [['...', '...']] },
+        { art: 'donuts', at: 0.74, wide: 116, name: ['Donuts van de agent', 'The officer\'s donuts'], does: 'shake', lines: [['Er zit een briefje op: "GETELD."', 'There is a note: "COUNTED."'], ['Ze ruiken naar bewijs.', 'They smell of evidence.']] },
+        { art: 'celdeur', at: 0.94, wide: 106, name: ['De cel', 'The cell'], does: 'shake', lines: [['Op slot. Van deze kant is dat fijn.', 'Locked. From this side that is nice.'], ['Bezoekuur is afgeschaft. Niemand kwam.', 'Visiting hours were cancelled. Nobody came.']] },
+      ],
+      start(api) {
+        staff(api, api.width * 0.52);
+        if (bag.length) setTimeout(() => { if (officer && bag.length) api.say(officer, ['Zo. Alles op de balie, graag. Ook de kruimels.', 'Right. Everything on the desk, please. The crumbs too.'], 3); }, 2600);
+      },
+    },
+    cel: {
+      name: ['De cel', 'The cell'],
+      isLocked: true,
+      hello: () => (isIn() ? ['Dit is kleiner dan op de foto\'s.', 'This is smaller than in the pictures.'] : ['Ik ben hier vrijwillig. Dat zeggen ze allemaal.', 'I am here by choice. They all say that.']),
+      exit: { art: 'celdeur', wide: 106, name: () => (isIn() ? [`Op slot. Nog ${Math.ceil(left)} tellen`, `Locked. ${Math.ceil(left)} seconds to go`] : ['De deur is open', 'The door is open']), to: () => (isIn() ? false : null), no: () => [`Op slot. Nog ${Math.ceil(left)} tellen. Ik tel ze allemaal.`, `Locked. ${Math.ceil(left)} seconds to go. I count them all.`] },
+      things: [
+        { art: 'emmer', at: 0.2, wide: 74, name: ['Emmer', 'Bucket'], does: 'shake', lines: [['Ik ga er niet naar vragen.', 'I am not going to ask.'], ['Dit is een hoed. Dat heb ik besloten.', 'This is a hat. I have decided.']] },
+        { art: 'bed', at: 0.48, wide: 230, name: ['Bed', 'Bed'], does: 'shake', lines: [['Hard. Net als het leven.', 'Hard. Like life.'], ['Er ligt iets onder dat glimt.', 'Something shiny is lying under it.']] },
+        { art: 'lepel', at: 0.63, wide: 60, name: ['Iets dat glimt', 'Something shiny'], does: 'schuif', when: () => !hasSpoon, lines: [['...', '...']] },
+        { art: 'affiche', at: 0.86, wide: 122, up: 24, name: ['Poster van een strand', 'Poster of a beach'], does: 'graafje', when: () => dug < 4, lines: [['...', '...']] },
+        { art: 'gat', at: 0.86, wide: 122, up: 24, name: ['Tunnel', 'Tunnel'], does: 'kruip', when: () => dug >= 4, lines: [['...', '...']] },
+      ],
+      step(dt, api) {
+        if (!isIn()) return;
+        left = Math.max(0, left - dt);
+        if (left) return;
+        api.say(api.me, ['*klik* "Je mag gaan. En niet meer pikken!"', '*click* "You can go. And no more stealing!"'], 3.4);
+      },
+    },
+  };
+  window.Binnen.add(ROOMS, ART, DOES);
+
+  // The walls: js/inrichting.js
+  const walls = window.Inrichting;
+  walls?.add('bureau', [
+    { kind: 'raam', at: 0.1, up: 230, wide: 160, high: 176, html: walls.window },
+    { kind: 'bord', at: 0.48, up: 330, wide: 270, html: () => `<h3><span lang="nl">Gezocht</span><span lang="en">Wanted</span></h3><p><b><span lang="nl">Inbreker</span><span lang="en">Burglar</span></b><b>3 🍪</b></p><p><b><span lang="nl">Mijn pen</span><span lang="en">My pen</span></b><b>5 🍪</b></p>` },
+    { at: 0.73, up: 330, wide: 100, html: walls.clock },
+    walls.tube(0.27), walls.tube(0.86),
+  ]);
+  walls?.add('cel', [
+    { kind: 'raam', at: 0.34, up: 270, wide: 150, high: 165, html: () => `${walls.window()}<i class="kamer-tralies"></i>` },
+    { kind: 'turf', at: 0.6, up: 240, wide: 170, html: walls.svg('170 90', '<path fill="none" stroke="#e9e3f7" d="M12 16v50M24 16v50M36 16v50M48 16v50M4 58L58 24M84 16v50M96 16v50M108 16v50M120 16v50M76 58l54-34M148 16v50"/>') },
+    walls.lamp(0.72),
+  ]);
+
+  return {
+    LOOT, enter, canTake, take, putBack, outside,
+    count: () => bag.length,
+    // Where he goes when they have him
+    sentence(isCaught) {
+      chase += 1;
+      if (isCaught && bag.length >= MUCH) {
+        empty();
+        left = WAIT;
+        dug = 0;
+        hasSpoon = false;
+        return 'cel';
+      }
+      return 'bureau';
+    },
+    stop() { chase += 1; },
+  };
+};

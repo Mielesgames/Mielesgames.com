@@ -337,6 +337,14 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   const roof = window.Dak?.({ building, road, walkers, add, say, size, begin, during, idle, walkTo, snap, shake, put, clamp, mix, pick, width, isCalm, isStage, speler, isFree: (w) => isReady(w) && isOrdinary(w) && !w.isShy && !w.isSure && !w.plot && !w.person.isAsked });
   const hay = window.Hooikoorts?.({ road, walkers, add, say, size, begin, during, idle, walkTo, snap, shake, put, clamp, mix, pick, width, pose, tell, isCalm, isStage });
   const trees = window.Bomen?.guests({ road, walkers, add, begin, during, idle, walkTo, put, size, width, tell, pose, isCalm, isStage, canStop });
+  // Somebody who does not walk
+  const wheels = window.Wielen?.({ walkers, add, say, begin, during, tell, pick, size, shake, snap, isCalm, isStage });
+  // Somebody who makes a video
+  const film = window.Vlogger?.({ walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage });
+  // Somebody who is tired
+  const sleep = window.Slaap?.({ walkers, add, say, begin, during, idle, tell, put, pick, size, clamp, width, isCalm, isStage, canStop });
+  // Somebody ate beans
+  const wind = window.Scheet?.({ building, road, walkers, add, say, begin, during, idle, tell, put, pick, size, shake, clamp, width, isCalm, canStop, isFree: (w) => !w.act && !w.away && !w.isPlayer && !w.isShy && !w.sprite && w.going === 'walk' && !(w.lift > 0) });
   const isNow = (kind) => !stage || stage.isNow(kind); // some are only for the night, or for your tenth visit
 
   // Farmer Harm has lost a chicken. There it is
@@ -394,6 +402,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   function cast(kind) {
     if (bench?.has(kind)) return [bench.friendOf(kind) ? { id: bench.friendOf(kind) } : {}];
     if (kind === 'veter-zakken') return [{ hands: 0 }];
+    if (stage?.natureOf(kind)) return ALONE[kind] ? [{ nature: stage.natureOf(kind) }] : [{ nature: stage.natureOf(kind) }, {}];
     if (ALONE[kind]) return [{}];
     if (SOLO[kind]) return [{ head: SOLO[kind][0] }];
     if (kind === 'kip') return [{ head: 'Boer Harm' }, { head: 'Kip' }];
@@ -401,7 +410,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     if (MIXED[kind]) return [{ id: kind.split(' ')[0] }, { head: window.Setjes.HEADS[kind.split(' ')[1]] }];
     return TOGETHER[kind] ? [{}, {}] : null;
   }
-  const fits = (w, { id, head, hands }) => (id ? idOf(w.person) === id : isOrdinary(w) && (!head || headOf(w) === head) && (hands === undefined || handsOf(w) === hands));
+  const fits = (w, { id, head, hands, nature }) => (id ? idOf(w.person) === id : isOrdinary(w) && (!nature || window.Karakter?.of(w.person) === nature) && (!head || headOf(w) === head) && (hands === undefined || handsOf(w) === hands));
   // Somebody with so many hands
   const handy = (hands) => {
     const avatar = Avatar.random();
@@ -415,7 +424,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     if (stage?.seers.includes(kind)) {
       if (isCalm) return '🧘';
       stage.ask(kind);
-      add({ avatar: Avatar.random(), lines: [['Hoi.', 'Hi.']] }, 'left').then((w) => { w.visits = false; }).catch(() => {}); // somebody who does not know it yet
+      add({ avatar: { ...Avatar.random(), nature: stage.natureOf(kind) || 'vrolijk' }, lines: [['Hoi.', 'Hi.']] }, 'left').then((w) => { w.visits = false; }).catch(() => {}); // somebody who does not know it yet
       window.Wereld?.center();
       return '👀';
     }
@@ -435,7 +444,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
         summon([role.id], () => wanted === kind);
       } else {
         const avatar = role.head ? dressed(role.head) : role.hands === undefined ? Avatar.random() : handy(role.hands);
-        add({ avatar, lines: [['Hoi.', 'Hi.']] }, from).catch(() => {});
+        add({ avatar: { ...avatar, nature: role.nature || 'vrolijk' }, lines: [['Hoi.', 'Hi.']] }, from).catch(() => {}); // not a shy one
       }
     });
     return '👋';
@@ -445,6 +454,9 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     isWanted: (w) => Boolean(wanted) && Boolean(cast(wanted)[0].id) && fits(w, cast(wanted)[0]), // a friend who has to do something here first
     meet(w) {
       const isSpecial = Object.values(SOLO).some(([head]) => head === headOf(w));
+      if (!wanted && isOrdinary(w) && wheels?.meet(w)) return void (w.visits = false);
+      if (!wanted && isOrdinary(w) && film?.meet(w)) return void (w.visits = false);
+      if (!wanted && isOrdinary(w) && sleep?.meet(w)) return void (w.visits = false);
       if (w.person.isPlain || w.person.isAsked) w.visits = false;
       if (w.person.isTreeGuest || w.person.hasHayFever) w.isSure = true; // asked for in the console: nothing else on the way
       if (w.person.isPlain || (w.person.isAsked && !w.person.isShy)) return; // he only walks: js/loopjes.js. Or waits for the shy one
@@ -459,10 +471,13 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     // Every frame, for everybody on the street
     move(w) {
       roof?.move();
+      if (wheels?.move(w) || film?.move(w)) return;
       if (crime?.move(w)) return;
       const isIdle = !w.act && !w.away && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0) && isSeen(w);
       if (isIdle && isOrdinary(w) && ((w.sneezed && hay.move(w)) || trees?.move(w))) return; // the trees are next to the homepage
       if (!isReady(w)) return;
+      if (sleep?.move(w)) return;
+      if (!wanted && isOrdinary(w) && !w.isShy && !w.isSure && !w.plot && !w.person.isAsked && !w.person.role && wind?.move(w)) return;
       if (wanted) {
         const [one, two] = cast(wanted);
         if (!fits(w, one)) return;
@@ -503,14 +518,15 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
         });
         const fresh = special.length && Math.random() < SET_CHANCE ? choose(special.map(([, , kind]) => kind), 15) : null;
         if (fresh) return start(...special.find(([, , kind]) => kind === fresh));
-        const kind = isOrdinary(w) && Math.random() < TOGETHER_CHANCE ? choose(Object.keys(TOGETHER)) : null;
+        const kinds = Object.keys(TOGETHER);
+        const kind = isOrdinary(w) && Math.random() < TOGETHER_CHANCE ? choose(stage ? stage.own(kinds, w) : kinds) : null;
         if (kind) return start(w, other, kind);
       }
       if (!isOrdinary(w) || w.whim === undefined || (w.x - w.whim) * w.dir < 0) return;
       w.whim = undefined;
       const mine = Object.keys(SOLO).filter((kind) => SOLO[kind][0] === headOf(w));
       const others = Object.keys(ALONE).filter((one) => fits(w, cast(one)[0]) && (one !== 'veter' || handsOf(w)) && (one !== 'knop' || speler?.isFree()));
-      const kind = (!handsOf(w) && Math.random() < 0.4 && choose(['veter-zakken'])) || choose(mine.length && Math.random() < SET_CHANCE ? mine : others);
+      const kind = (!handsOf(w) && Math.random() < 0.4 && choose(['veter-zakken'])) || choose(mine.length && Math.random() < SET_CHANCE ? mine : stage ? stage.own(others, w) : others);
       if (kind) begin(w, alone(w, kind));
     },
   };

@@ -6,6 +6,9 @@ const count = document.querySelector('.achievements-count');
 const bar = document.querySelector('.achievements-bar span');
 const reset = document.querySelector('.achievements-reset');
 
+// An achievement that you can do again. Not for people who do not want things to move: there is no player 1 then
+const AGAIN = matchMedia('(prefers-reduced-motion: reduce)').matches ? {} : { speler: ['/#speel', ['▶ Nog een keer lopen', '▶ Walk again']] };
+
 function show() {
   const got = Eggs.unlocked();
   const number = ACHIEVEMENTS.filter((a) => got[a.id]).length;
@@ -21,7 +24,7 @@ function show() {
     }
     const date = new Date(got[a.id]);
     const day = isNaN(date) ? '' : `<time datetime="${date.toISOString()}">${both(['nl', 'en'].map((language) => date.toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' })))}</time>`;
-    return `<li class="achievement"><span class="achievement-icon" aria-hidden="true">${a.icon}</span><div><h2>${both(a.name)}</h2><p>${both(a.text)}</p>${day}</div></li>`;
+    return `<li class="achievement"><span class="achievement-icon" aria-hidden="true">${a.icon}</span><div><h2>${both(a.name)}</h2><p>${both(a.text)}</p>${day}${AGAIN[a.id] ? `<a class="achievement-again" href="${AGAIN[a.id][0]}">${both(AGAIN[a.id][1])}</a>` : ''}</div></li>`;
   }).join('');
 }
 

@@ -28,6 +28,8 @@ export function cleanWardrobe({ list, active }) {
     const avatar = cleanAvatar(one);
     // Which drawing is on a part. Only for himself: the avatar that others see does not have it
     for (const part in avatar?.parts) if (/^[0-9a-f]{16}$/.test(one.parts[part].drawing)) avatar.parts[part].drawing = one.parts[part].drawing;
+    const nature = text(one.nature); // what he is like, NATURES in docs/js/avatar.js
+    if (avatar && nature) avatar.nature = nature;
     return avatar && { ...avatar, name: typeof one.name === 'string' ? one.name.slice(0, 20) : '' };
   });
   return out.every(Boolean) ? { list: out, active: Number.isInteger(active) && active >= 0 && active < out.length ? active : 0 } : null;
@@ -40,8 +42,9 @@ export function cleanDrawing(input) {
   if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) return null;
   const changed = Number.isFinite(input.changed) ? Math.min(Math.max(0, Math.floor(input.changed)), Date.now() + 86400000) : 0;
   if (gone) return { id, changed, gone: true };
+  const name = typeof input.name === 'string' ? input.name.trim().slice(0, 20) : '';
   if (!['head', 'torso', 'arm', 'leg'].includes(kind) || !['normal', 'big', 'small'].includes(body)) return null;
   // The first bytes of every PNG
   if (typeof png !== 'string' || png.length > 100000 || !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(png)) return null;
-  return { id, kind, body, png, changed, ...(isBought && { isBought: true }) };
+  return { id, kind, body, png, changed, ...(name && { name }), ...(isBought && { isBought: true }) };
 }

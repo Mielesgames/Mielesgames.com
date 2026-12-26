@@ -31,7 +31,7 @@ sans.addEventListener('click', () => {
     ['Die op het bankje knippert nooit.', 'The one on the bench never blinks.'],
     ['Ik ga zo naar links. Of rechts.', 'I am about to go left. Or right.'],
     ['Heb jij ook geen knieën?', 'Do you have no knees either?'],
-    ['Het is hier altijd avond. Handig.', 'It is always evening here. Handy.'],
+    ['Ik heb een horloge. Het is altijd nu.', 'I have a watch. It is always now.'],
     ['Niet klikken, ik ben aan het lopen.', 'Do not click, I am walking.'],
     ['Ik heb geen haast. Ik heb ook geen doel.', 'I am in no hurry. I also have no goal.'],
   ];
@@ -145,6 +145,7 @@ sans.addEventListener('click', () => {
   };
   const livesIn = (person, one) => one.who.includes(person.avatar.parts.head?.item) || one.who.includes(window.Figuren?.idOf(person.name));
   const walkers = [];
+  const isShut = (one) => Boolean(window.Dagdeel?.isShut(one.art)); // js/dagdeel.js: the biscuit shop at night
   // What you see of the street now. js/wereld.js scrolls it
   const view = () => window.Wereld?.view() || { left: 0, right: home.clientWidth };
 
@@ -182,7 +183,7 @@ sans.addEventListener('click', () => {
       going: isOut ? 'out' : 'walk',
       door: isOut ? from : null, // the building he was in
       visits: Math.random() < 0.4, // goes into a building on the way
-      speed: between(46, 84) * (scale / 0.62) * Avatar.walkSpeed(person.avatar), step: Math.random() * 6, wait: 0, wave: 0, jump: 0, talk: 0,
+      speed: between(46, 84) * (scale / 0.62) * Avatar.walkSpeed(person.avatar) * (window.Karakter?.speed(person) || 1), step: Math.random() * 6, wait: 0, wave: 0, jump: 0, talk: 0,
     };
     el.style.zIndex = 100 - Math.round(w.lane);
     el.querySelector('i').addEventListener('click', () => speak(w));
@@ -216,8 +217,10 @@ sans.addEventListener('click', () => {
 
   function speak(w) {
     if (w.caught) return w.caught(); // js/introvert.js
+    if (w.wake) return w.wake(); // js/slaap.js
     if (w.going !== 'walk' || w.act || w.lift > 0) return;
-    const lines = w.lines || w.person.lines;
+    const isUsual = !w.lines && (w.person.lines === LINES || own.includes(w.person));
+    const lines = (isUsual && Math.random() < 0.5 && window.Karakter?.lines(w.person)) || (isUsual && Math.random() < 0.35 && window.Dagdeel?.lines()) || w.lines || w.person.lines;
     let line = pick(lines);
     while (line === w.line && lines.length > 1) line = pick(lines);
     w.isClicked = true;
@@ -251,7 +254,7 @@ sans.addEventListener('click', () => {
     if (w.going === 'walk') {
       const before = w.x;
       w.x += w.dir * speed * dt;
-      if (w.visits && DOORS.some((one) => one !== w.door && (placeOf(one) - before) * (placeOf(one) - w.x) <= 0)) {
+      if (w.visits && DOORS.some((one) => one !== w.door && !isShut(one) && (placeOf(one) - before) * (placeOf(one) - w.x) <= 0)) {
         w.going = 'in';
         w.wait = 0.5;
       }
@@ -266,7 +269,17 @@ sans.addEventListener('click', () => {
     }
   }
 
+  // The graphics driver can start again (the screen blinks), and then a canvas is empty and sometimes stays that way: a new one
+  function revive(w) {
+    w.lost = w.ctx.isContextLost?.() ? (w.lost || 0) + 1 : 0;
+    if (w.lost < 60) return;
+    const canvas = w.ctx.canvas.cloneNode();
+    w.ctx.canvas.replaceWith(canvas);
+    w.ctx = canvas.getContext('2d');
+    w.lost = 0;
+  }
   function show(w, time) {
+    revive(w);
     const { ctx } = w;
     const isWalking = w.wait <= 0;
     const swing = isWalking && !isCalm ? Math.sin(w.step) * (w.going === 'walk' ? 25 : 12) : 0;
@@ -277,6 +290,7 @@ sans.addEventListener('click', () => {
     else if (isWalking && !isCalm && w.going === 'walk') pose = Avatar.move(w.walkAs ? { moves: { walk: w.walkAs } } : w.person.avatar, 'walk', w.step / (Math.PI * 2));
     else if (!isWalking && !isCalm) pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
     if (w.isShy && isWalking && w.jump <= 0) pose = { ...pose, head: 15, rightArm: pose.rightArm * 0.3, leftArm: pose.leftArm * 0.3 }; // looks at his shoes
+    if (!isCalm && w.jump <= 0 && !w.pose) pose = window.Karakter?.hold(w.person, pose, time) || pose;
     if (w.wave > 0 && w.jump <= 0) pose.rightArm = 140 + Math.sin(time * 16) * 16;
     if (w.pose) pose = w.pose; // js/sloper.js
     ctx.canvas.style.transform = w.jump > 0 ? `translateY(${(-4 * 46 * air * (1 - air)).toFixed(1)}px)` : '';
@@ -326,10 +340,10 @@ sans.addEventListener('click', () => {
     follow(w);
   }
 
-  const most = () => (home.clientWidth > 700 ? Math.min(5, Math.max(3, Math.round(home.clientWidth / 400))) : 2);
+  const most = () => (home.clientWidth > 700 ? Math.min(5, Math.max(3, Math.round(home.clientWidth / 400))) - (window.Dagdeel?.isNight() ? 1 : 0) : 2);
   function comeFrom(person) {
     const { left, right } = view();
-    const near = DOORS.filter((one) => placeOf(one) > left + 20 && placeOf(one) < right - 20);
+    const near = DOORS.filter((one) => placeOf(one) > left + 20 && placeOf(one) < right - 20 && (!isShut(one) || livesIn(person, one)));
     const usual = near.find((one) => livesIn(person, one));
     return usual && Math.random() < 0.7 ? usual : pick(['left', 'right', 'left', 'right', ...near, ...near.filter((one) => one.art)]);
   }

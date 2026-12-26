@@ -114,6 +114,30 @@
     }
   }
 
+  // ---------- what it is like ----------
+  function showNatures() {
+    const now = Avatar.natureOf(avatar);
+    $('natures').replaceChildren(...[null, ...Object.keys(Avatar.NATURES)].map((id) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.nature = id || '';
+      const { icon, name } = id ? Avatar.NATURES[id] : { icon: '🎲', name: ['Vanzelf', 'By itself'] };
+      button.innerHTML = `<i aria-hidden="true">${icon}</i> ${both(...name)}`;
+      button.setAttribute('aria-pressed', (avatar.nature || null) === id);
+      button.addEventListener('click', () => {
+        if (id) avatar.nature = id;
+        else delete avatar.nature;
+        store();
+        showNatures();
+        $('natures').querySelector('[aria-pressed="true"]').focus();
+      });
+      return button;
+    }));
+    const { icon, name, text } = Avatar.NATURES[now];
+    const own = avatar.nature ? ['', ''] : [`${icon} ${name[0]}, dat zie je zo. `, `${icon} ${name[1]}, you can tell. `];
+    $('nature-text').innerHTML = both(own[0] + text[0], own[1] + text[1]);
+  }
+
   // ---------- how it moves ----------
   let kind = 'idle';
   let movesStart = 0;
@@ -184,6 +208,7 @@
     showName();
     showPart();
     markMoves();
+    showNatures();
     showAll();
     showSketches();
   }
@@ -399,13 +424,17 @@
       list.append(button);
       if (item.item === focused) button.focus({ preventScroll: true });
     });
+    // What was drawn is together, under its own title
+    const title = document.createElement('h3');
+    title.textContent = 'Custom avatars';
+    list.append(title);
     drawings.forEach((one, i) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.item = one.id;
       button.setAttribute('aria-pressed', own?.id === one.id);
       const label = document.createElement('span');
-      label.innerHTML = one.isBought ? both('Van een ander', 'From somebody') : both('Mijn tekening', 'My drawing');
+      nameDrawing(label, one);
       button.append(drawn[i], label);
       button.addEventListener('click', () => {
         draw(avatar, [part], one.id);
@@ -439,6 +468,11 @@
   }
 
   // ---------- drawn by yourself: js/tekenen.js ----------
+  // The name can come from a file of somebody else: only as text
+  function nameDrawing(el, one) {
+    if (one.name) el.textContent = one.name;
+    else el.innerHTML = one.isBought ? both('Van een ander', 'From somebody') : both('Mijn tekening', 'My drawing');
+  }
   // Others do not have the drawing: they see the item
   function draw(target, parts, id) {
     for (const p of parts) {
@@ -465,7 +499,7 @@
   $('draw-whole').addEventListener('click', () => openDrawing(null, true));
 
   // What is not finished. You see it on the avatar you are wearing now, and that is the one that gets it
-  const SKETCH_NAMES = { head: ['Hoofd', 'Head'], torso: ['Romp', 'Torso'], arm: ['Arm', 'Arm'], leg: ['Been', 'Leg'] };
+  const SKETCH_NAMES = Avatar.drawings.NAMES;
   let showingSketches = 0;
   async function showSketches() {
     const ticket = ++showingSketches;
@@ -511,6 +545,7 @@
   }
   addEventListener('schets', showSketches);
   showSketches();
+  let isNaming = false;
   function showDrawing(one) {
     const box = $('drawing-actions');
     const button = (text, action) => {
@@ -521,7 +556,25 @@
       return el;
     };
     let isSure = false;
+    const field = document.createElement('label');
+    field.className = 'name-field';
+    field.innerHTML = `<span>${both('Naam van deze tekening', 'Name of this drawing')}</span><input autocomplete="off" spellcheck="false" maxlength="${Avatar.drawings.MAX_NAME}">`;
+    const input = field.querySelector('input');
+    input.value = one.name || '';
+    input.addEventListener('keydown', (event) => { if (event.key === 'Enter') input.blur(); });
+    input.addEventListener('change', () => {
+      const renamed = { ...one, name: input.value, changed: Date.now() };
+      isNaming = true; // the list stays, or the button that is clicked now would be gone
+      const isSaved = Avatar.drawings.save(renamed);
+      isNaming = false;
+      if (!isSaved) return say(both('Er is geen plek meer in deze browser.', 'There is no room left in this browser.'), true);
+      one = Avatar.drawings.clean(renamed);
+      input.value = one.name || '';
+      const label = document.querySelector(`#items [data-item="${one.id}"] span`);
+      if (label) nameDrawing(label, one);
+    });
     box.replaceChildren(
+      field,
       ...(one.isBought ? [] : [button(['Aanpassen (gratis)', 'Change it (free)'], () => openDrawing(one))]),
       button(['Tekening weggooien', 'Throw drawing away'], (el) => {
         if (!isSure) {
@@ -537,7 +590,7 @@
     );
     box.hidden = false;
   }
-  addEventListener('tekening', () => { showPart(); showAll(); });
+  addEventListener('tekening', () => { if (!isNaming) { showPart(); showAll(); } });
 
   // One of them on your head, or nothing
   function showHats() {
@@ -603,7 +656,7 @@
   });
 
   $('random').addEventListener('click', () => {
-    const { hat } = avatar;
+    const { hat, nature } = avatar;
     do avatar = Avatar.random(avatar.name);
     while (PART_ORDER.some((p) => isLocked(Avatar.find(p, avatar.parts[p].item).set)));
     for (const k in Avatar.MOVES) {
@@ -611,6 +664,7 @@
       if (Koopwaar.isLocked(k, avatar.moves[k])) avatar.moves[k] = free[Math.floor(Math.random() * free.length)].id;
     }
     if (hat) avatar.hat = hat;
+    if (nature) avatar.nature = nature;
     changed();
   });
 
@@ -702,12 +756,14 @@
     showName();
     showPart();
     markMoves();
+    showNatures();
     showAll();
   });
 
   showName();
   showPart();
   listMoves();
+  showNatures();
   showAll();
   requestAnimationFrame(frame);
 })();

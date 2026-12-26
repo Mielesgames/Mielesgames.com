@@ -291,7 +291,7 @@ window.Introvert = function ({ building, road, walkers, say, size, begin, during
   return {
     isWaiting,
     meet(w) {
-      w.isShy = w.person.isShy ?? Math.random() < CHANCE;
+      w.isShy = w.person.isShy ?? (window.Karakter ? window.Karakter.of(w.person) === 'verlegen' : Math.random() < CHANCE);
       if (w.isShy) Object.assign(w, { lines: LINES, visits: false });
       return w.isShy;
     },

@@ -220,7 +220,8 @@
   function wait(seconds) {
     setTimeout(() => {
       const isSeen = !document.hidden && home.getBoundingClientRect().top > -MOON_Y;
-      if (isSeen) come();
+      const isDay = ['ochtend', 'dag'].includes(window.Dagdeel?.part()) && !holidays.includes('gear5'); // then there is a sun
+      if (isSeen && !isDay) come();
       wait(isSeen ? between(240, 480) : 5);
     }, seconds * 1000);
   }

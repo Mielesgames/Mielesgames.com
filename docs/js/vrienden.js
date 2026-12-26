@@ -1370,7 +1370,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     'mieles max': [
       // The driest conversations there are
       [[0, ':3', ':3'], [1, ':3', ':3'], [0, 'Goed gesprek.', 'Good talk.'], 'stil'],
-      [[0, 'Hoi.', 'Hi.'], [1, 'Hoi.', 'Hi.'], [0, 'Lekker weer.', 'Nice weather.'], [1, 'Het is nacht.', 'It is night.'], [0, 'Ja.', 'Yes.'], 'stil'],
+      [[0, 'Hoi.', 'Hi.'], [1, 'Hoi.', 'Hi.'], [0, 'Lekker weer.', 'Nice weather.'], [1, 'Dit is een website.', 'This is a website.'], [0, 'Ja.', 'Yes.'], 'stil'],
       [[1, 'Ik heb brood gegeten.', 'I ate bread.'], [0, 'Welke?', 'Which one?'], [1, 'Een boterham.', 'A slice.'], [0, 'Klassieker.', 'A classic.'], 'stil'],
       [[0, 'Kijk, een muur.', 'Look, a wall.'], [1, 'Mooi.', 'Nice.'], [0, 'Ik ga er zo doorheen.', 'I will go through it in a bit.'], [1, 'Doe voorzichtig.', 'Take care.'], 'stil'],
       [[1, 'Ur.', 'Ur.'], [0, 'Ur?', 'Ur?'], [1, 'Ur.', 'Ur.'], [0, 'Dat vind ik ook.', 'I think so too.'], 'ur'],
@@ -1458,7 +1458,8 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
       [[1, 'Kun jij een kast programmeren?', 'Can you program a closet?'], [0, 'Wat moet hij doen?', 'What should it do?'], [1, 'Dicht.', 'Close.'], 'vijf'],
     ],
   };
-  const PEOPLE = [bart, max, pejoe, tomsom, gerit];
+  const flimflam = window.FlimFlam?.({ walkers, say, size, begin, puppet: stealing, during, idle, snap, shake, clamp, mix, pick, width, put, pose, above, free });
+  const PEOPLE = [bart, max, pejoe, tomsom, gerit, ...(flimflam ? [flimflam] : [])];
   const NAMES = { mieles: ['mielesgames'] };
   for (const one of PEOPLE) NAMES[one.id] = one.names;
   const idOf = (person) => Object.keys(NAMES).find((id) => NAMES[id].includes(nameOf(person)) && isReal(id, person));
@@ -1774,7 +1775,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   }
 
   // Comes to the street, as your own avatar with that name or as a new one
-  const CALLED = { mieles: 'Mielesgames', bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999', gerit: 'Super Gerit' };
+  const CALLED = { mieles: 'Mielesgames', bart: 'Bartjebro', max: 'Melvin', pejoe: 'Pejoe', tomsom: 'Tomsom999', gerit: 'Super Gerit', flimflam: 'MrFlimFlam' };
   const invited = new Set(); // their images are still loading
   function invite(id, from) {
     if (invited.has(id)) return;

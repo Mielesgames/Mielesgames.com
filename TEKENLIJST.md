@@ -38,6 +38,12 @@ Claude werkt deze lijst bij als er een tekening bij komt of vervangen is.
 | [ ] | <img src="docs/assets/Home/skyline.png" height="64" alt=""> | Stad in de verte | `Home/skyline.png` | 160×36 | Homepage |
 | [ ] | <img src="docs/assets/Home/moon.png" height="64" alt=""> | Maan | `Home/moon.png` | 14×14 | Homepage |
 | [ ] | <img src="docs/assets/Home/stars.png" height="64" alt=""> | Sterren (herhaalt zich) | `Home/stars.png` | 120×60 | Homepage |
+| [ ] | <img src="docs/assets/Home/sun.png" height="64" alt=""> | Zon | `Home/sun.png` | 24×24 | Homepage, overdag |
+| [ ] | <img src="docs/assets/Home/clouds.png" height="64" alt=""> | Wolken (herhaalt zich) | `Home/clouds.png` | 240×60 | Homepage, overdag |
+| [ ] | <img src="docs/assets/Home/skyline-dag.png" height="64" alt=""> | Stad in de verte, overdag | `Home/skyline-dag.png` | 160×36 | Homepage, overdag |
+| [ ] | <img src="docs/assets/Home/skyline-schemer.png" height="64" alt=""> | Stad in de verte, zonsondergang | `Home/skyline-schemer.png` | 160×36 | Homepage, 17 tot 19 uur |
+| [ ] | <img src="docs/assets/Home/bricks-dag.png" height="64" alt=""> | Bakstenen, overdag (herhaalt zich) | `Home/bricks-dag.png` | 32×16 | Homepage, overdag |
+| [ ] | <img src="docs/assets/Home/pavement-dag.png" height="64" alt=""> | Stoep, overdag (herhaalt zich) | `Home/pavement-dag.png` | 48×18 | Homepage, overdag |
 | [ ] | <img src="docs/assets/Home/key.svg" height="64" alt=""> | Sleutel | `Home/key.svg` | svg | Als speler op straat |
 | [ ] | <img src="docs/assets/Home/bulbs-1.svg" height="64" alt=""> | Lampjes van het bord, stand 1 | `Home/bulbs-1.svg` | svg | Homepage |
 | [ ] | <img src="docs/assets/Home/bulbs-2.svg" height="64" alt=""> | Lampjes van het bord, stand 2 | `Home/bulbs-2.svg` | svg | Homepage |
@@ -47,7 +53,7 @@ Claude werkt deze lijst bij als er een tekening bij komt of vervangen is.
 | [ ] | <img src="docs/assets/Arcade/joystick-blueprint.svg" height="64" alt=""> | Joystick, bouwtekening | `Arcade/joystick-blueprint.svg` | svg | /games, eerste kast |
 | [ ] | <img src="docs/assets/Featured/spel.jpg" height="64" alt=""> | Bouwtekening van een game, Nederlands | `Featured/spel.jpg` | 960×540 | /games, eerste kast, en de homepage |
 | [ ] | <img src="docs/assets/Featured/spel-en.jpg" height="64" alt=""> | Bouwtekening van een game, Engels | `Featured/spel-en.jpg` | 960×540 | /games, eerste kast, en de homepage |
-| [ ] | <img src="docs/assets/Icons/miebux.png" height="64" alt=""> | Miebux-munt | `Icons/miebux.png` | 16×16 | Kopbalk, bij verdienen |
+| [ ] | <img src="docs/assets/Icons/miebux.png" height="64" alt=""> | Miebux-munt | `Icons/miebux.png` | 16×16 | Kopbalk, bij verdienen, op de eilanden |
 | [ ] | <img src="docs/assets/Icons/friends.svg" height="64" alt=""> | Vrienden | `Icons/friends.svg` | svg | Menu |
 | [ ] | <img src="docs/assets/Icons/menu.svg" height="64" alt=""> | Menuknop | `Icons/menu.svg` | svg | Menu, telefoon |
 | [ ] | <img src="docs/assets/Icons/menu-close.svg" height="64" alt=""> | Menu sluiten | `Icons/menu-close.svg` | svg | Menu, telefoon |
@@ -78,7 +84,15 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Hoeden in de winkel | feesthoedje, vergiet, koksmuts, propellerpet, strohoed, cowboyhoed, hoge hoed, piratenhoed, wormpje, kroon | `avatar.js` | Winkel en pashokje, op elk hoofd |
 | [ ] | Verloren voorwerpen | horloge, paraplu, want, kunstgebit, knuffelbeer, bak, bosje | `verloren.js` | Homepage |
 | [ ] | Dief | kast, koekjes, band, ei, broodje, telefoon, knuffelbeer, portemonnee, struik, doos | `boef.js` | Homepage |
+| [ ] | Zweetdruppel | van iemand die de dief herkent | `herkend.js, straat.css` | Homepage |
+| [ ] | Scheet | vogeltje, groen wolkje | `scheet.js, straat.css` | Homepage |
+| [ ] | Slaap | deken | `slaap.js` | Homepage, 's nachts |
+| [ ] | Politiebureau en cel | balie, bak, donuts, celdeur, bed, poster van een strand, gat, lepel, emmer, streepjes op de muur | `vingers.js` | Als speler, na het pikken |
+| [ ] | Kat van Pejoe | kat in vier kleuren, telefoon, foto | `pejoe.js` | Homepage |
+| [ ] | Vlogger | camera, microfoon aan een hengel, mobiel | `vlogger.js` | Homepage |
+| [ ] | Op wielen | fiets, skeeler, skateboard, eenwieler, skippybal, winkelwagen | `wielen.js` | Homepage |
 | [ ] | Bakkerij, garage en schuur van binnen | deur, oven, toonbank, kruimels, schap, banden, radio, gereedschap, hooi, nest, knop, hooivork | `binnen.js` | Als speler naar binnen |
+| [ ] | Aan de muur in de bakkerij, garage en schuur | raam, gordijn, slinger, planken met potten, krijtbord, klok, lijst met koekje, hanglamp, kachelpijp, tl-lamp, roldeur, neonbord, blikken, affiche, buis, bakstenen, lantaarn, spinnenweb, hooizolder, ladder, hoefijzer, touw | `inrichting.js` en `straat.css` | Als speler naar binnen |
 | [ ] | Aan boord van het schip | loopplank, stuurwiel, mast met zeil, kanon, kapitein in een ton, vliegende vis, en de vier eilanden in de verte | `zee.js` | Als speler op het schip |
 | [ ] | Kokoseiland | palmboom, krab, fles met brief, zandkasteel | `zee.js` | Als speler op zee |
 | [ ] | Glijeiland | pinguïn, iglo, sneeuwpop, schep | `zee.js` | Als speler op zee |
@@ -90,6 +104,7 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Scènes van Nul | pixel, lijst, muispijl, laadbalk, kever, potje, muts, appel, boterham, badeend, kaart, kruk, cadeau, pasje, kussen, knop, sleutel, medaille | `toneel-nul.js` | Homepage |
 | [ ] | Scènes van Kaito | schoenen, kei met zweetband, fles, finishvlag, boterham, munt, melk, sleutels, tas, meloen, plant, cadeau, wafel | `toneel-kaito.js` | Homepage |
 | [ ] | Scènes van Kobus | pion, ijsje, bord, sok, rozet, loket, formulieren, stempel, koekje, bloem, appel, lint, waterpas, loep | `toneel-kobus.js` | Homepage |
+| [ ] | Scènes per karakter | banaan, plas (ook met pleister), liniaal, steen (ook met hoed), paraplu, koffiebeker, bloem, halter, muntje | `toneel-karakter.js` | Homepage |
 | [ ] | Scènes van Pip | steen met gezicht, raket van een stok, emmer, plas met bootje, bordjes, sok, vis, schoen, blaadje, kaart, koekje, appel, boterham | `toneel-pip.js` | Homepage |
 | [ ] | Crimineel | appel, klokhuis, was, taart, kussen | `toneel-crimineel.js` | Homepage |
 | [ ] | Eigen set-grapjes | ei, kuiken, biet, paddenstoel, jus, doos | `setjes.js` | Homepage |

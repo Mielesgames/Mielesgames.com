@@ -20,6 +20,78 @@
     image-rendering: pixelated;
 }
 
+/* The time of day: js/dagdeel.js. Without it, it is evening */
+html[data-deel="ochtend"] .world {
+    background:
+        url("../assets/Home/skyline-dag.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
+        url("../assets/Home/sun.png") calc(50% - min(34vw, 440px)) 90px / 96px 96px no-repeat,
+        url("../assets/Home/clouds.png") 50% 40px / 960px 240px repeat-x,
+        linear-gradient(#8fb8e8 30%, #b9cdea 0 60%, #f6d3c0 0);
+}
+
+html[data-deel="dag"] .world {
+    background:
+        url("../assets/Home/skyline-dag.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
+        url("../assets/Home/sun.png") calc(50% + min(34vw, 440px)) 8px / 96px 96px no-repeat,
+        url("../assets/Home/clouds.png") 50% 40px / 960px 240px repeat-x,
+        linear-gradient(#5fb0ee 30%, #7cc2f3 0 60%, #a4d8f8 0);
+}
+
+html[data-deel="schemer"] .world {
+    background:
+        url("../assets/Home/skyline-schemer.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
+        url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat,
+        linear-gradient(#3b2a66 30%, #a34f7c 0 60%, #f0905c 0);
+}
+
+html[data-deel="nacht"] .world {
+    background:
+        url("../assets/Home/skyline.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
+        url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat,
+        url("../assets/Home/stars.png") 50% 0 / 480px 240px,
+        linear-gradient(#07040f 30%, #0c0819 0 60%, #120b24 0);
+}
+
+html:is([data-deel="dag"], [data-deel="ochtend"]) .building {
+    background-image: url("../assets/Home/bricks-dag.png");
+}
+
+html:is([data-deel="dag"], [data-deel="ochtend"]) .street,
+html:is([data-deel="dag"], [data-deel="ochtend"]) .land::after {
+    background-image: url("../assets/Home/pavement-dag.png");
+}
+
+/* The lamp of Sans is off */
+html:is([data-deel="dag"], [data-deel="ochtend"]) .sans::after {
+    display: none;
+}
+
+html[data-deel="nacht"] .thing img {
+    filter: brightness(0.78);
+}
+
+/* Closed. Nobody turned the light on */
+.thing.is-shut img {
+    filter: brightness(0.6) !important;
+}
+
+.thing-shut {
+    display: none;
+    position: absolute;
+    top: calc(52 * var(--pixel));
+    left: calc(8 * var(--pixel));
+    padding: 6px 14px 9px;
+    border: 4px solid #120b24;
+    background: #e0312b;
+    color: white;
+    font: 600 22px/1 var(--pixel-font);
+    rotate: -6deg;
+}
+
+.is-shut .thing-shut {
+    display: block;
+}
+
 body {
     min-height: 100svh;
 }
@@ -951,10 +1023,84 @@ body:has(.player-panel) .world-zoom {
 .friend-cork,
 .friend-paper,
 .friend-chalk,
-.friend-egg {
+.friend-egg,
+.friend-poes,
+.friend-mobiel,
+.friend-foto,
+.friend-flits {
     position: absolute;
     bottom: 0;
     left: 0;
+}
+
+/* js/pejoe.js: a cat, and somebody with a telephone */
+.friend-poes {
+    z-index: 100;
+    transition: opacity 0.6s;
+}
+
+.friend-poes.is-weg {
+    opacity: 0;
+}
+
+.friend-poes svg,
+.friend-mobiel svg,
+.friend-foto svg {
+    display: block;
+    width: 100%;
+}
+
+.friend-poes .poes-staart {
+    transform-origin: 30px 88px;
+    animation: poes-staart 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes poes-staart {
+    from { transform: rotate(-10deg); }
+    to { transform: rotate(12deg); }
+}
+
+.friend-mobiel {
+    z-index: 103;
+}
+
+.friend-flits {
+    z-index: 104;
+}
+
+.friend-flits::before {
+    content: "";
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(#fff 0 18%, rgb(255 255 255 / 60%) 40%, transparent 70%);
+    translate: -50% 0;
+    bottom: -130px;
+}
+
+.friend-foto {
+    z-index: 104;
+    box-sizing: border-box;
+    width: 112px;
+    padding: 8px 8px 6px;
+    border: 4px solid #1d1336;
+    background: #fff;
+    color: #1d1336;
+    font: 600 18px/1.3 var(--pixel-font);
+    text-align: center;
+    rotate: -4deg;
+}
+
+.friend-foto div {
+    overflow: hidden;
+    padding: 6px;
+    background: #8fd3f0;
+}
+
+.friend-foto.is-wazig svg {
+    filter: blur(4px);
+    scale: 1.3;
+    translate: 10px 6px;
 }
 
 .friend-card {
@@ -1009,7 +1155,7 @@ body:has(.player-panel) .world-zoom {
 
 .friend-dark {
     position: absolute;
-    inset: 0;
+    inset: 0 calc(-1 * var(--land)); /* also over the land next to it */
     z-index: 2;
     background: #05020c;
     opacity: 0;

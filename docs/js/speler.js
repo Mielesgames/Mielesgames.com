@@ -4,6 +4,7 @@
 //
 //   Arrow keys or A and D  walk        Space, up or W  jump
 //   Down, S or E           use what you stand in front of, go inside (js/binnen.js), talk to somebody, or pick up lost property
+//   Q                      take something that is not yours: js/vingers.js
 //   Escape                 stop
 //
 // On a touchscreen there are buttons. There are ten coins in the whole world of js/wereld.js. With all ten you can buy a
@@ -43,11 +44,13 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     el.style.setProperty('--from', `${-up}px`);
     road.append(el);
     egg = el;
-    const gone = setTimeout(() => {
+    el.end = () => {
+      clearTimeout(gone);
       el.remove();
       egg = null;
       boss?.done();
-    }, 25000);
+    };
+    const gone = setTimeout(el.end, 25000);
     el.firstChild.addEventListener('click', () => {
       clearTimeout(gone);
       el.remove();
@@ -58,7 +61,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   }
 
   // ---------- playing ----------
-  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'use', s: 'use', e: 'use', Escape: 'stop' };
+  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'use', s: 'use', e: 'use', q: 'steal', Escape: 'stop' };
   function press(event) {
     const key = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
     const isDown = event.type === 'keydown';
@@ -67,7 +70,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     const isWindow = document.querySelector(':popover-open') && !document.querySelector('.stunt-stage');
     if (!key || event.ctrlKey || event.metaKey || event.altKey || isWindow || event.target.closest?.('input, textarea')) return;
     event.preventDefault(); // js/wereld.js does not scroll then
-    if (key === 'stop') { if (isDown) (room ? room.leave() : stop()); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else keys[key] = isDown;
+    if (key === 'stop') { if (isDown) (room ? room.leave() : stop()); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else if (key === 'steal') { if (isDown && !event.repeat) steal(); } else keys[key] = isDown;
   }
   // ---------- ten coins, a biscuit, a key and a door ----------
   const KEY = 'mieles-sleutel';
@@ -82,7 +85,9 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   let room = null; // where he is inside: { art, deep, inside }
   const invited = new Set();
   const greeted = new WeakSet();
+  const isShut = (art) => Boolean(window.Dagdeel?.isShut(art)); // js/dagdeel.js: not at night
   const entrance = () => Object.keys(DOORS).find((art) => {
+    if (isShut(art)) return false;
     const box = document.querySelector(`.thing[data-art="${art}"]`)?.getBoundingClientRect();
     return box && window.Binnen?.isRoom(ROOM[art] || art) && Math.abs(box.left + box.width * DOORS[art] - road.getBoundingClientRect().left - player.x) < 60;
   });
@@ -90,6 +95,63 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     letGo();
     room = { art, deep: 0, inside: null, leave() { this.inside?.leave(); } };
   }
+  const roomOf = (art, kind) => window.Binnen.enter(kind, { w: player, frame, keys, lines, buy: () => quest(art), visit: map?.found, fingers });
+  // Right away to a place on the map of js/kaart.js. The door is where he comes out again
+  async function travel(place) {
+    if (isStarting || isCalm) return;
+    if (!player && document.querySelector('.world.is-locked')) return window.Wereld.notice();
+    const isStreet = place === 'straat';
+    const isJail = place === 'bureau' || place === 'cel'; // no building on the street
+    const art = isStreet || isJail ? null : place in DOORS ? place : 'ship';
+    const doorOf = () => {
+      const box = document.querySelector(`.thing[data-art="${art}"]`).getBoundingClientRect();
+      return box.left + box.width * DOORS[art] - road.getBoundingClientRect().left;
+    };
+    if (!player) {
+      egg?.end();
+      const { left, right } = window.Wereld.view();
+      await start(!art ? (left + right) / 2 : doorOf());
+      if (!player) return;
+    }
+    letGo();
+    trip = null;
+    lines.length = 0;
+    room?.inside?.remove();
+    room = null;
+    Object.assign(player, { deep: 0, scale: 1, lift: 0 });
+    if (isStreet) return;
+    if (isJail) return void lockUp(place);
+    player.x = doorOf();
+    if (isShut(art)) return void say(player, ['Gesloten. Om zeven uur gaat hij weer open.', 'Closed. It opens again at seven.'], 2.8);
+    room = { art, deep: 1, inside: roomOf(art, place), leave() { this.inside?.leave(); } };
+  }
+  // ---------- the police: js/vingers.js ----------
+  function lockUp(kind) {
+    letGo();
+    lines.length = 0;
+    room?.inside?.remove();
+    Object.assign(player, { deep: 1, lift: 0 });
+    room = { art: null, deep: 1, inside: roomOf(null, kind), leave() { this.inside?.leave(); } };
+  }
+  function arrest(isInside, cop) {
+    if (!player || (isInside && !room)) return;
+    const kind = fingers.sentence(true);
+    if (cop) say(cop, ['Hebbes! Mee jij.', 'Got you! Come along.'], 1.6);
+    say(player, ['Het was... om te lenen?', 'I was... borrowing it?'], 1.4);
+    if (isInside && kind === 'bureau') return; // he is there already
+    const caught = player;
+    setTimeout(() => {
+      if (player !== caught) return;
+      lockUp(kind);
+      unlock('betrapt');
+    }, isInside ? 300 : 1300);
+  }
+  function steal() {
+    if (!player) return;
+    if (room) return void room.inside?.steal();
+    say(player, pick([['Buiten is alles al van iedereen.', 'Outside everything belongs to everybody.'], ['De straat past niet in mijn zak.', 'The street does not fit in my pocket.']]), 1.8);
+  }
+
   // Every frame when he is not on the street. The others see him go through the door
   function inside(w, dt) {
     if (room.inside && !room.inside.isDone) return room.inside.step(dt);
@@ -98,10 +160,11 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     w.pose = Avatar.move(w.person.avatar, 'walk', room.deep * 2);
     if (!room.inside && room.deep >= 1) {
       const { art } = room;
-      room.inside = window.Binnen.enter(ROOM[art] || art, { w, frame, keys, lines, buy: () => quest(art) });
+      room.inside = roomOf(art, ROOM[art] || art);
     } else if (room.inside && room.deep <= 0) {
       w.deep = 0;
       room = null;
+      fingers?.outside();
     }
   }
   const middleOf = (art) => {
@@ -110,7 +173,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   };
   // True: something happened, so the thing itself says nothing
   function quest(art) {
-    if (art === 'bakery' && isRich && !hasKey) {
+    if (art === 'bakery' && isRich && !hasKey && !isShut(art)) {
       isRich = false;
       hasKey = true;
       try { localStorage.setItem(KEY, '1'); } catch { /* no storage */ }
@@ -126,6 +189,17 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     }
     return false;
   }
+  function showBag(count) {
+    if (!panel) return;
+    let el = panel.querySelector('.player-bag');
+    if (!count) return void el?.remove();
+    if (!el) {
+      el = document.createElement('p');
+      el.className = 'player-bag';
+      panel.querySelector('p').after(el);
+    }
+    el.innerHTML = `<b>${count}</b> ${both(['in mijn zakken, niet van mij', 'in my pockets, not mine'])}`;
+  }
   function showKey() {
     if (hasKey) panel.querySelector('p').insertAdjacentHTML('beforeend', ' <span class="player-key" role="img" aria-label="🗝️"></span>');
   }
@@ -138,6 +212,9 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     if (player) street?.halt();
   }
   const isTouch = matchMedia('(pointer: coarse)').matches;
+  const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const map = isCalm ? null : window.Kaart?.({ travel, letGo });
+  const fingers = isCalm ? null : window.Vingers?.({ walkers, add, say, size, begin, clamp, pick, keys, arrest, unlock, getPlayer: () => player, showBag });
   const resized = () => { if (!isTouch) letGo(); }; // on a phone the address bar does that all the time
   const hidden = () => { if (document.hidden) lost(); };
   let act = null;
@@ -192,7 +269,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen. E: gebruiken.', 'Arrows: walk. Space: jump. E: use.'])}</p>
       <div class="player-pad">
         <button type="button" data-key="left" aria-label="←"></button><button type="button" data-key="right" aria-label="→"></button>
-        <button type="button" data-key="use">E</button><button type="button" data-key="jump" aria-label="↑"></button>
+        <button type="button" data-key="use">E</button><button type="button" data-key="steal" aria-label="${document.documentElement.lang === 'en' ? 'Steal' : 'Pikken'}">✋</button><button type="button" data-key="jump" aria-label="↑"></button>
       </div>`;
     panel.querySelector('.player-stop').addEventListener('click', stop);
     for (const el of panel.querySelectorAll('[data-key]')) {
@@ -200,14 +277,16 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       el.addEventListener('pointerdown', (event) => {
         event.preventDefault();
         if (key === 'use') return use();
+        if (key === 'steal') return steal();
         keys[key] = true;
         el.setPointerCapture(event.pointerId);
       });
-      for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(end, () => { if (key !== 'use') keys[key] = false; });
+      for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(end, () => { if (key in keys) keys[key] = false; });
       el.addEventListener('contextmenu', (event) => event.preventDefault());
     }
     frame.append(panel);
     showKey();
+    showBag(fingers?.count() || 0);
   }
 
   // Not alone on the street: how many players there are, and what you can say to them
@@ -362,6 +441,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       document.addEventListener('visibilitychange', hidden);
       say(w, boss ? ['Ik ben de baas. Voor even.', 'I am the boss. For a while.'] : ['Wacht. Ik kan mezelf besturen?', 'Wait. I can control myself?'], 2.6);
       unlock('speler');
+      if (!boss) map?.found('straat');
     } catch {
       boss?.done();
       player = null; // no images, no player
@@ -393,6 +473,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     coins = [];
     isRich = false;
     trip = null;
+    fingers?.stop();
     room?.inside?.remove();
     room = null;
     invited.clear();

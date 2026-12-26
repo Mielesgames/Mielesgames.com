@@ -55,7 +55,7 @@
     slak: svg('120 80', '<path fill="#e8c983" d="M8 72q-4-14 10-14h60q14 0 16-26 14-6 14 10-2 30-24 30z"/><path fill="none" d="M96 32L90 14M106 32l6-18"/><circle cx="52" cy="40" r="28" fill="#c77dd6"/><path fill="none" d="M52 40q8-8 12 2t-10 12-20-8 6-26 26-6"/>'),
     kruis: svg('120 50', '<path fill="none" stroke-width="16" d="M24 12l72 28M96 12L24 40"/><path fill="none" stroke="#d9484a" stroke-width="9" d="M24 12l72 28M96 12L24 40"/>'),
     kist: svg('140 110', '<path fill="#a9683a" d="M10 50h120v54H10z"/><path fill="#c98a4b" d="M10 50Q12 10 40 10h60q28 0 30 40z"/><path fill="none" stroke="#f4c95d" stroke-width="7" d="M34 14v88M106 14v88"/><path fill="#f4c95d" d="M58 40h24v26H58z"/>'),
-    muntje: '<img src="/assets/Home/coin.png" alt="" draggable="false">',
+    miebux: '<img src="/assets/Icons/miebux.png" alt="" draggable="false">',
   };
   // What you see far away, and it comes closer
   const FAR = {
@@ -77,6 +77,28 @@
     api.el.querySelector('.zee-ver').innerHTML = FAR[where];
   }
   const plank = { art: 'loopplank', wide: 110, name: () => (trip.to ? ['Water', 'Water'] : ['Naar ' + PLACES[trip.at].name[0], 'To ' + PLACES[trip.at].name[1]]), to: () => (trip.to ? false : trip.at === 'haven' ? null : trip.at), no: ['Man overboord? Nee, dank je.', 'Man overboard? No, thank you.'] };
+  function fly(dt, api) {
+    for (const fish of [...swimming]) {
+      fish.time += dt;
+      fish.x -= 380 * dt;
+      const up = fish.high * Math.sin(Math.min(Math.PI, fish.time * 1.05)) + 20;
+      fish.el.style.transform = `translate(${fish.x.toFixed(1)}px, ${(-api.floor - up).toFixed(1)}px)`;
+      const isCaught = Math.abs(fish.x - api.me.x) < 44 && Math.abs(up - api.me.lift - 110) < 100;
+      const other = !isCaught && api.chickens.find((one) => Math.abs(fish.x - one.x) < 34 && Math.abs(up - 120) < 115);
+      if (isCaught) {
+        caught += 1;
+        window.Miebux?.touch(fish.el, 'straat');
+        api.say(api.me, [['Een vis in mijn gezicht!', 'A fish in my face!'], ['Hebbes! En weer terug, jij.', 'Got you! Back you go.'], [`Dat is vis nummer ${caught}.`, `That is fish number ${caught}.`]][Math.min(caught, 3) - 1], 1.6);
+      } else if (other) {
+        other.goal = other.x; // it has to think about this
+        other.wait = 2;
+        api.say(other, [['TOK! ...Vis?', 'BAWK! ...Fish?'], ['Tok. Mijn lunch komt aanvliegen.', 'Bawk. My lunch comes flying in.'], ['TOK! Wie gooit daar?!', 'BAWK! Who is throwing?!']][Math.floor(Math.random() * 3)], 1.8);
+      }
+      if (!isCaught && !other && fish.x > -60 && fish.time < 3.2) continue;
+      fish.el.remove();
+      swimming.splice(swimming.indexOf(fish), 1);
+    }
+  }
   const deck = {
     name: ['Aan boord', 'On board'],
     hello: () => (trip.at === 'haven' ? ['Een schip! Waar zit het stuur?', 'A ship! Where is the wheel?'] : ['Weer aan boord.', 'Back on board.']),
@@ -95,6 +117,7 @@
       head(api);
     },
     step(dt, api) {
+      fly(dt, api); // also when the ship lies still: a fish in the air has to come down
       if (!trip.to) return;
       trip.time += dt;
       const part = Math.min(1, trip.time / SAIL);
@@ -103,21 +126,6 @@
       if (letFish <= 0 && part < 0.8) { // flying fish: jump to catch one
         letFish = 1.1 + Math.random();
         swimming.push({ el: api.add(VIS, 'zee-vis'), x: api.width + 40, time: 0, high: 190 + Math.random() * 130 });
-      }
-      for (const fish of [...swimming]) {
-        fish.time += dt;
-        fish.x -= 380 * dt;
-        const up = fish.high * Math.sin(Math.min(Math.PI, fish.time * 1.05)) + 20;
-        fish.el.style.transform = `translate(${fish.x.toFixed(1)}px, ${(-api.floor - up).toFixed(1)}px)`;
-        const isCaught = Math.abs(fish.x - api.me.x) < 44 && Math.abs(up - api.me.lift - 110) < 100;
-        if (isCaught) {
-          caught += 1;
-          window.Miebux?.touch(fish.el, 'straat');
-          api.say(api.me, [['Een vis in mijn gezicht!', 'A fish in my face!'], ['Hebbes! En weer terug, jij.', 'Got you! Back you go.'], [`Dat is vis nummer ${caught}.`, `That is fish number ${caught}.`]][Math.min(caught, 3) - 1], 1.6);
-        }
-        if (!isCaught && fish.x > -60 && fish.time < 3.2) continue;
-        fish.el.remove();
-        swimming.splice(swimming.indexOf(fish), 1);
       }
       if (part < 1) return;
       Object.assign(trip, { at: trip.to, to: null, time: 0 });
@@ -185,8 +193,8 @@
         { art: 'zandkasteel', at: 0.64, wide: 140, name: ['Zandkasteel', 'Sandcastle'], does: 'shake', lines: [['Een zandkasteel. Het had een zware nacht.', 'A sandcastle. It had a rough night.'], ['Te huur, zeezicht. Dak ontbreekt.', 'For rent, sea view. Roof missing.']] },
         { art: 'palm', at: 0.93, wide: 250, isBehind: true },
         { art: 'fles', at: 0.86, wide: 74, when: () => !has('brief'), name: ['Fles met een brief', 'Bottle with a letter'], does: 'brief', lines: [['Een brief! Aan "wie dit leest". Dat ben ik!', 'A letter! To "whoever reads this". That is me!']] },
-        { art: 'muntje', at: 0.4, wide: 34, up: 300, isGrab: true },
-        { art: 'muntje', at: 0.73, wide: 34, up: 300, isGrab: true },
+        { art: 'miebux', at: 0.4, wide: 44, up: 300, isGrab: true },
+        { art: 'miebux', at: 0.73, wide: 44, up: 300, isGrab: true },
       ],
     },
     ijs: {
@@ -197,8 +205,8 @@
         { art: 'iglo', at: 0.48, wide: 230, name: ['Iglo', 'Igloo'], does: 'shake', lines: [['"Deur dicht, de kou moet binnen blijven."', '"Close the door, keep the cold in."'], ['"We hebben al ijs."', '"We already have ice."'], ['Klop klop. Er valt een stukje huis af.', 'Knock knock. A bit of the house falls off.']] },
         { art: 'sneeuwpop', at: 0.7, wide: 104, name: ['Sneeuwpop', 'Snowman'], does: 'shake', lines: [['Hij vraagt of het al zomer is. Ik zeg niks.', 'It asks if it is summer yet. I say nothing.'], ['Koele kikker. Nee. Koele pop.', 'A cool guy. Really.']] },
         { art: 'schep', at: 0.91, wide: 62, when: () => !has('schep'), name: ['Schep', 'Spade'], does: 'schep', lines: [['Een schep! Die leen ik even van de sneeuwpop.', 'A spade! I will borrow it from the snowman.']] },
-        { art: 'muntje', at: 0.36, wide: 34, up: 300, isGrab: true },
-        { art: 'muntje', at: 0.6, wide: 34, up: 320, isGrab: true },
+        { art: 'miebux', at: 0.36, wide: 44, up: 300, isGrab: true },
+        { art: 'miebux', at: 0.6, wide: 44, up: 320, isGrab: true },
       ],
     },
     paddo: {
@@ -209,18 +217,39 @@
         { art: 'paddoblauw', at: 0.6, wide: 190, bounce: 116, name: ['Paddenstoel', 'Mushroom'], lines: [['Deze lacht naar mij. Dan mag het.', 'This one smiles at me. Then it is allowed.']] },
         { art: 'kruis', at: 0.86, wide: 120, when: () => !has('kist'), name: ['Rood kruis', 'Red cross'], does: 'graaf' },
         { art: 'kist', at: 0.86, wide: 130, when: () => has('kist'), name: ['Schatkist', 'Treasure chest'], does: 'kist', lines: [['Hij zit vol met... een kleinere schatkist.', 'It is full of... a smaller treasure chest.'], ['En daarin zit...', 'And inside that...'], ['Dit meen je niet.', 'You are kidding.'], ['Een briefje! "De echte schat was het zeilen." Pff. Oké, het was leuk.', 'A note! "The real treasure was the sailing." Pff. Okay, it was fun.'], ['Nog steeds leeg. En nog steeds leuk.', 'Still empty. And still fun.']] },
-        { art: 'muntje', at: 0.2, wide: 34, up: 440, isGrab: true },
-        { art: 'muntje', at: 0.3, wide: 34, up: 480, isGrab: true },
-        { art: 'muntje', at: 0.56, wide: 34, up: 460, isGrab: true },
-        { art: 'muntje', at: 0.65, wide: 34, up: 500, isGrab: true },
+        { art: 'miebux', at: 0.2, wide: 44, up: 440, isGrab: true },
+        { art: 'miebux', at: 0.3, wide: 44, up: 480, isGrab: true },
+        { art: 'miebux', at: 0.56, wide: 44, up: 460, isGrab: true },
+        { art: 'miebux', at: 0.65, wide: 44, up: 500, isGrab: true },
       ],
     },
   };
 
+  // Miebux lie around here, and not the coins of the street. They are rare: on one of the places, not at every visit, and when you
+  // found it the island has no more until tomorrow
+  const RARE = 0.4;
+  const WORTH = 5;
+  const today = () => new Date().toDateString();
+  const paid = () => { const kept = window.Eggs.read('zee-miebux', {}); return kept?.day === today() && Array.isArray(kept.at) ? kept.at : []; };
+  function rare(id, things) {
+    let lucky = -1;
+    const places = things.filter(({ art }) => art === 'miebux');
+    return things.map((thing) => (thing.art !== 'miebux' ? thing : {
+      ...thing,
+      worth: WORTH,
+      when() {
+        const i = places.indexOf(thing);
+        if (i === 0) lucky = paid().includes(id) || Math.random() >= RARE ? -1 : Math.floor(Math.random() * places.length);
+        return i === lucky;
+      },
+      got() { window.Eggs.write('zee-miebux', { day: today(), at: [...paid(), id] }); },
+    }));
+  }
+
   const rooms = { dek: deck };
   for (const [id, island] of Object.entries(ISLANDS)) {
     const [nl, en] = PLACES[id].name;
-    rooms[id] = { name: [nl, en], isOutside: true, exit: back, start: (api) => { api.el.dataset.lucht = id; }, ...island, things: [boat, ...island.things] };
+    rooms[id] = { name: [nl, en], isOutside: true, exit: back, start(api) { api.el.dataset.lucht = id; Object.assign(trip, { at: id, to: null, time: 0 }); }, ...island, things: [boat, ...rare(id, island.things)] };
   }
   window.Binnen.add(rooms, ART, DOES);
 })();

@@ -279,6 +279,14 @@
     padding: 6px 4px 9px;
 }
 
+.natures i {
+    font-style: normal;
+}
+
+.nature-text {
+    margin: 10px 0 0;
+}
+
 .my-avatars button:hover,
 .sets button:hover,
 .part-tabs button:hover,
@@ -346,6 +354,13 @@
 
 .movement .part-tabs button {
     font-size: 17px;
+}
+
+/* Long words on a phone */
+@media (max-width: 480px) {
+    .movement .part-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 .movement .items button {
@@ -510,6 +525,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+.drawing-actions .name-field {
+    flex: 1 0 100%;
+}
+
+.items h3 {
+    grid-column: 1 / -1;
+    margin: 10px 0 0;
 }
 
 .drawing-actions[hidden] {

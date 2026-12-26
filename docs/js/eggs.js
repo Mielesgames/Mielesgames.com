@@ -65,6 +65,9 @@
     { id: 'zelfgetekend', icon: '🎨', name: ['Eigen hand', 'By hand'], text: ['Je tekende zelf een onderdeel van je avatar.', 'You drew a part of your avatar yourself.'], hint: ['In het pashokje ligt een potlood.', 'There is a pencil in the fitting room.'] },
     { id: 'klant', icon: '🛍️', name: ['Klant is koning', 'The customer is always right'], text: ['Je kocht iets in de winkel. Het bonnetje is kwijt.', 'You bought something in the shop. The receipt is lost.'], hint: ['Geld moet rollen. Er is een winkel.', 'Money is there to be spent. There is a shop.'] },
     { id: 'burgerarrest', icon: '🚨', name: ['Burgerarrest', 'Citizen\'s arrest'], text: ['Je hield een dief tegen met één klik. In het pashokje ligt nu een politiepet.', 'You stopped a thief with one click. There is a police cap in the fitting room now.'], hint: ['Houd de dief! Iemand op de homepage rent weg met iets dat niet van hem is.', 'Stop thief! Somebody on the homepage is running off with something that is not his.'] },
+    { id: 'betrapt', icon: '👮', name: ['Lange vingers', 'Sticky fingers'], text: ['Je pikte iets, en iemand zag het.', 'You took something, and somebody saw it.'], hint: ['Speler 1 kan nergens van afblijven.', 'Player 1 cannot keep his hands off things.'] },
+    { id: 'teruggebracht', icon: '🫴', name: ['Toch maar terug', 'On second thought'], text: ['Je legde iets terug. Uit jezelf.', 'You put something back. By yourself.'], hint: ['Wat je pakt, kun je ook weer neerleggen.', 'What you take, you can also put back.'] },
+    { id: 'lepel', icon: '🥄', name: ['Ontlepeld', 'Spooned out'], text: ['Uit de cel, met een lepel. Bij de kippen.', 'Out of the cell, with a spoon. At the chickens.'], hint: ['Wie veel meeneemt, krijgt een eigen kamer. Kijk eens onder het bed.', 'Whoever takes a lot gets a room of his own. Have a look under the bed.'] },
     { id: 'zeebenen', icon: '🧭', name: ['Zeebenen', 'Sea legs'], text: ['Je groef een schatkist op. Er zat een schatkist in.', 'You dug up a treasure chest. There was a treasure chest in it.'], hint: ['Speler 1 kan niet zwemmen. Wel varen.', 'Player 1 cannot swim. Sailing works, though.'] },
     { id: 'spelmaker', icon: '🏗️', name: ['Spelmaker', 'Game maker'], text: ['Je maakte je eerste eigen game, en je speelde hem ook nog.', 'You made your first game, and you even played it.'], hint: ['In de arcade staat een kast waar nog geen game in zit. Die maak je zelf.', 'The arcade has a machine without a game in it. You make that one yourself.'] },
     { id: 'uitgever', icon: '📬', name: ['Uitgever', 'Publisher'], text: ['Je stuurde een eigen game naar een vriend.', 'You sent a game of your own to a friend.'], hint: ['Een eigen game is leuker als een vriend hem ook speelt.', 'A game of your own is more fun when a friend plays it too.'] },
@@ -128,6 +131,7 @@
     write('verf', 'paars'); // and the old paint on the building
     write('verf-gevonden', false);
     write('zee', []); // and the treasure back in the ground
+    write('plekken', []); // and an empty map
     dispatchEvent(new Event('prestatie'));
   }
 
@@ -250,6 +254,10 @@
     ['hooikoorts', "'boom'", 'iemand met hooikoorts', 'somebody with hay fever'],
     ['trekje', "'vogel'", 'iemand die denkt dat hij een vogel is', 'somebody who thinks he is a bird'],
     ['loopje', "'ninja'", 'een bijzonder loopje', 'a special way to walk'],
+    ['flimflam', "'lava'", 'MrFlimFlam krijgt admin', 'MrFlimFlam gets admin'],
+    ['karakter', "'gekkie'", 'iemand met een karakter', 'somebody with a nature'],
+    ['vlogger', "'ploeg'", 'iemand maakt een filmpje (of \'mobiel\')', 'somebody makes a video (or \'mobiel\')'],
+    ['wielen', "'fiets'", 'iemand die niet loopt', 'somebody who does not walk'],
     ['luffy', '', 'kijk naar de maan', 'look at the moon'],
     ['speel', '', 'zelf over straat lopen', 'walk down the street yourself'],
     ['aardbeving', '7', 'houd je vast', 'hold on'],

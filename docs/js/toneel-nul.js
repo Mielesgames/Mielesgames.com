@@ -372,6 +372,7 @@ window.Toneel.add({
 
     'nul-laadbalk-thermometer': {
       sees: 'nul-laadbalk',
+      nature: 'gekkie',
       play: [
         { who: 0, pose: { body: 14, head: 10 }, for: 0.4 },
         [0, 'O, handig. Een thermometer.', 'Oh, handy. A thermometer.', 2],

@@ -49,6 +49,7 @@ window.Wereld = (function () {
 
   // ---------- what stands there ----------
   const said = new Map();
+  const SHUT = [['Gesloten. De koekjes slapen.', 'Closed. The biscuits are asleep.'], ['Om zeven uur weer open. Of als Gerit wakker is.', 'Open again at seven. Or when Gerit is awake.'], ['Er ligt een kruimel onder de deur. Die is voor de nacht.', 'There is a crumb under the door. That one is for the night.']];
   function words(el, line) {
     el.querySelector('p')?.remove();
     const text = document.createElement('p');
@@ -60,7 +61,8 @@ window.Wereld = (function () {
   function speak(thing, el) {
     const number = said.get(thing) ?? 0;
     said.set(thing, number + 1);
-    words(el, thing.tree ? window.Bomen.line(thing.tree) : thing.lines[number % thing.lines.length]);
+    const lines = window.Dagdeel?.isShut(thing.art) ? SHUT : thing.lines;
+    words(el, thing.tree ? window.Bomen.line(thing.tree) : lines[number % lines.length]);
     const does = thing.does;
     if (does === 'back') setTimeout(center, 900);
     if (does === 'light') el.classList.toggle('is-on');
@@ -88,12 +90,20 @@ window.Wereld = (function () {
         el.innerHTML = thing.name ? `<button type="button"><span class="thing-name">${both(thing.name)}</span>${picture}</button>` : picture;
         el.querySelector('button')?.addEventListener('click', () => speak(thing, el));
       }
+      if (thing.art === 'bakery') el.querySelector('button').insertAdjacentHTML('beforeend', `<span class="thing-shut" aria-hidden="true">${both(['Dicht', 'Closed'])}</span>`);
       if (thing.tree) window.Bomen.dress(thing.tree, el);
       land.append(el);
     }
     if (side === 'left') track.prepend(land);
     else track.append(land);
   }
+
+  // Opening hours: js/dagdeel.js
+  function hours() {
+    for (const el of track.querySelectorAll('.thing')) el.classList.toggle('is-shut', Boolean(window.Dagdeel?.isShut(el.dataset.art)));
+  }
+  hours();
+  addEventListener('dagdeel', hours);
 
   // ---------- scrolling ----------
   let isLocked = false;

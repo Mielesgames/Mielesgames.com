@@ -25,7 +25,7 @@
 //
 //   {"version": 1, "name": "Miel", "skin": "#eecf98",
 //    "parts": {"head": {"item": "Kip"}, "torso": {"item": "Template", "color": "#2e86de"}, ...},
-//    "moves": {"walk": "ninja", "jump": "salto", "death": "pannenkoek"}, "hat": "politie"}      the hat is optional, see HATS
+//    "moves": {"walk": "ninja", "jump": "salto", "death": "pannenkoek"}, "hat": "politie", "nature": "gekkie"}      the last two are optional, see HATS and NATURES
 //
 // A visitor can draw a part too, with js/tekenen.js. Then the part also has {"drawing": "0123456789abcdef"}, see drawings below.
 // Who does not have that drawing sees the item.
@@ -254,7 +254,7 @@
 
   // ---------- drawn by the visitor ----------
   // A drawing is 300 x 300 in the frame of PARTS, and fits both arms or both legs. Every drawing is under its own key, as
-  // {id, kind, body, png, changed}. isBought: it came with an avatar of somebody else. {id, changed, gone} was thrown away.
+  // {id, kind, body, png, changed, name}. isBought: it came with an avatar of somebody else. {id, changed, gone} was thrown away.
   // js/profiel.js keeps them the same on every device
   const KINDS = { head: 'head', torso: 'torso', rightArm: 'arm', leftArm: 'arm', rightLeg: 'leg', leftLeg: 'leg' };
   // spread and hip: how much further apart the arms and legs are on this torso. drop: how much lower its shoulders are.
@@ -271,11 +271,12 @@
   const isId = (id) => typeof id === 'string' && /^[0-9a-f]{16}$/.test(id);
   function cleanDrawing(input) {
     const { id, kind, body, png, isBought, gone } = input || {};
+    const name = typeof input?.name === 'string' ? input.name.trim().slice(0, drawings.MAX_NAME) : '';
     const changed = Number.isFinite(input?.changed) ? input.changed : 0;
     if (!isId(id)) return null;
     if (gone) return { id, changed, gone: true };
     if (!Object.values(KINDS).includes(kind) || !Object.hasOwn(BODIES, body) || typeof png !== 'string' || png.length > drawings.MAX_SIZE || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png)) return null;
-    return { id, kind, body, png, changed, ...(isBought && { isBought: true }) };
+    return { id, kind, body, png, changed, ...(name && { name }), ...(isBought && { isBought: true }) };
   }
   const known = new Map(); // the drawings of this page: { one, picture }
   function drawn(id) {
@@ -314,6 +315,16 @@
     SIZE: DRAWN,
     MAX: 60,
     MAX_SIZE: 100000, // characters of one PNG
+    MAX_NAME: 20,
+    NAMES: { head: ['Hoofd', 'Head'], torso: ['Romp', 'Torso'], arm: ['Arm', 'Arm'], leg: ['Been', 'Leg'] },
+    // A new one is called Hoofd 1, Hoofd 2...
+    newName(kind) {
+      const taken = drawings.list().map((one) => one.name);
+      const word = drawings.NAMES[kind][document.documentElement.lang === 'en' ? 1 : 0];
+      let number = 1;
+      while (taken.includes(`${word} ${number}`)) number += 1;
+      return `${word} ${number}`;
+    },
     clean: cleanDrawing,
     isEnough(canvas, kind) {
       const { data } = canvas.getContext('2d').getImageData(0, 0, DRAWN, DRAWN);
@@ -391,6 +402,25 @@
     }
   }
 
+  // What somebody is like: on the homepage it decides what he says, how he walks and what happens to him (js/karakter.js). A
+  // visitor chooses it in the fitting room. Nothing chosen: it follows from how he looks, so he is always the same one
+  const NATURES = {
+    vrolijk: { icon: '😄', name: ['Vrolijk', 'Cheerful'], text: ['Zegt iedereen gedag. Twee keer.', 'Says hello to everybody. Twice.'] },
+    mopperig: { icon: '😤', name: ['Mopperig', 'Grumpy'], text: ['Vindt overal iets van. Bedoelt het goed.', 'Has an opinion on everything. Means well.'] },
+    verlegen: { icon: '🫣', name: ['Verlegen', 'Shy'], text: ['Verstopt zich, soms in een doos.', 'Hides, sometimes in a box.'] },
+    slaperig: { icon: '🥱', name: ['Slaperig', 'Sleepy'], text: ['Loopt langzaam en valt zomaar in slaap.', 'Walks slowly and falls asleep anywhere.'] },
+    stoer: { icon: '😎', name: ['Stoer', 'Cool'], text: ['Kan alles. Zegt hij.', 'Can do anything. So he says.'] },
+    ondeugend: { icon: '😏', name: ['Ondeugend', 'Naughty'], text: ['Haalt grapjes uit. Heeft soms iets in zijn zak dat niet van hem is.', 'Plays tricks. Sometimes has something in his pocket that is not his.'] },
+    gekkie: { icon: '🤪', name: ['Gekkie', 'Silly'], text: ['Denkt dat een laadbalk een thermometer is.', 'Thinks a loading bar is a thermometer.'] },
+  };
+  function natureOf(avatar) {
+    if (Object.hasOwn(NATURES, avatar?.nature ?? '')) return avatar.nature;
+    const look = JSON.stringify([avatar?.skin, ...Object.keys(PARTS).map((part) => [avatar?.parts?.[part]?.item, avatar?.parts?.[part]?.color])]);
+    let sum = 7;
+    for (const letter of look) sum = Math.imul(sum ^ letter.charCodeAt(0), 16777619) >>> 0;
+    return Object.keys(NATURES)[(sum >>> 8) % Object.keys(NATURES).length];
+  }
+
   // Turns anything (old saves, imported files, other people's JSON) into a valid avatar
   function clean(avatar) {
     const input = avatar && typeof avatar === 'object' ? avatar : {};
@@ -410,6 +440,7 @@
       if (chosen && isId(chosen.drawing) && !find(part, item).whole) out.parts[part].drawing = chosen.drawing;
     }
     if (typeof input.hat === 'string' && Object.hasOwn(HATS, input.hat)) out.hat = input.hat;
+    if (typeof input.nature === 'string' && Object.hasOwn(NATURES, input.nature)) out.nature = input.nature;
     // Somebody who once wore a single arm or leg of Super Gerit has the drawing of then, and that one is called Boer Harm now
     if (input.odd === true) out.odd = true; // put together wrong, on purpose: see random()
     else for (const group of TOGETHER) {
@@ -751,7 +782,7 @@
       const wide = Math.max(40, to - from) * 1.16;
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = Math.round(head.width * (1 + ROOM * 2));
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true }); // not in the graphics card: that can lose it
       ctx.drawImage(head, head.width * ROOM, head.width * ROOM);
       ctx.translate(head.width * ROOM, head.width * ROOM);
       ctx.scale(head.width / grid, head.width / grid);
@@ -843,7 +874,7 @@
       const canvas = document.createElement('canvas');
       canvas.width = layer.picture.width + edge * 2;
       canvas.height = layer.picture.height + edge * 2;
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
       for (let i = 0; i < 12; i++) {
         const angle = (i / 12) * Math.PI * 2;
         ctx.drawImage(layer.picture, edge + Math.cos(angle) * edge, edge + Math.sin(angle) * edge);
@@ -877,5 +908,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, HATS, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed, drawings, drawingOf, shortOf };
+  window.Avatar = { PARTS, ORDER, ITEMS, HATS, NATURES, natureOf, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed, drawings, drawingOf, shortOf };
 })();

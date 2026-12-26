@@ -215,6 +215,23 @@ window.Dak = function ({ building, road, walkers, add, say, size, begin, during,
     return '👑';
   };
 
+  // From the achievement of player 1 on /prestaties: he throws the play button down again
+  async function again() {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (isCalm || !window.Eggs.unlocked().speler) return;
+    for (let i = 0; i < 20 && !window.Wakker; i++) await wait(0.25); // his pictures
+    await wait(0.8);
+    window.Wereld?.center();
+    if (!window.Wakker?.isHome() || !speler?.isFree()) return;
+    isBusy = true;
+    window.Wakker.wake(pick([['Zocht je deze? VANG!', 'Looking for this? CATCH!'], ['O ja. Dit knopje is van jou. Kijk uit je hoofd!', 'Oh right. This button is yours. Watch your head!'], ['Alweer? Vooruit. Van onderen!', 'Again? Fine. Heads up!']]));
+    await wait(1.5);
+    const { x, up } = placeOf(window.Wakker.head);
+    if (speler.drop(x, up)) setTimeout(shake, 450);
+    isBusy = false;
+  }
+  if (location.hash === '#speel') again();
+
   let next = performance.now() + 60000;
   return {
     move() { // every frame

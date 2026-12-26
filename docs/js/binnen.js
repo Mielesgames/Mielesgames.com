@@ -3,7 +3,7 @@
 //
 // To add something to a room: a line in things. at: where, 0 is left and 1 is right. wide: in pixels on a big screen. up: above
 // the floor. bounce: you can jump on it, so many pixels high. does: what happens when you use it, or only lines.
-// isBehind: only to look at. isGrab: you get it when you touch it. when(): is it there? A name can be a function.
+// What hangs on the walls is in js/inrichting.js. isBehind: only to look at. isGrab: you get it when you touch it (worth: how many Miebux, got(): and then). when(): is it there? A name can be a function.
 //
 // Another file can bring more rooms with Binnen.add(rooms, art, does), as js/zee.js does. There a room can also have
 //   exit         { art, wide, name, to() }: the way out on the left. to() gives another room, null for the street, false for no
@@ -46,7 +46,7 @@ window.Binnen = (function () {
       name: ['Garage van Bart en Max', 'Garage of Bart and Max'],
       hello: ['Hallo? Er staat: "Lunchen. Morgen klaar."', 'Hello? It says: "Out for lunch. Ready tomorrow."'],
       things: [
-        { art: 'gereedschap', at: 0.3, wide: 170, up: 170, name: ['Gereedschap', 'Tools'], lines: [['Een hamer. Voor software.', 'A hammer. For software.'], ['Een sleutel. Maat: ongeveer.', 'A spanner. Size: roughly.'], ['Hier hing iets. Nu hangt er een omtrek.', 'Something used to hang here. Now it is an outline.']] },
+        { art: 'gereedschap', at: 0.265, wide: 170, up: 170, name: ['Gereedschap', 'Tools'], lines: [['Een hamer. Voor software.', 'A hammer. For software.'], ['Een sleutel. Maat: ongeveer.', 'A spanner. Size: roughly.'], ['Hier hing iets. Nu hangt er een omtrek.', 'Something used to hang here. Now it is an outline.']] },
         { art: 'auto', at: 0.52, wide: 328, name: ['Motorkap', 'Bonnet'], does: 'open', lines: [['Er zit een motor in. Dat scheelt.', 'There is an engine in it. That helps.'], ['Ur ur ur. Pfff.', 'Ur ur ur. Pfff.'], ['Ik zie een boterham bij de accu.', 'I can see a sandwich next to the battery.']] },
         { art: 'banden', at: 0.79, wide: 130, bounce: 84, name: ['Banden', 'Tyres'], lines: [['Springen op banden mag niet. Dus.', 'No jumping on the tyres. So.']] },
         { art: 'radio', at: 0.94, wide: 110, name: ['Radio', 'Radio'], does: 'music', lines: [['♪ Ur ur ur, ur ur ♪', '♪ Ur ur ur, ur ur ♪'], ['♪ Morgen klaar, zeiden ze ♪', '♪ Ready tomorrow, they said ♪'], ['♪ krrrrrk ♪', '♪ krrrrrk ♪']] },
@@ -75,15 +75,16 @@ window.Binnen = (function () {
     let now;
     const go = (to) => { const before = now; now = open(to, given, go); before.fade(); };
     now = open(kind, given, go, true);
-    return { step: (dt) => now.step(dt), use: () => now.use(), leave: () => now.fade(), remove: () => now.remove(), get isDone() { return now.isDone; } };
+    return { step: (dt) => now.step(dt), use: () => now.use(), steal: () => now.steal(), leave: () => now.quit(), remove: () => now.remove(), get isDone() { return now.isDone; } };
   }
   const value = (one) => (typeof one === 'function' ? one() : one);
 
-  function open(kind, { w, frame, keys, lines, buy }, go, isFromStreet = false) {
+  function open(kind, { w, frame, keys, lines, buy, visit, fingers }, go, isFromStreet = false) {
+    visit?.(kind); // js/kaart.js
     const room = ROOMS[kind];
     const el = document.createElement('div');
     el.className = `binnen binnen-${kind}${room.isOutside ? ' is-buiten' : ''}`;
-    el.innerHTML = `<div class="binnen-kamer">${room.isOutside ? '<div class="zee-ver"></div><div class="zee-water"></div>' : ''}<div class="binnen-vloer"></div></div><h2>${both(room.name)}</h2>`;
+    el.innerHTML = `<div class="binnen-kamer">${room.isOutside ? '<div class="zee-ver"></div><div class="zee-water"></div>' : ''}<div class="binnen-inrichting"></div><div class="binnen-vloer"></div></div><h2>${both(room.name)}</h2>`;
     const place = el.firstChild;
     const add = (html, className) => {
       const one = document.createElement('div');
@@ -93,14 +94,19 @@ window.Binnen = (function () {
       return one;
     };
     frame.append(el);
-    const unit = frame.clientWidth > 700 ? 0.75 : 0.6; // pixels per avatar unit
-    const zoom = unit / 0.75;
+    const isSmall = frame.clientWidth <= 700;
+    // A room grows with a high screen, or he walks around at the bottom of a hall
+    const zoom = isSmall ? 0.8 : room.isOutside ? 1 : Math.min(2, Math.max(1, frame.clientHeight / 740));
+    const unit = zoom * 0.75; // pixels per avatar unit
+    const power = Math.max(1, zoom); // for jumping
     const width = Math.max(frame.clientWidth, Math.round(1080 * zoom));
     place.style.width = `${width}px`;
     const hasPad = matchMedia('(pointer: coarse)').matches || frame.clientWidth <= 700; // the buttons are at the bottom then
-    const FLOOR = hasPad ? 112 : 34; // from the bottom of the screen to his feet
+    const FLOOR = hasPad ? 112 : Math.round(34 * power); // from the bottom of the screen to his feet
     place.querySelector('.binnen-vloer').style.height = `${FLOOR + 38}px`;
     el.style.setProperty('--grond', `${FLOOR + 38}px`);
+    el.style.setProperty('--zoom', zoom);
+    if (!room.isOutside) place.querySelector('.binnen-inrichting').innerHTML = window.Inrichting?.dress(kind, zoom, width) || '';
     const way = room.exit || { art: 'deur', wide: 86, name: ['Naar buiten', 'Outside'], to: () => null };
     const exit = { ...way, x: 64 * zoom, el: add(ART[way.art], 'binnen-ding'), isExit: true };
     const things = [exit, ...room.things.map((one) => ({ ...one, x: 130 * zoom + (width - 170 * zoom) * one.at, number: 0, el: add(ART[one.art], `binnen-ding binnen-${one.art}`) }))];
@@ -112,7 +118,7 @@ window.Binnen = (function () {
       one.show = () => { one.isAway = one.el.hidden = false; };
       if (one.when && !one.when()) one.hide();
       if (one.isBehind || one.isGrab) one.el.classList.add(one.isGrab ? 'binnen-pak' : 'binnen-achter');
-      else one.el.addEventListener('click', () => { if (Math.abs(one.x - me.x) < 260) touch(one); });
+      else one.el.addEventListener('click', () => { if (Math.abs(one.x - me.x) < 260 * power) touch(one); });
     }
     const hint = add('', 'binnen-hint');
     if (hasPad) hint.style.bottom = `${FLOOR - 28}px`;
@@ -188,6 +194,7 @@ window.Binnen = (function () {
     function touch(one) {
       if (one.isExit) return leave();
       if (isDone) return;
+      if (fingers?.putBack(kind, one, api)) return; // js/vingers.js: he took this
       window.Miebux?.touch(one.el, 'straat');
       one.el.classList.remove('is-shaking');
       void one.el.offsetWidth; // so it starts again
@@ -203,20 +210,29 @@ window.Binnen = (function () {
       if (one) touch(one);
       else say(me, ['Hier is niks. Heel netjes.', 'Nothing here. Very tidy.'], 1.6);
     }
+    function steal() {
+      if (!isDone) fingers?.take(kind, near(), api);
+    }
     function leave() {
       if (isDone) return;
       const to = exit.to();
       if (to === false) { // not now
         me.x = Math.max(me.x, 30);
-        if (!bubble) say(me, exit.no);
+        if (!bubble) say(me, value(exit.no));
         return;
       }
       if (to) go(to);
       else fade();
     }
+    // Escape: outside right away, but not out of a cell
+    function quit() {
+      if (room.isLocked && exit.to() === false) leave();
+      else fade();
+    }
     function fade() {
       if (isDone) return;
       isDone = true;
+      frame.classList.remove('has-buit');
       el.classList.add('is-gone');
       setTimeout(() => el.remove(), 260);
     }
@@ -240,23 +256,25 @@ window.Binnen = (function () {
       for (const one of things) {
         const up = (one.up || 0) * zoom - me.lift;
         if (!one.isGrab || one.isAway || Math.abs(one.x - me.x) > 46 * zoom || up < -20 || up > 270 * unit) continue;
-        window.Miebux?.touch(one.el, 'straat');
+        if (one.worth) window.Miebux?.earn('straat', one.worth, one.el);
+        else window.Miebux?.touch(one.el, 'straat');
+        one.got?.();
         one.hide();
       }
       const soft = things.find((one) => one.bounce && Math.abs(one.x - me.x) < one.wide * 0.42 * zoom);
       const ground = 0;
-      if (keys.jump && me.lift <= ground && !speed) speed = JUMP;
+      if (keys.jump && me.lift <= ground && !speed) speed = JUMP * power;
       if (speed || me.lift > 0) {
-        speed -= FALL * dt;
+        speed -= FALL * power * dt;
         me.lift += speed * dt;
         if (soft && speed < 0 && me.lift < soft.bounce * zoom && me.lift > soft.bounce * zoom * 0.4) {
-          speed = JUMP * 1.25;
+          speed = JUMP * 1.25 * power;
           soft.el.classList.remove('is-shaking');
           void soft.el.offsetWidth;
           soft.el.classList.add('is-shaking');
         }
         if (me.lift <= 0) me.lift = speed = 0;
-        me.pose = Avatar.move(me.avatar, 'jump', Math.min(1, Math.max(0, 0.5 - speed / JUMP / 2)));
+        me.pose = Avatar.move(me.avatar, 'jump', Math.min(1, Math.max(0, 0.5 - speed / (JUMP * power) / 2)));
       } else if (way) {
         me.step += dt * SPEED * 0.05;
         me.pose = Avatar.move(me.avatar, 'walk', me.step / (Math.PI * 2));
@@ -276,6 +294,7 @@ window.Binnen = (function () {
           if (one.wait <= 0) Object.assign(one, { wait: 2 + Math.random() * 4, goal: width * (0.25 + Math.random() * 0.68) });
         }
       }
+      for (const one of people) if (one.isGuest) one.pose = Avatar.move(one.avatar, 'idle', (one.time += dt) / 2.6);
       room.step?.(dt, api);
       if (isDone) return;
       for (const one of people) draw(one);
@@ -286,18 +305,30 @@ window.Binnen = (function () {
       follow();
       const here = me.lift ? null : near();
       const label = here ? both(value(here.name)) : '';
-      if (hint.label !== label) {
+      const isLoot = Boolean(here && fingers?.canTake(kind, here));
+      if (hint.label !== label || hint.isLoot !== isLoot) {
         hint.label = label;
-        hint.innerHTML = here ? `<b>E</b> ${label}` : '';
+        hint.innerHTML = here ? `<b>E</b> ${label}${isLoot ? ` <b>Q</b> ${both(['Pikken', 'Steal'])}` : ''}` : '';
+        hint.isLoot = isLoot;
+        frame.classList.toggle('has-buit', isLoot); // the hand on a phone
         hint.hidden = !here;
       }
       if (here) hint.style.transform = `translate(${Math.min(Math.max(here.x, 90), width - 90)}px, 0)`;
     }
-    const api = { el, me, things, width, floor: FLOOR, lines, add, say, dig() { digging = 0.8; } };
+    const api = { el, me, chickens, things, width, floor: FLOOR, lines, add, say, dig() { digging = 0.8; }, go,
+      // Somebody else in the room, at place x
+      guest: (look, x, dir = 1) => { const avatar = Avatar.clean(look); return Avatar.layers(avatar).then((parts) => {
+        const one = person(parts, x, avatar);
+        one.dir = dir;
+        one.isGuest = true;
+        place.insertBefore(one.holder, things[0].el); // behind the desk
+        return one;
+      }); } };
+    fingers?.enter(kind, api);
     room.start?.(api, isFromStreet);
     say(me, value(room.hello));
     step(0);
-    return { step, use, fade, remove: () => { isDone = true; el.remove(); }, get isDone() { return isDone; } };
+    return { step, use, steal, fade, quit, remove: () => { isDone = true; frame.classList.remove('has-buit'); el.remove(); }, get isDone() { return isDone; } };
   }
 
   function add(rooms, art, does) {

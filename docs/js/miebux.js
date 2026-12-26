@@ -153,10 +153,12 @@ window.Miebux = (function () {
   }
 
   // ---------- what you see ----------
+  // In the pixel font a 2 looks like an 8 and a 5 like an S, so every amount has its own font
   const STYLE = `
-.miebux-pop{position:fixed;z-index:100000;display:flex;align-items:center;gap:4px;translate:-50% -100%;pointer-events:none;color:#fff;font:600 22px/1 "Pixelify Sans",var(--pixel-font,monospace);text-shadow:0 2px #1d1336,2px 0 #1d1336,-2px 0 #1d1336,0 -2px #1d1336}
+:root{--number-font:"Trebuchet MS",Verdana,Helvetica,Arial,sans-serif}
+.miebux-pop{position:fixed;z-index:100000;display:flex;align-items:center;gap:4px;translate:-50% -100%;pointer-events:none;color:#fff;font:700 21px/1 var(--number-font);text-shadow:0 2px #1d1336,2px 0 #1d1336,-2px 0 #1d1336,0 -2px #1d1336}
 .miebux-pop img{width:20px;height:20px;image-rendering:pixelated}
-.miebux-pill{display:flex;align-items:center;gap:8px;position:relative;flex:none;margin:0 8px 0 auto;padding:0 12px;border:0;background:none;color:#fff;font:600 20px var(--pixel-font);cursor:pointer}
+.miebux-pill{display:flex;align-items:center;gap:8px;position:relative;flex:none;margin:0 8px 0 auto;padding:0 12px;border:0;background:none;color:#fff;font:700 19px var(--number-font);cursor:pointer}
 .miebux-pill:hover{background:var(--dark-purple)}
 .miebux-pill img{width:24px;height:24px;image-rendering:pixelated}
 .miebux-pill.is-ready::after{content:"";position:absolute;top:12px;left:28px;width:10px;height:10px;background:#ff5a4e;box-shadow:0 0 0 2px var(--purple)}
@@ -167,20 +169,23 @@ window.Miebux = (function () {
 .miebux-game img{width:18px;height:18px;image-rendering:pixelated}
 .miebux-panel{width:520px;padding-top:42px;box-sizing:border-box;font:17px/1.45 Helvetica Neue,Helvetica,Arial,sans-serif}
 .miebux-panel h2{display:flex;align-items:center;gap:12px;margin:0;font:600 32px/1 var(--pixel-font)}
+.miebux-panel h2 b{font:700 30px/1 var(--number-font)}
 .miebux-panel h2 img{width:40px;height:40px;image-rendering:pixelated}
 .miebux-panel h3{margin:22px 0 8px;font:600 20px/1.1 var(--pixel-font);color:var(--yellow)}
 .miebux-panel p{margin:8px 0 0;color:#cfc6ee}
 .miebux-panel a{color:var(--yellow)}
 .miebux-card{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0;padding:8px;list-style:none;background:#f3e9cf;color:#1d1336}
-.miebux-card li{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #b7a67c;font:600 18px/1 var(--pixel-font)}
+.miebux-card li{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #b7a67c;font:700 17px/1 var(--number-font)}
 .miebux-card li.is-done{border-style:solid;border-color:#7a5cc0}
 .miebux-card li.is-next{background:#fff;border-color:#ff5a4e}
 .miebux-card li img{width:min(40px,80%);height:auto;image-rendering:pixelated;rotate:-12deg}
 .miebux-card li:nth-child(even) img{rotate:9deg}
 .miebux-stamp{margin-top:10px;padding:10px 18px 12px;border:0;background:var(--yellow);color:#000;font:600 20px/1.1 var(--pixel-font);cursor:pointer}
+.miebux-stamp b{font:700 19px/1 var(--number-font)}
 .miebux-list{margin:0;padding:0;list-style:none}
 .miebux-list li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:5px 0}
-.miebux-list b{font:600 18px/1.3 var(--pixel-font)}
+.miebux-list b{font:700 17px/1.4 var(--number-font)}
+.miebux-list b img{width:16px;height:16px;margin-left:6px;vertical-align:-2px;image-rendering:pixelated}
 .miebux-list i{grid-column:1/-1;height:6px;background:#1d1336}
 .miebux-list i::before{content:"";display:block;width:var(--part);height:100%;background:var(--yellow)}
 @media (min-width:701px) and (max-width:800px){.miebux-pill{margin-right:0;padding:0 8px}.miebux-pill b{display:none}.miebux-pill.is-ready::after{left:24px}}
@@ -245,7 +250,7 @@ window.Miebux = (function () {
 
   const ROWS = [
     ['kijken', ['Dingen aanklikken op de homepage', 'Clicking things on the homepage']],
-    ['spelen', ['Een game spelen', 'Playing a game']],
+    ['spelen', ['Een game spelen (elke halve minuut 1)', 'Playing a game (1 every half minute)']],
     ['straat', ['Zelf over straat lopen (▶)', 'Walking down the street yourself (▶)']],
     ['vinden', ['Verloren voorwerpen terugbrengen', 'Bringing back lost property']],
   ];
@@ -257,14 +262,14 @@ window.Miebux = (function () {
     const next = STAMPS[count % 7];
     const hadFocus = panel.contains(document.activeElement);
     panel.innerHTML = `
-      <h2 id="miebux-title">${coin} ${balance(purse)} ${NAME}</h2>
+      <h2 id="miebux-title">${coin} <b>${balance(purse)}</b> ${NAME}</h2>
       <h3>${both(['Stempelkaart', 'Stamp card'])}</h3>
       <ol class="miebux-card">${STAMPS.map((amount, i) => `<li class="${i < full ? 'is-done' : i === full && !isDone ? 'is-next' : ''}">${i < full ? coin.replace('alt=""', 'alt="✓"') : amount}</li>`).join('')}</ol>
       ${isDone
     ? `<p>${both(full === 7 ? ['Kaart vol! Morgen krijg je een nieuwe.', 'Card full! You get a new one tomorrow.'] : [`Vandaag heb je er al een. Morgen: ${next}.`, `You have one for today. Tomorrow: ${next}.`])}</p>`
-    : `<button type="button" class="miebux-stamp">${both([`Stempel halen: +${next}`, `Get your stamp: +${next}`])}</button><p>${both(['Dag gemist? Geeft niks, je kaart blijft staan.', 'Missed a day? Never mind, your card stays the way it is.'])}</p>`}
-      <h3>${both(['Vandaag verdiend', 'Earned today'])}</h3>
-      <ul class="miebux-list">${ROWS.map(([reason, name]) => `<li><span>${both(name)}</span><b>${done(reason, purse)} / ${CAPS[reason]}</b><i style="--part:${Math.min(100, (100 * done(reason, purse)) / CAPS[reason])}%"></i></li>`).join('')}</ul>
+    : `<button type="button" class="miebux-stamp">${both([`Stempel halen: <b>+${next}</b>`, `Get your stamp: <b>+${next}</b>`])}</button><p>${both(['Dag gemist? Geeft niks, je kaart blijft staan.', 'Missed a day? Never mind, your card stays the way it is.'])}</p>`}
+      <h3>${both([`${NAME} van vandaag`, `${NAME} earned today`])}</h3>
+      <ul class="miebux-list">${ROWS.map(([reason, name]) => `<li><span>${both(name)}</span><b>${done(reason, purse)} / ${CAPS[reason]}${coin}</b><i style="--part:${Math.min(100, (100 * done(reason, purse)) / CAPS[reason])}%"></i></li>`).join('')}</ul>
       <p>${both([`Elke <a href="/prestaties">prestatie</a>: ${PRIZES}, één keer.`, `Every <a href="/prestaties">achievement</a>: ${PRIZES}, once.`])}</p>
       <h3>${both(['Uitgeven', 'Spending'])}</h3>
       <p>${both([`Teken zelf een onderdeel voor je avatar in <a href="/avatar">het pashokje</a>: ${PRICES.draw}.`, `Draw a part for your avatar yourself in <a href="/avatar">the fitting room</a>: ${PRICES.draw}.`])}</p>
