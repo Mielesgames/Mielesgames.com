@@ -5,7 +5,7 @@
 //   await SpelBewaar.put(id, game)
 //   await SpelBewaar.remove(id)
 //
-// Everything that comes out has been through Blokken.clean(). They throw when the browser does not allow it.
+// Everything that comes out has been through Blokken.read(), so an old game still works. They throw when the browser does not allow it.
 window.SpelBewaar = (() => {
   let base = null;
   const open = () => (base ||= new Promise((resolve, reject) => {
@@ -22,9 +22,11 @@ window.SpelBewaar = (() => {
       store.onerror = store.onabort = () => reject(store.error);
     });
   }
-  const read = (one) => ({ ...one, game: Blokken.clean(one.game) });
+  const read = (one) => ({ ...one, game: Blokken.read(one.game) });
+  // One that can not be read (made in a newer tab) stays where it is, and does not take the others with it
+  const readable = (one) => { try { return [read(one)]; } catch { return []; } };
   return {
-    all: async () => (await run('readonly', (store) => store.getAll())).map(read).sort((a, b) => b.time - a.time),
+    all: async () => (await run('readonly', (store) => store.getAll())).flatMap(readable).sort((a, b) => b.time - a.time),
     get: async (id) => { const one = await run('readonly', (store) => store.get(id)); return one ? read(one) : null; },
     put: (id, game) => run('readwrite', (store) => store.put({ id, game, time: Date.now() })),
     remove: (id) => run('readwrite', (store) => store.delete(id)),

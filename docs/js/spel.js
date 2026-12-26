@@ -46,6 +46,7 @@
   const store = { get: (key) => { try { return localStorage.getItem(key); } catch { return null; } }, set: (key, value) => { try { localStorage.setItem(key, value); } catch { /* then not */ } } };
   let isMuted = store.get('spel-stil') === '1';
   let audio = null;
+  Muziek.mute(isMuted);
   function beep(from, to, long, { shape = 'square', loud = 0.05, wait = 0 } = {}) {
     if (isMuted || !audio) return;
     const at = audio.currentTime + wait;
@@ -66,16 +67,49 @@
     key: () => tune(660, 880, 1100), unlock: () => tune(440, 660), door: () => beep(160, 110, 0.2), button: () => beep(700, 500, 0.06), portal: () => beep(900, 300, 0.15, { shape: 'sine', loud: 0.08 }),
     check: () => tune(523, 784), heart: () => tune(660, 990, 1320), gone: () => beep(500, 120, 0.14), hit: () => beep(240, 180, 0.04, { loud: 0.025 }), shoot: () => beep(900, 500, 0.05, { loud: 0.018 }),
     boom: () => beep(140, 40, 0.3, { shape: 'sawtooth', loud: 0.07 }), build: () => tune(330, 494), bite: () => beep(300, 100, 0.25, { shape: 'sawtooth', loud: 0.07 }), push: () => beep(120, 90, 0.09), undo: () => beep(400, 300, 0.06),
-    cut: () => beep(520, 260, 0.09, { loud: 0.03 }), appear: () => beep(300, 620, 0.1, { loud: 0.03 }), poor: () => tune(220, 180), crash: () => beep(120, 60, 0.12, { shape: 'sawtooth', loud: 0.04 }), lap: () => tune(659, 880), count: () => beep(440, 440, 0.15), go: () => beep(880, 880, 0.4), passed: () => beep(300, 200, 0.3),
+    stop: () => tune(330, 247), cut: () => beep(520, 260, 0.09, { loud: 0.03 }), appear: () => beep(300, 620, 0.1, { loud: 0.03 }), poor: () => tune(220, 180), crash: () => beep(120, 60, 0.12, { shape: 'sawtooth', loud: 0.04 }), lap: () => tune(659, 880), count: () => beep(440, 440, 0.15), go: () => beep(880, 880, 0.4), passed: () => beep(300, 200, 0.3),
     won: () => tune(523, 659, 784, 1047, 1319), lost: () => tune(392, 330, 262),
   };
   const TUNES = { ping: SOUNDS.key, good: SOUNDS.check, bad: SOUNDS.hurt, boom: SOUNDS.boom };
 
+  // What the maker of the game made: js/muziek.js
+  let music = null; // in the background
+  let isMusicNew = false; // it begins when you start to play
+  const loops = new Map(); // the blocks that play as long as they have power
+  function playSong(which, more) {
+    const song = game.songs.find(({ id }) => id === which);
+    return song ? Muziek.play(song, more) : null;
+  }
+  function setMusic(which) { music?.stop(); music = playSong(which, { loop: true }); }
+  function quiet() { Muziek.stopAll(); music = null; loops.clear(); }
+  function runTune({ tune: which, song, how: way, from, isOn }) { // the block Sound
+    if (way === 'quiet') return setMusic(0);
+    if (way === 'music') return setMusic(song);
+    if (way === 'loop') {
+      loops.get(from)?.stop();
+      loops.delete(from);
+      const one = isOn && playSong(song, { loop: true });
+      if (one) return void loops.set(from, one);
+      if (!isOn) return;
+    }
+    if (!game.songs.some(({ id }) => id === song)) TUNES[which](); else if (way === 'once') playSong(song);
+  }
+  const NO_OWN = new Set(['hit', 'taken', 'cut', 'appear', 'poor']); // the sound of a thing is for what it is for
+  // Its own sound, or the normal one
+  function sound(kind, sfx = 0) {
+    const mine = { jump: game.jumpSound, hurt: game.hurtSound }[kind] || (NO_OWN.has(kind) ? 0 : sfx);
+    if (mine === -1) return;
+    if (mine && game.songs.some(({ id }) => id === mine)) playSong(mine);
+    else SOUNDS[kind]?.();
+  }
+
   // ---------- what happened, as sound and sparks ----------
   let lastCrash = 0;
-  function react({ kind, x, y, many, color, size, tune: which }) {
+  function react(event) {
+    const { kind, x, y, many, color, size, sfx } = event;
     if (kind === 'crash') { if (g.tick - lastCrash < 20) return; lastCrash = g.tick; }
-    if (kind === 'tune') TUNES[which](); else SOUNDS[kind]?.();
+    if (kind === 'won' || kind === 'lost') quiet();
+    if (kind === 'tune') runTune(event); else sound(kind, sfx);
     if (kind === 'coin') sparks.push({ x, y: y - 0.4, dx: 0, dy: -1.2, life: 1, text: `+${many}`, color: '#ffd84a', size: 20 });
     if (kind === 'poor') sparks.push({ x, y: y - 0.7, dx: 0, dy: -0.8, life: 1, text: SpelBeeld.say(['Te weinig munten', 'Not enough coins']), color: '#ff9b9b', size: 18 });
     if (kind === 'boom') sparks.push({ x, y, dx: 0, dy: 0, life: 1, ring: size, color: '#ff9b3d', fast: 2.5 });
@@ -295,13 +329,14 @@
   const again = (className) => button(both('Opnieuw', 'Again'), className, () => begin(game));
   function pause() {
     isPaused = true;
+    Muziek.hold(true);
     choose(null);
     held.clear();
     letGo();
     over(heading('Pauze', 'Pause'), [howTo()], [
       button(both('Verder', 'Go on'), 'pixel-button', go), again('pixel-button gold'),
       button(hasWires ? both('Draadjes verbergen', 'Hide the wires') : both('Laat de draadjes zien (T)', 'Show the wires (T)'), 'box-link', () => { hasWires = !hasWires; go(); }),
-      button(isMuted ? both('Geluid aan', 'Sound on') : both('Geluid uit', 'Sound off'), 'box-link', () => { isMuted = !isMuted; store.set('spel-stil', isMuted ? '1' : '0'); pause(); }),
+      button(isMuted ? both('Geluid aan', 'Sound on') : both('Geluid uit', 'Sound off'), 'box-link', () => { isMuted = !isMuted; store.set('spel-stil', isMuted ? '1' : '0'); Muziek.mute(isMuted); pause(); }),
       leave(),
     ]);
   }
@@ -314,6 +349,8 @@
   function go() {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
     audio.resume();
+    Muziek.wake();
+    if (isMusicNew) { isMusicNew = false; setMusic(game.music); }
     $('over').hidden = true;
     isPaused = false;
     pressed.clear();
@@ -331,6 +368,8 @@
 
   // ---------- starting and stopping ----------
   function begin(next, isFirst = false) {
+    quiet();
+    isMusicNew = true;
     game = next;
     g = Motor.start(game, { from: how.from });
     reading = null;
@@ -360,6 +399,7 @@
     begin(next, !back);
   }
   function stop() {
+    quiet();
     const { back } = how;
     how = {};
     g = null;

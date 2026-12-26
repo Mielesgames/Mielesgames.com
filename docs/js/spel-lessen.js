@@ -179,6 +179,7 @@ window.Lessen = (() => {
       wire(button, button, 'weg');
     }),
     ways: kit(5, 2, ['Twee deuren', 'Two doors'], ['In de ene, uit de andere.', 'In one, out of the other.'], ({ add }) => { for (const x of [0, 4]) add('portal', x, 0, { h: 2, look: 'door', use: true, pair: 2 }); }),
+    trap: kit(7, 3, ['Vak dat je verplaatst', 'Area that moves you'], ['Wie in het vak komt, staat ineens ergens anders. Het tweede blok kan ook iets anders met de speler doen.', 'Whoever enters the area is suddenly somewhere else. The second block can do other things to the player too.'], ({ add, wire }) => wire(add('zone', 0, 0, { w: 2, h: 3 }), add('hero', 6, 2))),
     portals: kit(5, 2, ['Twee portalen', 'Two portals'], ['Ze horen bij elkaar door hun paar.', 'They belong together by their pair.'], ({ add }) => { add('portal', 0, 0, { h: 2 }); add('portal', 4, 0, { h: 2 }); }),
     ambush: kit(7, 4, ['Vijand als je langskomt', 'Enemy when you come by'], ['Een onzichtbaar vak start een vijandenmaker.', 'An invisible area starts an enemy maker.'], ({ add, wire }) => wire(add('zone', 0, 1, { w: 2, h: 3 }), add('spawner', 6, 3, { count: 1, act: 'chase', color: '#c0392b' }), 'start')),
     beaten: kit(7, 3, ['Winnen als ze weg zijn', 'Win when they are gone'], ['Vijf vijanden achter elkaar. Alles weg is gewonnen.', 'Five enemies in a row. All gone means you win.'], ({ add, wire }) => {

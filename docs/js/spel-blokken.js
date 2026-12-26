@@ -10,6 +10,8 @@ window.Blokken = (() => {
   const num = (standard, min, max, name) => ({ kind: 'number', standard, min, max, name });
   const choice = (options, name) => ({ kind: 'choice', standard: Object.keys(options)[0], options, name });
   const colour = (standard) => ({ kind: 'colour', standard, name: ['Kleur', 'Colour'] });
+  // Something out of game.songs, see muziek.js. 0 is what it does without, and -1 is silence
+  const song = (name, zero = ['Gewoon', 'Normal'], hasNone = false) => ({ kind: 'song', standard: 0, name, zero, hasNone });
   // first: what a new block gets, when that is not what a block in an old file means without it
   const yes = (standard, name, first = standard) => ({ kind: 'yes', standard, first, name });
   const words = (name = ['Tekst', 'Text'], more = {}) => ({ kind: 'text', standard: '', name, ...more });
@@ -78,8 +80,18 @@ window.Blokken = (() => {
     heart: { group: 'spel', sends: true, name: ['Extra leven', 'Extra life'], set: {} },
     light: { group: 'spel', name: ['Lamp', 'Lamp'], ins: power, set: {} },
     show: { group: 'spel', hidden: true, name: ['Laat tekst zien', 'Show text'], ins: power, set: { text: words(), seconds: num(3, 0.5, 30, ['Seconden', 'Seconds']) } },
-    sound: { group: 'spel', hidden: true, name: ['Geluid', 'Sound'], ins: power, set: { tune: choice({ ping: ['Ping', 'Ping'], good: ['Goed', 'Good'], bad: ['Fout', 'Bad'], boom: ['Knal', 'Bang'] }, ['Welk', 'Which']) } },
+    sound: { group: 'spel', hidden: true, name: ['Geluid', 'Sound'], ins: power, set: { how: choice({ once: ['Eén keer', 'Once'], loop: ['Zolang er stroom op staat', 'While it has power'], music: ['Wordt de achtergrondmuziek', 'Becomes the background music'], quiet: ['Stopt de achtergrondmuziek', 'Stops the background music'] }, ['Hoe', 'How']), song: song(['Geluid', 'Sound'], ['Kant-en-klaar', 'Ready-made']), tune: choice({ ping: ['Ping', 'Ping'], good: ['Goed', 'Good'], bad: ['Fout', 'Bad'], boom: ['Knal', 'Bang'] }, ['Welk', 'Which']) } },
     pay: { group: 'spel', hidden: true, name: ['Geef munten', 'Give coins'], ins: power, set: { many: num(10, -9999, 9999, ['Hoeveel', 'How many']) } },
+    hero: { group: 'spel', sends: true, hidden: true, name: ['Doe iets met de speler', 'Do something to the player'], ins: power, set: {
+      does: choice({ move: ['Komt hierheen', 'Comes here'], hurt: ['Raakt levens kwijt', 'Loses lives'], heal: ['Krijgt levens', 'Gets lives'], stop: ['Staat even stil', 'Stands still for a moment'], pace: ['Loopt sneller of langzamer', 'Walks faster or slower'], push: ['Krijgt een duw', 'Gets a push'], safe: ['Kan even niks gebeuren', 'Cannot be hurt for a moment'] }, ['Wat er gebeurt', 'What happens']),
+      touch: yes(false, ['Ook bij aanraken', 'On touch as well']),
+      many: num(1, 1, 99, ['Hoeveel levens', 'How many lives']),
+      back: yes(true, ['Terug naar het begin of het controlepunt', 'Back to the start or the checkpoint']),
+      seconds: num(2, 0.1, 60, ['Seconden', 'Seconds']),
+      pace: num(2, 0.2, 3, ['Hoe snel (1 = gewoon)', 'How fast (1 = normal)']),
+      dx: num(0, -30, 30, ['Duw naar rechts', 'Push to the right']),
+      dy: num(-15, -30, 30, ['Duw naar beneden', 'Push down']),
+    } },
     win: { group: 'spel', hidden: true, name: ['Gewonnen', 'Won'], ins: power, set: {} },
     lose: { group: 'spel', hidden: true, name: ['Verloren', 'Lost'], ins: power, set: {} },
   };
@@ -130,7 +142,8 @@ window.Blokken = (() => {
     heart: ['Een leven erbij.', 'One more life.'],
     light: ['Maakt een donkere game licht.', 'Lights up a dark game.'],
     show: ['Onzichtbaar. Laat even tekst zien als er stroom komt. Het spel gaat door.', 'Invisible. Shows a text for a moment when power comes. The game goes on.'],
-    sound: ['Onzichtbaar. Geluid als er stroom komt.', 'Invisible. A sound when power comes.'],
+    sound: ['Onzichtbaar. Speelt geluid of muziek als er stroom komt. Zelf iets maken kan ook. Hoort het bij een munt, deur of ander ding? Kies het dan daar, bij Geluid.', 'Invisible. Plays a sound or music when power comes. You can make your own. Does it belong to a coin, a door or another thing? Then choose it there, at Sound.'],
+    hero: ['Onzichtbaar. Komt er stroom, dan gebeurt er iets met de speler. Trek er een draadje naartoe van een knop, of van "Is er iemand?". Met "Komt hierheen" zet je dit blok neer waar de speler uit moet komen.', 'Invisible. When power comes, something happens to the player. Run a wire to it from a button, or from "Is somebody there?". With "Comes here" you place this block where the player should end up.'],
     pay: ['Onzichtbaar. Geeft munten als er stroom komt. Onder de 0 kost het munten.', 'Invisible. Gives coins when power comes. Below 0 it costs coins.'],
     win: ['Onzichtbaar. Komt hier stroom, dan is het spel gewonnen.', 'Invisible. When power comes, the game is won.'],
     lose: ['Onzichtbaar. Komt hier stroom, dan is het spel verloren.', 'Invisible. When power comes, the game is lost.'],
@@ -139,9 +152,12 @@ window.Blokken = (() => {
   // You can hide everything you see, except what the game can not do without
   for (const [type, one] of Object.entries(BLOCKS)) if (!one.hidden && !['start', 'enemy', 'racer'].includes(type)) one.set.seen = yes(true, ['Zichtbaar', 'Visible']);
 
+  // The sound of a thing itself
+  for (const type of ['coin', 'key', 'lock', 'heart', 'button', 'note', 'door', 'spring', 'portal', 'check', 'enemy', 'crate', 'spot', 'base']) BLOCKS[type].set.sfx = song(['Geluid', 'Sound'], ['Gewoon', 'Normal'], true);
+
   // Power on 'weg' takes a thing out of the game, on 'komt' it comes (back). With a wire on 'komt' it is not there at first. A wire from a block to itself: it is gone after it was used.
   // Not for the ground, which never changes, and not for what a race counts
-  for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner'].includes(type)) && !['start', 'path', 'racer', 'check'].includes(type)) one.ins = { ...one.ins, komt: ['Tevoorschijn', 'Appear'], weg: ['Weghalen', 'Remove'] };
+  for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner', 'hero'].includes(type)) && !['start', 'path', 'racer', 'check'].includes(type)) one.ins = { ...one.ins, komt: ['Tevoorschijn', 'Appear'], weg: ['Weghalen', 'Remove'] };
 
   // The settings of the whole game
   const GAME = {
@@ -155,6 +171,9 @@ window.Blokken = (() => {
     dark: num(0, 0, 20, ['Hoe ver je ziet in het donker (0 = licht)', 'How far you see in the dark (0 = light)']),
     lives: num(3, 0, 99, ['Levens (0 = oneindig)', 'Lives (0 = endless)']),
     money: num(0, 0, 9999, ['Munten aan het begin', 'Coins at the start']),
+    music: song(['Achtergrondmuziek', 'Background music'], ['Geen', 'None']),
+    jumpSound: song(['Geluid van een sprong', 'Sound of a jump'], ['Gewoon', 'Normal'], true),
+    hurtSound: song(['Geluid als je geraakt wordt', 'Sound when you are hurt'], ['Gewoon', 'Normal'], true),
     w: num(30, 5, 300, ['Breedte', 'Width']),
     h: num(15, 5, 100, ['Hoogte', 'Height']),
   };
@@ -163,6 +182,7 @@ window.Blokken = (() => {
   // ---------- making sure a game is safe and complete: a file can come from anybody ----------
   function cleanValue({ kind, standard, min, max, options, long }, value) {
     if (kind === 'number') return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : standard;
+    if (kind === 'song') return Number.isInteger(value) && value >= -1 && value < 10000 ? value : standard;
     if (kind === 'yes') return typeof value === 'boolean' ? value : standard;
     if (kind === 'choice') return typeof value === 'string' && Object.hasOwn(options, value) ? value : standard;
     if (kind === 'colour') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : standard;
@@ -171,12 +191,33 @@ window.Blokken = (() => {
   }
   const whole = (value, min, max) => (Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : min);
 
+  // The number of the format, in every game and at the front of a .mggame. Up by one when the site that is online gets something new
+  // in a file (a block, a setting), or when something starts to mean something else. An older page then says that it is too old,
+  // instead of quietly losing what it does not know.
+  // UPGRADES: what has to change in a game of that number to get to the next one. Nothing, when there is only more: what a file does
+  // not have gets its standard value. So never change a standard without a line here. Never remove a line: an old file goes through all of them.
+  // Test it with scripts/oude-spellen/controleer.mjs
+  const VERSION = 2;
+  const UPGRADES = {
+    1: (old) => old, // 2 has more: the block "Do something to the player", and music and sounds
+  };
+  // For everything that was kept: a file, or a game in this browser. After this it is a game of now
+  function read(input) {
+    if (!input || typeof input !== 'object') throw new Error('no game');
+    let version = Number.isInteger(input.version) && input.version > 0 ? input.version : 1; // the first files had no number
+    if (version > VERSION) throw new Error('newer');
+    for (; version < VERSION; version += 1) input = UPGRADES[version](input);
+    return clean(input);
+  }
+
+  // For a game of now
   function clean(input) {
     if (!input || typeof input !== 'object') throw new Error('no game');
-    const game = Object.fromEntries(Object.entries(GAME).map(([key, setting]) => [key, cleanValue(setting, input[key])]));
+    const game = { version: VERSION, ...Object.fromEntries(Object.entries(GAME).map(([key, setting]) => [key, cleanValue(setting, input[key])])) };
     game.w = Math.round(game.w);
     game.h = Math.min(Math.round(game.h), Math.floor(MAX.cells / game.w));
     game.lives = Math.round(game.lives);
+    game.songs = Muziek.clean(input.songs);
     game.blocks = [];
     const ids = new Map();
     for (const one of (Array.isArray(input.blocks) ? input.blocks : []).slice(0, MAX.blocks)) {
@@ -197,5 +238,5 @@ window.Blokken = (() => {
 
   const fresh = (type) => Object.fromEntries(Object.entries(BLOCKS[type].set).map(([key, { standard, first = standard }]) => [key, first])); // the settings of a new block
 
-  return { BLOCKS, GROUPS, GAME, HELP, MAX, clean, cleanValue, fresh };
+  return { BLOCKS, GROUPS, GAME, HELP, MAX, VERSION, read, clean, cleanValue, fresh };
 })();

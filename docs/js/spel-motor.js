@@ -58,7 +58,7 @@ window.Motor = (() => {
       game, tick: 0, state: 'play', money: game.money, lives: game.lives || Infinity, keys: {}, events: [], says: null, reads: null,
       things, enemies: [], shots: [], flow: null, past: [], moves: 0,
       wait: game.control === 'car' ? 3 : 0, lap: 0, seen: {}, place: 0, isLit: false,
-      player: { w: size[0], h: size[1], x: 0, y: 0, vx: 0, vy: 0, dir: 1, angle: (first.angle * Math.PI) / 180, speed: 0, ground: -1, isDown: false, air: 9, asked: 9, safe: 0, walked: 0, isMoving: false, point: 0, round: 0, port: false, isClimbing: false, to: null, clock: 0 },
+      player: { w: size[0], h: size[1], x: 0, y: 0, vx: 0, vy: 0, dir: 1, angle: (first.angle * Math.PI) / 180, speed: 0, ground: -1, isDown: false, air: 9, asked: 9, safe: 0, walked: 0, isMoving: false, point: 0, round: 0, port: false, isClimbing: false, to: null, push: null, clock: 0, stuck: 0, pace: 1, paceLeft: 0, fling: 0, isFlung: false },
       fixed: { cells, w, h, at, wires, count, routes, random, solids: [], crates: [], hasHunters: false, coins: things.filter(({ type }) => type === 'coin').length, checks: things.filter(({ type }) => type === 'check').length, laps: things.find(({ type }) => type === 'finish')?.laps || 1 },
     };
     g.back = from || middle(first);
@@ -97,7 +97,7 @@ window.Motor = (() => {
 
   const wired = (g, i, input) => (g.fixed.count[`${i}:${input}`] || 0) > 0;
   const powered = (g, i, input, standard) => (wired(g, i, input) ? g.things[i].ins[input] > 0 : standard);
-  const happen = (g, kind, thing, more) => g.events.push({ kind, ...(thing ? middle(thing) : {}), ...more });
+  const happen = (g, kind, thing, more) => g.events.push({ kind, ...(thing ? middle(thing) : {}), ...(thing?.sfx ? { sfx: thing.sfx } : {}), ...more });
   function placePlayer(g) {
     const p = g.player;
     p.x = g.back.x - p.w / 2;
@@ -109,17 +109,42 @@ window.Motor = (() => {
     g.state = state;
     happen(g, state);
   }
-  function hurt(g) {
+  function hurt(g, { many = 1, back = true } = {}) {
     if (g.player.safe > 0 || g.state !== 'play') return;
     happen(g, 'hurt', g.player);
-    g.lives -= 1;
+    g.lives = Math.max(0, g.lives - many);
     if (g.lives <= 0) return end(g, 'lost');
-    placePlayer(g);
+    if (back) { landPush(g); placePlayer(g); g.player.stuck = 0; }
     g.player.safe = 1.5;
   }
+  // Halfway a step with a crate: the crate goes where it was going
+  function landPush(g) {
+    const { push } = g.player;
+    if (push) [g.things[push.thing].x, g.things[push.thing].y] = push.to;
+    g.player.push = null;
+  }
+  // The block "Do something to the player"
+  const HERO = {
+    move(g, b) {
+      const p = g.player;
+      landPush(g);
+      Object.assign(p, { x: b.x + b.w / 2 - p.w / 2, y: isSide(g) ? b.y + b.h - p.h : b.y + b.h / 2 - p.h / 2, vx: 0, vy: 0, speed: 0, to: null, isClimbing: false, isDown: false, port: true });
+      happen(g, 'portal', p);
+    },
+    hurt: (g, b) => hurt(g, b),
+    heal(g, b) { g.lives += b.many; happen(g, 'heart', g.player); },
+    stop(g, b) { Object.assign(g.player, { stuck: b.seconds, vx: 0, speed: 0 }); happen(g, 'stop', g.player); },
+    pace(g, b) { Object.assign(g.player, { pace: b.pace, paceLeft: b.seconds }); happen(g, 'check', g.player); },
+    push(g, b) {
+      Object.assign(g.player, { vx: b.dx, vy: b.dy, fling: 0.3, isJump: false, isClimbing: false });
+      happen(g, 'spring', g.player);
+    },
+    safe(g, b) { g.player.safe = Math.max(g.player.safe, b.seconds); happen(g, 'check', g.player); },
+  };
+  const paceOf = (p) => (p.paceLeft > 0 ? p.pace : 1);
   function earn(g, many, thing) {
     g.money = Math.max(0, g.money + many);
-    if (thing) happen(g, 'coin', thing, { many });
+    if (thing) happen(g, 'coin', thing, { many, sfx: thing.type === 'coin' ? thing.sfx : 0 });
   }
 
   // ---------- walls ----------
@@ -354,8 +379,23 @@ window.Motor = (() => {
       case 'heart': if (isTouched) { g.lives += 1; take('heart'); } break;
       case 'light': b.isOn = powered(g, i, 'aan', true); if (b.isOn) g.isLit = true; break;
       case 'show': if (rises(b, 'aan') || (!wired(g, i, 'aan') && g.tick === 1)) g.says = { text: b.text, until: g.tick + b.seconds * 60 }; break;
-      case 'sound': if (rises(b, 'aan')) happen(g, 'tune', null, { tune: b.tune }); break;
+      case 'sound': {
+        const isOn = powered(g, i, 'aan', false);
+        const more = { tune: b.tune, song: b.song, how: b.how, from: i };
+        if (rises(b, 'aan')) happen(g, 'tune', null, { ...more, isOn: true });
+        else if (b.isOn && !isOn && b.how === 'loop') happen(g, 'tune', null, { ...more, isOn: false });
+        b.isOn = isOn;
+        break;
+      }
       case 'pay': if (rises(b, 'aan')) earn(g, b.many * rises(b, 'aan')); break;
+      case 'hero': {
+        const isIn = b.touch && b.does !== 'move' && isPressed(g, b, 'player');
+        // Whoever stays in it is hurt again and again, just like with spikes
+        if (rises(b, 'aan') || (isIn && (!b.isIn || b.does === 'hurt'))) { HERO[b.does](g, b); pulse(g, b); }
+        b.isIn = isIn;
+        b.on = b.until > g.tick;
+        break;
+      }
       case 'win': if (b.ins.aan > 0) end(g, 'won'); break;
       case 'lose': if (b.ins.aan > 0) end(g, 'lost'); break;
       default:
@@ -443,7 +483,7 @@ window.Motor = (() => {
     const id = (g.lastEnemy = (g.lastEnemy || 0) + 1);
     const at = middle(b);
     const y = isSide(g) && b.act !== 'path' ? b.y + b.h - size : at.y - size / 2;
-    g.enemies.push({ id, from: b.id, x: at.x - size / 2, y, w: size, h: size, act: b.act, speed: b.speed, health: b.health, most: b.health, reward: b.reward, route: b.route, color: b.color, dir: -1, vy: 0, point: 0, cold: 0, gone_: 0, to: null, homeX: at.x, isDown: false });
+    g.enemies.push({ id, from: b.id, x: at.x - size / 2, y, w: size, h: size, act: b.act, speed: b.speed, health: b.health, most: b.health, reward: b.reward, sfx: b.sfx, route: b.route, color: b.color, dir: -1, vy: 0, point: 0, cold: 0, gone_: 0, to: null, homeX: at.x, isDown: false });
   }
   function harm(g, one, damage) {
     one.health -= damage;
@@ -580,7 +620,9 @@ window.Motor = (() => {
     p.air += DT;
 
     const isIce = p.isOnIce;
-    p.vx = toward(p.vx, wants * (isWet ? 4 : 6.5), DT * (isIce ? 7 : p.isDown ? 60 : 40));
+    if (p.fling <= 0 && p.isDown) p.isFlung = false;
+    if (p.fling > 0) p.isFlung = true;
+    if (!p.isFlung || wants) p.vx = toward(p.vx, wants * (isWet ? 4 : 6.5) * paceOf(p), DT * (isIce ? 7 : p.isDown ? 60 : 40));
     if (wants) p.dir = Math.sign(wants);
 
     const hasLadder = (body | cellAt(g, middle(p).x, p.y + p.h - 0.05)) & LADDER;
@@ -618,9 +660,10 @@ window.Motor = (() => {
     const size = Math.hypot(x, y);
     if (size > 1) { x /= size; y /= size; }
     const body = cellAt(g, middle(p).x, middle(p).y);
-    const speed = 5 * (body & (MUD | WATER) ? 0.5 : 1);
-    p.vx = toward(p.vx, x * speed, 60 * DT);
-    p.vy = toward(p.vy, y * speed, 60 * DT);
+    const speed = 5 * (body & (MUD | WATER) ? 0.5 : 1) * paceOf(p);
+    const grip = p.fling > 0 ? 10 : 60;
+    p.vx = toward(p.vx, x * speed, grip * DT);
+    p.vy = toward(p.vy, y * speed, grip * DT);
     if (Math.abs(x) > 0.1) p.dir = Math.sign(x);
     // Around the corner: whoever walks just next to an opening slides into it
     const bumpX = slide(g, p, 'x', p.vx * DT, { canPush: true });
@@ -668,7 +711,7 @@ window.Motor = (() => {
   function stepTop(g, input) {
     const p = g.player;
     if (p.to) {
-      p.clock = Math.min(1, p.clock + DT / STEP_TIME);
+      p.clock = Math.min(1, p.clock + (DT / STEP_TIME) * paceOf(p));
       const go = (body, [x, y], [toX, toY]) => { body.x = x + (toX - x) * p.clock; body.y = y + (toY - y) * p.clock; };
       go(p, p.fromAt, p.to);
       if (p.push) go(g.things[p.push.thing], p.push.from, p.push.to);
@@ -727,7 +770,7 @@ window.Motor = (() => {
       gas = Math.abs(away) > 2 ? 0.4 : 1;
     }
     const isRough = Boolean(cellAt(g, middle(p).x, middle(p).y) & (MUD | WATER));
-    const most = isRough ? 3.6 : 10;
+    const most = (isRough ? 3.6 : 10) * paceOf(p);
     const goal = gas > 0 ? most * gas : gas < 0 ? -3 : 0;
     p.speed = toward(p.speed, goal, DT * (gas < 0 && p.speed > 0 ? 18 : isRough && p.speed > most ? 22 : gas ? 7 : 5));
     p.angle += turn * DT * 3.3 * clamp(p.speed / 3, -1, 1);
@@ -793,11 +836,11 @@ window.Motor = (() => {
       const at = middle(there);
       const goal = { ...one, x: at.x - one.w / 2, y: isSide(g) ? there.y + there.h - one.h : at.y - one.h / 2 };
       if (g.game.control === 'step' && g.fixed.crates.some((i) => g.things[i] !== one && meets(g.things[i], goal, 0.2))) continue;
-      happen(g, 'portal', one);
+      happen(g, 'portal', one, { sfx: here.sfx });
       one.x = goal.x;
       one.y = goal.y;
       one.port = true;
-      happen(g, 'portal', one);
+      happen(g, 'portal', one, { sfx: -1 }); // only what you see
     }
   }
   function dropCrates(g) {
@@ -821,6 +864,9 @@ window.Motor = (() => {
       g.reads = null;
     }
     g.tick += 1;
+    const hero = g.player;
+    for (const key of ['stuck', 'paceLeft', 'fling']) hero[key] = Math.max(0, hero[key] - DT);
+    if (hero.stuck > 0) input = { click: input.click, undo: input.undo };
     if (g.wait > 0) {
       const last = Math.ceil(g.wait);
       g.wait -= DT;

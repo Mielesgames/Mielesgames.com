@@ -14,7 +14,7 @@ window.Spelmaker = (() => {
   const isPhone = () => matchMedia('(max-width: 900px)').matches;
 
   // Blocks that become bigger when you drag. The others are put down once for every cell you pass
-  const WIDE = new Set(['wall', 'ice', 'lava', 'water', 'ladder', 'mud', 'road', 'sign', 'lift', 'belt', 'door', 'wind', 'button', 'zone', 'note', 'spikes', 'finish', 'check', 'base', 'portal', 'lock', 'spring']);
+  const WIDE = new Set(['wall', 'ice', 'lava', 'water', 'ladder', 'mud', 'road', 'sign', 'lift', 'belt', 'door', 'wind', 'button', 'zone', 'note', 'spikes', 'finish', 'check', 'base', 'portal', 'lock', 'spring', 'hero']);
   const isCell = (b) => Boolean(BLOCKS[b.type].cell);
   // The size after one click, when that is not one cell
   function sizeOf(type) {
@@ -30,11 +30,21 @@ window.Spelmaker = (() => {
   // Settings that mean nothing in this game
   const HIDDEN = {
     gravity: () => game.control !== 'jump',
+    jumpSound: () => game.control !== 'jump',
+    hurtSound: () => game.control === 'mouse',
+    song: (b) => b.how === 'quiet',
+    tune: (b) => b.song > 0 || (b.how !== 'once' && b.how !== 'loop'),
     laps: () => game.control !== 'car',
     place: () => game.control !== 'car',
     angle: () => game.control !== 'car',
     use: () => game.control === 'mouse',
-    touch: () => game.control === 'mouse',
+    touch: (b) => game.control === 'mouse' || b.does === 'move',
+    many: (b) => b.type === 'hero' && !['hurt', 'heal'].includes(b.does),
+    back: (b) => b.type === 'hero' && !['hurt'].includes(b.does),
+    seconds: (b) => b.type === 'hero' && !['stop', 'pace', 'safe'].includes(b.does),
+    pace: (b) => b.type === 'hero' && !['pace'].includes(b.does),
+    dx: (b) => b.type === 'hero' && !['push'].includes(b.does),
+    dy: (b) => b.type === 'hero' && !['push'].includes(b.does),
     tap: (b) => b.type === 'button' && game.control === 'mouse',
     route: (b) => b.act && b.act !== 'path',
     damage: (b) => b.type === 'turret' && b.at === 'player',
@@ -73,6 +83,7 @@ window.Spelmaker = (() => {
       <button type="button" id="maker-undo" aria-label="Ongedaan maken / Undo" title="Ctrl+Z">↶</button>
       <button type="button" id="maker-redo" aria-label="Opnieuw doen / Redo" title="Ctrl+Y">↷</button>
       <button type="button" id="maker-tips"></button>
+      <button type="button" id="maker-sound">♪ ${both('Muziek', 'Music')}</button>
       <button type="button" id="maker-help">${both('Uitleg', 'Help')}</button>
       <button type="button" id="maker-file">${both('Als bestand', 'As a file')}</button>
       <button type="button" id="maker-try" class="maker-go">▶ ${both('Proberen', 'Try it')}</button>
@@ -105,6 +116,31 @@ window.Spelmaker = (() => {
       dialog.onclose = () => { canvas.focus({ preventScroll: true }); resolve(answer); };
       dialog.showModal();
     });
+  }
+
+  // ---------- music and sounds: spel-muziek.js ----------
+  const SOUND_KEYS = Object.entries(GAME).filter(([, { kind }]) => kind === 'song').map(([key]) => key);
+  let depth = 0; // where undo stops in that window
+  const sounds = SpelMuziek({
+    el,
+    songs: () => game.songs,
+    change: (songs, key) => change({ ...game, songs }, key),
+    undo: () => { if (past.length <= depth) return false; undo(); return true; },
+    uses: (one) => SOUND_KEYS.filter((key) => game[key] === one).length + game.blocks.filter((b) => b.sfx === one || b.song === one).length,
+    isMusic: (one) => game.music === one,
+    setMusic: (one) => change({ ...game, music: one }),
+    remove(one) {
+      const without = (b) => (b.sfx === one || b.song === one ? { ...b, ...(b.sfx === one ? { sfx: 0 } : {}), ...(b.song === one ? { song: 0 } : {}) } : b);
+      change({ ...game, ...Object.fromEntries(SOUND_KEYS.filter((key) => game[key] === one).map((key) => [key, 0])), songs: game.songs.filter((song) => song.id !== one), blocks: game.blocks.map(without) });
+    },
+  });
+  root.append(sounds.dialog);
+  async function openSounds(which) {
+    depth = past.length;
+    const chosen = await sounds.open(which);
+    $('maker-panel').dataset.for = '';
+    showPanel();
+    return chosen;
   }
 
   // ---------- changing the game ----------
@@ -191,7 +227,7 @@ window.Spelmaker = (() => {
       const name = BLOCKS[b.type].name;
       if ((b.act === 'path' || b.type === 'racer') && !routes.has(b.route)) add(`${name[0]}: route ${b.route} heeft nog geen punten. Klik op het blok en dan op Teken de route.`, `${name[1]}: route ${b.route} has no points yet. Click the block and then Draw the route.`, b);
       if (['note', 'sign', 'show'].includes(b.type) && isEmpty(b.text)) add(`${name[0]}: er staat nog geen tekst in.`, `${name[1]}: there is no text in it yet.`, b);
-      if (['and', 'or', 'memory', 'counter', 'random', 'win', 'lose', 'pay', 'sound'].includes(b.type) && !into.has(b.id)) add(`${name[0]}: er komt nog geen draadje in, dus er gebeurt niks.`, `${name[1]}: no wire goes in yet, so nothing happens.`, b);
+      if (['and', 'or', 'memory', 'counter', 'random', 'win', 'lose', 'pay', 'sound', 'hero'].includes(b.type) && !into.has(b.id) && !(b.touch && b.does !== 'move')) add(`${name[0]}: er komt nog geen draadje in, dus er gebeurt niks.`, `${name[1]}: no wire goes in yet, so nothing happens.`, b);
       if (['button', 'zone', 'timer'].includes(b.type) && !from.has(b.id)) add(`${name[0]}: er gaat nog geen draadje uit, dus hij doet niks.`, `${name[1]}: no wire comes out yet, so it does nothing.`, b);
       if (['door', 'button', 'note'].includes(b.type) && !((b.touch || b.use) && game.control !== 'mouse') && !b.tap && !(b.type === 'button' && game.control === 'mouse') && !(b.power && into.has(b.id))) add(`${name[0]}: zo gaat hij nooit ${b.type === 'button' ? 'aan' : 'open'}. Vink iets aan, of trek er een draadje naartoe.`, `${name[1]}: this way it never ${b.type === 'button' ? 'turns on' : 'opens'}. Tick something, or run a wire to it.`, b);
       if (b.type === 'lock' && !game.blocks.some((one) => one.type === 'key' && one.color === b.color)) add('Slot: er is geen sleutel met deze kleur.', 'Lock: there is no key of this colour.', b);
@@ -304,6 +340,23 @@ window.Spelmaker = (() => {
       input.addEventListener('change', () => give(input.checked));
       label.classList.add('is-yes');
       label.prepend(input);
+    } else if (setting.kind === 'song') {
+      const input = el('select');
+      const isThere = game.songs.some((one) => one.id === value);
+      input.add(new Option(say(setting.zero), 0, false, !isThere && value !== -1));
+      if (setting.hasNone) input.add(new Option(say(['Geen geluid', 'No sound']), -1, false, value === -1));
+      for (const one of game.songs) input.add(new Option(`${sounds.iconOf(one)} ${sounds.nameOf(one)}`, one.id, false, one.id === value));
+      input.add(new Option(say(['+ Zelf maken…', '+ Make your own…']), 'new'));
+      input.addEventListener('change', async () => {
+        if (input.value !== 'new') { give(Number(input.value)); return showPanel(); }
+        const before = new Set(game.songs.map((one) => one.id));
+        const made = await openSounds('new');
+        if (made && !before.has(made)) { give(made); showPanel(); }
+      });
+      const row = el('div', 'maker-song');
+      row.append(input);
+      if (isThere) { const open = button('✎', '', () => openSounds(value)); open.setAttribute('aria-label', say(['Veranderen', 'Change'])); row.append(open); }
+      label.append(row);
     } else if (setting.kind === 'colour') {
       const input = el('input');
       Object.assign(input, { type: 'color', value });
@@ -799,7 +852,7 @@ window.Spelmaker = (() => {
 
   // ---------- keys ----------
   addEventListener('keydown', (event) => {
-    if (root.hidden || $('maker-dialog').open || event.target.matches('input:not([type="checkbox"]), textarea, select')) return;
+    if (root.hidden || $('maker-dialog').open || sounds.dialog.open || event.target.matches('input:not([type="checkbox"]), textarea, select')) return;
     const isCtrl = event.ctrlKey || event.metaKey;
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     const key = event.key.toLowerCase();
@@ -928,7 +981,7 @@ window.Spelmaker = (() => {
     ];
     return ask(both('Zo maak je een game', 'How to make a game'), lines.map((words) => el('p', '', both(...words))), [[null, both('Aan de slag', "Let's go"), 'pixel-button']]);
   }
-  for (const [name, action] of Object.entries({ back: leave, undo, redo, tips: showProblems, help, try: () => tryIt(), file: () => Spellendoos.save(game, fileName(game)), set: () => root.classList.toggle('has-panel') })) $(`maker-${name}`).addEventListener('click', action);
+  for (const [name, action] of Object.entries({ back: leave, undo, redo, tips: showProblems, sound: () => openSounds(), help, try: () => tryIt(), file: () => Spellendoos.save(game, fileName(game)), set: () => root.classList.toggle('has-panel') })) $(`maker-${name}`).addEventListener('click', action);
   for (const one of root.querySelectorAll('[data-tool]')) one.addEventListener('click', () => setTool(one.dataset.tool));
   for (const one of root.querySelectorAll('[data-zoom]')) one.addEventListener('click', () => { if (one.dataset.zoom === 'fit') fit(); else zoomBy(Number(one.dataset.zoom)); });
 

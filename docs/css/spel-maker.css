@@ -372,6 +372,145 @@
 }
 
 /* A small screen: the blocks are a strip at the bottom, and the settings slide over it */
+/* ---------- music and sounds: js/spel-muziek.js ---------- */
+.maker-song {
+    display: flex;
+    gap: 6px;
+}
+
+.maker-song select {
+    flex: 1;
+    min-width: 0;
+}
+
+.maker-music {
+    width: min(980px, calc(100vw - 24px));
+}
+
+.maker .maker-music > .maker-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: block;
+}
+
+.maker-music[open] {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 0 18px;
+    align-content: start;
+}
+
+.maker-music > h2 {
+    grid-column: 1 / -1;
+}
+
+.music-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.maker .music-list button {
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.music-body {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    min-width: 0;
+}
+
+.music-body h3,
+.maker-dialog .music-body p {
+    margin: 0;
+}
+
+.music-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.music-row > input {
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+.music-row input,
+.music-settings select {
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 2px solid #6d5a9e;
+    border-radius: 8px;
+    background: #1c1230;
+    color: white;
+    font: 16px Helvetica, Arial, sans-serif;
+}
+
+.maker .music-play {
+    min-width: 118px;
+    background: var(--yellow);
+    color: black;
+}
+
+.music-layers i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 7px;
+    border: 2px solid #120b24;
+    border-radius: 50%;
+}
+
+.music-grid {
+    display: block;
+    width: 100%;
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.music-settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px 18px;
+}
+
+.music-slider {
+    display: grid;
+    gap: 5px;
+    align-content: start;
+}
+
+.music-slider input {
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    accent-color: #c4cd26;
+}
+
+@media (max-width: 700px) {
+    .maker-music[open] {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .music-list {
+        flex-flow: row wrap;
+    }
+
+    .maker .music-list button {
+        max-width: 48%;
+    }
+}
+
 @media (max-width: 900px) {
     .maker {
         grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);

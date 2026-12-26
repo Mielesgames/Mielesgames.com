@@ -153,6 +153,9 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 | `docs/js/spel-beeld.js` | What every block looks like |
 | `docs/js/spel.js`, `docs/css/spel.css` | The page: menu, keys, fingers, sound, towers and the end screen |
 | `docs/js/spel-maker.js`, `docs/css/spel-maker.css` | The editor: blocks, wires, settings, undo, a list of things to check, and trying the game right away |
+| `scripts/oude-spellen/` | Games made by older versions of the site, and `controleer.mjs`, which checks that they still open with everything in them. Run it when the format of a .mggame changes (`VERSION` in `spel-blokken.js`) |
+| `docs/js/muziek.js` | Music and sounds that a visitor makes for a game: only numbers in the file, the browser makes the sound. Also `compose()`, which makes a new song itself |
+| `docs/js/spel-muziek.js` | The window in the editor to make them: a grid of notes, and sliders for a sound effect |
 | `docs/js/spel-bewaar.js` | The games of a visitor, in this browser (IndexedDB) |
 | `docs/js/spel-lessen.js` | The start of a new game for every kind (`fresh`), six tiny lessons (`lessons`) and ready-made pieces for the editor (`kits`) |
 | `docs/js/spel-voorbeelden.js` | Five example games of five kinds: a platformer, a maze, a race, a puzzle and tower defence |

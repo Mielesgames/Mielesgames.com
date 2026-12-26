@@ -694,7 +694,7 @@ window.SpelBeeld = (() => {
   }
 
   // ---------- the plan: what the editor shows on top of the game ----------
-  const SIGNS = { zone: '👁', empty: '👻', purse: '👛', counter: '🔢', timer: '⏰', and: ['EN', 'AND'], or: ['OF', 'OR'], not: ['NIET', 'NOT'], random: '🎲', memory: '🧠', spawner: '👾', show: '💬', sound: '🔊', pay: '💰', win: '🏆', lose: '💔' };
+  const SIGNS = { zone: '👁', empty: '👻', purse: '👛', counter: '🔢', timer: '⏰', and: ['EN', 'AND'], or: ['OF', 'OR'], not: ['NIET', 'NOT'], random: '🎲', memory: '🧠', spawner: '👾', show: '💬', hero: '🧍', sound: '🔊', pay: '💰', win: '🏆', lose: '💔' };
   const TINTS = { merken: '#bfe3ff', denken: '#ffe49a', leven: '#e3c4ff', spel: '#c9f0b8' };
   const heart = (b) => [(b.x + b.w / 2) * U, (b.y + b.h / 2) * U];
   function plan(c, g, picked) {
@@ -940,6 +940,7 @@ window.SpelBeeld = (() => {
       darkness(c, g, view, Math.round(width), Math.round(height), ratio);
       c.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, -view.x * U * view.scale * ratio, -view.y * U * view.scale * ratio);
     }
+    if (hasPlayer && g.player.stuck > 0 && control !== 'mouse') last.push(() => letters(c, '💫', (g.player.x + g.player.w / 2) * U, g.player.y * U - 12 + Math.sin(time * 8) * 3, 24));
     for (const later of last) later();
     if (wires) drawWires(c, g, time);
     return { scale: view.scale * U, x: view.x, y: view.y };
