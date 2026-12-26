@@ -27,6 +27,7 @@
     out.append(...children);
     return out;
   }
+  const safe = (name) => name.replace(/[&<>"]/g, '');
   function button(label, action, className = '') {
     const out = el('button', className, label);
     out.type = 'button';
@@ -188,6 +189,16 @@
       role.isYes ? sure(['Toch niet meer', 'Not any more'], answer(false)) : button(['Ja, dat mag', 'Yes, that is fine'], answer(true)));
   }
 
+  // Games that friends sent
+  function giftBox({ gifts }) {
+    const link = el('a', '', ['Naar de Spellendoos', 'To the Game box']);
+    link.href = '/spel';
+    return el('section', 'friends-box', '',
+      el('h2', '', ['Gekregen', 'For you']),
+      el('ul', 'friends-list', '', ...gifts.map(({ name, from }) => el('li', '', '', el('b', '', name || 'Game'), el('small', '', [`van ${safe(from)}`, `from ${safe(from)}`])))),
+      el('p', '', '', link));
+  }
+
   let shown = '';
   function showMe(me) {
     shown = JSON.stringify(me);
@@ -210,6 +221,7 @@
           if (isNew) toast('🤝', both(['Nieuwe vriend!', 'New friend!']), result.me.friends.find((one) => !me.friends.some((old) => old.id === one.id)).name.replace(/[&<>"]/g, ''));
           else tell(['Gevraagd! Nu moet de ander nog ja zeggen.', 'Asked! Now the other one has to say yes.']);
         }, ['Vragen', 'Ask'], { name: 'code', maxLength: 12, placeholder: 'ABCD-EFGH' })),
+      ...(me.gifts?.length ? [giftBox(me)] : []),
       ...(me.role ? [roleBox(me)] : []),
       el('section', 'friends-box', '',
         ...list(['Wil je vriend zijn', 'Wants to be your friend'], me.asked.map((one) => el('li', '', '', face(one.avatar), el('b', '', one.name), button(['Ja', 'Yes'], change('ja', { id: one.id })), button(['Nee', 'No'], change('nee', { id: one.id }), 'friends-small')))),
@@ -220,8 +232,8 @@
         el('summary', '', ['Mijn account', 'My account']),
         form(['Andere naam', 'Another name'], async (name) => showMe((await ask('naam', { name })).me), ['Bewaren', 'Save'], { name: 'nickname', minLength: 2, maxLength: 20 }),
         el('p', '', me.isDiscord
-          ? ['We bewaren je naam, je avatars en tekeningen, je prestaties, je Miebux, je wormpjestuin, je Discord-nummer en wie je vrienden zijn. Meer niet.', 'We keep your name, your avatars and drawings, your achievements, your Miebux, your worm garden, your Discord number and who your friends are. Nothing else.']
-          : ['We bewaren je bijnaam, je avatars en tekeningen, je prestaties, je Miebux, je wormpjestuin en wie je vrienden zijn. Meer niet. Heb je je herstelcode nog? Zonder die code kun je na het uitloggen niet meer terug.', 'We keep your nickname, your avatars and drawings, your achievements, your Miebux, your worm garden and who your friends are. Nothing else. Do you still have your recovery code? Without it you cannot get back in after logging out.']),
+          ? ['We bewaren je naam, je avatars en tekeningen, je prestaties, je Miebux, je wormpjestuin, je Discord-nummer, wie je vrienden zijn en games die je naar een vriend stuurt, tot die ze weghaalt. Meer niet.', 'We keep your name, your avatars and drawings, your achievements, your Miebux, your worm garden, your Discord number, who your friends are, and games you send to a friend, until they remove them. Nothing else.']
+          : ['We bewaren je bijnaam, je avatars en tekeningen, je prestaties, je Miebux, je wormpjestuin, wie je vrienden zijn en games die je naar een vriend stuurt, tot die ze weghaalt. Meer niet. Heb je je herstelcode nog? Zonder die code kun je na het uitloggen niet meer terug.', 'We keep your nickname, your avatars and drawings, your achievements, your Miebux, your worm garden, who your friends are, and games you send to a friend, until they remove them. Nothing else. Do you still have your recovery code? Without it you cannot get back in after logging out.']),
         el('div', 'friends-buttons', '',
           sure(['Uitloggen', 'Log out'], async () => { await ask('uit'); logout(); }),
           sure(['Account verwijderen', 'Delete account'], async () => { await ask('weg'); window.Miebux?.forget(); logout(); tell(['Alles is weg. Tot ziens!', 'Everything is gone. Goodbye!']); }))),

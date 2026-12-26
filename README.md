@@ -156,6 +156,7 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 | `scripts/oude-spellen/` | Games made by older versions of the site, and `controleer.mjs`, which checks that they still open with everything in them. Run it when the format of a .mggame changes (`VERSION` in `spel-blokken.js`) |
 | `docs/js/muziek.js` | Music and sounds that a visitor makes for a game: only numbers in the file, the browser makes the sound. Also `compose()`, which makes a new song itself |
 | `docs/js/spel-muziek.js` | The window in the editor to make them: a grid of notes, and sliders for a sound effect |
+| `docs/js/spel-post.js` | Sending a game to a friend of `/vrienden`, and the games you got. The server keeps one until the friend removes it (table `gifts` in `server/src/leden.js`) |
 | `docs/js/spel-bewaar.js` | The games of a visitor, in this browser (IndexedDB) |
 | `docs/js/spel-lessen.js` | The start of a new game for every kind (`fresh`), six tiny lessons (`lessons`) and ready-made pieces for the editor (`kits`) |
 | `docs/js/spel-voorbeelden.js` | Five example games of five kinds: a platformer, a maze, a race, a puzzle and tower defence |

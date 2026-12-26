@@ -17,6 +17,7 @@ import { cleanPurse, mergePurses } from './miebux.js';
 const DAY = 86400000;
 const SESSION = 180 * DAY;
 const MOST_FRIENDS = 100;
+const MOST_GIFTS = 20; // games that wait for one member
 const MOST_DRAWINGS = 60; // the same as Avatar.drawings.MAX
 const ROLES = ['bart', 'max', 'pejoe', 'tomsom']; // the owner is 'mieles'. See docs/js/figuren.js
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32, without I, O, 0 and 1
@@ -55,6 +56,8 @@ export class Leden extends DurableObject {
       CREATE TABLE IF NOT EXISTS gardens (member TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS drawings (member TEXT NOT NULL, id TEXT NOT NULL, changed INTEGER NOT NULL, isGone INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (member, id));
       CREATE TABLE IF NOT EXISTS purses (member TEXT PRIMARY KEY, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS gifts (id TEXT PRIMARY KEY, sender TEXT NOT NULL, receiver TEXT NOT NULL, name TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS gifts_receiver ON gifts (receiver);
     `);
     // Later than the rest: the profile picture
     if (!this.one("SELECT 1 AS yes FROM pragma_table_info('members') WHERE name = 'avatar'")) this.sql.exec('ALTER TABLE members ADD COLUMN avatar TEXT');
@@ -120,6 +123,27 @@ export class Leden extends DurableObject {
     return { ...me, friends: Object.fromEntries(friends.map((one) => [one.id, one.name])) };
   }
 
+  areFriends(a, b) {
+    return Boolean(this.one('SELECT 1 AS yes FROM friends WHERE isFriend = 1 AND ((asker = ?1 AND other = ?2) OR (asker = ?2 AND other = ?1))', a, b));
+  }
+
+  // ---------- games you send to a friend: docs/js/spel-post.js ----------
+  // A .mggame as text, only for the friend who gets it. There is never code in one, and the site checks everything in it when it opens
+  gifts(id) {
+    return this.sql.exec('SELECT g.id, g.name, g.at, m.name AS "from" FROM gifts g JOIN members m ON m.id = g.sender WHERE g.receiver = ? ORDER BY g.at DESC', id).toArray();
+  }
+  sendGift(id, input) {
+    const to = String(input.to);
+    if (!this.areFriends(id, to)) return wrong('friend', 403);
+    if (this.isTooMuch(`stuur ${id}`, 40)) return wrong('slow', 429);
+    if (typeof input.data !== 'string' || !/^TUdHT[A-Za-z0-9+/]+={0,2}$/.test(input.data)) return wrong('input'); // it begins with MGGM
+    const name = (typeof input.name === 'string' ? input.name : '').replace(/\p{Cc}/gu, ' ').trim().slice(0, 60);
+    if (name) this.sql.exec('DELETE FROM gifts WHERE sender = ? AND receiver = ? AND name = ?', id, to, name); // a newer one of the same game
+    if (this.one('SELECT COUNT(*) AS n FROM gifts WHERE receiver = ?', to).n >= MOST_GIFTS) return wrong('full');
+    this.sql.exec('INSERT INTO gifts VALUES (?, ?, ?, ?, ?, ?)', crypto.randomUUID(), id, to, name, Date.now(), input.data);
+    return answer({});
+  }
+
   // ---------- members ----------
   make(name, { recovery = null, discord = null }) {
     const member = { id: crypto.randomUUID(), name, code: random(8) };
@@ -152,7 +176,8 @@ export class Leden extends DurableObject {
       role: roleOf(id) || (isOwner ? { role: 'mieles', isYes: false } : null),
       friends: friends.map((one) => ({ ...picture(one), isOnline: Date.now() - (this.seen.get(one.id) || 0) < 150000, ...(isOwner && { role: roleOf(one.id) }) })),
       asked: this.sql.exec('SELECT m.id, m.name, m.avatar FROM friends f JOIN members m ON m.id = f.asker WHERE f.other = ? AND f.isFriend = 0', id).toArray().map(picture),
-      // Not the name: you only see that when the other says yes
+      // waiting: not the name, you only see that when the other says yes
+      gifts: this.gifts(id),
       waiting: this.sql.exec('SELECT m.id, m.code FROM friends f JOIN members m ON m.id = f.other WHERE f.asker = ? AND f.isFriend = 0', id).toArray().map((one) => ({ id: one.id, code: groups(one.code) })),
     };
   }
@@ -267,6 +292,7 @@ export class Leden extends DurableObject {
       this.sql.exec('DELETE FROM gardens WHERE member = ?', me);
       this.sql.exec('DELETE FROM purses WHERE member = ?', me);
       this.sql.exec('DELETE FROM drawings WHERE member = ?', me);
+      this.sql.exec('DELETE FROM gifts WHERE sender = ?1 OR receiver = ?1', me);
       this.sql.exec('DELETE FROM sessions WHERE member = ?', me);
       this.sql.exec('DELETE FROM members WHERE id = ?', me);
       this.seen.delete(me);
@@ -277,6 +303,12 @@ export class Leden extends DurableObject {
     if (what === 'tuin') return this.garden(me, input);
     if (what === 'miebux') return this.purse(me, input);
     if (what === 'tekening') return this.drawing(me, input);
+    if (what === 'stuur') return this.sendGift(me, input);
+    if (what === 'post') return answer(input.id ? { data: this.one('SELECT data FROM gifts WHERE id = ? AND receiver = ?', String(input.id), me)?.data || null } : { list: this.gifts(me) });
+    if (what === 'postweg') {
+      this.sql.exec('DELETE FROM gifts WHERE id = ? AND receiver = ?', String(input.id), me);
+      return answer({});
+    }
     if (what === 'tekeningen') return answer({ list: this.sql.exec('SELECT id, changed FROM drawings WHERE member = ?', me).toArray() });
     if (what === 'naam') {
       const name = cleanName(input.name);
@@ -303,6 +335,7 @@ export class Leden extends DurableObject {
       this.sql.exec('UPDATE friends SET isFriend = 1 WHERE asker = ? AND other = ?', String(input.id), me);
     } else if (what === 'nee') { // no, not any more, or never mind
       this.sql.exec('DELETE FROM friends WHERE (asker = ?1 AND other = ?2) OR (asker = ?2 AND other = ?1)', String(input.id), me);
+      this.sql.exec('DELETE FROM gifts WHERE (sender = ?1 AND receiver = ?2) OR (sender = ?2 AND receiver = ?1)', String(input.id), me);
       if (this.isOwner(me)) this.sql.exec('DELETE FROM roles WHERE member = ? AND member != ?', String(input.id), me);
       else if (this.isOwner(String(input.id))) this.sql.exec('DELETE FROM roles WHERE member = ?', me);
     } else if (what === 'rol') { // the owner: this friend is Pejoe. Empty: not any more
@@ -310,7 +343,7 @@ export class Leden extends DurableObject {
       const role = input.role || '';
       if (!this.isOwner(me) || other === me) return wrong('what', 403);
       if (role && !ROLES.includes(role)) return wrong('what');
-      if (!this.one('SELECT 1 AS yes FROM friends WHERE isFriend = 1 AND ((asker = ?1 AND other = ?2) OR (asker = ?2 AND other = ?1))', other, me)) return wrong('what', 403);
+      if (!this.areFriends(other, me)) return wrong('what', 403);
       if ((this.one('SELECT role FROM roles WHERE member = ?', other)?.role || '') !== role) this.setRole(role, other, false); // he has to say yes to this one
     } else if (what === 'toon') { // may everybody see my avatar on the homepage?
       if (this.isOwner(me)) this.setRole('mieles', me, input.yes === true);

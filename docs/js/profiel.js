@@ -151,12 +151,25 @@ window.Profiel = (function () {
     prizeTimer = setTimeout(() => meetPrizes().catch(() => {}), 1500);
   });
 
+  // ---------- a game from a friend: js/spel-post.js shows it ----------
+  async function meetPost() {
+    if (!token || !window.Eggs || window.Eggs.preview) return;
+    const { read, write, toast } = window.Eggs;
+    const { list } = await ask('post');
+    const seen = read('mieles-post', []);
+    const [one, ...more] = list.filter(({ id }) => !seen.includes(id));
+    write('mieles-post', list.map(({ id }) => id));
+    if (!one) return;
+    const plain = (text) => text.replace(/[&<>"]/g, '');
+    toast('🎁', both([`Een game van ${plain(one.from)}`, `A game from ${plain(one.from)}`]), more.length ? both([`En nog ${more.length} andere. Klik om te spelen.`, `And ${more.length} more. Click to play.`]) : `${plain(one.name)} ${both(['Klik om te spelen.', 'Click to play.'])}`, '/spel');
+  }
+
   const both = (line) => window.Eggs.both(line);
   let meeting = null;
   let metAt = 0;
   function sync() { // never fails: next time better
     metAt = Date.now();
-    meeting ||= Promise.all([meetDrawings().catch(() => {}), meet().catch(() => {}), meetPrizes().catch(() => {})]).finally(() => { meeting = null; });
+    meeting ||= Promise.all([meetDrawings().catch(() => {}), meet().catch(() => {}), meetPrizes().catch(() => {}), meetPost().catch(() => {})]).finally(() => { meeting = null; });
     return meeting;
   }
   addEventListener('load', sync);

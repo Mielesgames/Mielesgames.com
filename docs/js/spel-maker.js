@@ -85,7 +85,7 @@ window.Spelmaker = (() => {
       <button type="button" id="maker-tips"></button>
       <button type="button" id="maker-sound">♪ ${both('Muziek', 'Music')}</button>
       <button type="button" id="maker-help">${both('Uitleg', 'Help')}</button>
-      <button type="button" id="maker-file">${both('Als bestand', 'As a file')}</button>
+      <button type="button" id="maker-share">${both('Delen', 'Share')}</button>
       <button type="button" id="maker-try" class="maker-go">▶ ${both('Proberen', 'Try it')}</button>
     </header>
     <nav class="maker-blocks" id="maker-blocks"></nav>
@@ -852,7 +852,7 @@ window.Spelmaker = (() => {
 
   // ---------- keys ----------
   addEventListener('keydown', (event) => {
-    if (root.hidden || $('maker-dialog').open || sounds.dialog.open || event.target.matches('input:not([type="checkbox"]), textarea, select')) return;
+    if (root.hidden || document.querySelector('dialog[open]') || event.target.matches('input:not([type="checkbox"]), textarea, select')) return;
     const isCtrl = event.ctrlKey || event.metaKey;
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     const key = event.key.toLowerCase();
@@ -981,7 +981,7 @@ window.Spelmaker = (() => {
     ];
     return ask(both('Zo maak je een game', 'How to make a game'), lines.map((words) => el('p', '', both(...words))), [[null, both('Aan de slag', "Let's go"), 'pixel-button']]);
   }
-  for (const [name, action] of Object.entries({ back: leave, undo, redo, tips: showProblems, sound: () => openSounds(), help, try: () => tryIt(), file: () => Spellendoos.save(game, fileName(game)), set: () => root.classList.toggle('has-panel') })) $(`maker-${name}`).addEventListener('click', action);
+  for (const [name, action] of Object.entries({ back: leave, undo, redo, tips: showProblems, sound: () => openSounds(), help, try: () => tryIt(), share: () => SpelPost.share(game, fileName(game)), set: () => root.classList.toggle('has-panel') })) $(`maker-${name}`).addEventListener('click', action);
   for (const one of root.querySelectorAll('[data-tool]')) one.addEventListener('click', () => setTool(one.dataset.tool));
   for (const one of root.querySelectorAll('[data-zoom]')) one.addEventListener('click', () => { if (one.dataset.zoom === 'fit') fit(); else zoomBy(Number(one.dataset.zoom)); });
 
@@ -1013,7 +1013,7 @@ window.Spelmaker = (() => {
       return Spellendoos.card(mine, Lessen.fresh[['jump', 'walk', 'step', 'car', 'mouse'].indexOf(mine.control)].kind, [
         button(both('Bewerken', 'Edit'), 'pixel-button', () => open(mine, one)),
         button(both('Spelen', 'Play'), 'box-link', () => Spellendoos.play(mine)),
-        button(both('Bewaar als .mggame', 'Save as .mggame'), 'box-link', () => Spellendoos.save(mine, fileName(mine))),
+        button(both('Delen', 'Share'), 'box-link', () => SpelPost.share(mine, fileName(mine))),
         gone,
       ]);
     }));
@@ -1023,5 +1023,5 @@ window.Spelmaker = (() => {
   const [, asked] = location.hash.match(/^#maken-([\w-]+)$/) || []; // a refresh goes on where you were
   if (asked) SpelBewaar.get(asked).then((one) => { if (one) open(one.game, asked); }).catch(() => {});
 
-  return { open, now: () => ({ game, picked: [...picked], view, tool, id }) }; // now() is to look at in the console
+  return { open, showMine, now: () => ({ game, picked: [...picked], view, tool, id }) }; // now() is to look at in the console
 })();
