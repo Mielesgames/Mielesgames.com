@@ -155,6 +155,8 @@ window.Lessen = (() => {
   const kit = (w, h, name, help, fill) => ({ name, help, w, h, make: () => { const { blocks, wires } = make({ w: Math.max(5, w), h: Math.max(5, h) }, fill); return { blocks, wires }; } });
   const kits = {
     door: kit(6, 3, ['Knop opent deur', 'Button opens door'], ['De deur is open zolang er iets op de knop staat.', 'The door is open while something is on the button.'], ({ add, wire }) => wire(add('button', 0, 2), add('door', 5, 0, { h: 3 }), 'open')),
+    dash: kit(4, 1, ['Toets voor een sprintje', 'Key for a dash'], ['Druk op F, en je krijgt een duw naar rechts. Daarna moet je twee tellen wachten.', 'Press F, and you get a push to the right. Then you have to wait two seconds.'], ({ add, wire }) => wire(add('press', 0, 0, { key: 'F', icon: 'i3', text: ['Sprintje', 'Dash'], wait: 2 }), add('hero', 3, 0, { does: 'push', dx: 16, dy: -3 }))),
+    laser: kit(4, 1, ['Toets om te schieten', 'Key to shoot'], ['Druk op F voor een laser, lopend of met de auto. In het tweede blok kies je wat je schiet, en hoe ver.', 'Press F for a laser, on foot or in the car. In the second block you choose what you shoot, and how far.'], ({ add, wire }) => wire(add('press', 0, 0, { key: 'F', icon: 'i3', text: ['Schieten', 'Shoot'], mode: 'repeat', wait: 0.3 }), add('hero', 3, 0, { does: 'shoot' }))),
     two: kit(8, 4, ['Twee knoppen, één deur', 'Two buttons, one door'], ['Alleen open als allebei de knoppen aan zijn.', 'Only open when both buttons are on.'], ({ add, wire }) => {
       const all = add('and', 4, 0);
       for (const x of [0, 3]) wire(add('button', x, 3, { mode: 'once' }), all);

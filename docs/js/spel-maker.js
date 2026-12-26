@@ -45,9 +45,13 @@ window.Spelmaker = (() => {
     pace: (b) => b.type === 'hero' && !['pace'].includes(b.does),
     dx: (b) => b.type === 'hero' && !['push'].includes(b.does),
     dy: (b) => b.type === 'hero' && !['push'].includes(b.does),
+    ammo: (b) => b.does !== 'shoot',
+    range: (b) => b.type === 'hero' && b.does !== 'shoot',
+    color: (b) => b.type === 'hero' && (b.does !== 'shoot' || !['laser', 'ball'].includes(b.ammo)),
     tap: (b) => b.type === 'button' && game.control === 'mouse',
     route: (b) => b.act && b.act !== 'path',
-    damage: (b) => b.type === 'turret' && b.at === 'player',
+    damage: (b) => (b.type === 'turret' && b.at === 'player') || (b.type === 'hero' && b.does !== 'shoot'),
+    shot: () => game.control === 'mouse',
   };
 
   let game = null;
@@ -228,8 +232,8 @@ window.Spelmaker = (() => {
       if ((b.act === 'path' || b.type === 'racer') && !routes.has(b.route)) add(`${name[0]}: route ${b.route} heeft nog geen punten. Klik op het blok en dan op Teken de route.`, `${name[1]}: route ${b.route} has no points yet. Click the block and then Draw the route.`, b);
       if (['note', 'sign', 'show'].includes(b.type) && isEmpty(b.text)) add(`${name[0]}: er staat nog geen tekst in.`, `${name[1]}: there is no text in it yet.`, b);
       if (['and', 'or', 'memory', 'counter', 'random', 'win', 'lose', 'pay', 'sound', 'hero'].includes(b.type) && !into.has(b.id) && !(b.touch && b.does !== 'move')) add(`${name[0]}: er komt nog geen draadje in, dus er gebeurt niks.`, `${name[1]}: no wire goes in yet, so nothing happens.`, b);
-      if (['button', 'zone', 'timer'].includes(b.type) && !from.has(b.id)) add(`${name[0]}: er gaat nog geen draadje uit, dus hij doet niks.`, `${name[1]}: no wire comes out yet, so it does nothing.`, b);
-      if (['door', 'button', 'note'].includes(b.type) && !((b.touch || b.use) && game.control !== 'mouse') && !b.tap && !(b.type === 'button' && game.control === 'mouse') && !(b.power && into.has(b.id))) add(`${name[0]}: zo gaat hij nooit ${b.type === 'button' ? 'aan' : 'open'}. Vink iets aan, of trek er een draadje naartoe.`, `${name[1]}: this way it never ${b.type === 'button' ? 'turns on' : 'opens'}. Tick something, or run a wire to it.`, b);
+      if (['button', 'zone', 'timer', 'press'].includes(b.type) && !from.has(b.id)) add(`${name[0]}: er gaat nog geen draadje uit, dus hij doet niks.`, `${name[1]}: no wire comes out yet, so it does nothing.`, b);
+      if (['door', 'button', 'note'].includes(b.type) && !((b.touch || b.use) && game.control !== 'mouse') && !b.tap && !b.shot && !(b.type === 'button' && game.control === 'mouse') && !(b.power && into.has(b.id))) add(`${name[0]}: zo gaat hij nooit ${b.type === 'button' ? 'aan' : 'open'}. Vink iets aan, of trek er een draadje naartoe.`, `${name[1]}: this way it never ${b.type === 'button' ? 'turns on' : 'opens'}. Tick something, or run a wire to it.`, b);
       if (b.type === 'lock' && !game.blocks.some((one) => one.type === 'key' && one.color === b.color)) add('Slot: er is geen sleutel met deze kleur.', 'Lock: there is no key of this colour.', b);
       if (b.type === 'portal' && !game.blocks.some((one) => one !== b && one.type === 'portal' && one.pair === b.pair)) add('Portaal: het tweede portaal van dit paar is er nog niet.', 'Portal: the second portal of this pair is not there yet.', b);
     }
@@ -329,6 +333,19 @@ window.Spelmaker = (() => {
       input.addEventListener(late ? 'change' : 'input', () => { if (input.value !== '') give(Number(input.value)); });
       input.addEventListener('change', () => { input.value = input.value === '' ? value : Blokken.cleanValue(setting, Number(input.value)); });
       label.append(input);
+    } else if (setting.isIcons) {
+      const box = el('div', 'maker-field-one', `<span>${both(...setting.name)}</span>`);
+      const all = el('div', 'maker-icons');
+      for (const [key, words] of Object.entries(setting.options)) {
+        const one = button(say(words), '', () => {
+          give(key);
+          for (const other of all.children) other.setAttribute('aria-pressed', other === one);
+        });
+        one.setAttribute('aria-pressed', key === value);
+        all.append(one);
+      }
+      box.append(all);
+      return box;
     } else if (setting.kind === 'choice') {
       const input = el('select');
       for (const [key, words] of Object.entries(setting.options)) input.add(new Option(say(words), key, false, key === value));

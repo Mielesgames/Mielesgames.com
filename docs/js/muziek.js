@@ -8,6 +8,7 @@
 //   Muziek.wake()                      // after a click: before that a browser does not allow sound
 //   const one = Muziek.play(song, { loop: true });  one.stop();  one.update(song);  one.step()
 //   Muziek.hold(true)                  // everything waits, until hold(false)
+//   Muziek.compose()                 // a new song, or compose('spooky') for one of the MOODS
 //   Muziek.clean(list)                 // safe and complete, also from a file of somebody else
 window.Muziek = (() => {
   const LAYERS = {
@@ -299,42 +300,133 @@ window.Muziek = (() => {
   }
 
   // ---------- a surprise ----------
-  // A song that fits together: chords, a bass below it, a melody that comes back, and drums
-  const MOODS = {
-    happy: { name: ['Vrolijk', 'Happy'], scale: 'major', tempo: [120, 150], chords: [[0, 4, 5, 3], [0, 3, 4, 3], [0, 5, 3, 4]], lead: 'beep', bass: [0, 6, 8, 14], kick: [0, 8], snare: [4, 12], hat: [2, 6, 10, 14], busy: 0.62 },
-    tense: { name: ['Spannend', 'Tense'], scale: 'minor', tempo: [100, 135], chords: [[0, 0, 5, 4], [0, 5, 6, 4], [0, 3, 0, 4]], lead: 'string', bass: [0, 2, 4, 6, 8, 10, 12, 14], kick: [0, 6, 8], snare: [12], hat: [0, 4, 8, 12], busy: 0.45 },
-    calm: { name: ['Rustig', 'Calm'], scale: 'major', tempo: [70, 90], chords: [[0, 3, 0, 4], [0, 5, 3, 4], [3, 0, 4, 0]], lead: 'flute', bass: [0, 8], kick: [], snare: [], hat: [], busy: 0.35 },
+  // A new song every time, that still fits together: chords, a bass and an accompaniment made of those chords, drums, and a
+  // melody of a small idea that comes back. A mood says what can be chosen. Everything in it is a number of a step (16 in a
+  // bar) or a degree: 0 is the note the song is about, 2 and 4 make a chord with it.
+  const BASSES = { // [step, degree above the chord, octaves up, length]
+    pulse: [[0, 0, 0, 5], [6, 0, 0, 2], [8, 0, 0, 5], [14, 4, 0, 2]],
+    long: [[0, 0, 0, 7], [8, 4, 0, 7]],
+    eighths: [0, 2, 4, 6, 8, 10, 12, 14].map((at) => [at, 0, 0, 2]),
+    octaves: [0, 2, 4, 6, 8, 10, 12, 14].map((at, i) => [at, 0, i % 2, 1]),
+    off: [2, 6, 10, 14].map((at) => [at, 0, 0, 2]),
+    walk: [[0, 0, 0, 3], [4, 2, 0, 3], [8, 4, 0, 3], [12, 5, 0, 3]],
+    gallop: [0, 4, 8, 12].flatMap((at) => [[at, 0, 0, 2], [at + 2, 0, 0, 1], [at + 3, 0, 0, 1]]),
+    funk: [[0, 0, 0, 2], [3, 0, 1, 1], [6, 0, 0, 2], [10, 4, 0, 1], [11, 6, 0, 1], [14, 0, 1, 1]],
+    bounce: [[0, 0, 0, 2], [4, 4, 0, 2], [8, 0, 0, 2], [12, 4, 0, 2]],
   };
-  function compose(mood, random = Math.random) {
+  const [KICK, SNARE, CLAP, HAT, OPEN, LOW_TOM, HIGH_TOM, CRASH] = DRUMS.keys();
+  const EIGHTHS = [0, 2, 4, 6, 8, 10, 12, 14];
+  const GROOVES = {
+    pop: { [KICK]: [0, 8], [SNARE]: [4, 12], [HAT]: [2, 6, 10, 14] },
+    rock: { [KICK]: [0, 6, 8], [SNARE]: [4, 12], [HAT]: EIGHTHS },
+    four: { [KICK]: [0, 4, 8, 12], [CLAP]: [4, 12], [OPEN]: [2, 6, 10, 14] },
+    half: { [KICK]: [0, 6], [SNARE]: [8], [HAT]: [0, 4, 8, 12] },
+    march: { [KICK]: [0, 8], [SNARE]: [4, 6, 7, 12, 14], [HAT]: [0, 4, 8, 12] },
+    funk: { [KICK]: [0, 3, 10], [SNARE]: [4, 12], [HAT]: [...EIGHTHS, 7, 15] },
+    tribal: { [KICK]: [0, 8], [LOW_TOM]: [3, 6, 11], [HIGH_TOM]: [4, 14], [HAT]: [2, 10] },
+    fast: { [KICK]: [0, 2, 8, 10], [SNARE]: [4, 12], [HAT]: EIGHTHS },
+    soft: { [KICK]: [0], [HAT]: [4, 8, 12] },
+    none: {},
+  };
+  const FILLS = [
+    [[12, SNARE], [13, SNARE], [14, HIGH_TOM], [15, LOW_TOM]], [[13, HIGH_TOM], [14, HIGH_TOM], [15, LOW_TOM]], [[14, SNARE], [15, SNARE]], [[10, HIGH_TOM], [12, HIGH_TOM], [14, LOW_TOM]], [[14, OPEN]],
+  ];
+  const BACKINGS = { // [step, which notes of the chord, length]
+    slow: [[0, [0], 4], [4, [2], 4], [8, [4], 4], [12, [2], 4]],
+    up: [[0, [0], 2], [2, [2], 2], [4, [4], 2], [6, [7], 2], [8, [4], 2], [10, [2], 2], [12, [4], 2], [14, [2], 2]],
+    skip: [[0, [0], 2], [3, [2], 2], [6, [4], 2], [8, [0], 2], [11, [2], 2], [14, [4], 2]],
+    stabs: [[4, [0, 2, 4], 1], [12, [0, 2, 4], 1]],
+    off: [2, 6, 10, 14].map((at) => [at, [0, 2, 4], 1]),
+    pad: [[0, [0, 2, 4], 15]],
+    echo: [[2, [4], 2], [6, [2], 2], [10, [4], 2], [14, [0], 2]],
+    none: [],
+  };
+  const MAJOR = [[0, 4, 5, 3], [0, 3, 4, 3], [0, 5, 3, 4], [0, 3, 0, 4], [5, 3, 0, 4], [0, 2, 3, 4], [3, 4, 0, 5]];
+  const MINOR = [[0, 5, 2, 6], [0, 0, 5, 4], [0, 5, 6, 4], [0, 3, 0, 4], [0, 6, 5, 6], [0, 2, 6, 5], [0, 3, 5, 4]];
+  // busy: how many notes. off: how often between the beats. dark: the chord on 4 wants to go home more
+  const MOODS = {
+    happy: { name: ['Vrolijk', 'Happy'], scale: 'major', tempo: [115, 150], chords: MAJOR, leads: ['beep', 'flute', 'bell'], basses: ['pulse', 'bounce', 'octaves', 'walk'], grooves: ['pop', 'rock', 'four'], backings: ['slow', 'up', 'skip', 'stabs', 'off'], busy: 0.6, off: 0.35 },
+    adventure: { name: ['Avontuur', 'Adventure'], scale: 'major', tempo: [108, 138], chords: MAJOR, leads: ['string', 'beep', 'flute'], basses: ['gallop', 'eighths', 'walk', 'pulse'], grooves: ['march', 'rock', 'tribal'], backings: ['slow', 'up', 'pad', 'stabs'], busy: 0.45, off: 0.2 },
+    calm: { name: ['Rustig', 'Calm'], scale: 'major', tempo: [66, 92], chords: MAJOR, leads: ['flute', 'bell', 'string'], basses: ['long', 'long', 'pulse', 'walk'], grooves: ['none', 'none', 'soft'], backings: ['slow', 'echo', 'pad'], busy: 0.3, off: 0.1 },
+    funky: { name: ['Swingend', 'Funky'], scale: 'minor', tempo: [92, 116], chords: MINOR, leads: ['beep', 'string', 'bell'], basses: ['funk', 'octaves', 'pulse'], grooves: ['funk', 'funk', 'pop'], backings: ['off', 'stabs', 'skip', 'none'], busy: 0.5, off: 0.6 },
+    party: { name: ['Feest', 'Party'], scale: 'minor', tempo: [120, 134], chords: MINOR, leads: ['beep', 'string'], basses: ['off', 'octaves', 'eighths'], grooves: ['four'], backings: ['off', 'up', 'skip', 'pad'], busy: 0.6, off: 0.45 },
+    tense: { name: ['Spannend', 'Tense'], scale: 'minor', tempo: [98, 132], chords: MINOR, leads: ['string', 'beep', 'flute'], basses: ['eighths', 'pulse', 'gallop'], grooves: ['half', 'tribal', 'rock'], backings: ['none', 'up', 'echo', 'pad'], busy: 0.45, off: 0.3, dark: true },
+    spooky: { name: ['Spookachtig', 'Spooky'], scale: 'minor', tempo: [68, 96], chords: MINOR, leads: ['bell', 'flute'], basses: ['long', 'bounce'], grooves: ['none', 'soft', 'half'], backings: ['echo', 'slow', 'skip', 'none'], busy: 0.35, off: 0.3, dark: true },
+    boss: { name: ['Eindbaas', 'Final boss'], scale: 'minor', tempo: [142, 172], chords: MINOR, leads: ['string', 'beep'], basses: ['gallop', 'eighths', 'octaves'], grooves: ['fast', 'rock'], backings: ['up', 'stabs', 'none', 'pad'], busy: 0.6, off: 0.35, dark: true },
+  };
+  function compose(mood = null, random = Math.random) {
     const pick = (list) => list[Math.floor(random() * list.length)];
-    const { scale, tempo, chords, lead, bass, kick, snare, hat, busy } = MOODS[mood];
+    mood ||= pick(Object.keys(MOODS));
+    const { scale, tempo, chords, leads, basses, grooves, backings, busy, off, dark } = MOODS[mood];
     const root = Math.floor(random() * 8);
-    const { notes } = SCALES[scale];
-    const pitch = (degree, octave) => 12 * (octave + Math.floor(degree / 7)) + root + notes[((degree % 7) + 7) % 7];
-    const fits = (one) => { while (one > HIGH) one -= 12; while (one < LOW) one += 12; return one; };
     const layers = Object.fromEntries(Object.keys(LAYERS).map((key) => [key, []]));
-    const chosen = pick(chords);
-    // When the melody has a note: one rhythm for bar 1 and 3, another for 2 and 4
-    const rhythm = () => { const list = [0]; for (let at = 2; at < BAR; at += 2) if (random() < (at % 4 ? busy : busy + 0.25)) list.push(at); return list; };
-    const rhythms = [rhythm(), rhythm()];
-    const steps_ = [0, 1].map(() => Array.from({ length: 8 }, () => pick([-1, -1, 0, 1, 1, 2]))); // how the melody goes on, so it comes back
-    chosen.forEach((chord, bar) => {
-      const from = bar * BAR;
-      for (const at of bass) layers.bass.push([from + at, fits(pitch(chord, 4) + (at === 14 && random() < 0.5 ? 12 : 0)), mood === 'calm' ? 7 : 2]);
-      const beats = rhythms[bar % 2];
-      let degree = chord + pick([0, 2, 4]);
-      beats.forEach((at, i) => {
-        const end = beats[i + 1] ?? BAR;
-        if (i) degree += steps_[bar % 2][i];
-        if (at % 8 === 0 && ![0, 2, 4].includes((((degree - chord) % 7) + 7) % 7)) degree += 1; // on the beat a note of the chord
-        if (bar === 3 && i === beats.length - 1) degree = 7; // it comes home
-        layers[lead].push([from + at, fits(pitch(degree, 5)), Math.max(1, Math.min(end - at, mood === 'calm' ? 6 : 3))]);
+    const used = new Set();
+    const add = (layer, step, pitch, long) => { // the same note twice is only louder
+      const key = [layer, step, pitch].join();
+      if (!used.has(key)) layers[layer].push([step, pitch, long]);
+      used.add(key);
+    };
+    const { notes } = SCALES[scale];
+    const mod = (degree) => ((degree % 7) + 7) % 7;
+    const pitch = (degree, octave, chord) => 12 * (octave + Math.floor(degree / 7)) + root + notes[mod(degree)] + (dark && chord === 4 && mod(degree) === 6 ? 1 : 0);
+    const fits = (one) => { while (one > HIGH) one -= 12; while (one < LOW) one += 12; return one; };
+
+    // The parts: one of 4 bars, or two, and then the second one sounds different
+    const lead = pick(leads);
+    const others = ['bell', 'flute', 'beep', 'string'].filter((one) => one !== lead);
+    const backing = pick(backings);
+    const makePart = () => ({ chords: pick(chords), bass: pick(basses), groove: pick(grooves), backing: pick(backings), lead, by: pick(others), form: pick(['AABA', 'ABAB', 'ABAC', 'AABC']), ideas: {} });
+    const parts = [{ ...makePart(), backing }];
+    if (random() < 0.45) parts.push(random() < 0.5 ? { ...makePart(), lead: pick(leads) } : { ...parts[0], chords: pick(chords), form: pick(['AABA', 'ABAC']), ideas: {}, backing: pick(backings) });
+
+    // An idea for the melody: when there is a note, and how far it goes up or down from the last one
+    function idea() {
+      const beats = [];
+      for (let at = 0; at < BAR; at += 2) {
+        const chance = at === 0 ? 0.88 : at % 8 === 0 ? 0.75 : at % 4 === 0 ? busy + 0.2 : busy * (0.4 + off);
+        if (random() < chance) beats.push(at);
+        else if (random() < off * 0.15) beats.push(at + 1);
+      }
+      if (beats.length < 2) beats.splice(0, beats.length, 0, 6, 8);
+      let before = 0;
+      const moves = beats.map(() => {
+        const move = Math.abs(before) > 2 ? -Math.sign(before) : pick([-1, -1, 1, 1, 1, -2, 2, 0, 3, -3, 4]); // after a big jump a step back
+        before = move;
+        return move;
       });
-      if (mood !== 'tense') [0, 2, 4, 2].forEach((up, i) => layers.bell.push([from + i * 4 + (mood === 'calm' ? 2 : 0), fits(pitch(chord + up, 5)), 2]));
-      for (const [row, list] of [[0, kick], [1, snare], [3, hat]]) for (const at of list) layers.drums.push([from + at, row, 1]);
-      if (bar === 3 && kick.length) for (const [at, row] of [[13, 6], [14, 6], [15, 5]]) layers.drums.push([from + at, row, 1]);
+      return { beats, moves, from: pick([0, 2, 4, 4, 7]), hold: random() < 0.5 };
+    }
+    const nearest = (degree, chord) => [0, -1, 1].map((by) => degree + by).find((one) => [0, 2, 4].includes(mod(one - chord))) ?? degree;
+
+    parts.forEach((part, number) => {
+      const start = number * 4 * BAR;
+      part.chords.forEach((chord, bar) => {
+        const from = start + bar * BAR;
+        const isLast = bar === 3;
+        for (const [at, up, octave, long] of BASSES[part.bass]) add('bass', from + at, fits(pitch(chord + up, 4, chord) + 12 * octave), long);
+        for (const [at, which, long] of BACKINGS[part.backing]) for (const up of which) add(part.by, from + at, fits(pitch(chord + up, 5, chord) - (part.backing === 'pad' ? 12 : 0)), long);
+
+        const { beats, moves, from: first, hold } = (part.ideas[part.form[bar]] ||= idea());
+        let degree = (chord > 4 ? chord - 7 : chord) + first;
+        beats.forEach((at, i) => {
+          if (i) degree += moves[i];
+          if (degree > 10) degree -= 3;
+          if (degree < -2) degree += 3;
+          if (at % 4 === 0) degree = nearest(degree, chord); // on the beat a note of the chord
+          const isEnd = isLast && i === beats.length - 1;
+          if (isEnd) degree = chord === 0 ? (degree > 3 ? 7 : 0) : nearest(degree, chord); // it comes to rest, and can begin again
+          const room = (beats[i + 1] ?? BAR) - at;
+          add(part.lead, from + at, fits(pitch(degree, 5, chord)), Math.max(1, Math.min(room, isEnd ? 8 : hold ? 6 : 3)));
+        });
+
+        const fill = isLast && part.groove !== 'none' ? pick(FILLS) : [];
+        const until = fill.length ? fill[0][0] : BAR;
+        for (const [row, list] of Object.entries(GROOVES[part.groove])) for (const at of list) if (at < until || (Number(row) === KICK && at < 12)) add('drums', from + at, Number(row), 1);
+        for (const [at, row] of fill) add('drums', from + at, row, 1);
+        if (!bar && part.groove !== 'none' && part.groove !== 'soft' && (number || parts.length > 1)) add('drums', from, CRASH, 1); // here the other part begins
+      });
     });
-    return { kind: 'music', loud: 60, tempo: Math.round(tempo[0] + random() * (tempo[1] - tempo[0])), bars: 4, scale, root, layers };
+    return { kind: 'music', loud: 60, tempo: Math.round(tempo[0] + random() * (tempo[1] - tempo[0])), bars: parts.length * 4, scale, root, layers, mood };
   }
   const EFFECTS = {
     coin: { name: ['Munt', 'Coin'], shape: 'square', from: 83, to: 83, long: 0.35, hop: 5 },

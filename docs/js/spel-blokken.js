@@ -21,7 +21,11 @@ window.Blokken = (() => {
   const route = num(1, 1, 9, ['Route', 'Route']);
   const power = { aan: ['Aan', 'On'] };
   const looks = (options) => choice(options, ['Uiterlijk', 'Look']);
-  const when = (touch, tap, more = {}) => ({ touch: yes(touch, ['Bij aanraken', 'On touch']), tap: yes(tap, ['Bij klikken of tikken', 'On click or tap']), use: yes(false, ['Met E of omhoog, als je erbij staat', 'With E or up, when you stand there']), power: yes(true, ['Bij stroom', 'On power']), ...more }); // what makes it do something
+  const when = (touch, tap, more = {}) => ({ touch: yes(touch, ['Bij aanraken', 'On touch']), tap: yes(tap, ['Bij klikken of tikken', 'On click or tap']), use: yes(false, ['Met E of omhoog, als je erbij staat', 'With E or up, when you stand there']), shot: yes(false, ['Als de speler erop schiet', 'When the player shoots it']), power: yes(true, ['Bij stroom', 'On power']), ...more }); // what makes it do something
+
+  // For the block 'press'. Not the keys that a game uses already: see KEYS in spel.js. d1 is the digit 1
+  const KEYS = Object.fromEntries([...'FGHQXCVBNMYUIOJKL'].map((key) => [key, [key, key]]).concat([...'1234567890'].map((key) => [`d${key}`, [key, key]])));
+  const ICONS = Object.fromEntries('✋ ⭐ ⚡ 🔥 ❄️ 💣 🚀 🏹 🛡️ 🔨 🔧 💡 🔑 🚪 🎁 🍎 ❤️ 👁️ 💬 📣 🎵 🚗 👢 🪄'.split(' ').map((icon, i) => [`i${i + 1}`, [icon, icon]])); // only add at the end
 
   // cell: part of the ground, never moves. sends: it can be the start of a wire. hidden: you only see it with the wires on
   const BLOCKS = {
@@ -46,7 +50,8 @@ window.Blokken = (() => {
 
     // ---------- noticing ----------
     button: { group: 'merken', sends: true, name: ['Knop', 'Button'], ins: power, set: { ...when(true, false), mode: choice({ hold: ['Zolang er iets op staat', 'While something is on it'], once: ['Blijft ingedrukt', 'Stays pressed'], switch: ['Aan en uit', 'On and off'] }, ['Hoe', 'How']), look: looks({ button: ['Knop', 'Button'], lever: ['Hendel', 'Lever'] }), price: num(0, 0, 9999, ['Kost munten (0 = gratis)', 'Costs coins (0 = free)']), text: words(), color: colour('#e74c3c') } },
-    zone: { group: 'merken', sends: true, hidden: true, name: ['Is er iemand?', 'Is somebody there?'], set: { who: choice({ player: ['Speler', 'Player'], enemy: ['Vijand', 'Enemy'], crate: ['Duwblok', 'Crate'] }, ['Wie', 'Who']) } },
+    zone: { group: 'merken', sends: true, hidden: true, name: ['Is er iemand?', 'Is somebody there?'], set: { who: choice({ player: ['Speler', 'Player'], enemy: ['Vijand', 'Enemy'], crate: ['Duwblok', 'Crate'], shot: ['Schot van de speler', 'Shot of the player'] }, ['Wie of wat', 'Who or what']) } },
+    press: { group: 'merken', sends: true, hidden: true, name: ['Toets', 'Press a key'], ins: power, set: { key: choice(KEYS, ['Toets op het toetsenbord', 'Key on the keyboard']), icon: { ...choice(ICONS, ['Icoontje van de knop, voor telefoons', 'Icon of the button, for phones']), isIcons: true }, text: words(['Wat het doet, in een paar woorden', 'What it does, in a few words']), mode: choice({ hold: ['Zolang je hem indrukt', 'While you hold it'], repeat: ['Steeds opnieuw, zolang je hem indrukt', 'Again and again, while you hold it'], once: ['Werkt maar één keer', 'Works only once'], switch: ['Aan en uit', 'On and off'] }, ['Hoe', 'How']), wait: num(0, 0, 600, ['Seconden wachten tot het weer kan', 'Seconds to wait until it works again']) } },
     note: { group: 'merken', sends: true, name: ['Tekstknop', 'Text button'], ins: power, set: { ...when(true, true), text: words(['Tekst (een lege regel is een nieuwe bladzijde)', 'Text (an empty line is a new page)'], { long: true }), label: words(['Wat er op de knop staat (leeg is ?)', 'What is on the button (empty is ?)']), color: colour('#2e86de') } },
     key: { group: 'merken', sends: true, name: ['Sleutel', 'Key'], set: { color: colour('#f1c40f') } },
     lock: { group: 'merken', solid: true, sends: true, name: ['Slot', 'Lock'], set: { color: colour('#f1c40f') } },
@@ -83,7 +88,7 @@ window.Blokken = (() => {
     sound: { group: 'spel', hidden: true, name: ['Geluid', 'Sound'], ins: power, set: { how: choice({ once: ['Eén keer', 'Once'], loop: ['Zolang er stroom op staat', 'While it has power'], music: ['Wordt de achtergrondmuziek', 'Becomes the background music'], quiet: ['Stopt de achtergrondmuziek', 'Stops the background music'] }, ['Hoe', 'How']), song: song(['Geluid', 'Sound'], ['Kant-en-klaar', 'Ready-made']), tune: choice({ ping: ['Ping', 'Ping'], good: ['Goed', 'Good'], bad: ['Fout', 'Bad'], boom: ['Knal', 'Bang'] }, ['Welk', 'Which']) } },
     pay: { group: 'spel', hidden: true, name: ['Geef munten', 'Give coins'], ins: power, set: { many: num(10, -9999, 9999, ['Hoeveel', 'How many']) } },
     hero: { group: 'spel', sends: true, hidden: true, name: ['Doe iets met de speler', 'Do something to the player'], ins: power, set: {
-      does: choice({ move: ['Komt hierheen', 'Comes here'], hurt: ['Raakt levens kwijt', 'Loses lives'], heal: ['Krijgt levens', 'Gets lives'], stop: ['Staat even stil', 'Stands still for a moment'], pace: ['Loopt sneller of langzamer', 'Walks faster or slower'], push: ['Krijgt een duw', 'Gets a push'], safe: ['Kan even niks gebeuren', 'Cannot be hurt for a moment'] }, ['Wat er gebeurt', 'What happens']),
+      does: choice({ move: ['Komt hierheen', 'Comes here'], hurt: ['Raakt levens kwijt', 'Loses lives'], heal: ['Krijgt levens', 'Gets lives'], stop: ['Staat even stil', 'Stands still for a moment'], pace: ['Loopt sneller of langzamer', 'Walks faster or slower'], push: ['Krijgt een duw', 'Gets a push'], shoot: ['Schiet, de kant op waar je kijkt', 'Shoots, the way you look'], safe: ['Kan even niks gebeuren', 'Cannot be hurt for a moment'] }, ['Wat er gebeurt', 'What happens']),
       touch: yes(false, ['Ook bij aanraken', 'On touch as well']),
       many: num(1, 1, 99, ['Hoeveel levens', 'How many lives']),
       back: yes(true, ['Terug naar het begin of het controlepunt', 'Back to the start or the checkpoint']),
@@ -91,6 +96,10 @@ window.Blokken = (() => {
       pace: num(2, 0.2, 3, ['Hoe snel (1 = gewoon)', 'How fast (1 = normal)']),
       dx: num(0, -30, 30, ['Duw naar rechts', 'Push to the right']),
       dy: num(-15, -30, 30, ['Duw naar beneden', 'Push down']),
+      ammo: choice({ laser: ['Laser', 'Laser'], ball: ['Bal', 'Ball'], fire: ['Vuur', 'Fire'], snow: ['Sneeuwbal: maakt langzaam', 'Snowball: slows down'] }, ['Wat je schiet', 'What you shoot']),
+      range: num(10, 1, 60, ['Hoe ver', 'How far']),
+      damage: num(1, 0, 99, ['Schade', 'Damage']),
+      color: colour('#ff3b5c'),
     } },
     win: { group: 'spel', hidden: true, name: ['Gewonnen', 'Won'], ins: power, set: {} },
     lose: { group: 'spel', hidden: true, name: ['Verloren', 'Lost'], ins: power, set: {} },
@@ -115,6 +124,7 @@ window.Blokken = (() => {
     wind: ['Duwt je een kant op. In een race is dit een turbostrook.', 'Pushes you one way. In a race this is a boost.'],
     button: ['Geeft stroom als hij ingedrukt is. Hieronder kies je hoe dat gaat.', 'Gives power when it is pressed. Choose below how that happens.'],
     zone: ['Onzichtbaar. Aan zolang er iemand in dit vak is.', 'Invisible. On while somebody is in this area.'],
+    press: ['Onzichtbaar. Geeft stroom als de speler een toets indrukt. Op een telefoon komt er een knop met het icoontje. Trek een draadje naar wat er moet gebeuren. Gaat er een draadje in, dan werkt de toets alleen als daar stroom op staat.', 'Invisible. Gives power when the player presses a key. On a phone there is a button with the icon. Run a wire to what should happen. With a wire going in, the key only works when that has power.'],
     note: ['Laat een tekst lezen, en het spel wacht zolang. Goed voor uitleg. Maak hem groot en onzichtbaar, en je leest het als je een kamer binnenkomt. Aan als het gelezen is.', 'Shows a text to read, and the game waits. Good for a tutorial. Make it big and invisible, and you read it when you enter a room. On when it has been read.'],
     key: ['Past op een slot met dezelfde kleur. Aan als hij gepakt is.', 'Fits a lock of the same colour. On when it is taken.'],
     lock: ['Gaat weg als je de sleutel met dezelfde kleur hebt. Aan als het open is.', 'Goes away when you have the key of the same colour. On when it is open.'],
@@ -143,7 +153,7 @@ window.Blokken = (() => {
     light: ['Maakt een donkere game licht.', 'Lights up a dark game.'],
     show: ['Onzichtbaar. Laat even tekst zien als er stroom komt. Het spel gaat door.', 'Invisible. Shows a text for a moment when power comes. The game goes on.'],
     sound: ['Onzichtbaar. Speelt geluid of muziek als er stroom komt. Zelf iets maken kan ook. Hoort het bij een munt, deur of ander ding? Kies het dan daar, bij Geluid.', 'Invisible. Plays a sound or music when power comes. You can make your own. Does it belong to a coin, a door or another thing? Then choose it there, at Sound.'],
-    hero: ['Onzichtbaar. Komt er stroom, dan gebeurt er iets met de speler. Trek er een draadje naartoe van een knop, of van "Is er iemand?". Met "Komt hierheen" zet je dit blok neer waar de speler uit moet komen.', 'Invisible. When power comes, something happens to the player. Run a wire to it from a button, or from "Is somebody there?". With "Comes here" you place this block where the player should end up.'],
+    hero: ['Onzichtbaar. Komt er stroom, dan gebeurt er iets met de speler. Trek er een draadje naartoe van een knop, of van "Is er iemand?". Met "Schiet" raak je vijanden en andere auto\'s, en ook knoppen, deuren en een vak dat op een schot let. Met "Komt hierheen" zet je dit blok neer waar de speler uit moet komen.', 'Invisible. When power comes, something happens to the player. Run a wire to it from a button, or from "Is somebody there?". With "Shoots" you hit enemies and other cars, and also buttons, doors and an area that looks for a shot. With "Comes here" you place this block where the player should end up.'],
     pay: ['Onzichtbaar. Geeft munten als er stroom komt. Onder de 0 kost het munten.', 'Invisible. Gives coins when power comes. Below 0 it costs coins.'],
     win: ['Onzichtbaar. Komt hier stroom, dan is het spel gewonnen.', 'Invisible. When power comes, the game is won.'],
     lose: ['Onzichtbaar. Komt hier stroom, dan is het spel verloren.', 'Invisible. When power comes, the game is lost.'],
@@ -153,11 +163,11 @@ window.Blokken = (() => {
   for (const [type, one] of Object.entries(BLOCKS)) if (!one.hidden && !['start', 'enemy', 'racer'].includes(type)) one.set.seen = yes(true, ['Zichtbaar', 'Visible']);
 
   // The sound of a thing itself
-  for (const type of ['coin', 'key', 'lock', 'heart', 'button', 'note', 'door', 'spring', 'portal', 'check', 'enemy', 'crate', 'spot', 'base']) BLOCKS[type].set.sfx = song(['Geluid', 'Sound'], ['Gewoon', 'Normal'], true);
+  for (const type of ['coin', 'key', 'lock', 'heart', 'button', 'note', 'door', 'spring', 'portal', 'check', 'enemy', 'crate', 'spot', 'base', 'press']) BLOCKS[type].set.sfx = song(['Geluid', 'Sound'], ['Gewoon', 'Normal'], true);
 
   // Power on 'weg' takes a thing out of the game, on 'komt' it comes (back). With a wire on 'komt' it is not there at first. A wire from a block to itself: it is gone after it was used.
   // Not for the ground, which never changes, and not for what a race counts
-  for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner', 'hero'].includes(type)) && !['start', 'path', 'racer', 'check'].includes(type)) one.ins = { ...one.ins, komt: ['Tevoorschijn', 'Appear'], weg: ['Weghalen', 'Remove'] };
+  for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner', 'hero', 'press'].includes(type)) && !['start', 'path', 'racer', 'check'].includes(type)) one.ins = { ...one.ins, komt: ['Tevoorschijn', 'Appear'], weg: ['Weghalen', 'Remove'] };
 
   // The settings of the whole game
   const GAME = {
@@ -197,9 +207,10 @@ window.Blokken = (() => {
   // UPGRADES: what has to change in a game of that number to get to the next one. Nothing, when there is only more: what a file does
   // not have gets its standard value. So never change a standard without a line here. Never remove a line: an old file goes through all of them.
   // Test it with scripts/oude-spellen/controleer.mjs
-  const VERSION = 2;
+  const VERSION = 3;
   const UPGRADES = {
     1: (old) => old, // 2 has more: the block "Do something to the player", and music and sounds
+    2: (old) => old, // 3 has more: the block for a key, and shooting
   };
   // For everything that was kept: a file, or a game in this browser. After this it is a game of now
   function read(input) {

@@ -372,6 +372,17 @@
 }
 
 /* A small screen: the blocks are a strip at the bottom, and the settings slide over it */
+.maker-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+    gap: 4px;
+}
+
+.maker .maker-icons button {
+    padding: 0;
+    font: 22px/1 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+}
+
 /* ---------- music and sounds: js/spel-muziek.js ---------- */
 .maker-song {
     display: flex;

@@ -139,6 +139,16 @@ window.Motor = (() => {
       Object.assign(g.player, { vx: b.dx, vy: b.dy, fling: 0.3, isJump: false, isClimbing: false });
       happen(g, 'spring', g.player);
     },
+    // Straight ahead. It goes faster than a car that drives behind it
+    shoot(g, b) {
+      const p = g.player;
+      if (g.game.control === 'mouse' || g.shots.length > 200) return;
+      const angle = g.game.control === 'car' ? p.angle : p.look ?? (p.dir < 0 ? Math.PI : 0);
+      const speed = (b.ammo === 'laser' ? 18 : 11) + (g.game.control === 'car' ? Math.max(0, p.speed) : 0);
+      const at = middle(p);
+      g.shots.push({ x: at.x + Math.cos(angle) * 0.4, y: at.y + Math.sin(angle) * 0.4, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: b.range / speed, isMine: true, ammo: b.ammo, damage: b.damage, color: b.color });
+      happen(g, 'shoot', p);
+    },
     safe(g, b) { g.player.safe = Math.max(g.player.safe, b.seconds); happen(g, 'check', g.player); },
   };
   const paceOf = (p) => (p.paceLeft > 0 ? p.pace : 1);
@@ -231,14 +241,14 @@ window.Motor = (() => {
     const isThere = !b.gone;
     b.isCut = b.gone = true;
     if (b.type === 'enemy') { for (const one of g.enemies) if (one.from === b.id) one.gone = true; }
-    if (isThere && !['zone', 'spawner'].includes(b.type) && b.seen !== false) happen(g, 'cut', b);
+    if (isThere && !['zone', 'spawner', 'press'].includes(b.type) && b.seen !== false) happen(g, 'cut', b);
     if (b.type === 'crate') Object.assign(b, { x: -99, y: -99 }); // nothing can bump into it there
   }
   function appear(g, b) {
     b.gone = b.isCut = b.isWaiting = b.on = false;
     if (b.type === 'enemy') makeEnemy(g, b);
     if (b.type === 'crate') [b.x, b.y] = b.home;
-    if (!['zone', 'spawner'].includes(b.type) && b.seen !== false) happen(g, 'appear', b);
+    if (!['zone', 'spawner', 'press'].includes(b.type) && b.seen !== false) happen(g, 'appear', b);
   }
   function runThing(g, b, i) {
     if (b.gone && rises(b, 'komt')) appear(g, b);
@@ -264,7 +274,7 @@ window.Motor = (() => {
         break;
       case 'portal': break; // see goThrough
       case 'door': {
-        if (b.click === g.tick || isUsed) b.isTapped = !b.isTapped;
+        if ((b.click === g.tick || b.wasShot === g.tick) || isUsed) b.isTapped = !b.isTapped;
         const isOpen = Boolean((b.touch && g.game.control !== 'mouse' && meets(p, b, -0.35)) || b.isTapped || (b.power && b.ins.open > 0));
         const isBlocked = b.gap > 0.5 && [p, ...g.enemies, ...g.fixed.crates.map((n) => g.things[n])].some((one) => meets(one, b));
         if (isOpen !== b.on) happen(g, 'door', b);
@@ -277,7 +287,7 @@ window.Motor = (() => {
         if (b.isOn && isTouched && g.game.control !== 'step') { p.vx += b.dx * DT; p.vy += b.dy * DT; if (g.game.control === 'walk') { slide(g, p, 'x', b.dx * DT * 0.15); slide(g, p, 'y', b.dy * DT * 0.15); } }
         break;
       case 'button': {
-        const isIn = Boolean((b.touch && isPressed(g, b, 'any')) || b.click === g.tick || isUsed || (b.power && b.ins.aan > 0));
+        const isIn = Boolean((b.touch && isPressed(g, b, 'any')) || b.click === g.tick || b.wasShot === g.tick || isUsed || (b.power && b.ins.aan > 0));
         if (isIn && !b.isIn) {
           b.isPaid = g.money >= b.price;
           if (b.isPaid && b.price && !(b.mode === 'once' && b.on)) g.money -= b.price;
@@ -291,13 +301,24 @@ window.Motor = (() => {
       }
       case 'note': {
         const isIn = b.touch && isPressed(g, b, 'player');
-        if (((isIn && !b.isIn) || b.click === g.tick || isUsed || (b.power && rises(b, 'aan'))) && g.reads === null) {
+        if (((isIn && !b.isIn) || (b.click === g.tick || b.wasShot === g.tick) || isUsed || (b.power && rises(b, 'aan'))) && g.reads === null) {
           if ([].concat(b.text).some((text) => text.trim())) { g.reads = b.id; happen(g, 'button', b); } else b.on = true;
         }
         b.isIn = isIn;
         break;
       }
-      case 'zone': b.on = isPressed(g, b, b.who); break;
+      case 'press': {
+        const isDown = isForKey(g, b, i) && Boolean(g.asks[`key:${b.key}`]);
+        const isNew = isDown && (!b.wasDown || b.mode === 'repeat') && g.tick >= (b.again || 0); // when it was held until it could again: only with repeat
+        b.wasDown = isDown;
+        b.isIn = isNew || (b.isIn && isDown);
+        if (isNew) { b.again = g.tick + Math.max(b.wait, b.mode === 'repeat' ? 0.15 : 0) * 60; happen(g, 'press', b); }
+        if (b.mode === 'hold') b.on = b.isIn;
+        else if (b.mode === 'repeat') { if (isNew) pulse(g, b); b.on = g.tick < b.until; }
+        else if (isNew) b.on = b.mode === 'once' || !b.on;
+        break;
+      }
+      case 'zone': b.on = b.who === 'shot' ? !b.gone && g.shots.some((shot) => shot.isMine && meets({ x: shot.x - 0.12, y: shot.y - 0.12, w: 0.24, h: 0.24 }, b)) : isPressed(g, b, b.who); break;
       case 'key': if (isTouched) { g.keys[b.color] = (g.keys[b.color] || 0) + 1; take('key'); } break;
       case 'lock':
         if (!b.gone && g.keys[b.color] && meets(p, { x: b.x - 0.12, y: b.y - 0.12, w: b.w + 0.24, h: b.h + 0.24 })) { g.keys[b.color] -= 1; take('unlock'); }
@@ -448,6 +469,19 @@ window.Motor = (() => {
     happen(g, 'build', b);
     return true;
   }
+  // A shot of the player. What it touches can be a trigger: 'shot' of a button, a door or a text button, and an area sees it itself
+  function hitWith(g, shot, spot, wall) {
+    for (const b of g.things) {
+      if (b.gone || !(b.type === 'racer' || b.shot) || !(meets(spot, b) || (wall && g.things[wall.thing] === b))) continue;
+      shot.left = 0;
+      if (b.type === 'racer') { b.dazed = 1.2; happen(g, 'hit', b); } else b.wasShot = g.tick + 1;
+    }
+    const one = shot.left > 0 && g.enemies.find((enemy) => !enemy.gone && meets(spot, enemy));
+    if (!one) return;
+    shot.left = 0;
+    if (shot.ammo === 'snow') one.cold = 2;
+    if (shot.damage) harm(g, one, shot.damage); else happen(g, 'hit', one);
+  }
   function runShots(g) {
     for (const shot of g.shots) {
       shot.left -= DT;
@@ -457,6 +491,7 @@ window.Motor = (() => {
         const spot = { x: shot.x - 0.12, y: shot.y - 0.12, w: 0.24, h: 0.24 };
         const wall = wallFor(g, spot, shot.from);
         if (wall) shot.left = 0;
+        if (shot.isMine) { hitWith(g, shot, spot, wall); continue; }
         if (meets(spot, g.player)) { shot.left = 0; hurt(g); }
         continue;
       }
@@ -665,6 +700,7 @@ window.Motor = (() => {
     p.vx = toward(p.vx, x * speed, grip * DT);
     p.vy = toward(p.vy, y * speed, grip * DT);
     if (Math.abs(x) > 0.1) p.dir = Math.sign(x);
+    if (size > 0.1) p.look = Math.atan2(y, x);
     // Around the corner: whoever walks just next to an opening slides into it
     const bumpX = slide(g, p, 'x', p.vx * DT, { canPush: true });
     if (bumpX && !y) nudge(g, p, 'y', Math.sign(p.vx), 0);
@@ -729,6 +765,7 @@ window.Motor = (() => {
     const dy = dx ? 0 : (input.down ? 1 : 0) - (input.up ? 1 : 0) || (!isFlat && Math.abs(stick.y) > 0.4 ? Math.sign(stick.y) : 0);
     if (!dx && !dy) return;
     if (dx) p.dir = dx;
+    p.look = Math.atan2(dy, dx);
     const x = Math.floor(middle(p).x) + dx;
     const y = Math.floor(middle(p).y) + dy;
     const cell = { x, y, w: 1, h: 1 };
@@ -804,8 +841,9 @@ window.Motor = (() => {
     let away = Math.atan2(goal.y - at.y, goal.x - at.x) - b.angle;
     away = Math.atan2(Math.sin(away), Math.cos(away));
     b.angle += clamp(away, -4 * DT, 4 * DT);
-    const speed = b.speed * (Math.abs(away) > 0.6 ? 0.65 : 1) * (1 + Math.sin(g.tick / 97 + b.id) * 0.08) * (b.isDone ? 0.5 : 1);
-    b.now = toward(b.now || 0, speed, 6 * DT);
+    const speed = b.speed * (b.dazed > 0 ? 0.15 : 1) * (Math.abs(away) > 0.6 ? 0.65 : 1) * (1 + Math.sin(g.tick / 97 + b.id) * 0.08) * (b.isDone ? 0.5 : 1);
+    b.now = toward(b.now || 0, speed, (b.dazed > 0 ? 25 : 6) * DT);
+    b.dazed = Math.max(0, (b.dazed || 0) - DT);
     slide(g, b, 'x', Math.cos(b.angle) * b.now * DT);
     slide(g, b, 'y', Math.sin(b.angle) * b.now * DT);
     follow(g, b, 1.6, route);
@@ -875,6 +913,7 @@ window.Motor = (() => {
     for (const b of g.things) { b.was = b.ins; b.ins = {}; }
     for (const [from, to, name] of g.fixed.wires) if (g.things[from].on) g.things[to].ins[name] = (g.things[to].ins[name] || 0) + 1;
 
+    g.asks = input;
     if (input.click) press(g, input.click);
     const isAsked = Boolean(input.use || (isSide(g) && (input.up || input.stick?.y < -0.6)));
     g.isAsking = isAsked && !g.wasAsked; // only the moment it goes down
@@ -902,6 +941,9 @@ window.Motor = (() => {
     }
   }
   // Pointing at something. In a game where you only point, a button always works like that
+  // Can this key do something? And when it can: from 1 (just pressed) to 0 (it works again)
+  const isForKey = (g, b, i = g.fixed.at.get(b.id)) => !b.gone && !(b.mode === 'once' && b.on) && powered(g, i, 'aan', true);
+  const cooling = (g, b) => (b.wait ? Math.min(1, Math.max(0, ((b.again || 0) - g.tick) / 60 / b.wait)) : 0);
   const canUse = (g, b) => g.game.control !== 'mouse' && meets(g.player, b, b.type === 'portal' ? 0.05 : -0.35);
   const canClick = (g, b) => !b.gone && ((b.type === 'button' && g.game.control === 'mouse') || (['button', 'note', 'door'].includes(b.type) && b.tap));
   function press(g, at) {
@@ -909,5 +951,5 @@ window.Motor = (() => {
     if (b) b.click = g.tick;
   }
 
-  return { DT, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, canClick, canUse, SOLID, cellAt };
+  return { DT, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, canClick, canUse, isForKey, cooling, SOLID, cellAt };
 })();

@@ -383,8 +383,56 @@
     touch-action: none;
 }
 
-.box-buttons[hidden] {
+.box-buttons[hidden],
+.box-own[hidden] {
     display: none;
+}
+
+/* The keys of the maker: a block 'press' */
+.box-buttons {
+    flex-wrap: wrap-reverse;
+    justify-content: end;
+    max-width: 58vw;
+    pointer-events: none;
+}
+
+.box-buttons .box-own {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    overflow: hidden;
+    border-radius: 14px;
+}
+
+.box-buttons.is-touch .box-own {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+}
+
+.box-own::after { /* how long you still have to wait */
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--wait, 0) * 100%);
+    background: #120b24bb;
+    content: '';
+}
+
+.box-own.is-down {
+    border-color: var(--yellow);
+    background: #4a3777;
+}
+
+.box-own i {
+    font: 28px/1 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+}
+
+.box-own kbd {
+    position: absolute;
+    right: 5px;
+    bottom: 3px;
+    font: 600 15px/1 var(--pixel-font);
+    text-shadow: 0 0 3px black, 0 0 3px black;
 }
 
 .box-over {

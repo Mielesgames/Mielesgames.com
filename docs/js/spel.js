@@ -124,6 +124,12 @@
   // ---------- keys, mouse and fingers ----------
   const held = new Set();
   const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump', KeyE: 'use', KeyZ: 'undo', Backspace: 'undo' };
+  // The keys of the maker: the block 'press'. F is 'key:F', and 1 is 'key:d1', see KEYS in spel-blokken.js
+  function ownKey(code) {
+    const key = `key:${code.replace(/^Key/, '').replace(/^(Digit|Numpad)(?=\d$)/, 'd')}`;
+    return ownButtons.has(key) ? key : null;
+  }
+  const ownButtons = new Map(); // key: its button
   const pressed = new Set(); // pressed since the last moment, so a quick tap counts too
   const stick = { x: 0, y: 0, id: null, fromX: 0, fromY: 0 };
   let click = null;
@@ -145,6 +151,13 @@
     }
     if (event.code === 'KeyR') return begin(game);
     if (event.code === 'KeyT') { hasWires = !hasWires; return; }
+    const own = ownKey(event.code);
+    if (own) {
+      event.preventDefault();
+      held.add(own);
+      if (!event.repeat) pressed.add(own);
+      return;
+    }
     const key = KEYS[event.code];
     if (!key || (event.target.closest?.('button') && key === 'jump')) return;
     event.preventDefault();
@@ -152,7 +165,7 @@
     held.add(key);
     if (!event.repeat) pressed.add(key);
   });
-  addEventListener('keyup', (event) => held.delete(KEYS[event.code]));
+  addEventListener('keyup', (event) => { held.delete(KEYS[event.code]); held.delete(ownKey(event.code)); });
   addEventListener('blur', () => { held.clear(); if (g?.state === 'play' && !isPaused) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && g?.state === 'play' && !isPaused) pause(); });
 
@@ -212,13 +225,39 @@
   const hasUse = () => game.control !== 'mouse' && game.blocks.some(({ use }) => use);
   function touchButtons() {
     const list = [...(hasUse() ? [['use', 'Gebruik', 'Use']] : []), ...({ jump: [['jump', 'Spring', 'Jump']], step: [['undo', 'Terug', 'Undo']] }[game.control] || [])];
-    $('buttons').hidden = !isTouch || !list.length;
-    $('buttons').replaceChildren(...list.map(([key, nl, en]) => {
-      const el = button(both(nl, en), '', () => {});
+    const { key: { options: names }, icon: { options: icons } } = Blokken.BLOCKS.press.set;
+    const own = new Map();
+    for (const b of game.blocks) if (b.type === 'press' && !own.has(b.key)) own.set(b.key, b);
+    ownButtons.clear();
+    $('buttons').hidden = !own.size && (!isTouch || !list.length);
+    $('buttons').classList.toggle('is-touch', isTouch);
+    $('buttons').replaceChildren(...[...own].map(([key, b]) => [`key:${key}`, b]).concat(isTouch ? list : []).map(([key, nl, en]) => {
+      const isOwn = typeof nl === 'object';
+      const el = button(isOwn ? '' : both(nl, en), isOwn ? 'box-own' : '', () => {});
+      if (isOwn) {
+        const name = SpelBeeld.say(names[nl.key]);
+        const text = SpelBeeld.say(nl.text).trim();
+        el.append(Object.assign(document.createElement('i'), { textContent: SpelBeeld.say(icons[nl.icon]) }), ...(isTouch ? [] : [Object.assign(document.createElement('kbd'), { textContent: name })]));
+        el.setAttribute('aria-label', text || name);
+        el.title = text;
+        el.tabIndex = -1; // the key itself does the same
+        ownButtons.set(key, el);
+      }
       el.addEventListener('pointerdown', (event) => { event.preventDefault(); el.setPointerCapture(event.pointerId); held.add(key); pressed.add(key); });
       for (const end of ['pointerup', 'pointercancel']) el.addEventListener(end, () => held.delete(key));
       return el;
     }));
+  }
+
+  // A button of the maker is only there when it does something, and it fills up again when you have to wait
+  function showOwn() {
+    for (const [key, el] of ownButtons) {
+      const all = g.things.filter((b) => b.type === 'press' && `key:${b.key}` === key && Motor.isForKey(g, b));
+      if (el.hidden !== !all.length) el.hidden = !all.length;
+      if (!all.length) { held.delete(key); continue; }
+      el.classList.toggle('is-down', held.has(key));
+      el.style.setProperty('--wait', Math.min(...all.map((b) => Motor.cooling(g, b))).toFixed(2));
+    }
   }
 
   // ---------- reading a text button ----------
@@ -344,7 +383,16 @@
     const more = game.control !== 'mouse' && game.blocks.some(({ type }) => type === 'spot') ? HOW.mouse : ['', '', '', ''];
     const use = hasUse() ? ['Met E gebruik je iets waar je bij staat.', 'With E you use what you stand at.', 'De knop Gebruik is voor deuren en knoppen waar je bij staat.', 'The button Use is for doors and buttons you stand at.'] : ['', '', '', ''];
     const [nl, en, nlTouch, enTouch] = HOW[game.control].map((text, i) => [text, more[i], use[i]].filter(Boolean).join(' '));
-    return paragraph(isTouch ? both(nlTouch, enTouch) : both(nl, en), 'box-keys');
+    const out = paragraph(isTouch ? both(nlTouch, enTouch) : both(nl, en), 'box-keys');
+    const own = new Set();
+    for (const b of game.blocks) {
+      const text = b.type === 'press' && SpelBeeld.say(b.text).trim();
+      if (!text || own.has(b.key)) continue;
+      own.add(b.key);
+      const { key, icon } = Blokken.BLOCKS.press.set;
+      out.append(document.createElement('br'), `${SpelBeeld.say(isTouch ? icon.options[b.icon] : key.options[b.key])}: ${text}`); // somebody made this text: never as HTML
+    }
+    return out;
   };
   function go() {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -449,6 +497,7 @@
     if (marked !== null && chosen === null) mark();
     placeTowers();
     showHud();
+    showOwn();
     showRead();
   }
   function mark() { // where the keys are

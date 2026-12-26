@@ -757,7 +757,7 @@ window.SpelBeeld = (() => {
       if (b.type === 'turret' && picked?.has(b.id)) { c.beginPath(); c.arc(...heart(b), b.range * U, 0, TAU); c.fillStyle = '#ffffff30'; c.fill(); }
     }
     for (const b of g.game.blocks) { // on top of the wires
-      const sign = SIGNS[b.type];
+      const sign = b.type === 'press' ? say(Blokken.BLOCKS.press.set.key.options[b.key]) : SIGNS[b.type];
       if (!sign) continue;
       const [x, y] = heart(b);
       const tint = TINTS[Blokken.BLOCKS[b.type].group];
@@ -766,6 +766,27 @@ window.SpelBeeld = (() => {
       const text = say(sign);
       letters(c, text, x, y + 1, Array.isArray(sign) ? (text.length > 3 ? 14 : 17) : 21);
     }
+  }
+  // What the player shoots
+  function ownShot(c, { x, y, vx, vy, ammo, color }, time) {
+    if (ammo === 'snow') return ball(c, x * U, y * U, 7, '#f4fbff', 2);
+    if (ammo === 'ball') return ball(c, x * U, y * U, 6, color, 2);
+    if (ammo === 'fire') {
+      const size = Math.hypot(vx, vy);
+      for (const [back, r, tint] of [[14, 4, '#ff5a1f'], [8, 6, '#ff9b3d'], [0, 8, '#ffde59']]) ball(c, (x * U) - (vx / size) * back, (y * U) - (vy / size) * back + Math.sin(time * 30 + back) * 1.5, r, tint, 0);
+      return;
+    }
+    const by = 0.45 / Math.hypot(vx, vy);
+    c.lineCap = 'round';
+    for (const [width, tint] of [[9, `${color}66`], [5, color], [2, '#fff']]) {
+      c.beginPath();
+      c.moveTo((x - vx * by) * U, (y - vy * by) * U);
+      c.lineTo((x + vx * by) * U, (y + vy * by) * U);
+      c.lineWidth = width;
+      c.strokeStyle = tint;
+      c.stroke();
+    }
+    c.lineCap = 'butt';
   }
   // A wire to itself: it is gone after use
   const itself = (c, b) => { ball(c, (b.x + b.w) * U - 3, b.y * U + 3, 9, '#ffb3ba', 2); letters(c, '✕', (b.x + b.w) * U - 3, b.y * U + 4, 12); };
@@ -917,7 +938,7 @@ window.SpelBeeld = (() => {
       plan(c, g, picked);
       return { scale: view.scale * U, x: view.x, y: view.y };
     }
-    for (const shot of g.shots) ball(c, shot.x * U, shot.y * U, shot.tower === 'bomb' ? 6 : 4, { ice: '#8fe0ff', bomb: INK }[shot.tower] || '#ffde59', 2);
+    for (const shot of g.shots) if (shot.isMine) ownShot(c, shot, time); else ball(c, shot.x * U, shot.y * U, shot.tower === 'bomb' ? 6 : 4, { ice: '#8fe0ff', bomb: INK }[shot.tower] || '#ffde59', 2);
     if (chosen !== null) {
       const b = g.things[g.fixed.at.get(chosen)];
       const range = Motor.rangeOf(b, b.tower || wanted || 'arrow', Math.max(1, b.level));

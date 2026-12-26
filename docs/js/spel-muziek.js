@@ -94,7 +94,8 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
   }
   function choices() {
     const music = el('div', 'music-row');
-    music.append(button(both('Leeg beginnen', 'Start empty'), '', () => make({ kind: 'music' }, '')), ...Object.entries(MOODS).map(([mood, { name }]) => button(both(...name), '', () => { make({ ...Muziek.compose(mood), kind: 'music' }, say(name)); start(); })));
+    const begin = (mood) => { const song = Muziek.compose(mood); make(song, say(MOODS[song.mood].name)); start(); };
+    music.append(button(both('Leeg beginnen', 'Start empty'), '', () => make({ kind: 'music' }, '')), button(`🎲 ${both('Verras me', 'Surprise me')}`, '', () => begin()), ...Object.entries(MOODS).map(([mood, { name }]) => button(both(...name), '', () => begin(mood))));
     const effects = el('div', 'music-row');
     effects.append(...Object.values(EFFECTS).map(({ name, ...rest }) => button(both(...name), '', () => make({ kind: 'effect', ...rest }, say(name)))));
     return [
@@ -157,6 +158,13 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
       el('p', 'maker-hint', both('Gebruiken: klik op een blok, zoals een munt of een deur, en kies dit bij <b>Geluid</b>. Of zet het blok Geluid neer, met een draadje ernaartoe.', 'To use it: click a block, like a coin or a door, and choose this at <b>Sound</b>. Or place the block Sound, with a wire to it.'))];
   }
 
+  // Something else, and is it still called after a mood, then after the new one
+  function surprise() {
+    const { name } = now();
+    const next = Muziek.compose();
+    const isMine = name.trim() && !Object.values(MOODS).some((one) => one.name.includes(name));
+    set({ ...next, name: isMine ? name : say(MOODS[next.mood].name) });
+  }
   function musicParts(song) {
     const layers = el('div', 'music-row music-layers');
     for (const [key, { name, color }] of Object.entries(LAYERS)) {
@@ -182,7 +190,7 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
     Object.assign(tick, { type: 'checkbox', checked: isMusic(song.id) });
     tick.addEventListener('change', () => setMusic(tick.checked ? song.id : 0));
     label.prepend(tick);
-    return [head(song, () => { set(Muziek.compose(Object.keys(MOODS)[Math.floor(Math.random() * 3)])); page = 0; show(); if (!player) start(); }), layers, canvas, pages, settings, label];
+    return [head(song, () => { surprise(); page = 0; show(); if (!player) start(); }), layers, canvas, pages, settings, label];
   }
 
   // ---------- the grid ----------
