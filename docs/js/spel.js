@@ -514,7 +514,7 @@
   // ---------- the menu ----------
   const say = (html, isBad = false) => { $('status').innerHTML = html; $('status').classList.toggle('bad', isBad); };
   async function save(one, id) {
-    const file = await SpelBestand.pack(one);
+    const file = await SpelBestand.pack(one, true);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
     link.download = `${id}${SpelBestand.EXTENSION}`;
@@ -527,12 +527,36 @@
     try {
       play(await SpelBestand.open(file));
     } catch (problem) {
+      const rest = await SpelHerstel.open(file).catch(() => null);
+      if (rest) return rest.isWhole ? play(rest.game) : rescued(rest);
       say({
         newer: both('Deze game is gemaakt met een nieuwere versie. Ververs de pagina.', 'This game was made with a newer version. Refresh the page.'),
-        broken: both('Dit bestand is kapot.', 'This file is broken.'),
+        broken: both('Dit bestand is kapot, en er was niks meer uit te redden.', 'This file is broken, and there was nothing left to save.'),
         'too big': both('Dit bestand is te groot.', 'This file is too big.'),
       }[problem.message] || both('Dit is geen .mggame.', 'This is not a .mggame.'), true);
     }
+  }
+  // It was damaged, and js/spel-herstel.js got this out of it. The visitor has to know that before playing
+  function rescued({ game, blocks, wires, lost }) {
+    const box = document.createElement('dialog');
+    box.className = 'send-dialog rescue-dialog';
+    box.setAttribute('aria-labelledby', 'rescue-title');
+    const count = (many, one, more) => `${many} ${many === 1 ? one : more}`;
+    box.innerHTML = `<h2 id="rescue-title">⚠ ${both('Hersteld bestand', 'Recovered file')}</h2>
+      <p><b class="rescue-name"></b></p>
+      <p>${both('Dit bestand was beschadigd. We hebben eruit gehaald wat nog te lezen was, maar er kan iets missen of verkeerd staan.', 'This file was damaged. We got out of it what could still be read, but something can be missing or wrong.')}</p>
+      <p>${both(`Gered: ${count(blocks, 'blok', 'blokken')} en ${count(wires, 'draadje', 'draadjes')}.`, `Saved: ${count(blocks, 'block', 'blocks')} and ${count(wires, 'wire', 'wires')}.`)}${lost ? ` ${both(`Beschadigd: minstens ${count(lost, 'stukje', 'stukjes')}.`, `Damaged: at least ${count(lost, 'piece', 'pieces')}.`)}` : ''}</p>
+      <p>${both('Heb je nog een ander exemplaar? Gebruik dan liever dat.', 'Do you have another copy? Then use that one.')}</p>`;
+    box.querySelector('.rescue-name').replaceWith(words('b', game.name));
+    const foot = document.createElement('footer');
+    const choice = (nl, en, className, work) => foot.append(button(both(nl, en), className, () => { box.close(); work?.(); }));
+    choice('Nakijken in de maker', 'Check it in the editor', 'send-go', () => window.Spelmaker.open(game));
+    choice('Toch spelen', 'Play anyway', 'box-link', () => play(game));
+    choice('Sluiten', 'Close', 'box-link');
+    box.append(foot);
+    box.addEventListener('close', () => box.remove());
+    document.body.append(box);
+    box.showModal();
   }
   $('open').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', () => { openFile($('file').files[0]); $('file').value = ''; });
@@ -570,5 +594,22 @@
   }));
 
   // For the editor (spel-maker.js), and now() is to look at in the console
-  window.Spellendoos = { now: () => g, play, save, card, paint, button, both, avatar, ready, store };
+  // An achievement of js/eggs.js, which is not on this page: the name and icon are the same as there
+  function prize(id, icon, nl, en) {
+    try {
+      const got = JSON.parse(localStorage.getItem('prestaties')) || {};
+      if (got[id]) return;
+      localStorage.setItem('prestaties', JSON.stringify({ ...got, [id]: new Date().toISOString() }));
+    } catch {
+      return; // no storage: you would get it again and again
+    }
+    const box = document.createElement('div');
+    box.className = 'eggs-toasts';
+    box.setAttribute('role', 'status');
+    box.innerHTML = `<div class="eggs-toast"><span class="eggs-toast-icon" aria-hidden="true">${icon}</span><span><b>${both('Prestatie gehaald!', 'Achievement unlocked!')}</b>${both(nl, en)}</span></div>`;
+    (document.querySelector('dialog[open]') || document.body).append(box); // an open window is in front of everything else
+    setTimeout(() => box.remove(), 6000);
+  }
+
+  window.Spellendoos = { now: () => g, play, save, card, paint, button, both, avatar, ready, store, prize };
 })();

@@ -5,6 +5,8 @@
 //   1 byte   1 = the rest is compressed (deflate-raw), 0 = it is not
 //   4 bytes  checksum (CRC-32) of the content
 //   content  the game as JSON: only settings, blocks and wires, see spel-blokken.js. Never code
+//
+// A file to keep is not compressed: when something in it breaks, spel-herstel.js still gets nearly everything out. One to send is.
 window.SpelBestand = (() => {
   const EXTENSION = '.mggame';
   const MAGIC = [0x4d, 0x47, 0x47, 0x4d]; // MGGM
@@ -13,9 +15,11 @@ window.SpelBestand = (() => {
   const MAX_CONTENT = 4e6; // what is in it, so a small file can not fill the memory
   const { checksum, through } = window.AvatarBestand;
 
-  async function pack(input) {
-    const content = new TextEncoder().encode(JSON.stringify(Blokken.clean(input)));
-    const isSmall = typeof CompressionStream === 'function';
+  const MAX_LOOSE = 5e5;
+  async function pack(input, isToKeep = false) {
+    const { wires, blocks, songs, ...settings } = Blokken.clean(input);
+    const content = new TextEncoder().encode(JSON.stringify({ ...settings, wires, blocks, songs })); // the end breaks off first: that is the least needed
+    const isSmall = typeof CompressionStream === 'function' && !(isToKeep && content.length < MAX_LOOSE);
     const rest = isSmall ? await through(content, new CompressionStream('deflate-raw')) : content;
     const file = new Uint8Array(HEAD + rest.length);
     file.set([...MAGIC, Blokken.VERSION, isSmall ? 1 : 0]);

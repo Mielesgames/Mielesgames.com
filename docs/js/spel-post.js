@@ -76,6 +76,7 @@ window.SpelPost = (() => {
           if (file.size > MAX_FILE) throw new Error('big');
           await ask('stuur', { to: id, name: SpelBeeld.say(game.name), data: await toText(file) });
           send.innerHTML = `✓ ${both('Verstuurd', 'Sent')}`;
+          Spellendoos.prize('uitgever', '📬', 'Uitgever', 'Publisher');
           says.innerHTML = both('De ander ziet hem bij de Spellendoos. Verander je er nog iets aan? Stuur hem opnieuw, dan komt hij in de plaats van deze.', 'They will find it in the Game box. Changing something? Send it again, and it takes the place of this one.');
         } catch (error) {
           send.disabled = false;

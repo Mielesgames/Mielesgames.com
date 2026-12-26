@@ -100,6 +100,7 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 - **The thief and the police** (`docs/js/boef.js`): the burglar takes something (`LOOT`), an alarm goes off or somebody shouts, and an officer who happens to be there runs after him. Nobody there? Then a police car comes later. Most thieves who get away keep it (`KEEPS`, or `mieles.boef('knop', 'houdt')`): then there comes a new one, so the links keep working. In the console: `mieles.boef('knop', 'verstopt')` and `mieles.politie()`. A visitor whose avatar wears the police cap is a cosplayer, not police: people ask for help, and it is only a civilian with a cap (`mieles.cosplayer()`).
   Something does not work? Then he tries something else: the one is more stubborn (`tries`) than the other. In the console: `mieles.boef('winkel', 'koppig')`, and `mieles.boef('logo')` for who is on the roof.
 - **Inside** (`docs/js/binnen.js`): player 1 can walk into the biscuit shop, the garage and the barn. Add things to a room in `ROOMS`.
+- **The sea** (`docs/js/zee.js`): player 1 can go on board of the ship, all the way on the left, and sail past three islands. There is a treasure (achievement `zeebenen`). A new island is a line in `ORDER`, `PLACES`, `FAR` and `ISLANDS`, and a sky in `css/straat.css`.
 - **Wanted**: a thief who got away gets a poster on the wall, by the poster maker of `/avatar`. It blows away, or he comes to get it. In the console: `mieles.opsporing('steelt')`.
 - **Miebux** (`docs/js/miebux.js`): the money of the site, never real money. You earn them with achievements (once each, and the first one, for coming in, gives 100),
   a stamp card (one stamp a day, a missed day costs nothing), games, clicking things on the homepage, walking down the street
@@ -149,11 +150,13 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 | --- | --- |
 | `docs/js/spel-blokken.js` | All blocks with their settings and inputs (a new idea is better as a setting that many blocks get, like `seen`, `use`, `look`, and the inputs `weg` and `komt`, than as a new block), the settings of a game, and `Blokken.clean()` that makes a file from anybody safe |
 | `docs/js/spel-bestand.js` | The file itself, made like `.mgavatar` |
+| `docs/js/spel-herstel.js` | Gets what is left out of a damaged `.mggame`, and the visitor sees a warning. Test it with `node scripts/oude-spellen/kapot.mjs`, also when the content of the file changes |
 | `docs/js/spel-motor.js` | What every block does. It knows nothing about the screen, so a test can play without a browser |
 | `docs/js/spel-beeld.js` | What every block looks like |
 | `docs/js/spel.js`, `docs/css/spel.css` | The page: menu, keys, fingers, sound, towers and the end screen |
 | `docs/js/spel-maker.js`, `docs/css/spel-maker.css` | The editor: blocks, wires, settings, undo, a list of things to check, and trying the game right away |
 | `scripts/oude-spellen/` | Games made by older versions of the site, and `controleer.mjs`, which checks that they still open with everything in them. Run it when the format of a .mggame changes (`VERSION` in `spel-blokken.js`) |
+| `docs/js/passend.js` | The homepage on a phone: makes everything fit on the screen, with zoom buttons |
 | `docs/js/muziek.js` | Music and sounds that a visitor makes for a game: only numbers in the file, the browser makes the sound. Also `compose()`, which makes a new song itself |
 | `docs/js/spel-muziek.js` | The window in the editor to make them: a grid of notes, and sliders for a sound effect |
 | `docs/js/spel-post.js` | Sending a game to a friend of `/vrienden`, and the games you got. The server keeps one until the friend removes it (table `gifts` in `server/src/leden.js`) |
@@ -278,7 +281,7 @@ The focus clock is in `docs/js/focus.js`. It saves the running block (`localStor
 | A wanted poster of your avatar, with a reward in cookies. The nickname, the crime and the warning fit the parts, colours, name and moves of the avatar | The button on `/avatar` | `gezocht.js`, the texts are in `gezocht-teksten.js` |
 | A text adventure | The console: `mieles.start()` | `avontuur.js` |
 
-**Add an achievement.** Add a line to `ACHIEVEMENTS` in `eggs.js`, and call `Eggs.unlock('id')` in the place where you earn it. To give it for opening a page, write `<body data-prestatie="id">`.
+**Add an achievement.** Add a line to `ACHIEVEMENTS` in `eggs.js`, and call `Eggs.unlock('id')` in the place where you earn it. To give it for opening a page, write `<body data-prestatie="id">`. In the game box, where `eggs.js` is not loaded: `Spellendoos.prize`.
 
 **Use the loading bar in a game.** It needs no other files. `bar.finish()` waits while somebody is playing Pong:
 

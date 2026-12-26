@@ -973,9 +973,11 @@ window.Spelmaker = (() => {
     if (!store.get('spelmaker-uitleg')) help();
   }
   function tryIt(from = null) {
+    const isMine = id || keepTimer; // you changed something, or kept it before
     keep();
     root.hidden = true;
     Spellendoos.play(game, { from, back: () => { root.hidden = false; soon(); canvas.focus({ preventScroll: true }); } });
+    if (isMine && !problems.length) Spellendoos.prize('spelmaker', '🏗️', 'Spelmaker', 'Game maker');
   }
   async function leave() {
     await keep();

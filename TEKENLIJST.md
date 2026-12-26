@@ -79,6 +79,10 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Verloren voorwerpen | horloge, paraplu, want, kunstgebit, knuffelbeer, bak, bosje | `verloren.js` | Homepage |
 | [ ] | Dief | kast, koekjes, band, ei, broodje, telefoon, knuffelbeer, portemonnee, struik, doos | `boef.js` | Homepage |
 | [ ] | Bakkerij, garage en schuur van binnen | deur, oven, toonbank, kruimels, schap, banden, radio, gereedschap, hooi, nest, knop, hooivork | `binnen.js` | Als speler naar binnen |
+| [ ] | Aan boord van het schip | loopplank, stuurwiel, mast met zeil, kanon, kapitein in een ton, vliegende vis, en de vier eilanden in de verte | `zee.js` | Als speler op het schip |
+| [ ] | Kokoseiland | palmboom, krab, fles met brief, zandkasteel | `zee.js` | Als speler op zee |
+| [ ] | Glijeiland | pinguïn, iglo, sneeuwpop, schep | `zee.js` | Als speler op zee |
+| [ ] | Springeiland | rode en blauwe paddenstoel, slak, rood kruis, schatkist | `zee.js` | Als speler op zee |
 | [ ] | Verjaardag van een boom | feesthoed, ballonnen, cadeau | `bomen.js` | Homepage |
 | [ ] | Hooikoorts | blaadje, bloemblaadje | `hooikoorts.js` | Homepage |
 | [ ] | Straat | stoel, beschimmelde boterham (ook met ogen), deken, vlag, paraplu, hoedje, camera, dekentje, munt | `toneel.js, toneel-straat.js, toneel-grond.js` | Homepage |

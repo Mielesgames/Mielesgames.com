@@ -25,7 +25,7 @@ window.Wereld = (function () {
       { art: 'fence', at: 200, wide: 72 },
       { art: 'tree', at: 236, tree: 'Eikelien', name: ['Boom', 'Tree'], does: 'shake' },
       { art: 'lighthouse', at: 282, name: ['Vuurtoren', 'Lighthouse'], does: 'light', lines: [['Klik.', 'Click.']] },
-      { art: 'ship', at: 316, up: -2, name: ['Schip', 'Ship'], does: 'rock', lines: [['Land in zicht! O nee. Een website.', 'Land ahoy! Oh no. A website.'], ['Wie heeft al het vlees opgegeten?', 'Who ate all the meat?'], ['De kapitein slaapt op de boeg. Alweer.', 'The captain is asleep at the bow. Again.'], ['We zijn verdwaald. De navigator is boos.', 'We are lost. The navigator is angry.']] },
+      { art: 'ship', at: 316, up: -2, name: ['Schip', 'Ship'], does: 'rock', lines: [['Land in zicht! O nee. Een website.', 'Land ahoy! Oh no. A website.'], ['Wie heeft al het vlees opgegeten?', 'Who ate all the meat?'], ['De kapitein slaapt op de boeg. Alweer.', 'The captain is asleep at the bow. Again.'], ['We zijn verdwaald. De navigator is boos.', 'We are lost. The navigator is angry.'], ['Speler 1 mag aan boord. De rest zwemt.', 'Player 1 can come aboard. Everybody else swims.']] },
       { art: 'sea', at: 308, wide: 144, front: true },
     ],
     right: [

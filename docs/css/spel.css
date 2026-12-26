@@ -545,3 +545,10 @@
     gap: 8px 20px;
     justify-content: space-between;
 }
+
+/* An achievement: at the top, the buttons for a phone are at the bottom */
+.game-box .eggs-toasts {
+    top: 72px;
+    bottom: auto;
+    pointer-events: none;
+}

@@ -3,6 +3,13 @@
 //
 // To add something to a room: a line in things. at: where, 0 is left and 1 is right. wide: in pixels on a big screen. up: above
 // the floor. bounce: you can jump on it, so many pixels high. does: what happens when you use it, or only lines.
+// isBehind: only to look at. isGrab: you get it when you touch it. when(): is it there? A name can be a function.
+//
+// Another file can bring more rooms with Binnen.add(rooms, art, does), as js/zee.js does. There a room can also have
+//   exit         { art, wide, name, to() }: the way out on the left. to() gives another room, null for the street, false for no
+//   isOutside    no wall, but the sky and the sea (data-lucht in css/straat.css)
+//   isSlippery   you slide
+//   start(api, isFromStreet) and step(seconds, api): for what happens there
 window.Binnen = (function () {
   const { both } = window.Eggs;
   const SPEED = 260;
@@ -57,16 +64,26 @@ window.Binnen = (function () {
       ],
     },
   };
+  const MORE = {}; // DOES of other files: (thing, api). True when it says something itself
   const BAWK = [['Tok.', 'Bawk.'], ['Tok tok?', 'Bawk bawk?'], ['TOK!', 'BAWK!'], ['...Tok. Bezet.', '...Bawk. Occupied.']];
 
   const isRoom = (kind) => Boolean(ROOMS[kind]);
 
   // w: the player on the street. keys: what he presses now. lines: what he still wants to say. buy(): true when that did something
-  function enter(kind, { w, frame, keys, lines, buy }) {
+  // From one room you can go to another one, so this holds the one where he is now
+  function enter(kind, given) {
+    let now;
+    const go = (to) => { const before = now; now = open(to, given, go); before.fade(); };
+    now = open(kind, given, go, true);
+    return { step: (dt) => now.step(dt), use: () => now.use(), leave: () => now.fade(), remove: () => now.remove(), get isDone() { return now.isDone; } };
+  }
+  const value = (one) => (typeof one === 'function' ? one() : one);
+
+  function open(kind, { w, frame, keys, lines, buy }, go, isFromStreet = false) {
     const room = ROOMS[kind];
     const el = document.createElement('div');
-    el.className = `binnen binnen-${kind}`;
-    el.innerHTML = `<div class="binnen-kamer"><div class="binnen-vloer"></div></div><h2>${both(room.name)}</h2>`;
+    el.className = `binnen binnen-${kind}${room.isOutside ? ' is-buiten' : ''}`;
+    el.innerHTML = `<div class="binnen-kamer">${room.isOutside ? '<div class="zee-ver"></div><div class="zee-water"></div>' : ''}<div class="binnen-vloer"></div></div><h2>${both(room.name)}</h2>`;
     const place = el.firstChild;
     const add = (html, className) => {
       const one = document.createElement('div');
@@ -83,13 +100,19 @@ window.Binnen = (function () {
     const hasPad = matchMedia('(pointer: coarse)').matches || frame.clientWidth <= 700; // the buttons are at the bottom then
     const FLOOR = hasPad ? 112 : 34; // from the bottom of the screen to his feet
     place.querySelector('.binnen-vloer').style.height = `${FLOOR + 38}px`;
-    const exit = { x: 64 * zoom, el: add(ART.deur, 'binnen-ding'), name: ['Naar buiten', 'Outside'], wide: 86, isExit: true };
+    el.style.setProperty('--grond', `${FLOOR + 38}px`);
+    const way = room.exit || { art: 'deur', wide: 86, name: ['Naar buiten', 'Outside'], to: () => null };
+    const exit = { ...way, x: 64 * zoom, el: add(ART[way.art], 'binnen-ding'), isExit: true };
     const things = [exit, ...room.things.map((one) => ({ ...one, x: 130 * zoom + (width - 170 * zoom) * one.at, number: 0, el: add(ART[one.art], `binnen-ding binnen-${one.art}`) }))];
     for (const one of things) {
       one.el.style.width = `${one.wide * zoom}px`;
       one.el.style.left = `${one.x}px`;
       one.el.style.bottom = `${FLOOR + 10 + (one.up || 0) * zoom}px`;
-      one.el.addEventListener('click', () => { if (Math.abs(one.x - me.x) < 260) touch(one); });
+      one.hide = () => { one.isAway = one.el.hidden = true; };
+      one.show = () => { one.isAway = one.el.hidden = false; };
+      if (one.when && !one.when()) one.hide();
+      if (one.isBehind || one.isGrab) one.el.classList.add(one.isGrab ? 'binnen-pak' : 'binnen-achter');
+      else one.el.addEventListener('click', () => { if (Math.abs(one.x - me.x) < 260) touch(one); });
     }
     const hint = add('', 'binnen-hint');
     if (hasPad) hint.style.bottom = `${FLOOR - 28}px`;
@@ -152,6 +175,8 @@ window.Binnen = (function () {
     let speed = 0;
     let camera = 0;
     let eating = 0;
+    let digging = 0;
+    let slide = 0; // how fast he goes sideways
     const DOES = {
       buy: () => buy(),
       eat() { eating = 0.9; },
@@ -162,14 +187,15 @@ window.Binnen = (function () {
     };
     function touch(one) {
       if (one.isExit) return leave();
+      if (isDone) return;
       window.Miebux?.touch(one.el, 'straat');
       one.el.classList.remove('is-shaking');
       void one.el.offsetWidth; // so it starts again
       one.el.classList.add('is-shaking');
-      if (DOES[one.does]?.(one) === true) return; // it says something itself
+      if ((MORE[one.does]?.(one, api) ?? DOES[one.does]?.(one)) === true) return; // it says something itself
       say(me, one.lines[one.number++ % one.lines.length]);
     }
-    const near = () => things.filter((one) => Math.abs(one.x - me.x) < Math.max(56, one.wide * 0.5) * zoom).sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
+    const near = () => things.filter((one) => !one.isAway && !one.isBehind && !one.isGrab && Math.abs(one.x - me.x) < Math.max(56, one.wide * 0.5) * zoom).sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
     function use() {
       const chicken = chickens.find((one) => Math.abs(one.x - me.x) < 60 * zoom);
       if (chicken) return say(chicken, BAWK[Math.floor(Math.random() * BAWK.length)], 1.6);
@@ -178,6 +204,17 @@ window.Binnen = (function () {
       else say(me, ['Hier is niks. Heel netjes.', 'Nothing here. Very tidy.'], 1.6);
     }
     function leave() {
+      if (isDone) return;
+      const to = exit.to();
+      if (to === false) { // not now
+        me.x = Math.max(me.x, 30);
+        if (!bubble) say(me, exit.no);
+        return;
+      }
+      if (to) go(to);
+      else fade();
+    }
+    function fade() {
       if (isDone) return;
       isDone = true;
       el.classList.add('is-gone');
@@ -193,10 +230,19 @@ window.Binnen = (function () {
       if (!bubble && lines.length) say(me, lines.shift(), 2.6);
       const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       if (way) me.dir = way;
-      me.x = Math.min(width - 40, me.x + way * SPEED * zoom * dt);
+      slide += (way * SPEED * zoom - slide) * (room.isSlippery && !me.lift ? Math.min(1, dt * 1.7) : 1);
+      if (me.x >= width - 40 && slide > 0) slide = 0;
+      me.x = Math.min(width - 40, me.x + slide * dt);
       if (me.x < 26) return leave(); // through the door
       me.time += dt;
       eating = Math.max(0, eating - dt);
+      digging = Math.max(0, digging - dt);
+      for (const one of things) {
+        const up = (one.up || 0) * zoom - me.lift;
+        if (!one.isGrab || one.isAway || Math.abs(one.x - me.x) > 46 * zoom || up < -20 || up > 270 * unit) continue;
+        window.Miebux?.touch(one.el, 'straat');
+        one.hide();
+      }
       const soft = things.find((one) => one.bounce && Math.abs(one.x - me.x) < one.wide * 0.42 * zoom);
       const ground = 0;
       if (keys.jump && me.lift <= ground && !speed) speed = JUMP;
@@ -214,7 +260,7 @@ window.Binnen = (function () {
       } else if (way) {
         me.step += dt * SPEED * 0.05;
         me.pose = Avatar.move(me.avatar, 'walk', me.step / (Math.PI * 2));
-      } else me.pose = eating ? { rightArm: -140 + Math.sin(me.time * 22) * 12, head: 8 + Math.sin(me.time * 22) * 4 } : Avatar.move(me.avatar, 'idle', me.time / 2.6);
+      } else me.pose = digging ? { rightArm: -70 + Math.sin(me.time * 14) * 40, leftArm: -60 + Math.sin(me.time * 14) * 40, head: 14 } : eating ? { rightArm: -140 + Math.sin(me.time * 22) * 12, head: 8 + Math.sin(me.time * 22) * 4 } : Avatar.move(me.avatar, 'idle', me.time / 2.6);
 
       for (const one of chickens) {
         one.time += dt;
@@ -230,6 +276,8 @@ window.Binnen = (function () {
           if (one.wait <= 0) Object.assign(one, { wait: 2 + Math.random() * 4, goal: width * (0.25 + Math.random() * 0.68) });
         }
       }
+      room.step?.(dt, api);
+      if (isDone) return;
       for (const one of people) draw(one);
 
       const goal = Math.min(0, Math.max(frame.clientWidth - width, frame.clientWidth / 2 - me.x));
@@ -237,17 +285,26 @@ window.Binnen = (function () {
       place.style.transform = `translateX(${camera.toFixed(1)}px)`;
       follow();
       const here = me.lift ? null : near();
-      if (hint.one !== here) {
-        hint.one = here;
-        hint.innerHTML = here ? `<b>E</b> ${both(here.name)}` : '';
+      const label = here ? both(value(here.name)) : '';
+      if (hint.label !== label) {
+        hint.label = label;
+        hint.innerHTML = here ? `<b>E</b> ${label}` : '';
         hint.hidden = !here;
       }
       if (here) hint.style.transform = `translate(${Math.min(Math.max(here.x, 90), width - 90)}px, 0)`;
     }
-    say(me, room.hello);
+    const api = { el, me, things, width, floor: FLOOR, lines, add, say, dig() { digging = 0.8; } };
+    room.start?.(api, isFromStreet);
+    say(me, value(room.hello));
     step(0);
-    return { step, use, leave, remove: () => { isDone = true; el.remove(); }, get isDone() { return isDone; } };
+    return { step, use, fade, remove: () => { isDone = true; el.remove(); }, get isDone() { return isDone; } };
   }
 
-  return { isRoom, enter };
+  function add(rooms, art, does) {
+    Object.assign(ROOMS, rooms);
+    Object.assign(ART, art);
+    Object.assign(MORE, does);
+  }
+
+  return { isRoom, enter, add };
 })();
