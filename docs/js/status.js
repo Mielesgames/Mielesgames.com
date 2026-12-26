@@ -15,6 +15,7 @@
     ['/tantekijktniet', 'Tante Kijkt Niet', "Auntie's Not Looking"],
     ['/wormpjesjournaal', 'Het Wormpjesjournaal', 'The Little Worm News'],
     ['/puntkomma', 'Puntkomma!', 'Semicolon!'],
+    ['/nogeenwormpje', 'Nog Een Wormpje', 'One More Worm'],
   ];
   const row = (state, name, text) => `<li class="status-${state}"><span>${name}</span><b>${text}</b></li>`;
   const link = ([url, nl, en]) => `<a href="${url}">${both([nl, en])}</a>`;

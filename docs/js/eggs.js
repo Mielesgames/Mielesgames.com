@@ -52,6 +52,7 @@
     { id: 'tantetouw', icon: '🧶', name: ['Tante staat', 'Auntie is parked'], text: ['Je hebt Tante Toos op haar kleedje geparkeerd.', 'You parked Auntie Toos on her rug.'], hint: ['De zwaarste slaper van het plein moet ook ergens heen.', 'The heaviest sleeper of the square has to go somewhere too.'] },
     { id: 'destekker', icon: '🔌', name: ['Ding!', 'Ding!'], text: ['Je ving drie vallende vrienden in één ronde De Stekker Ben Jij.', 'You caught three falling friends in one round of You Are the Plug.'], hint: ['In de keuken valt er weleens iemand uit het stopcontact.', 'In the kitchen, somebody falls out of the socket now and then.'] },
     { id: 'lichtkomtlater', icon: '🗼', name: ['Op tijd te laat', 'Late, on Time'], text: ['Je bracht in één nacht vijf bootjes thuis met jouw licht.', 'You brought five boats home with your light in one night.'], hint: ['Schijn niet waar iemand is, maar waar hij straks zal zijn.', 'Do not shine where somebody is, but where they will be.'] },
+    { id: 'nogeenwormpje', icon: '🌱', name: ['Nog eentje dan', 'Just one more'], text: ['Je had honderdduizend wormpjes in je tuin.', 'You had a hundred thousand worms in your garden.'], hint: ['Eén wormpje is geen wormpje.', 'One worm is no worm.'] },
     { id: 'aardbeving', icon: '🌋', name: ['Natuurramp', 'Natural disaster'], text: ['Je schudde het venster tot alles omviel.', 'You shook the window until everything fell over.'], hint: ['Het venster kan breder en smaller. Ook heel snel, heen en weer.', 'The window can be wider and narrower. Also very fast, back and forth.'] },
     { id: 'introvert', icon: '📦', name: ['Gevonden', 'Found you'], text: ['Je klikte op iemand die zich net had verstopt.', 'You clicked on somebody who was hiding.'], hint: ['Die doos stond hier net nog niet.', 'That box was not here a moment ago.'] },
     { id: 'lancering', icon: '🚀', name: ['Lancering', 'Lift-off'], text: ['Je lanceerde iemand tot boven het scherm uit.', 'You launched somebody right off the top of the screen.'], hint: ['Pak het venster aan de onderkant. En dan heel snel omhoog.', 'Grab the window at the bottom. And then up, very fast.'] },
@@ -111,6 +112,7 @@
 
   function reset() {
     write(KEY, {});
+    write('prestaties-wis', new Date().toISOString()); // js/profiel.js: your other devices start over too
     write('talen', []);
     write('kasten', []);
     write('flurps', false); // and the tape off the language menu
@@ -119,6 +121,7 @@
     write('memes-gevonden', false);
     write('verf', 'paars'); // and the old paint on the building
     write('verf-gevonden', false);
+    dispatchEvent(new Event('prestatie'));
   }
 
   // ---------- pop-ups ----------
@@ -231,7 +234,8 @@
     ['boef', "'knop', 'verstopt'", 'een dief: wat hij steelt, en hoe het afloopt', 'a thief: what he takes, and how it ends'],
     ['politie', '', 'een agent op straat', 'an officer on the street'],
     ['opsporing', "'steelt'", 'een poster van een dief', 'a poster of a thief'],
-    ['verloren', "'kwijt'", 'iemand verliest iets', 'somebody loses something'],
+    ['verloren', "'kwijt'", 'iemand verliest iets, of er ligt iets in een bosje (\'bosje\')', 'somebody loses something, or something is in a bush (\'bosje\')'],
+    ['miebux', '', 'hoeveel Miebux je hebt', 'how many Miebux you have'],
     ['dak', "'dorst'", 'wat de baas op het dak soms doet', 'what the boss on the roof sometimes does'],
     ['introvert', "'doos'", 'iemand die liever niet praat', 'somebody who would rather not talk'],
     ['jarig', "'Els'", 'geef een boom een verjaardag', 'give a tree a birthday'],
@@ -242,6 +246,7 @@
     ['speel', '', 'zelf over straat lopen', 'walk down the street yourself'],
     ['aardbeving', '7', 'houd je vast', 'hold on'],
     ['lanceer', '2000', 'iedereen omhoog', 'everybody up'],
+    ['wormpjes', '1000', 'wormpjes uit het niets', 'worms out of nowhere'],
     ['speelhal', "'dans'", 'de bezoekers van de arcade', 'the visitors of the arcade'],
   ];
 
@@ -333,6 +338,7 @@
 
   function start() {
     greet();
+    if (!document.querySelector('script[src$="miebux.js"]')) load('/js/miebux.js').catch(() => {}); // a game has it in the page
     // Achievements from a game, where this file was not there to show them
     for (const id of read(NEW, [])) {
       const achievement = ACHIEVEMENTS.find((a) => a.id === id);

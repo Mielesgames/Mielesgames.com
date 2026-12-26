@@ -162,6 +162,7 @@ window.Binnen = (function () {
     };
     function touch(one) {
       if (one.isExit) return leave();
+      window.Miebux?.touch(one.el, 'straat');
       one.el.classList.remove('is-shaking');
       void one.el.offsetWidth; // so it starts again
       one.el.classList.add('is-shaking');

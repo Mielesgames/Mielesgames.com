@@ -24,6 +24,7 @@ sans.addEventListener('click', () => {
   // What they say: [Dutch, English]
   const LINES = [
     ['Ik loop hier gewoon.', 'I just walk here.'],
+    ['Ik wilde betalen met een bak mie. Dat was niet wat ze bedoelden.', 'I tried to pay with a bowl of mie. That is noodles. Wrong mie.'],
     ['Mooi gebouw. Veel bakstenen.', 'Nice building. Lots of bricks.'],
     ['Is dit de rij?', 'Is this the queue?'],
     ['Druk vandaag. Drie mensen.', 'Busy today. Three people.'],

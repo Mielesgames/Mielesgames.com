@@ -1,0 +1,111 @@
+# Tekenlijst
+
+Plaatjes op de site die niet door jou getekend zijn, maar door Claude. Vervang je er een, zet dan een `x` tussen de haakjes.
+Claude werkt deze lijst bij als er een tekening bij komt of vervangen is.
+
+**Een plaatje vervangen**
+
+- **Los bestand:** teken een PNG met dezelfde naam en dezelfde verhouding, en zet hem over het oude bestand. Een groter plaatje mag ook, maar zeg het dan tegen Claude: bij pixelart hoort soms een maat in de code.
+- **Tekening in de code:** zet je PNG ergens neer en vertel wat het voorstelt. Claude zet hem op de goede plek.
+- **Herhaalt zich:** de linker- en rechterrand moeten op elkaar aansluiten.
+
+## 1. Losse bestanden
+
+| Klaar | Plaatje | Wat | Bestand in `docs/assets/` | Maat | Waar je het ziet |
+| --- | --- | --- | --- | --- | --- |
+| [ ] | <img src="docs/assets/Home/tree.png" height="64" alt=""> | Boom | `Home/tree.png` | 40×58 | Homepage, buiten |
+| [ ] | <img src="docs/assets/Home/barn.png" height="64" alt=""> | Boerderij | `Home/barn.png` | 96×84 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/tractor.png" height="64" alt=""> | Trekker | `Home/tractor.png` | 50×38 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/fence.png" height="64" alt=""> | Hek (herhaalt zich) | `Home/fence.png` | 24×14 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/lighthouse.png" height="64" alt=""> | Vuurtoren | `Home/lighthouse.png` | 34×100 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/ship.png" height="64" alt=""> | Schip | `Home/ship.png` | 104×100 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/sea.png" height="64" alt=""> | Zee (herhaalt zich) | `Home/sea.png` | 48×22 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/bakery.png" height="64" alt=""> | Bakkerij, Nederlands | `Home/bakery.png` | 92×86 | Homepage, rechts |
+| [ ] | <img src="docs/assets/Home/bakery-en.png" height="64" alt=""> | Bakkerij, Engels | `Home/bakery-en.png` | 92×86 | Homepage, rechts |
+| [ ] | <img src="docs/assets/Home/garage.png" height="64" alt=""> | Garage | `Home/garage.png` | 104×70 | Homepage, rechts |
+| [ ] | <img src="docs/assets/Home/car.png" height="64" alt=""> | Auto | `Home/car.png` | 82×44 | Homepage, rechts |
+| [ ] | <img src="docs/assets/Home/car-open.png" height="64" alt=""> | Auto met open motorkap | `Home/car-open.png` | 82×44 | Homepage, rechts |
+| [ ] | <img src="docs/assets/Home/door-99.png" height="64" alt=""> | Deur 99 | `Home/door-99.png` | 28×54 | Homepage, rechts |
+| [ ] | <img src="docs/assets/Home/door-100.png" height="64" alt=""> | Deur 100 | `Home/door-100.png` | 28×54 | Homepage, rechts |
+| [ ] | <img src="docs/assets/Home/door-101.png" height="64" alt=""> | Deur 101 | `Home/door-101.png` | 28×54 | Homepage, rechts |
+| [ ] | <img src="docs/assets/Home/end.png" height="64" alt=""> | Einde van de wereld | `Home/end.png` | 46×44 | Homepage, uiteinden |
+| [ ] | <img src="docs/assets/Home/coin.png" height="64" alt=""> | Muntje | `Home/coin.png` | 8×8 | Als speler op straat |
+| [ ] | <img src="docs/assets/Home/bench.png" height="64" alt=""> | Bankje van Sans | `Home/bench.png` | 64×32 | Homepage |
+| [ ] | <img src="docs/assets/Home/machine.png" height="64" alt=""> | Arcadekast | `Home/machine.png` | 30×42 | Homepage |
+| [ ] | <img src="docs/assets/Home/lamp.png" height="64" alt=""> | Lamp | `Home/lamp.png` | 18×10 | Homepage |
+| [ ] | <img src="docs/assets/Home/bricks.png" height="64" alt=""> | Bakstenen (herhaalt zich) | `Home/bricks.png` | 32×16 | Homepage |
+| [ ] | <img src="docs/assets/Home/pavement.png" height="64" alt=""> | Stoep (herhaalt zich) | `Home/pavement.png` | 48×18 | Homepage |
+| [ ] | <img src="docs/assets/Home/skyline.png" height="64" alt=""> | Stad in de verte | `Home/skyline.png` | 160×36 | Homepage |
+| [ ] | <img src="docs/assets/Home/moon.png" height="64" alt=""> | Maan | `Home/moon.png` | 14×14 | Homepage |
+| [ ] | <img src="docs/assets/Home/stars.png" height="64" alt=""> | Sterren (herhaalt zich) | `Home/stars.png` | 120×60 | Homepage |
+| [ ] | <img src="docs/assets/Home/key.svg" height="64" alt=""> | Sleutel | `Home/key.svg` | svg | Als speler op straat |
+| [ ] | <img src="docs/assets/Home/bulbs-1.svg" height="64" alt=""> | Lampjes van het bord, stand 1 | `Home/bulbs-1.svg` | svg | Homepage |
+| [ ] | <img src="docs/assets/Home/bulbs-2.svg" height="64" alt=""> | Lampjes van het bord, stand 2 | `Home/bulbs-2.svg` | svg | Homepage |
+| [ ] | <img src="docs/assets/Arcade/carpet.png" height="64" alt=""> | Tapijt (herhaalt zich) | `Arcade/carpet.png` | 48×48 | /games |
+| [ ] | <img src="docs/assets/Arcade/covered.png" height="64" alt=""> | Kast onder een doek | `Arcade/covered.png` | 52×90 | /games |
+| [ ] | <img src="docs/assets/Arcade/joystick.svg" height="64" alt=""> | Joystick | `Arcade/joystick.svg` | svg | /games |
+| [ ] | <img src="docs/assets/Icons/miebux.png" height="64" alt=""> | Miebux-munt | `Icons/miebux.png` | 16×16 | Kopbalk, bij verdienen |
+| [ ] | <img src="docs/assets/Icons/friends.svg" height="64" alt=""> | Vrienden | `Icons/friends.svg` | svg | Menu |
+| [ ] | <img src="docs/assets/Icons/menu.svg" height="64" alt=""> | Menuknop | `Icons/menu.svg` | svg | Menu, telefoon |
+| [ ] | <img src="docs/assets/Icons/menu-close.svg" height="64" alt=""> | Menu sluiten | `Icons/menu-close.svg` | svg | Menu, telefoon |
+| [ ] | <img src="docs/assets/Icons/menu-pointer.svg" height="64" alt=""> | Aanwijzer | `Icons/menu-pointer.svg` | svg | Menu |
+| [ ] | <img src="docs/assets/Icons/arrow-left.svg" height="64" alt=""> | Pijl links | `Icons/arrow-left.svg` | svg | /games |
+| [ ] | <img src="docs/assets/Icons/arrow-right.svg" height="64" alt=""> | Pijl rechts | `Icons/arrow-right.svg` | svg | /games |
+| [ ] | <img src="docs/assets/Icons/arrow-down.svg" height="64" alt=""> | Pijl omlaag | `Icons/arrow-down.svg` | svg | /games |
+
+## 2. Weet jij dit nog?
+
+Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel dan weg.
+
+| Klaar | Plaatje | Wat | Bestand in `docs/assets/` | Maat | Waar je het ziet |
+| --- | --- | --- | --- | --- | --- |
+| [ ] | <img src="docs/assets/AvatarItems/Heads/KipHead.png" height="64" alt=""> | Kip, hoofd | `AvatarItems/Heads/KipHead.png` | 200×200 | Pashokje |
+| [ ] | <img src="docs/assets/AvatarItems/Torsos/KipTorso.png" height="64" alt=""> | Kip, romp | `AvatarItems/Torsos/KipTorso.png` | 300×300 | Pashokje |
+| [ ] | <img src="docs/assets/AvatarItems/Left_Arms/KipWing.png" height="64" alt=""> | Kip, vleugel (ook in Right_Arms) | `AvatarItems/Left_Arms/KipWing.png` | 300×300 | Pashokje |
+| [ ] | <img src="docs/assets/AvatarItems/Left_Legs/KipLeg.png" height="64" alt=""> | Kip, poot (ook in Right_Legs) | `AvatarItems/Left_Legs/KipLeg.png` | 300×300 | Pashokje |
+| [ ] | <img src="docs/assets/AvatarItems/Heads/DoosHead.png" height="64" alt=""> | Doos | `AvatarItems/Heads/DoosHead.png` | 200×200 | Pashokje |
+| [ ] | <img src="docs/assets/AvatarItems/Heads/GehaktbalHead.png" height="64" alt=""> | Gehaktbal | `AvatarItems/Heads/GehaktbalHead.png` | 200×200 | Pashokje |
+| [ ] | <img src="docs/assets/Home/luffy.png" height="64" alt=""> | Danser voor de maan | `Home/luffy.png` | 63×50 | Homepage |
+
+## 3. Tekeningen in de code
+
+| Klaar | Groep | Wat | Bestand in `docs/js/` | Waar je het ziet |
+| --- | --- | --- | --- | --- |
+| [ ] | Hoeden | politiepet, kerstmuts | `avatar.js` | Pashokje, op elk hoofd |
+| [ ] | Verloren voorwerpen | horloge, paraplu, want, kunstgebit, knuffelbeer, bak, bosje | `verloren.js` | Homepage |
+| [ ] | Dief | kast, koekjes, band, ei, broodje, telefoon, knuffelbeer, portemonnee, struik, doos | `boef.js` | Homepage |
+| [ ] | Bakkerij, garage en schuur van binnen | deur, oven, toonbank, kruimels, schap, banden, radio, gereedschap, hooi, nest, knop, hooivork | `binnen.js` | Als speler naar binnen |
+| [ ] | Verjaardag van een boom | feesthoed, ballonnen, cadeau | `bomen.js` | Homepage |
+| [ ] | Hooikoorts | blaadje, bloemblaadje | `hooikoorts.js` | Homepage |
+| [ ] | Straat | stoel, beschimmelde boterham (ook met ogen), deken, vlag, paraplu, hoedje, camera, dekentje, munt | `toneel.js, toneel-straat.js, toneel-grond.js` | Homepage |
+| [ ] | Scènes van Truus | pan, wol, mouwen, geranium, boodschappentrolley, tas, pepermunt, kussen, mutsen, koekjes, potten augurk, jam en knopen | `toneel-truus.js` | Homepage |
+| [ ] | Scènes van Nul | pixel, lijst, muispijl, laadbalk, kever, potje, muts, appel, boterham, badeend, kaart, kruk, cadeau, pasje, kussen, knop, sleutel, medaille | `toneel-nul.js` | Homepage |
+| [ ] | Scènes van Kaito | schoenen, kei met zweetband, fles, finishvlag, boterham, munt, melk, sleutels, tas, meloen, plant, cadeau, wafel | `toneel-kaito.js` | Homepage |
+| [ ] | Scènes van Kobus | pion, ijsje, bord, sok, rozet, loket, formulieren, stempel, koekje, bloem, appel, lint, waterpas, loep | `toneel-kobus.js` | Homepage |
+| [ ] | Scènes van Pip | steen met gezicht, raket van een stok, emmer, plas met bootje, bordjes, sok, vis, schoen, blaadje, kaart, koekje, appel, boterham | `toneel-pip.js` | Homepage |
+| [ ] | Crimineel | appel, klokhuis, was, taart, kussen | `toneel-crimineel.js` | Homepage |
+| [ ] | Eigen set-grapjes | ei, kuiken, biet, paddenstoel, jus, doos | `setjes.js` | Homepage |
+| [ ] | Vrienden | krijttekeningen, geweer, tafel, pion, dobbelsteen, raket, knopjesmachine, wolk, paraplu, ballon | `vrienden.js, pejoe.js, ontmoetingen.js` | Homepage |
+| [ ] | Streken | muispijl, afstandsbediening, verfroller, verfvlek | `streken.js` | Homepage |
+| [ ] | Overig op straat | spuitbus, spons, deken en fles van Sans, oven, hammetje, doos, veer, glas | `graffiti.js, sans.js, hammetje.js, introvert.js, trekjes.js, dak.js` | Homepage |
+
+## 4. Games
+
+Een hele game overtekenen is veel werk. Begin met één figuur, zoals het grote wormpje.
+
+| Klaar | Game | Wat | Bestand |
+| --- | --- | --- | --- |
+| [ ] | Nog Een Wormpje | wormpjes, wolk, compostbak, appelboom, spaghettifabriek, metro, disco, wormgat, zusje, merel, gieter | `nogeenwormpje.js` |
+| [ ] | Het Wormpjesjournaal | alles | `wormpjesjournaal.html` |
+| [ ] | Tante Aan Een Touwtje | alles behalve de avatars | `tantetouw.js` |
+| [ ] | Het Licht Komt Later | alles behalve de avatars | lichtkomtlater.js en .html |
+| [ ] | Wiens Benen Heb Ik Aan? | alles behalve de avatars | `wiensbenen.js` |
+| [ ] | Voordringen met Vergunning | alles behalve de avatars | `voordringen.js` |
+| [ ] | De Stekker Ben Jij | alles behalve de avatars | `destekker.js` |
+| [ ] | Lag, Mijn Liefste | alles behalve de avatars | `lagmijnliefste.js` |
+| [ ] | Puntkomma! | de bug, het bureau, de laptop | `puntkomma.js` |
+| [ ] | De andere games | komeetlus, bungelbrigade, gerepareerd, tantekijktniet en kippenschuur zijn in code getekend. Hier weet ik niet zeker wat van jou is | de pagina van de game zelf |
+
+## Wel van jou
+
+Deze blijven zoals ze zijn: de sets Toaf, Super Gerit, Boer Harm, Crimineel, Sans en Template, de inbreker, de speld, de marogus, Shadow Toaf, je Minecraft-skins en het logo.

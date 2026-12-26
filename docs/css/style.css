@@ -116,6 +116,13 @@ a:focus-visible {
     }
 }
 
+/* Room for the coins of js/miebux.js */
+@media (min-width: 701px) and (max-width: 1300px) {
+    .menu > a {
+        padding: 0 clamp(8px, 1.1vw, 14px);
+    }
+}
+
 /* The longest link is only a cup when there is not much room. Screen readers still read the word */
 .menu-cup {
     display: none;

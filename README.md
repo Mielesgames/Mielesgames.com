@@ -20,6 +20,7 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/tantetouw.html` | `/tantetouw`, the game Tante Aan Een Touwtje (Auntie on a String), multiplayer |
 | `docs/destekker.html` | `/destekker`, the game De Stekker Ben Jij (You Are the Plug), multiplayer |
 | `docs/lichtkomtlater.html` | `/lichtkomtlater`, the game Het Licht Komt Later (The Light Comes Later), multiplayer |
+| `docs/nogeenwormpje.html` | `/nogeenwormpje`, the game Nog Een Wormpje (One More Worm). What you can buy is at the top of `docs/js/nogeenwormpje.js` |
 | `docs/about.html` | `/about` |
 | `docs/avatar.html` | `/avatar`, the fitting room where you build your avatar |
 | `docs/gereedschap.html` | `/gereedschap`, the toolbox for developers |
@@ -85,7 +86,7 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 - **The game behind the glass** next to the door. Is there a new game? Add it to the list `games` in `docs/index.html`. It uses the images `mygame.jpg` and `mygame-en.jpg` in `docs/assets/Featured/`.
 - **The text on the sign.** The first visit has the normal text, after that it is sometimes one from the list `texts` in `docs/index.html`.
 - **The world** (`docs/js/wereld.js`): the homepage is the middle of a wider world. Scroll sideways (swipe, drag, the arrows, shift and the wheel, or only the wheel when the page itself has nothing to scroll). Left is the farm and the harbour, right the bakery, the garage and the doors. To add something: a line in `LANDS` and a PNG in `docs/assets/Home/`. Somebody out of sight stands still, walks on when you are back within two seconds, and is gone after that.
-- **Together** (`docs/js/samen.js` and `server/`): everybody who is player 1 sees the others who are. The server runs on Cloudflare (a Worker with a Durable Object, free plan), and `docs/` stays on GitHub Pages. It keeps nothing, and passes on a name only between friends of `/vrienden` who are both logged in (the others are "Speler 2" and so on). There is no chat, only the `LINES` in `samen.js` (a new line there: also change `LINES` in `server/src/index.js`). Accounts and friends (`/vrienden`, `docs/js/vriendenlijst.js`) are in `server/src/leden.js`: with Discord, or with a nickname and a recovery code. Your profile picture is the avatar of the fitting room, and all your avatars are the same on every device where you are logged in (both in `docs/js/profiel.js`; the server keeps them in the table `wardrobes`). The secret of Discord is only at Cloudflare, as `DISCORD_SECRET`. To try it on your own pc: `npx wrangler dev` in `server/`, and open the site on `localhost:8765` with `/?server=ws://localhost:8787`. To put it online: `npx wrangler deploy` in `server/`.
+- **Together** (`docs/js/samen.js` and `server/`): everybody who is player 1 sees the others who are. The server runs on Cloudflare (a Worker with a Durable Object, free plan), and `docs/` stays on GitHub Pages. It keeps nothing, and passes on a name only between friends of `/vrienden` who are both logged in (the others are "Speler 2" and so on). There is no chat, only the `LINES` in `samen.js` (a new line there: also change `LINES` in `server/src/index.js`). Accounts and friends (`/vrienden`, `docs/js/vriendenlijst.js`) are in `server/src/leden.js`: with Discord, or with a nickname and a recovery code. Your profile picture is the avatar of the fitting room, and all your avatars are the same on every device where you are logged in (both in `docs/js/profiel.js`; the server keeps them in the table `wardrobes`). So are your achievements (table `prizes`, `server/src/prijzen.js`) and your garden of Nog Een Wormpje (table `gardens`, `server/src/tuin.js`). The secret of Discord is only at Cloudflare, as `DISCORD_SECRET`. To try it on your own pc: `npx wrangler dev` in `server/`, and open the site on `localhost:8765` with `/?server=ws://localhost:8787`. To put it online: `npx wrangler deploy` in `server/`.
 - **People and Sans** (`docs/js/sans.js`): whoever walks past his bench sometimes stops. `ACTS` is for anybody, `FRIENDS` has a talk for each friend. In the console: `mieles.sans('deken')`, `mieles.sans('bart')`.
 - **Everybody without the name of a friend** (`docs/js/voorbijgangers.js`) does things too: `ALONE` and `TOGETHER`. In the console: `mieles.voorbij('rij')`. More of them are in `docs/js/ontmoetingen.js`.
 - **The theatre** (`docs/js/toneel.js`): short scenes written as a script, in `docs/js/toneel-*.js`. The top of `toneel.js` explains every step. Scenes you have not seen yet go first. In the console: `mieles.voorbij('graffiti-snor')`.
@@ -94,7 +95,13 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
   Something does not work? Then he tries something else: the one is more stubborn (`tries`) than the other. In the console: `mieles.boef('winkel', 'koppig')`, and `mieles.boef('logo')` for who is on the roof.
 - **Inside** (`docs/js/binnen.js`): player 1 can walk into the biscuit shop, the garage and the barn. Add things to a room in `ROOMS`.
 - **Wanted**: a thief who got away gets a poster on the wall, by the poster maker of `/avatar`. It blows away, or he comes to get it. In the console: `mieles.opsporing('steelt')`.
-- **Lost property** (`docs/js/verloren.js`): somebody drops something, a finder takes it to the box, and the owner comes back for it later, or at your next visit. In the console: `mieles.verloren('kwijt')` and `mieles.verloren('terug')`.
+- **Miebux** (`docs/js/miebux.js`): the money of the site, never real money. You earn them with achievements (once each),
+  a stamp card (one stamp a day, a missed day costs nothing), games, clicking things on the homepage, walking down the street
+  and bringing back lost property. All amounts and the maximum per day are at the top of that file. `js/eggs.js` loads it on
+  every normal page. A new game needs `<script src="js/miebux.js" data-game defer></script>`: then it pays while somebody
+  really plays. With an account they are the same on every device (table `purses`, `server/src/miebux.js`). There is nothing
+  to buy yet.
+- **Lost property** (`docs/js/verloren.js`): somebody drops something, a finder takes it to the box, and the owner comes back for it later, or at your next visit. In the console: `mieles.verloren('kwijt')` and `mieles.verloren('terug')`. The visitor can find something too, in one of two bushes: `mieles.verloren('bosje')`.
 - **The roof** (`docs/js/dak.js`): very seldom the sleeping boss does something: `mieles.dak('dorst')`, `'vraag'`, `'schrik'` or `'speel'`. How seldom: `CHANCE` and `PAUSE`.
 - **Talking to things** (`docs/js/toneel-grond.js`): scenes that fit everything that lies on the street (`sees: '*'`).
 - **Things get old** (`docs/js/toneel-straat.js`): a sandwich that nobody takes gets mouldy after a minute (`rots` in `things`). The blanket of Sans falls off or blows away (`mieles.sans('val')`, `'waai'`), or a thief who happens to be near takes it (`'steel'`).
@@ -123,7 +130,7 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 - **The visitors of the arcade** on `/games` (`docs/js/speelhal.js`): their texts are in `LINES`, and in `ABOUT` per game (the id of the machine). In the console: `mieles.speelhal('dans')`.
 - **The people who walk past** (`docs/js/home.js`): first the avatars of the visitor, then the whole sets from the fitting room and random ones. Click on one and it says something. They go in and out of the buildings in `DOORS`: the arcade, the bakery, the garage and the barn. On a wide screen there are more of them (`most`). Their texts are in `LINES`, `OWN_LINES` and `SET_LINES`. Somebody who turned off animations in their system sees one person who stands still.
 
-The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`. Sans sits on the bench and stands up when you click him (`docs/js/home.js`), his images are in `docs/assets/Sans/`.
+The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`. Sans sits on the bench and stands up when you click him (`docs/js/home.js`), his images are in `docs/assets/Sans/`. Which pictures are not drawn by hand yet is in `TEKENLIJST.md` (Dutch).
 
 ## Avatars
 
@@ -182,6 +189,7 @@ Every game uses the avatar in its own way:
 | Tante Aan Een Touwtje | Your avatar sleeps in a heavy armchair on wheels while the others drag it around, and stomps home in its own way when a bump wakes it up. |
 | De Stekker Ben Jij | Your avatar is the cord of a kitchen appliance: it hangs from the socket on the screen of a friend, with arms that stretch when the grip gets worse. |
 | Het Licht Komt Later | Your avatar is twice in the game: as a giant lighthouse with a lamp in its hand, and as the little captain who has to wait for the light of the others. |
+| Nog Een Wormpje | The gardener with the watering can, who jumps when you buy something. |
 | The chicken on the 404 page | The one who holds up the chicken |
 
 **Add a part.**

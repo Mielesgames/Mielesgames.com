@@ -3,7 +3,7 @@
 // avatar. js/sloper.js loads this and lends its tools. In the console: mieles.speel().
 //
 //   Arrow keys or A and D  walk        Space, up or W  jump
-//   Down, S or E           use what you stand in front of, go inside (js/binnen.js), or talk to somebody
+//   Down, S or E           use what you stand in front of, go inside (js/binnen.js), talk to somebody, or pick up lost property
 //   Escape                 stop
 //
 // On a touchscreen there are buttons. There are ten coins in the whole world of js/wereld.js. With all ten you can buy a
@@ -148,9 +148,11 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     begin(player, act = playing(player));
   }
 
+  const lostProperty = () => window.Verloren?.now; // js/verloren.js: he can take it to the box
   function use() {
     if (!player) return;
     if (room) return void room.inside?.use();
+    if (lostProperty()?.use(player)) return;
     const gate = door.getBoundingClientRect();
     const here = road.getBoundingClientRect().left + player.x;
     const isAtGate = here > gate.left && here < gate.right;
@@ -162,6 +164,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       other.dir = Math.sign(player.x - other.x) || 1;
       other.wait = 2.8;
       say(other, pick(HELLO), 2.8);
+      window.Miebux?.touch(other.el.querySelector('i'), 'straat');
       return;
     }
     if (isAtGate) {
@@ -171,6 +174,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     }
     if (art) return goIn(art);
     const thing = window.Wereld?.near(player.x);
+    if (thing) window.Miebux?.touch(thing, 'straat');
     if (thing && quest(thing.closest('.thing').dataset.art)) return;
     if (thing) thing.click();
     else say(player, pick([['Hier is niks.', 'There is nothing here.'], ['Ik druk op een knop die er niet is.', 'I am pressing a button that is not there.']]), 1.6);
@@ -242,6 +246,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     for (const coin of [...coins]) {
       const feet = w.lane + w.lift;
       if (Math.abs(coin.x - w.x) > 44 || coin.up < feet - 10 || coin.up > feet + 200) continue;
+      window.Miebux?.touch(coin.el, 'straat');
       coin.el.remove();
       coins.splice(coins.indexOf(coin), 1);
       const count = COINS.length - coins.length;
@@ -265,6 +270,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       if (room) {
         w.lift = speed = 0;
         inside(w, dt);
+        lostProperty()?.carry(w, true);
         street?.move(false);
         continue;
       }
@@ -314,6 +320,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       } else {
         w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
       }
+      lostProperty()?.carry(w);
       collect(w);
       street?.move(way !== 0);
       const count = String(street?.isOpen() ? street.count() + 1 : '');
@@ -363,6 +370,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   }
   function stop() {
     if (!player) return;
+    lostProperty()?.letGo(player);
     say(player, ['Ik neem het weer over.', 'I will take it from here.'], 2);
     player.el.classList.remove('is-player');
     if (role) { // back to the roof when he is out of sight

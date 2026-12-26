@@ -1,5 +1,5 @@
-// Talks to the server about your account: js/vriendenlijst.js uses it, and /avatar and the homepage, so your avatars are the
-// same on every device and your profile picture for your friends is the avatar you have now. Without an account this does nothing.
+// Talks to the server about your account: js/vriendenlijst.js uses it, and /avatar, /prestaties and the homepage, so your
+// avatars and achievements are the same on every device and your profile picture for your friends is the avatar you have now. Without an account this does nothing.
 window.Profiel = (function () {
   const { SERVER, NAMES, role, setRole } = window.Figuren;
   const KEY = 'mieles-account';
@@ -11,14 +11,15 @@ window.Profiel = (function () {
     token = value;
     if (!value) setRole(null);
     if (!value) remember(null); // the next one who logs in here can be somebody else
+    try { if (!value) localStorage.removeItem('nogeenwormpje-sync'); } catch { /* no storage */ }
     try { if (value) localStorage.setItem(KEY, value); else localStorage.removeItem(KEY); } catch { /* no storage */ }
   }
 
-  async function ask(what, input = {}) {
+  async function ask(what, input = {}, isLast = false) { // isLast: the page is closing, but this still has to arrive
     let response;
     let body;
     try {
-      response = await fetch(`${SERVER}/api/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(input) });
+      response = await fetch(`${SERVER}/api/${what}`, { method: 'POST', keepalive: isLast, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(input) });
       body = await response.json();
     } catch {
       throw new Error('offline');
@@ -88,12 +89,54 @@ window.Profiel = (function () {
       kast = answer.kast; // another device was just before us
     }
   }
+  // ---------- the same achievements on every device ----------
+  // Both together, so you never lose one. Only starting over on /prestaties takes them away, everywhere: 'prestaties-wis' is
+  // when that was. What friends left behind in the language menu goes along, as 'vondst-flurps'
+  const FINDS = ['flurps', 'memes', 'verf'];
+  function prizes() {
+    const { read, write } = window.Eggs;
+    const got = { ...read('prestaties', {}) };
+    const old = read('prestaties-vondst', {});
+    const dates = {};
+    for (const name of FINDS) if (read(`${name}-gevonden`, false)) got[`vondst-${name}`] = dates[name] = old[name] || new Date().toISOString();
+    write('prestaties-vondst', dates);
+    return { got, wis: read('prestaties-wis', null) };
+  }
+  let isTelling = false;
+  async function meetPrizes() {
+    if (!token || !window.Eggs || window.Eggs.preview) return;
+    const { read, write, toast } = window.Eggs;
+    const sent = prizes();
+    const { got, wis } = await ask('prijzen', sent);
+    const now = prizes();
+    if (now.wis !== sent.wis) return; // started over in the meantime: that comes next
+    for (const id of Object.keys(now.got)) if (!sent.got[id]) got[id] = now.got[id];
+    const isNew = Object.keys(got).filter((id) => !now.got[id]);
+    const isGone = Object.keys(now.got).filter((id) => !got[id]);
+    if (wis) write('prestaties-wis', wis);
+    if (!isNew.length && !isGone.length) return;
+    write('prestaties', Object.fromEntries(Object.entries(got).filter(([id]) => !id.startsWith('vondst-'))));
+    for (const name of FINDS) if (Boolean(got[`vondst-${name}`]) !== read(`${name}-gevonden`, false)) write(`${name}-gevonden`, Boolean(got[`vondst-${name}`]));
+    write('prestaties-vondst', Object.fromEntries(FINDS.filter((name) => got[`vondst-${name}`]).map((name) => [name, got[`vondst-${name}`]]))); // the same date, or it survives starting over
+    isTelling = true;
+    dispatchEvent(new Event('prestatie')); // /prestaties and the fitting room show them
+    isTelling = false;
+    const count = isNew.filter((id) => !id.startsWith('vondst-')).length;
+    if (count) toast('🏆', both(['Van je andere apparaat', 'From your other device']), both(count === 1 ? ['1 prestatie erbij.', '1 more achievement.'] : [`${count} prestaties erbij.`, `${count} more achievements.`]), '/prestaties');
+  }
+  let prizeTimer;
+  addEventListener('prestatie', () => {
+    if (isTelling) return;
+    clearTimeout(prizeTimer);
+    prizeTimer = setTimeout(() => meetPrizes().catch(() => {}), 1500);
+  });
+
   const both = (line) => window.Eggs.both(line);
   let meeting = null;
   let metAt = 0;
   function sync() { // never fails: next time better
     metAt = Date.now();
-    meeting ||= meet().catch(() => {}).finally(() => { meeting = null; });
+    meeting ||= Promise.all([meet().catch(() => {}), meetPrizes().catch(() => {})]).finally(() => { meeting = null; });
     return meeting;
   }
   addEventListener('load', sync);

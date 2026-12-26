@@ -876,3 +876,84 @@ html[lang="en"] .thief-poster img[lang="nl"] {
 .kwijt-inhoud span:nth-child(odd) {
     rotate: -9deg;
 }
+
+/* Something lost that the visitor can bring back, and the two bushes: js/verloren.js */
+.kwijt-ligt {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.kwijt-ligt:hover {
+    filter: brightness(1.2);
+}
+
+.kwijt-bosje {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 58;
+    transform-origin: 50% 100%;
+}
+
+.kwijt-bosje button {
+    display: block;
+    position: relative;
+    width: 116px;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.kwijt-bosje button:hover {
+    filter: brightness(1.15);
+}
+
+.kwijt-bosje svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.kwijt-bosje button > svg {
+    position: relative;
+}
+
+/* Sticks out a bit */
+.kwijt-bosje span {
+    position: absolute;
+    bottom: 44px;
+    left: 62%;
+    rotate: 16deg;
+}
+
+.kwijt-bosje.is-rustling button {
+    animation: thing-shake 0.4s steps(4);
+}
+
+.kwijt-bak.is-goal::after {
+    content: "";
+    position: absolute;
+    bottom: calc(100% + 22px);
+    left: 50%;
+    width: 26px;
+    height: 18px;
+    background: var(--yellow);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    translate: -50% 0;
+    animation: kwijt-goal 0.8s steps(4) infinite alternate;
+}
+
+@keyframes kwijt-goal {
+    to {
+        translate: -50% -10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kwijt-bak.is-goal::after,
+    .kwijt-bosje.is-rustling button {
+        animation: none;
+    }
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="One More Worm - Mielesgames" data-nl="Nog Een Wormpje - Mielesgames">One More Worm - Mielesgames</title>
+  <!-- What you see when somebody sends the link in Discord or WhatsApp. The picture: maak-kaart.ps1 of the skill nieuwe-game -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mielesgames">
+  <meta property="og:title" content="Nog Een Wormpje">
+  <meta property="og:description" content="Klik op het wormpje, en er komt er nog een. En nog een. Tot de hele tuin beweegt.">
+  <meta property="og:url" content="https://mielesgames.nl/nogeenwormpje">
+  <meta property="og:image" content="https://mielesgames.nl/assets/Kaartjes/nogeenwormpje.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="nl_NL">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://mielesgames.nl/nogeenwormpje">
+  <meta name="theme-color" content="#5b4790">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Nog Een Wormpje","alternateName":"One More Worm","description":"Klik op het wormpje, en er komt er nog een. En nog een. Tot de hele tuin beweegt.","url":"https://mielesgames.nl/nogeenwormpje","image":"https://mielesgames.nl/assets/Kaartjes/nogeenwormpje.jpg","inLanguage":["nl","en"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","author":{"@type":"Organization","name":"Mielesgames","url":"https://mielesgames.nl/"},"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="Click the little worm, and there is one more. And one more. Until the whole garden wiggles.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/miebux.js" data-game defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/nogeenwormpje.css">
+  <script src="js/stoppen.js" data-style="top:8px;left:8px"></script>
+  <script src="js/eggs.js" defer></script>
+  <script src="js/figuren.js" defer></script>
+  <script src="js/profiel.js" defer></script>
+  <script src="js/nogeenwormpje.js" defer></script>
+</head>
+<body>
+  <main class="worms">
+    <section class="garden" aria-label="Tuin / Garden">
+      <canvas id="garden" aria-hidden="true"></canvas>
+      <button type="button" id="worm"><span lang="en">Click the worm</span><span lang="nl">Klik op het wormpje</span></button>
+      <p class="counter"><b id="count">0</b><small><span lang="en">worms</span><span lang="nl">wormpjes</span> · <span id="speed"></span></small></p>
+      <p class="boost" id="boost" hidden><span></span></p>
+      <p class="news" id="news"></p>
+      <div class="elsewhere" id="elsewhere" hidden>
+        <p><span lang="en">You went on in this garden somewhere else.</span><span lang="nl">Je speelt nu ergens anders verder in deze tuin.</span></p>
+        <button class="pixel-button" type="button" id="elsewhere-go"><span lang="en">Go on here</span><span lang="nl">Hier verder</span></button>
+      </div>
+      <div class="elsewhere" id="choose" hidden>
+        <p><span lang="en">You have two gardens. Which one do you want to keep? The other one goes away.</span><span lang="nl">Je hebt twee tuinen. Welke wil je houden? De andere gaat weg.</span></p>
+        <button class="pixel-button" type="button" id="choose-mine"></button>
+        <button class="pixel-button gold" type="button" id="choose-theirs"></button>
+      </div>
+    </section>
+
+    <section class="shop" id="shop" aria-labelledby="shop-title">
+      <div class="shop-head">
+        <h1 id="shop-title"><span lang="en">One More Worm</span><span lang="nl">Nog Een Wormpje</span></h1>
+        <div class="bulk" id="bulk" role="group" aria-label="Hoeveel tegelijk / How many at once">
+          <button type="button" data-bulk="1" aria-pressed="true">1×</button>
+          <button type="button" data-bulk="10" aria-pressed="false">10×</button>
+        </div>
+      </div>
+      <div class="better-list" id="better" hidden></div>
+      <div class="buildings" id="buildings"></div>
+      <div class="compost" id="compost" hidden>
+        <h2><span lang="en">Golden compost</span><span lang="nl">Gouden compost</span></h2>
+        <p id="compost-text"></p>
+        <button class="pixel-button gold" type="button" id="compost-go"><span lang="en">New garden</span><span lang="nl">Nieuwe tuin</span></button>
+      </div>
+      <div class="shop-foot">
+        <button type="button" id="sound"></button>
+        <button type="button" id="restart"><span lang="en">Start over</span><span lang="nl">Opnieuw beginnen</span></button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

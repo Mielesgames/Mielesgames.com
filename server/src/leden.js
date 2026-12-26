@@ -10,6 +10,9 @@
 // in EIGENAAR, a secret at Cloudflare. Knowing that code gives you nothing: it only counts when you are logged in as that member.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanAvatar, cleanWardrobe } from './avatar.js';
+import { mergePrizes } from './prijzen.js';
+import { cleanGarden } from './tuin.js';
+import { cleanPurse, mergePurses } from './miebux.js';
 
 const DAY = 86400000;
 const SESSION = 180 * DAY;
@@ -47,6 +50,9 @@ export class Leden extends DurableObject {
       CREATE TABLE IF NOT EXISTS waiting (code TEXT PRIMARY KEY, data TEXT NOT NULL, until INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS roles (role TEXT PRIMARY KEY, member TEXT NOT NULL UNIQUE, isYes INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS wardrobes (member TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS prizes (member TEXT PRIMARY KEY, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS gardens (member TEXT PRIMARY KEY, data TEXT NOT NULL, version INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS purses (member TEXT PRIMARY KEY, data TEXT NOT NULL);
     `);
     // Later than the rest: the profile picture
     if (!this.one("SELECT 1 AS yes FROM pragma_table_info('members') WHERE name = 'avatar'")) this.sql.exec('ALTER TABLE members ADD COLUMN avatar TEXT');
@@ -162,6 +168,41 @@ export class Leden extends DurableObject {
     this.sql.exec('INSERT OR REPLACE INTO wardrobes VALUES (?, ?, ?)', id, JSON.stringify(clean), version);
     return answer({ kast: { ...clean, version }, isSaved: true });
   }
+  // The achievements of all his devices together. Only for the member
+  prizes(id, input) {
+    if (this.isTooMuch(`prijzen ${id}`, 300)) return wrong('slow', 429);
+    const old = this.one('SELECT data FROM prizes WHERE member = ?', id)?.data;
+    const all = mergePrizes(old && JSON.parse(old), input);
+    const data = JSON.stringify(all);
+    if (data !== old) this.sql.exec('INSERT OR REPLACE INTO prizes VALUES (?, ?)', id, data);
+    return answer(all);
+  }
+  // The garden of Nog Een Wormpje. Works like the wardrobe: only a device that had the last version can save
+  garden(id, input) {
+    const row = this.one('SELECT data, version FROM gardens WHERE member = ?', id);
+    const tuin = row ? { ...JSON.parse(row.data), version: row.version } : null;
+    if (!input.tuin) return answer({ tuin });
+    if (this.isTooMuch(`tuin ${id}`, 600)) return wrong('slow', 429);
+    if ((row?.version || 0) !== input.version) return answer({ tuin, isSaved: false });
+    const clean = cleanGarden(input.tuin);
+    if (!clean) return wrong('input');
+    const version = input.version + 1;
+    this.sql.exec('INSERT OR REPLACE INTO gardens VALUES (?, ?, ?)', id, JSON.stringify(clean), version);
+    return answer({ version, isSaved: true });
+  }
+  // The Miebux of all his devices together. owner says of which account the ones on that device were: those of somebody else
+  // are not added to his. A new account gets what was on the device
+  async purse(id, input) {
+    if (this.isTooMuch(`miebux ${id}`, 900)) return wrong('slow', 429);
+    const owner = (await hash(`miebux ${id}`)).slice(0, 16);
+    const old = this.one('SELECT data FROM purses WHERE member = ?', id)?.data;
+    if (old && input.owner && input.owner !== owner) return answer({ purse: JSON.parse(old), owner, isOther: true });
+    const clean = cleanPurse(input.purse);
+    const purse = old ? mergePurses(JSON.parse(old), clean) : clean;
+    const data = JSON.stringify(purse);
+    if (data !== old) this.sql.exec('INSERT OR REPLACE INTO purses VALUES (?, ?)', id, data);
+    return answer({ purse, owner });
+  }
   count(id) {
     return this.one('SELECT COUNT(*) AS n FROM friends WHERE asker = ?1 OR other = ?1', id).n;
   }
@@ -204,12 +245,18 @@ export class Leden extends DurableObject {
       this.sql.exec('DELETE FROM roles WHERE member = ?', me);
       this.sql.exec('DELETE FROM friends WHERE asker = ?1 OR other = ?1', me);
       this.sql.exec('DELETE FROM wardrobes WHERE member = ?', me);
+      this.sql.exec('DELETE FROM prizes WHERE member = ?', me);
+      this.sql.exec('DELETE FROM gardens WHERE member = ?', me);
+      this.sql.exec('DELETE FROM purses WHERE member = ?', me);
       this.sql.exec('DELETE FROM sessions WHERE member = ?', me);
       this.sql.exec('DELETE FROM members WHERE id = ?', me);
       this.seen.delete(me);
       return answer({});
     }
     if (what === 'kast') return this.wardrobe(me, input);
+    if (what === 'prijzen') return this.prizes(me, input);
+    if (what === 'tuin') return this.garden(me, input);
+    if (what === 'miebux') return this.purse(me, input);
     if (what === 'naam') {
       const name = cleanName(input.name);
       if (!name) return wrong('name');
