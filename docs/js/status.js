@@ -7,6 +7,7 @@
     ['/', 'Homepage', 'Homepage'],
     ['/games', 'De arcade', 'The arcade'],
     ['/avatar', 'Het pashokje', 'The fitting room'],
+    ['/winkel', 'De winkel', 'The shop'],
     ['/gereedschap', 'De gereedschapskist', 'The toolbox'],
     ['/kippenschuur', 'De Kippenschuur', 'The Chicken Barn'],
     ['/komeetlus', 'Komeetlus', 'Comet Loop'],

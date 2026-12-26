@@ -23,6 +23,7 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/nogeenwormpje.html` | `/nogeenwormpje`, the game Nog Een Wormpje (One More Worm). What you can buy is at the top of `docs/js/nogeenwormpje.js` |
 | `docs/about.html` | `/about` |
 | `docs/avatar.html` | `/avatar`, the fitting room where you build your avatar |
+| `docs/winkel.html` | `/winkel`, the shop with hats and moves for your avatar. Not in the menu: the coins in the header and the fitting room link to it |
 | `docs/gereedschap.html` | `/gereedschap`, the toolbox for developers |
 | `docs/status.html` | `/status`, a status page. The list of pages is real, the rest is not |
 | `docs/patchnotes.html` | `/patchnotes`, the commits of this site from GitHub, with a score |
@@ -95,12 +96,15 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
   Something does not work? Then he tries something else: the one is more stubborn (`tries`) than the other. In the console: `mieles.boef('winkel', 'koppig')`, and `mieles.boef('logo')` for who is on the roof.
 - **Inside** (`docs/js/binnen.js`): player 1 can walk into the biscuit shop, the garage and the barn. Add things to a room in `ROOMS`.
 - **Wanted**: a thief who got away gets a poster on the wall, by the poster maker of `/avatar`. It blows away, or he comes to get it. In the console: `mieles.opsporing('steelt')`.
-- **Miebux** (`docs/js/miebux.js`): the money of the site, never real money. You earn them with achievements (once each),
+- **Miebux** (`docs/js/miebux.js`): the money of the site, never real money. You earn them with achievements (once each, and the first one, for coming in, gives 100),
   a stamp card (one stamp a day, a missed day costs nothing), games, clicking things on the homepage, walking down the street
   and bringing back lost property. All amounts and the maximum per day are at the top of that file. `js/eggs.js` loads it on
   every normal page. A new game needs `<script src="js/miebux.js" data-game defer></script>`: then it pays while somebody
   really plays. With an account they are the same on every device (table `purses`, `server/src/miebux.js`). You
   spend them on drawing parts for your avatar, see [Avatars](#avatars). The prices are in `PRICES` in the same file.
+  The other way is **the shop** (`docs/js/winkel.js`). What is for sale, with the prices and texts, is `LIST` in `docs/js/koopwaar.js`:
+  a new hat is an entry in `HATS` in `docs/js/avatar.js` and a line there, a new move the same with `MOVES`. Something
+  without a line there is free. What you get with an achievement (`NEEDS` in `docs/js/avatar-editor.js`) is never for sale.
 - **Lost property** (`docs/js/verloren.js`): somebody drops something, a finder takes it to the box, and the owner comes back for it later, or at your next visit. In the console: `mieles.verloren('kwijt')` and `mieles.verloren('terug')`. The visitor can find something too, in one of two bushes: `mieles.verloren('bosje')`.
 - **The roof** (`docs/js/dak.js`): very seldom the sleeping boss does something: `mieles.dak('dorst')`, `'vraag'`, `'schrik'` or `'speel'`. How seldom: `CHANCE` and `PAUSE`.
 - **Talking to things** (`docs/js/toneel-grond.js`): scenes that fit everything that lies on the street (`sees: '*'`).
@@ -158,15 +162,18 @@ A visitor can have 12 avatars (`localStorage`, key `avatars`). The one they are 
 
 **Drawing your own parts.** `docs/js/tekenen.js` and `docs/css/tekenen.css` are the drawing tool: `Tekenen.open()` on top of one of the body types in `BODIES` in `docs/js/avatar.js`.
 
-- With a `part` you draw one part. Without it you get a sheet with a box for every part, to draw a whole avatar at once (`SHEET`). An empty box costs nothing and leaves that part as it is.
-- A drawing of an arm or a leg fits on both sides, so a whole avatar is 4 drawings. The sheet has six boxes in the shape of an avatar: left and right show the same drawing, until you turn that off.
+- With a `part` you draw one part. Without it you get a sheet with a box for every part, to draw a whole avatar at once (`SHEET`). An empty box costs nothing and leaves that part as it is, and the tool asks first if that is what you want.
+- A drawing of an arm or a leg fits on both sides, so a whole avatar is 4 drawings. The sheet has six boxes in the shape of an avatar: left and right show the same drawing, or mirrored, until you turn that off. A mirrored one is saved as a drawing of its own, for free.
 - Drawings are in `localStorage` as `tekening-<id>`, at most 60. `Avatar.drawings` reads and writes them. A part that is drawn has `drawing: '<id>'` and keeps the item `Template`.
+- **Sketches** are for later: `tekenschets-<id>` in `localStorage`, at most 10, free, and only in this browser. Done turns one into a drawing. Download makes a `.mgschets` file of it (`docs/js/schets-bestand.js`), and Import puts that back.
+- While you draw you can choose the moves too. They go along with the drawing.
+- A drawing has to be seen: `LEAST` in `docs/js/avatar.js` says how many dots it needs, so nobody gets an invisible avatar. A file with an empty drawing gives the ordinary part.
 - With an account they are the same on every device (`/api/tekening`, table `drawings`).
 - **Nobody else sees a drawing**: others get the ordinary part. That stays so until visitors can report something.
 - A `.mgavatar` file has the drawings in it. Whoever imports it pays for each drawing, or takes the avatar without them. Your own drawings are free, and a bought one cannot be changed.
 - A part or hat that is still locked is replaced when you import it: an achievement cannot be bought or skipped.
 
-`docs/js/avatar.js` knows all parts and draws an avatar. The page itself is `docs/avatar.html`, `docs/js/avatar-editor.js`, `docs/js/avatar-bestand.js` and `docs/css/avatar.css`.
+`docs/js/avatar.js` knows all parts and draws an avatar. `docs/js/bewegen.js` knows how long every move takes, and `docs/js/avatar-gif.js` saves an avatar or a sketch as a gif that moves. `docs/js/testbaan.js` is a small level to try every move in, also with a drawing that is not finished. The page itself is `docs/avatar.html`, `docs/js/avatar-editor.js`, `docs/js/avatar-bestand.js` and `docs/css/avatar.css`.
 
 **Use it in a game.** Load the script and draw the saved avatar on a canvas:
 

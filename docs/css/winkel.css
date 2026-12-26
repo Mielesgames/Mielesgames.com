@@ -1,0 +1,109 @@
+/* The shop on /winkel. The stage and the tiles are those of the fitting room: avatar.css */
+.shop-card {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+}
+
+.shop-card p {
+    margin: 0;
+    line-height: 1.35;
+}
+
+.shop-text {
+    min-height: 2.7em;
+}
+
+.shop-card .pixel-button {
+    gap: 8px;
+    width: 100%;
+    min-height: 60px;
+    padding: 6px 10px 14px;
+    font-size: 22px;
+}
+
+.shop-card .pixel-button:disabled {
+    background: #6d6780;
+    box-shadow: inset 0 -10px #4a4559;
+    color: white;
+    cursor: default;
+    filter: none;
+}
+
+.shop-card .status {
+    margin: 0;
+}
+
+.shop-card a,
+.shop .intro a {
+    color: var(--yellow);
+}
+
+.shop img[src$="miebux.png"] {
+    width: 20px;
+    height: 20px;
+    image-rendering: pixelated;
+    vertical-align: -3px;
+}
+
+.shop .window-title b {
+    font: 600 26px/1 var(--pixel-font);
+    white-space: nowrap;
+}
+
+/* Every tile: the picture, the name, for a move also which one it takes the place of, and the price at the bottom */
+.shop .items {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+
+.shop .items button {
+    grid-template-rows: auto 1fr auto auto;
+    align-items: start;
+}
+
+.shop .items small {
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.shop .items .price {
+    grid-row: 4;
+    font-size: 18px;
+    opacity: 1;
+}
+
+.shop .items .is-mine .price {
+    color: #a8f0b4;
+}
+
+.shop .items [aria-pressed="true"] .price {
+    color: black;
+}
+
+@media (max-width: 800px) {
+    .shop-card {
+        flex: 1;
+        gap: 6px;
+        justify-items: start;
+        text-align: left;
+        font-size: 15px;
+    }
+
+    .shop-text {
+        min-height: 4em;
+    }
+
+    .shop-card .pixel-button {
+        min-height: 52px;
+        font-size: 19px;
+    }
+}
+
+@media (max-width: 800px) {
+    .shop .items button {
+        font-size: 14px;
+    }
+}

@@ -140,6 +140,8 @@
       { id: 'dansen', name: ['Dansen', 'Dancing'], pose: (t) => ({ y: -Math.abs(wave(t * 2)) * 9, body: wave(t * 2) * 7, rightArm: 60 + wave(t * 2) * 60, leftArm: -60 + wave(t * 2) * 60, rightLeg: wave(t * 2) * 12, leftLeg: wave(t * 2) * 12, head: -wave(t * 2) * 11 }) },
       { id: 'telefoon', name: ['Op je telefoon', 'On your phone'], pose: (t) => ({ body: 3, rightArm: -58 + Math.max(0, wave(t * 5)) * 6, leftArm: -66, head: 17 + wave(t) * 2, rightLeg: -3, leftLeg: 3 }) },
       { id: 'dutje', name: ['Dutje', 'Nap'], pose: (t) => { const up = t - Math.floor(t); const nod = up < 0.85 ? smooth(up / 0.85) : 1 - smooth((up - 0.85) / 0.15); return { body: nod * 9, head: nod * 26, rightArm: -nod * 10, leftArm: -nod * 8, high: 1 - nod * 0.02 }; } },
+      { id: 'hoelahoep', name: ['Hoelahoep', 'Hula hoop'], pose: (t) => ({ x: wave(t * 2) * 7, body: wave(t * 2) * 7, rightArm: 82 + wave(t * 2 + 0.25) * 9, leftArm: -82 + wave(t * 2 + 0.25) * 9, rightLeg: 10 - wave(t * 2) * 8, leftLeg: -10 - wave(t * 2) * 8, head: -wave(t * 2) * 9 }) },
+      { id: 'spierballen', name: ['Spierballen', 'Showing off'], pose: (t) => { const side = Math.max(-1, Math.min(1, wave(t) * 3)); const shake = wave(t * 12) * 1.6; return { body: side * 9, rightArm: 92 - side * 48 + shake, leftArm: -92 - side * 48 - shake, rightLeg: 13, leftLeg: -13, head: side * 13 }; } },
       { id: 'zweven', name: ['Zweven', 'Hovering'], pose: (t) => ({ y: -18 - wave(t) * 9, rightArm: 28 + wave(t) * 8, leftArm: -28 - wave(t) * 8, rightLeg: 8 + wave(t) * 4, leftLeg: -10 - wave(t) * 4, head: wave(t) * 4 }) },
     ],
     fly: [
@@ -148,6 +150,7 @@
       { id: 'vliegtuig', name: ['Vliegtuigje', 'Aeroplane'], pose: (t) => ({ spin: 34 + wave(t) * 9, y: -wave(t) * 8, rightArm: 92 + wave(t) * 6, leftArm: -92 + wave(t) * 6, rightLeg: 22, leftLeg: 12, head: -20 }) },
       { id: 'raket', name: ['Raket', 'Rocket'], pose: (t) => ({ spin: 86 + wave(t * 6) * 1.6, x: wave(t * 7) * 2, y: wave(t * 5) * 3, rightArm: 5, leftArm: -5, rightLeg: 3 + wave(t * 6) * 3, leftLeg: -3 + wave(t * 6) * 3, head: -26 }) },
       { id: 'parachute', name: ['Parachute', 'Parachute'], pose: (t) => ({ spin: wave(t / 2) * 11, y: Math.abs(wave(t / 2)) * -5, rightArm: 162, leftArm: -162, rightLeg: 7 - wave(t / 2) * 13, leftLeg: -7 - wave(t / 2) * 13, head: wave(t / 2) * 6 }) },
+      { id: 'luieren', name: ['Luilekker', 'Lounging'], pose: (t) => ({ spin: -72, y: wave(t) * 9, rightArm: -158, leftArm: 6 + wave(t) * 3, rightLeg: -30 + wave(t) * 7, leftLeg: 4, head: 14 + wave(t) * 3 }) },
       { id: 'helikopter', name: ['Helikopter', 'Helicopter'], pose: (t) => ({ wide: Math.cos(t * Math.PI * 4) || 0.01, y: wave(t) * 8, rightArm: 91, leftArm: -91, rightLeg: 4, leftLeg: -4, head: wave(t * 2) * 5 }) },
     ],
     swim: [
@@ -155,6 +158,7 @@
       { id: 'schoolslag', name: ['Schoolslag', 'Breaststroke'], pose: (t) => { const pull = (1 - Math.cos(t * Math.PI * 2)) / 2; return { spin: 80 - pull * 14, x: wave(t) * 8, rightArm: mix(-176, -62, pull), leftArm: mix(-170, -52, pull), rightLeg: -pull * 58, leftLeg: -pull * 48, head: -18 - pull * 12 }; } },
       { id: 'hondje', name: ['Op z\'n hondjes', 'Doggy paddle'], pose: (t) => ({ spin: 56 + wave(t * 2) * 3, y: wave(t * 2) * 4, rightArm: -72 + wave(t * 2) * 34, leftArm: -72 - wave(t * 2) * 34, rightLeg: -22 + wave(t * 2) * 26, leftLeg: -22 - wave(t * 2) * 26, head: -40 }) },
       { id: 'dolfijn', name: ['Dolfijn', 'Dolphin'], pose: (t) => ({ spin: 84 + wave(t) * 17, y: wave(t + 0.25) * 16, rightArm: -176, leftArm: -170, rightLeg: -wave(t + 0.12) * 24, leftLeg: -wave(t + 0.12) * 24, head: -12 - wave(t) * 8 }) },
+      { id: 'haai', name: ['Haai', 'Shark'], pose: (t) => ({ spin: 86 + wave(t) * 3, x: wave(t) * 6, y: wave(t * 2) * 2, rightArm: 94 + wave(t) * 5, leftArm: -176, rightLeg: wave(t * 2) * 17, leftLeg: wave(t * 2) * 17, head: -20 }) },
       { id: 'rugslag', name: ['Rugslag', 'Backstroke'], pose: (t) => ({ wide: -1, spin: -84 + wave(t) * 3, y: wave(t) * 3, rightArm: t * 360, leftArm: 180 + t * 360, rightLeg: wave(t * 3) * 12, leftLeg: -wave(t * 3) * 12, head: 6 }) },
     ],
     attack: [
@@ -163,6 +167,7 @@
       { id: 'rubber', name: ['Rubberen vuist', 'Rubber fist'], pose: (t) => { const back = Math.sin(between(t, 0, 0.35) * Math.PI); const hit = Math.sin(between(t, 0.28, 0.95) * Math.PI); return { body: -back * 14 + hit * 9, rightArm: back * 70 - Math.min(1, hit * 3) * 98, leftArm: hit * 40, rightLeg: hit * 22, leftLeg: -hit * 22, head: -hit * 5, stretch: { rightArm: 1 + hit * 1.7 } }; } },
       { id: 'tol', name: ['Draaitol', 'Spinning top'], pose: (t) => { const out = Math.min(1, Math.sin(t * Math.PI) * 2.5); return { wide: Math.cos(t * Math.PI * 4) || 0.01, rightArm: out * 92, leftArm: -out * 92, y: -Math.sin(t * Math.PI) * 10 }; } },
       { id: 'kopstoot', name: ['Kopstoot', 'Headbutt'], pose: (t) => { const back = Math.sin(between(t, 0, 0.35) * Math.PI); const hit = Math.sin(between(t, 0.3, 1) * Math.PI) ** 0.6; return { body: -back * 16 + hit * 36, head: -back * 14 + hit * 22, rightArm: hit * 52, leftArm: hit * 44, rightLeg: hit * 8, leftLeg: -hit * 36 }; } },
+      { id: 'windmolen', name: ['Windmolen', 'Windmill'], pose: (t) => { const on = Math.min(1, Math.sin(t * Math.PI) * 2.5); return { body: on * 12, rightArm: -smooth(t) * 720, leftArm: -smooth(t) * 720 - on * 180, rightLeg: on * 20, leftLeg: -on * 20, head: -on * 10 }; } },
       { id: 'uppercut', name: ['Uppercut', 'Uppercut'], pose: (t) => { const back = Math.sin(between(t, 0, 0.4) * Math.PI); const hit = Math.sin(between(t, 0.3, 1) * Math.PI) ** 0.6; return { y: -hit * 34, high: 1 - back * 0.1, rightArm: back * 42 - hit * 168, leftArm: hit * 26, rightLeg: hit * 14, leftLeg: -hit * 40, head: -hit * 12 }; } },
     ],
     win: [
@@ -170,6 +175,8 @@
       { id: 'dab', name: ['Dab', 'Dab'], pose: (t) => { const on = Math.min(1, Math.abs(wave(t / 2)) * 2.2); const right = Math.floor(t) % 2 === 0; return { body: on * 6, wide: right ? 1 : -1, rightArm: -on * 118, leftArm: -on * 128, head: on * 24, rightLeg: on * 12, leftLeg: -on * 12 }; } },
       { id: 'floss', name: ['Floss', 'Floss'], pose: (t) => ({ body: -wave(t) * 5, rightArm: wave(t) * 42, leftArm: wave(t) * 42, rightLeg: -wave(t) * 9, leftLeg: -wave(t) * 9, head: wave(t) * 5 }) },
       { id: 'radslag', name: ['Radslag', 'Cartwheel'], pose: (t) => ({ spin: t * 360, y: -8, rightArm: 142, leftArm: -142, rightLeg: 34, leftLeg: -34 }) },
+      { id: 'breakdance', name: ['Breakdance', 'Breakdance'], pose: (t) => ({ spin: 180 + wave(t) * 6, y: 4, wide: Math.cos(t * Math.PI * 4) || 0.01, rightArm: 128, leftArm: -128, rightLeg: 44 + wave(t) * 22, leftLeg: -44 + wave(t) * 22, head: wave(t) * 5 }) },
+      { id: 'worm', name: ['De worm', 'The worm'], pose: (t) => ({ body: 88 + wave(t) * 9, x: wave(t + 0.2) * 10, y: -34 - Math.max(0, wave(t + 0.1)) * 14, rightArm: -100 + wave(t) * 34, leftArm: -92 + wave(t) * 34, rightLeg: 12 + wave(t + 0.4) * 26, leftLeg: 6 + wave(t + 0.4) * 26, head: -26 + wave(t + 0.15) * 22 }) },
       { id: 'gitaar', name: ['Luchtgitaar', 'Air guitar'], pose: (t) => ({ body: -11 + wave(t) * 5, rightArm: -34 + wave(t * 4) * 15, leftArm: -98 + wave(t) * 8, rightLeg: 10, leftLeg: -26 + Math.max(0, wave(t * 2)) * 14, head: 9 + wave(t * 2) * 15 }) },
     ],
     walk: [
@@ -178,6 +185,8 @@
       { id: 'stoer', speed: 0.8, name: ['Stoer', 'Cool'], pose: (t) => ({ body: -7 + wave(t) * 3, rightLeg: wave(t) * 24 + 4, leftLeg: -wave(t) * 24 + 4, rightArm: 14 - wave(t) * 34, leftArm: -14 + wave(t) * 12, head: 8 + wave(t * 2) * 5, high: 1 - Math.abs(wave(t)) * 0.03 }) },
       { id: 'huppel', speed: 1.2, name: ['Huppelen', 'Skipping'], pose: (t) => ({ y: -Math.abs(wave(t)) * 26, rightLeg: wave(t) * 36 - 6, leftLeg: -wave(t) * 36 - 6, rightArm: -wave(t) * 62, leftArm: wave(t) * 62, head: wave(t) * 7 }) },
       { id: 'zombie', speed: 0.55, name: ['Zombie', 'Zombie'], pose: (t) => ({ body: 5 + wave(t) * 5, rightLeg: wave(t) * 13, leftLeg: -wave(t) * 13, rightArm: -88 + wave(t) * 7, leftArm: -80 - wave(t) * 7, head: 14 + wave(t) * 6 }) },
+      { id: 'waggelen', speed: 0.7, name: ['Waggelen', 'Waddling'], pose: (t) => ({ body: wave(t) * 12, y: -Math.abs(wave(t)) * 5, rightLeg: wave(t) * 13, leftLeg: -wave(t) * 13, rightArm: 38 + wave(t * 2) * 9, leftArm: -38 - wave(t * 2) * 9, head: -wave(t) * 9 }) },
+      { id: 'robot', speed: 0.6, name: ['Robot', 'Robot'], pose: (t) => { const click = (at) => { const step = Math.floor(at * 4); return mix(wave(step / 4 + 0.125), wave((step + 1) / 4 + 0.125), smooth(between(at * 4 - step, 0, 0.3))) * 1.4; }; return { body: 0, rightLeg: click(t) * 20, leftLeg: -click(t) * 20, rightArm: -45 - click(t) * 45, leftArm: -45 + click(t) * 45, head: click(t + 0.25) * 9 }; } },
       { id: 'moonwalk', speed: 0.75, name: ['Moonwalk', 'Moonwalk'], pose: (t) => ({ wide: -1, body: 5, rightLeg: wave(t) * 24, leftLeg: -wave(t) * 24, rightArm: -20 + wave(t) * 12, leftArm: 8 - wave(t) * 12, head: 6 + wave(t * 2) * 4 }) },
       { id: 'rubber', name: ['Van rubber', 'Rubber'], pose: (t) => ({ y: -Math.max(0, wave(t * 2)) * 20, high: 1 + wave(t * 2) * 0.13, wide: 1 - wave(t * 2) * 0.11, body: wave(t) * 9, rightLeg: wave(t) * 32, leftLeg: -wave(t) * 32, rightArm: 130 + wave(t * 2) * 24, leftArm: -130 + wave(t * 2) * 24, head: -wave(t) * 12 }) },
     ],
@@ -187,6 +196,7 @@
       { id: 'ster', name: ['Ster', 'Star'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.6); return { rightArm: up * 118, leftArm: -up * 118, rightLeg: up * 42, leftLeg: -up * 42, head: wave(t * 2) * 6 }; } },
       { id: 'held', name: ['Superheld', 'Superhero'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.6); return { body: up * 14, rightArm: -up * 172, leftArm: up * 34, rightLeg: up * 10, leftLeg: -up * 44, head: -up * 14 }; } },
       { id: 'fladder', name: ['Fladderen', 'Flapping'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 3); const flap = 74 + wave(t * 4) * 38; return { rightArm: up * flap, leftArm: -up * flap, rightLeg: wave(t * 4) * 18 * up, leftLeg: -wave(t * 4) * 18 * up, head: wave(t * 4) * 6 }; } },
+      { id: 'schroef', name: ['Schroef', 'Corkscrew'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.8); return { wide: Math.cos(smooth(t) * Math.PI * 6) || 0.01, body: 0, rightArm: up * 168, leftArm: -up * 168, rightLeg: -up * 5, leftLeg: up * 5 }; } },
       { id: 'bommetje', name: ['Bommetje', 'Cannonball'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.8); return { body: -up * 12, rightLeg: -up * 92, leftLeg: -up * 82, rightArm: -up * 58, leftArm: -up * 48, head: up * 16, y: up * 14 }; } },
     ],
     death: [
@@ -214,6 +224,12 @@
       { id: 'uit-beeld', name: ['Uit beeld', 'Off the screen'], pose: (t) => {
         const up = between(t, 0.2, 1);
         return { y: -420 * up * (1 - up * 2.1), rightArm: 135 + wave(t * 5) * 14, leftArm: -135 - wave(t * 5) * 14, rightLeg: 26, leftLeg: -26, head: wave(t * 5) * 8 };
+      } },
+      { id: 'klif', name: ['Over de rand', 'Off the cliff'], pose: (t) => { // still running, looks down, waves, and then he falls
+        const run = 1 - between(t, 0.38, 0.45);
+        const bye = between(t, 0.55, 0.62);
+        const down = between(t, 0.74, 1);
+        return { rightLeg: wave(t * 9) * 42 * run, leftLeg: -wave(t * 9) * 42 * run, rightArm: mix(-wave(t * 9) * 40 * run, 150 + wave(t * 8) * 22, bye), leftArm: mix(wave(t * 9) * 40 * run, -70, down), head: Math.sin(between(t, 0.42, 0.62) * Math.PI) * 26, y: -14 * (1 - down) + 460 * down * down, high: 1 + down * 0.25 };
       } },
       { id: 'leegloper', name: ['Leegloper', 'Deflating'], pose: (t) => {
         const size = mix(1 + Math.sin(between(t, 0, 0.18) * Math.PI) * 0.12, 0.06, between(t, 0.18, 1));
@@ -250,6 +266,8 @@
   };
   const DRAWING = 'tekening-';
   const DRAWN = 300;
+  // A drawing has to be seen, or you are invisible: at least this many dots, and this high. A stick figure is enough
+  const LEAST = { head: [900, 80], torso: [1000, 100], arm: [450, 80], leg: [450, 80] };
   const isId = (id) => typeof id === 'string' && /^[0-9a-f]{16}$/.test(id);
   function cleanDrawing(input) {
     const { id, kind, body, png, isBought, gone } = input || {};
@@ -297,6 +315,19 @@
     MAX: 60,
     MAX_SIZE: 100000, // characters of one PNG
     clean: cleanDrawing,
+    isEnough(canvas, kind) {
+      const { data } = canvas.getContext('2d').getImageData(0, 0, DRAWN, DRAWN);
+      let count = 0;
+      let top = -1;
+      let bottom = -1;
+      for (let i = 0; i < DRAWN * DRAWN; i += 1) {
+        if (data[i * 4 + 3] <= 128) continue;
+        count += 1;
+        bottom = Math.floor(i / DRAWN);
+        if (top < 0) top = bottom;
+      }
+      return count >= LEAST[kind][0] && bottom - top >= LEAST[kind][1];
+    },
     // Only the ones that are kept, not those of show()
     has(id) {
       try { return Boolean(localStorage.getItem(DRAWING + id)) && !drawn(id).one?.gone; } catch { return false; }
@@ -530,8 +561,134 @@
   }
 
   // A hat fits on every head: withHat() measures the head. draw: in a box of 100 by 100, with the edge of the hat at 60.
-  // avatar.hat is the id, or nothing. js/avatar-editor.js decides who may wear it
+  // avatar.hat is the id, or nothing. js/avatar-editor.js decides who may wear it, js/koopwaar.js has the prices
+  const LINE = '#120b24';
+  function shape(ctx, fill, path, width = 4) { // width 0: without a line around it
+    const one = new Path2D(path);
+    ctx.lineWidth = width;
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.strokeStyle = LINE;
+    ctx.fillStyle = fill;
+    if (fill) ctx.fill(one);
+    if (width) ctx.stroke(one);
+  }
   const HATS = {
+    feest: {
+      name: ['Feesthoedje', 'Party hat'],
+      draw(ctx) {
+        shape(ctx, '#e84393', 'M26 58L50 10 74 58Q50 66 26 58z', 0);
+        shape(ctx, '#f1c40f', 'M42 26L58 26 62 34 38 34zM34 42L66 42 70 50 30 50z', 0);
+        shape(ctx, null, 'M26 58L50 10 74 58Q50 66 26 58z');
+        shape(ctx, '#5fd0e8', 'M50 0l3 6 7-2-3 6 6 4-7 1 0 7-6-4-6 4 0-7-7-1 6-4-3-6 7 2z', 3);
+      },
+    },
+    vergiet: {
+      name: ['Vergiet', 'Colander'],
+      draw(ctx) {
+        shape(ctx, null, 'M10 50C-4 46-4 60 10 58M90 50c14-4 14 10 0 8', 5);
+        shape(ctx, '#c3cad6', 'M10 54C10 22 30 10 50 10s40 12 40 44z');
+        shape(ctx, '#e6ebf2', 'M20 44C22 28 32 19 44 17 34 24 28 32 27 44z', 0);
+        shape(ctx, '#aab2c0', 'M6 52h88v9H6z');
+        ctx.fillStyle = LINE;
+        for (const [x, y] of [[50, 20], [38, 27], [62, 27], [50, 32], [28, 39], [40, 42], [60, 42], [72, 39], [74, 30]]) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); }
+      },
+    },
+    kok: {
+      name: ['Koksmuts', 'Chef\'s hat'],
+      draw(ctx) {
+        shape(ctx, '#ffffff', 'M20 44C2 40 2 16 22 16 26 0 48-4 56 7 68-3 88 6 82 22 100 24 98 44 80 44z');
+        shape(ctx, null, 'M36 42V28M50 42V24M64 42V28', 3);
+        shape(ctx, '#ffffff', 'M18 42h64v20H18z');
+      },
+    },
+    propeller: {
+      name: ['Propellerpet', 'Propeller cap'],
+      draw(ctx) {
+        shape(ctx, '#d43a3a', 'M14 56C14 30 30 20 50 20V56z', 0);
+        shape(ctx, '#2e86de', 'M86 56C86 30 70 20 50 20V56z', 0);
+        shape(ctx, '#f1c40f', 'M32 56C32 36 40 24 50 20 60 24 68 36 68 56z', 0);
+        shape(ctx, null, 'M14 56C14 30 30 20 50 20S86 30 86 56zM32 56C32 36 40 24 50 20 60 24 68 36 68 56');
+        shape(ctx, '#27ae60', 'M50 52h46c10 2 8 12-2 11-16-1-30 0-44-1z');
+        shape(ctx, null, 'M50 20V8', 5);
+        shape(ctx, '#f1c40f', 'M50 8C38-2 20 0 18 6c4 6 20 6 32 2zM50 8C62 18 80 16 82 10 78 4 62 4 50 8z', 3);
+      },
+    },
+    stro: {
+      name: ['Strohoed', 'Straw hat'],
+      draw(ctx) {
+        shape(ctx, '#eac25a', 'M-14 58C0 48 100 48 114 58 100 72 0 72-14 58z');
+        shape(ctx, '#f0cf73', 'M18 54C16 22 30 12 50 12s34 10 32 42C70 60 30 60 18 54z');
+        shape(ctx, '#c0392b', 'M17 42C34 49 66 49 83 42l0 12C66 61 34 61 17 54z', 3);
+        shape(ctx, null, 'M34 22l8 4M52 18l9 3M44 32l8 2M66 28l7 4M0 58l10 1M90 60l12-2', 2);
+      },
+    },
+    cowboy: {
+      name: ['Cowboyhoed', 'Cowboy hat'],
+      draw(ctx) {
+        shape(ctx, '#7d4f2a', 'M-14 42C-4 62 104 62 114 42 116 66 84 70 50 70S-16 66-14 42z');
+        shape(ctx, '#95622f', 'M20 56C22 30 24 10 36 10c6 0 10 6 14 6s8-6 14-6c12 0 14 20 16 46C66 62 34 62 20 56z');
+        shape(ctx, '#3b2412', 'M20 46C36 53 64 53 80 46l1 9C64 62 36 62 19 55z', 2);
+        shape(ctx, '#f1c40f', 'M50 47l2 4 5 0-4 3 1 5-4-3-4 3 1-5-4-3 5 0z', 1.5);
+      },
+    },
+    hoog: {
+      name: ['Hoge hoed', 'Top hat'],
+      draw(ctx) {
+        shape(ctx, '#2a2438', 'M22 54L18 4C36-2 64-2 82 4L78 54z');
+        shape(ctx, '#443b5c', 'M27 8l4 32h7L35 6z', 0);
+        shape(ctx, '#8e44ad', 'M21 40C38 45 62 45 79 40l-1 14H22z', 3);
+        shape(ctx, '#2a2438', 'M-4 54C20 60 80 60 104 54c2 8-20 14-54 14S-6 62-4 54z');
+      },
+    },
+    piraat: {
+      name: ['Piratenhoed', 'Pirate hat'],
+      draw(ctx) {
+        shape(ctx, '#2b2338', 'M-8 58C6 50 10 14 50 8 90 14 94 50 108 58 80 72 20 72-8 58z');
+        shape(ctx, null, 'M-1 57C20 52 28 24 50 20 72 24 80 52 101 57', 2.5);
+        shape(ctx, null, 'M28 59L72 27M28 27L72 59', 9);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4.5;
+        ctx.stroke(new Path2D('M28 59L72 27M28 27L72 59'));
+        shape(ctx, '#d99a4e', 'M50 29c13 0 17 6 17 12 0 7-6 12-17 12s-17-5-17-12c0-6 4-12 17-12z', 3); // a biscuit
+        ctx.fillStyle = '#5a3218';
+        for (const [x, y] of [[43, 38], [53, 35], [59, 43], [49, 46]]) { ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); }
+      },
+    },
+    wormpje: {
+      name: ['Wormpje', 'Little worm'],
+      draw(ctx) {
+        const body = new Path2D('M20 54C30 40 40 62 52 52 64 42 58 34 62 20');
+        ctx.lineCap = ctx.lineJoin = 'round';
+        for (const [color, width] of [[LINE, 25], ['#f08a9b', 17]]) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.stroke(body);
+        }
+        shape(ctx, null, 'M30 41l-2 11M45 49l3 11M57 34l9 4', 2);
+        for (const x of [59, 69]) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(x, 17, 5, 0, 7); ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = LINE; ctx.stroke();
+          ctx.fillStyle = LINE;
+          ctx.beginPath(); ctx.arc(x + 1, 17, 2.2, 0, 7); ctx.fill();
+        }
+        shape(ctx, null, 'M61 26q4 3 7 0', 2);
+      },
+    },
+    kroon: {
+      name: ['Kroon', 'Crown'],
+      draw(ctx) {
+        shape(ctx, '#f4c430', 'M14 60L8 18 30 36 50 6 70 36 92 18 86 60Q50 68 14 60z');
+        shape(ctx, '#ffe58a', 'M19 46L16 30 30 42zM50 18L40 38 48 40z', 0);
+        shape(ctx, '#d79a12', 'M13 50Q50 58 87 50L86 61Q50 69 14 61z', 3);
+        for (const [x, y, color] of [[8, 17, '#e84393'], [50, 6, '#2e86de'], [92, 17, '#e84393'], [30, 58, '#27ae60'], [50, 59, '#d43a3a'], [70, 58, '#27ae60']]) {
+          ctx.fillStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = LINE;
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.stroke();
+        }
+      },
+    },
     politie: {
       name: ['Politiepet', 'Police cap'],
       draw(ctx) {

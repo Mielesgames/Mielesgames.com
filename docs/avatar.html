@@ -30,6 +30,11 @@
   <script src="js/gezocht-teksten.js" defer></script>
   <script src="js/gezocht.js" defer></script>
   <script src="js/avatar-bestand.js" defer></script>
+  <script src="js/schets-bestand.js" defer></script>
+  <script src="js/koopwaar.js" defer></script>
+  <script src="js/bewegen.js" defer></script>
+  <script src="js/avatar-gif.js" defer></script>
+  <script src="js/testbaan.js" defer></script>
   <script src="js/tekenen.js" defer></script>
   <script src="js/avatar-editor.js" defer></script>
   <script src="js/figuren.js" defer></script>
@@ -96,6 +101,10 @@
       </label>
 
       <button class="draw-whole" id="draw-whole" type="button"><b aria-hidden="true">✏️</b><span><span lang="en">Draw a whole avatar</span><span lang="nl">Hele avatar tekenen</span></span></button>
+      <div id="sketches" hidden>
+        <h3><span lang="en">Sketches, not finished yet</span><span lang="nl">Schetsen, nog niet af</span></h3>
+        <div class="my-avatars my-sketches" id="my-sketches"></div>
+      </div>
 
       <div class="part-tabs" id="part-tabs" role="group" aria-label="Body part / Lichaamsdeel"></div>
 
@@ -116,15 +125,19 @@
         <h3><span lang="en">Moves</span><span lang="nl">Bewegingen</span></h3>
         <div class="part-tabs" id="move-tabs" role="group" aria-label="Move / Beweging"></div>
         <div class="items" id="moves"></div>
+        <button class="draw-whole" id="try" type="button"><span lang="en">Try them on the test track</span><span lang="nl">Uitproberen op de testbaan</span></button>
       </div>
+
+      <a class="draw-whole to-shop" href="/winkel"><b aria-hidden="true">🛍️</b><span><span lang="en">More hats and moves in the shop</span><span lang="nl">Meer hoeden en bewegingen in de winkel</span></span></a>
 
       <div class="actions">
         <button class="pixel-button" id="random" type="button"><span lang="en">Random</span><span lang="nl">Willekeurig</span></button>
         <button class="pixel-button gold" id="photo" type="button"><span lang="en">Photo</span><span lang="nl">Foto</span></button>
+        <button class="pixel-button gold" id="gif" type="button">Gif</button>
         <button class="pixel-button gold" id="wanted" type="button"><span lang="en">Wanted</span><span lang="nl">Gezocht</span></button>
         <button class="pixel-button gold" id="export" type="button"><span lang="en">Export</span><span lang="nl">Exporteren</span></button>
         <button class="pixel-button gold" id="import" type="button"><span lang="en">Import</span><span lang="nl">Importeren</span></button>
-        <input id="import-file" type="file" accept=".mgavatar,.json,application/octet-stream,application/json" hidden>
+        <input id="import-file" type="file" accept=".mgavatar,.mgschets,.json,application/octet-stream,application/json" hidden>
       </div>
       <button class="throw-away" id="throw-away" type="button"></button>
       <p class="status" id="status" role="status"></p>

@@ -37,6 +37,7 @@ window.Graffiti = function ({ building, road, walkers, say, size, begin, during,
   // The officer has seen it
   function* visit(c, w, art) {
     const { dir } = c;
+    c.isPatrol = true; // a thief goes first: js/boef.js
     const speak = function* (one, line) {
       (one === c ? w : c).talk = 0;
       yield* tell2(one, line);
@@ -55,6 +56,7 @@ window.Graffiti = function ({ building, road, walkers, say, size, begin, during,
       ], 'agent')) yield* speak(who ? w : c, line);
     } finally {
       art.isChecked = true;
+      c.isPatrol = false;
       c.dir = dir;
     }
   }

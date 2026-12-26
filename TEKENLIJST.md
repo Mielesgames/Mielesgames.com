@@ -72,6 +72,7 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | Klaar | Groep | Wat | Bestand in `docs/js/` | Waar je het ziet |
 | --- | --- | --- | --- | --- |
 | [ ] | Hoeden | politiepet, kerstmuts | `avatar.js` | Pashokje, op elk hoofd |
+| [ ] | Hoeden in de winkel | feesthoedje, vergiet, koksmuts, propellerpet, strohoed, cowboyhoed, hoge hoed, piratenhoed, wormpje, kroon | `avatar.js` | Winkel en pashokje, op elk hoofd |
 | [ ] | Verloren voorwerpen | horloge, paraplu, want, kunstgebit, knuffelbeer, bak, bosje | `verloren.js` | Homepage |
 | [ ] | Dief | kast, koekjes, band, ei, broodje, telefoon, knuffelbeer, portemonnee, struik, doos | `boef.js` | Homepage |
 | [ ] | Bakkerij, garage en schuur van binnen | deur, oven, toonbank, kruimels, schap, banden, radio, gereedschap, hooi, nest, knop, hooivork | `binnen.js` | Als speler naar binnen |

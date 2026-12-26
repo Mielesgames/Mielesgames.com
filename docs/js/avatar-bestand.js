@@ -101,14 +101,15 @@ window.AvatarBestand = (() => {
     return new Blob([head.buffer, isSmaller ? small : plain], { type: 'application/octet-stream' });
   }
 
-  // Drawn on a canvas of our own, so only a picture of the right size comes out. Null: not a picture
-  async function picture(bytes) {
+  // Drawn on a canvas of our own, so only a picture of the right size comes out. Null: not a picture, or there is almost nothing
+  // on it. Give no kind when that does not matter
+  async function picture(bytes, kind) {
     try {
       const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = Avatar.drawings.SIZE;
       canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/png');
+      return kind && !Avatar.drawings.isEnough(canvas, kind) ? null : canvas.toDataURL('image/png');
     } catch {
       return null;
     }
@@ -158,7 +159,7 @@ window.AvatarBestand = (() => {
       const at = 9 + content[8];
       const parts = [...content.subarray(9, at)].map((number) => Object.keys(PART).find((key) => PART[key] === number)).filter((part) => avatar.parts[part]);
       const body = read(content.subarray(at + 1, at + 1 + content[at]));
-      const png = parts.length && await picture(content.subarray(at + 1 + content[at]));
+      const png = parts.length && await picture(content.subarray(at + 1 + content[at]), Avatar.drawings.has(id) ? null : Avatar.drawings.KINDS[parts[0]]);
       const one = png && Avatar.drawings.clean({ id, kind: Avatar.drawings.KINDS[parts[0]], body, png, changed: Date.now(), isBought: true });
       if (!one) continue; // then that part is an ordinary one
       drawings.push(one);
@@ -174,5 +175,5 @@ window.AvatarBestand = (() => {
     return avatar;
   }
 
-  return { EXTENSION, pack, open, unpack, checksum, through }; // the last two are for spel-bestand.js too
+  return { EXTENSION, pack, open, unpack, checksum, through }; // the last two are for spel-bestand.js and schets-bestand.js too
 })();

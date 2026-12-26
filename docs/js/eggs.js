@@ -18,6 +18,7 @@
 
   // [Dutch, English]. hint is shown on /prestaties while it is still locked.
   const ACHIEVEMENTS = [
+    { id: 'welkom', icon: '👋', name: ['Welkom!', 'Welcome!'], text: ['Je bent er. Dat was de makkelijkste, en je kreeg er startgeld voor.', 'You are here. That was the easiest one, and you got some money to start with.'], hint: ['Kom binnen.', 'Come in.'], toast: ['Hier is 100 Miebux startgeld. Genoeg om zelf iets voor je avatar te tekenen.', 'Here are 100 Miebux to start with. Enough to draw something for your avatar yourself.'] },
     { id: 'verdwaald', icon: '🧭', name: ['Verdwaald', 'Lost'], text: ['Je vond een pagina die niet bestaat.', 'You found a page that does not exist.'], hint: ['Ga eens ergens heen waar niks is.', 'Go somewhere where there is nothing.'] },
     { id: 'kip', icon: '🐔', name: ['Kippenvanger', 'Chicken catcher'], text: ['Je ving de ontsnapte kip.', 'You caught the escaped chicken.'], hint: ['Er is iets ontsnapt. Het kakelt.', 'Something escaped. It clucks.'] },
     { id: 'konami', icon: '🎮', name: ['Oude gewoonte', 'Old habits'], text: ['Je deed de Konami-code. Natuurlijk deed je dat.', 'You did the Konami code. Of course you did.'], hint: ['Sommige codes ken je als gamer uit je hoofd.', 'Some codes every gamer knows by heart.'] },
@@ -62,6 +63,7 @@
     { id: 'kuiken', icon: '🐣', name: ['Uitgebroed', 'Hatched'], text: ['Er zat een kuiken in het ei.', 'There was a chick in the egg.'], hint: ['De kip op de homepage laat soms iets liggen.', 'The chicken on the homepage sometimes leaves something behind.'] },
     { id: 'schat', icon: '🏴‍☠️', name: ['Schatgraver', 'Treasure hunter'], text: ['Je vond de schat. Hij bestaat echt.', 'You found the treasure. It is real.'], hint: ['Onderaan deze pagina ligt een stuk van een kaart.', 'There is a piece of a map at the bottom of this page.'] },
     { id: 'zelfgetekend', icon: '🎨', name: ['Eigen hand', 'By hand'], text: ['Je tekende zelf een onderdeel van je avatar.', 'You drew a part of your avatar yourself.'], hint: ['In het pashokje ligt een potlood.', 'There is a pencil in the fitting room.'] },
+    { id: 'klant', icon: '🛍️', name: ['Klant is koning', 'The customer is always right'], text: ['Je kocht iets in de winkel. Het bonnetje is kwijt.', 'You bought something in the shop. The receipt is lost.'], hint: ['Geld moet rollen. Er is een winkel.', 'Money is there to be spent. There is a shop.'] },
     { id: 'burgerarrest', icon: '🚨', name: ['Burgerarrest', 'Citizen\'s arrest'], text: ['Je hield een dief tegen met één klik. In het pashokje ligt nu een politiepet.', 'You stopped a thief with one click. There is a police cap in the fitting room now.'], hint: ['Houd de dief! Iemand op de homepage rent weg met iets dat niet van hem is.', 'Stop thief! Somebody on the homepage is running off with something that is not his.'] },
     { id: 'alles', icon: '🏆', name: ['Alles gehaald', 'Completionist'], text: ['Je hebt alles. Je mag nu weer aan het werk.', 'You got everything. You may now go back to work.'], hint: ['Haal ze allemaal.', 'Get them all.'] },
   ];
@@ -145,7 +147,8 @@
   }
 
   function announce(achievement) {
-    toast(achievement.icon, both(['Prestatie gehaald!', 'Achievement unlocked!']), both(achievement.name), '/prestaties');
+    if (achievement.toast) toast(achievement.icon, both(achievement.name), both(achievement.toast), '/prestaties');
+    else toast(achievement.icon, both(['Prestatie gehaald!', 'Achievement unlocked!']), both(achievement.name), '/prestaties');
   }
 
   // ---------- the eggs ----------
@@ -346,6 +349,7 @@
       if (achievement) announce(achievement);
     }
     write(NEW, []);
+    unlock('welkom'); // the money: PRIZE in js/miebux.js
     if (document.body.dataset.prestatie) unlock(document.body.dataset.prestatie);
     if (today.getHours() < 5) unlock('nachtuil');
     watchArcade();

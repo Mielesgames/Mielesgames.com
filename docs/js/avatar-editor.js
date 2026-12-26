@@ -6,6 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const both = (nl, en) => `<span lang="nl">${nl}</span><span lang="en">${en}</span>`;
   const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const { KINDS, TIMES, FEET, paint: paintOn } = Bewegen;
   const PART_ORDER = ['head', 'torso', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'];
   const SET_NAMES = { 'Boer Harm': ['Boer Harm', 'Farmer Harm'], Kip: ['Kip', 'Chicken'], Crimineel: ['Crimineel', 'Criminal'] }; // [Dutch, English] for sets whose name is not the same in both
   // Every set that has all 6 parts gets a "Whole set" button
@@ -18,6 +19,11 @@
     politie: ['burgerarrest', 'Nog op slot. Houd eerst een dief op de homepage tegen: klik op hem.', 'Still locked. First stop a thief on the homepage: click on him.'],
     kerst: ['kerst', 'Nog op slot. Kom langs met kerst: 24, 25 of 26 december.', 'Still locked. Come by at Christmas: 24, 25 or 26 December.'],
   };
+  // For sale in the shop (js/koopwaar.js), and not bought yet: a price instead of a lock
+  const priceTag = ({ price }) => `<small class="price"><img src="/assets/Icons/miebux.png" alt="Miebux" width="16" height="16"> ${price}</small>`;
+  function toShop(good) {
+    say(both(`Te koop voor ${good.price} Miebux. <a href="/winkel#${good.id}">Bekijk hem in de winkel</a>.`, `For sale for ${good.price} Miebux. <a href="/winkel#${good.id}">See it in the shop</a>.`));
+  }
   const isLocked = (id) => Boolean(NEEDS[id]) && !Eggs.has(NEEDS[id][0]);
   function lock(button, id) { // true: he cannot have it yet
     button.classList.toggle('is-locked', isLocked(id));
@@ -52,7 +58,6 @@
 
   // ---------- the avatar on the stage, with a little idle movement ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const FEET = Avatar.HEIGHT - 12; // where the ground is, in avatar units
   canvas.width = (Avatar.WIDTH + MARGIN * 2) * SCALE;
   canvas.height = (Avatar.HEIGHT + MARGIN * 2) * SCALE;
   let cheer = 0;
@@ -71,34 +76,11 @@
     return p;
   }
 
-  // Seconds that a move takes, and the seconds after it before it starts again in the little pictures
-  const TIMES = { idle: [2.6, 0], walk: [1.1, 0], jump: [0.8, 0.5], fly: [1.2, 0], swim: [1.7, 0], attack: [0.7, 0.6], win: [1, 0], death: [1.8, 0.7] };
-  const JUMP = 80; // how high, in avatar units
   let playing = null; // {kind, start}: the move you just chose, on the stage
 
-  // The pose of a move, a number of seconds after its start. A jump goes up here, in a game that is up to the game
-  function movePose(kind, seconds) {
-    const t = seconds / TIMES[kind][0];
-    const p = Avatar.move(avatar, kind, t);
-    if (kind === 'jump' && t < 1) p.y = (p.y || 0) - JUMP * 4 * t * (1 - t);
-    return p;
-  }
+  const movePose = (kind, seconds) => Bewegen.pose(avatar, kind, seconds);
 
-  // Paints on a canvas with the feet in the same place, zoom makes room for falling over
-  function paintOn(target, parts, p, scale, zoom, middle, ground) {
-    const ctx = target.getContext('2d');
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, target.width, target.height);
-    ctx.translate(middle, ground);
-    ctx.scale(scale * zoom, scale * zoom);
-    ctx.translate(-Avatar.WIDTH / 2, -FEET);
-    // Falls to one side: then the middle of the avatar moves to the middle of the picture
-    if (p.body) ctx.translate(-Math.sin((p.body * Math.PI) / 180) * 120 * Math.min(1, Math.abs(p.body) / 80), 0);
-    if (p.stretch) ctx.translate(-(p.stretch.rightArm - 1) * 48, 0); // room for the long arm
-    Avatar.paint(ctx, parts, p);
-  }
-
-  const WIDE_IDLES = ['rondkijken', 'dansen', 'telefoon']; // with an arm that would not fit on the stage
+  const WIDE_IDLES = ['hoelahoep', 'spierballen', 'rondkijken', 'dansen', 'telefoon']; // with an arm that would not fit on the stage
   let zoom = 1;
   async function frame(time) {
     requestAnimationFrame(frame);
@@ -128,10 +110,6 @@
   }
 
   // ---------- how it moves ----------
-  const KINDS = {
-    idle: ['Stilstaan', 'Idle'], walk: ['Lopen', 'Walking'], jump: ['Springen', 'Jumping'], fly: ['Vliegen', 'Flying'],
-    swim: ['Zwemmen', 'Swimming'], attack: ['Aanvallen', 'Attack'], win: ['Winnen', 'Winning'], death: ['Game over', 'Game over'],
-  };
   let kind = 'idle';
   let movesStart = 0;
 
@@ -159,7 +137,10 @@
       const label = document.createElement('span');
       label.innerHTML = both(...move.name);
       button.append(picture, label);
+      const good = avatar.moves[kind] !== move.id && Koopwaar.isLocked(kind, move.id) && Koopwaar.find(kind, move.id);
+      if (good) button.insertAdjacentHTML('beforeend', priceTag(good));
       button.addEventListener('click', () => {
+        if (good && avatar.moves[kind] !== move.id) return toShop(good);
         avatar.moves[kind] = move.id;
         store();
         markMoves();
@@ -169,6 +150,8 @@
     }));
     markMoves();
   }
+
+  addEventListener('gekocht', () => { listMoves(); showPart(); });
 
   function markMoves() {
     for (const button of $('moves').children) button.setAttribute('aria-pressed', avatar.moves[kind] === button.dataset.move);
@@ -200,6 +183,7 @@
     showPart();
     markMoves();
     showAll();
+    showSketches();
   }
 
   function showName() {
@@ -460,20 +444,71 @@
       target.parts[p].drawing = id;
     }
   }
-  function openDrawing(one, isWhole = false) {
+  function openDrawing(one, isWhole = false, sketch = null) {
     Tekenen.open({
       avatar,
       part: isWhole ? null : part,
       one,
-      done(drawn) {
+      sketch,
+      done(drawn, moves) {
         for (const { id, parts } of drawn) draw(avatar, parts, id);
+        Object.assign(avatar.moves, moves);
         changed();
+        if (!drawn.length) return say(both('Je avatar beweegt nu anders.', 'Your avatar moves in another way now.'));
         say(both('Je tekening zit op je avatar.', 'Your drawing is on your avatar.'));
         Eggs.unlock('zelfgetekend');
       },
     });
   }
   $('draw-whole').addEventListener('click', () => openDrawing(null, true));
+
+  // What is not finished. You see it on the avatar you are wearing now, and that is the one that gets it
+  const SKETCH_NAMES = { head: ['Hoofd', 'Head'], torso: ['Romp', 'Torso'], arm: ['Arm', 'Arm'], leg: ['Been', 'Leg'] };
+  let showingSketches = 0;
+  async function showSketches() {
+    const ticket = ++showingSketches;
+    const list = Tekenen.sketches.list();
+    const pictures = await Promise.all(list.map((one) => Tekenen.sketches.picture(one, avatar)));
+    if (ticket !== showingSketches) return;
+    $('sketches').hidden = !list.length;
+    $('my-sketches').replaceChildren(...list.map((one, i) => {
+      const box = document.createElement('div');
+      const go = document.createElement('button');
+      go.type = 'button';
+      const label = document.createElement('span');
+      label.innerHTML = one.boxes ? both('Hele avatar', 'Whole avatar') : both(...SKETCH_NAMES[Avatar.drawings.KINDS[one.part]]);
+      go.append(pictures[i], label);
+      go.addEventListener('click', () => openDrawing(null, false, one));
+      const take = document.createElement('button');
+      take.type = 'button';
+      take.innerHTML = both('Downloaden', 'Download');
+      take.addEventListener('click', async () => AvatarGif.open({
+        ...await Tekenen.sketches.look(one, avatar),
+        name: 'schets',
+        file: {
+          label: both('Schets downloaden', 'Download the sketch'),
+          async save() {
+            download(await SchetsBestand.pack(one), `schets-${new Date(one.changed).toISOString().slice(0, 16).replace(/[T:]/g, '-')}${SchetsBestand.EXTENSION}`);
+            return both('De schets staat in je downloads. Met Importeren zet je hem terug, en dan teken je verder.', 'The sketch is in your downloads. Import puts it back, and then you can go on with it.');
+          },
+        },
+      }));
+      const away = document.createElement('button');
+      away.type = 'button';
+      away.className = 'throw-away';
+      away.innerHTML = both('Weggooien', 'Throw away');
+      let isSure = false;
+      away.addEventListener('click', () => {
+        if (isSure) return Tekenen.sketches.remove(one.sketch);
+        isSure = true;
+        away.innerHTML = both('Echt weg?', 'Really?');
+      });
+      box.append(go, take, away);
+      return box;
+    }));
+  }
+  addEventListener('schets', showSketches);
+  showSketches();
   function showDrawing(one) {
     const box = $('drawing-actions');
     const button = (text, action) => {
@@ -512,19 +547,16 @@
       button.type = 'button';
       const isOn = (avatar.hat || null) === id;
       button.setAttribute('aria-pressed', isOn);
-      const thumb = document.createElement('canvas');
-      thumb.width = thumb.height = 96;
-      const ctx = thumb.getContext('2d');
-      if (id) {
-        ctx.translate(4, 10);
-        ctx.scale(0.88, 0.88);
-        Avatar.HATS[id].draw(ctx);
-      }
+      const thumb = id ? Koopwaar.picture(id) : document.createElement('canvas');
+      if (!id) thumb.width = thumb.height = 96;
+      const good = id && !isOn && Koopwaar.isLocked('hat', id) && Koopwaar.find('hat', id);
       const label = document.createElement('span');
       label.innerHTML = id ? both(...Avatar.HATS[id].name) : both('Geen hoed', 'No hat');
       button.append(thumb, label);
       if (id && !isOn) lock(button, id);
+      if (good) button.insertAdjacentHTML('beforeend', priceTag(good));
       button.addEventListener('click', () => {
+        if (good) return toShop(good);
         if (id && !isOn && !mayWear(id)) return;
         if (id) avatar.hat = id;
         else delete avatar.hat;
@@ -575,19 +607,17 @@
     const { hat } = avatar;
     do avatar = Avatar.random(avatar.name);
     while (PART_ORDER.some((p) => isLocked(Avatar.find(p, avatar.parts[p].item).set)));
+    for (const k in Avatar.MOVES) {
+      const free = Avatar.MOVES[k].filter(({ id }) => !Koopwaar.isLocked(k, id) && id !== 'moonwalk');
+      if (Koopwaar.isLocked(k, avatar.moves[k])) avatar.moves[k] = free[Math.floor(Math.random() * free.length)].id;
+    }
     if (hat) avatar.hat = hat;
     changed();
   });
 
   const fileName = (extension) => (avatar.name.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'avatar') + extension;
 
-  function download(blob, name) {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }
+  const download = AvatarGif.save;
 
   $('export').addEventListener('click', async () => {
     download(await AvatarBestand.pack(avatar), fileName(AvatarBestand.EXTENSION));
@@ -599,6 +629,9 @@
     const photo = await Avatar.draw(avatar, { scale: 4 });
     photo.toBlob((blob) => download(blob, fileName('.png')));
   });
+
+  $('try').addEventListener('click', async () => Testbaan.open({ avatar: structuredClone(avatar), parts: await Avatar.layers(avatar) }));
+  $('gif').addEventListener('click', async () => AvatarGif.open({ avatar: structuredClone(avatar), parts: await Avatar.layers(avatar), name: fileName('') }));
 
   $('wanted').addEventListener('click', async () => {
     const poster = await Gezocht.draw(avatar, getLanguage());
@@ -615,6 +648,12 @@
     event.target.value = '';
     if (!file) return;
     try {
+      if (await SchetsBestand.is(file)) {
+        const isIn = Tekenen.sketches.add(await SchetsBestand.open(file));
+        say(isIn ? both('Schets geïmporteerd. Hij staat bij je schetsen.', 'Sketch imported. You find it with your sketches.')
+          : both('Er is geen plek meer voor een schets. Maak er eerst een af, of gooi er een weg.', 'There is no room for another sketch. Finish one first, or throw one away.'), !isIn);
+        return;
+      }
       const { avatar: imported, drawings } = await AvatarBestand.open(file);
       if (isFull()) {
         say(both(`Je hebt al ${Avatar.MAX} avatars. Gooi er eerst een weg.`, `You already have ${Avatar.MAX} avatars. Throw one away first.`), true);
@@ -627,8 +666,13 @@
         Avatar.wear(imported, p, 'Template');
         isLess = true;
       }
-      if (imported.hat && isLocked(imported.hat)) {
+      if (imported.hat && (isLocked(imported.hat) || Koopwaar.isLocked('hat', imported.hat))) {
         delete imported.hat;
+        isLess = true;
+      }
+      for (const k in Avatar.MOVES) {
+        if (!Koopwaar.isLocked(k, imported.moves[k])) continue;
+        imported.moves[k] = Avatar.MOVES[k][0].id;
         isLess = true;
       }
       const fresh = drawings.filter((one) => !Avatar.drawings.has(one.id));
@@ -646,8 +690,8 @@
           'This file is from a newer version of the site. Refresh the page and try again.'), true);
         return;
       }
-      say(both('Dat bestand is geen avatar, of het is kapot. Kies een .mgavatar-bestand dat je met Exporteren hebt gemaakt. Een oud .json-bestand mag ook.',
-        'That file is not an avatar, or it is broken. Choose a .mgavatar file you made with Export. An old .json file works too.'), true);
+      say(both('Dat bestand is geen avatar of schets, of het is kapot. Kies een .mgavatar-bestand dat je met Exporteren hebt gemaakt, of een .mgschets-bestand. Een oud .json-bestand mag ook.',
+        'That file is not an avatar or a sketch, or it is broken. Choose a .mgavatar file you made with Export, or a .mgschets file. An old .json file works too.'), true);
     }
   });
 

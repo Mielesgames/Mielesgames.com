@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Shop - Mielesgames" data-nl="Winkel - Mielesgames">Shop - Mielesgames</title>
+  <!-- What you see when somebody sends the link in Discord or WhatsApp. The picture: maak-kaart.ps1 of the skill nieuwe-game -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mielesgames">
+  <meta property="og:title" content="De winkel">
+  <meta property="og:description" content="Hoeden en bewegingen voor je avatar. Je betaalt met Miebux, en die verdien je hier. Echt geld nemen we niet aan.">
+  <meta property="og:url" content="https://mielesgames.nl/winkel">
+  <meta property="og:image" content="https://mielesgames.nl/assets/Kaartjes/avatar.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="nl_NL">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://mielesgames.nl/winkel">
+  <meta name="theme-color" content="#5b4790">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The site is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/site.js"></script>
+  <script src="js/eggs.js" defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <meta name="description" content="Hats and moves for your avatar. You pay with Miebux, which you earn on the site: never with real money.">
+  <link rel="stylesheet" href="css/avatar.css">
+  <link rel="stylesheet" href="css/winkel.css">
+  <script src="js/avatar.js" defer></script>
+  <script src="js/koopwaar.js" defer></script>
+  <script src="js/bewegen.js" defer></script>
+  <script src="js/winkel.js" defer></script>
+  <script src="js/figuren.js" defer></script>
+  <script src="js/profiel.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="header-name" href="/"><img src="assets/Icons/mielesgames.png" alt="" width="200" height="200">Mielesgames</a>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"></button>
+    <nav class="menu" id="menu" aria-label="Main" popover>
+      <a href="/">Home</a>
+      <a href="/games">Games</a>
+      <a href="/avatar">Avatar</a>
+      <a href="/gereedschap">Tools</a>
+      <a class="menu-friends" href="/vrienden"><span class="menu-icon" aria-hidden="true"></span><span lang="en">Friends</span><span lang="nl">Vrienden</span></a>
+      <a class="menu-achievements" href="/prestaties"><span class="menu-cup" aria-hidden="true">🏆</span><span lang="en">Achievements</span><span lang="nl">Prestaties</span></a>
+      <a href="/about"><span lang="en">About</span><span lang="nl">Over</span></a>
+      <button class="language-button" popovertarget="language" aria-label="Language / Taal"><span lang="en">EN</span><span lang="nl">NL</span></button>
+      <div class="window language" id="language" aria-labelledby="language-title" popover>
+        <div class="window-title">
+          <h2 id="language-title"><span lang="en">Language</span><span lang="nl">Taal</span></h2>
+          <button class="window-close" popovertarget="language" popovertargetaction="hide"><span lang="en">Close</span><span lang="nl">Sluiten</span></button>
+        </div>
+        <div class="language-choice">
+          <button data-language="nl" popovertarget="language" popovertargetaction="hide">Nederlands</button>
+          <button data-language="en" popovertarget="language" popovertargetaction="hide">English</button>
+        </div>
+        <p><span lang="en">For the whole site and all games.</span><span lang="nl">Voor de hele site en alle games.</span></p>
+      </div>
+      <div class="menu-socials">
+        <a href="https://www.youtube.com/mielesplayz"><img src="assets/Icons/youtube.png" alt="Youtube"></a>
+        <a href="https://www.twitch.tv/mielesgames"><img src="assets/Icons/twitch.png" alt="Twitch"></a>
+        <a href="https://twitter.com/mielesgames"><img src="assets/Icons/twitter.png" alt="Twitter"></a>
+        <a href="https://www.roblox.com/users/529495773/profile"><img src="assets/Icons/roblox.png" alt="Roblox"></a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- The shop. js/koopwaar.js has what is for sale, js/winkel.js fills this -->
+  <main class="fitting-room shop">
+    <section class="stage" aria-labelledby="shop-name">
+      <canvas class="stage-avatar" id="shop-avatar" width="870" height="1260" role="img" aria-label="Avatar"></canvas>
+      <div class="shop-card">
+        <h2 class="name-plate" id="shop-name"></h2>
+        <p class="shop-text" id="shop-text"></p>
+        <button class="pixel-button" id="shop-go" type="button"></button>
+        <p id="shop-earn" hidden><a href="/"><span lang="en">Earn some on the homepage</span><span lang="nl">Verdien wat op de homepage</span></a></p>
+        <p class="status" id="shop-status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="window wardrobe" aria-labelledby="shop-title">
+      <div class="window-title">
+        <h1 id="shop-title"><span lang="en">Shop</span><span lang="nl">Winkel</span></h1>
+        <b id="shop-money"></b>
+      </div>
+      <p class="intro">
+        <span lang="en">Click something to try it on. Trying is free, and buying is for ever. You pay with Miebux, never with real money.</span>
+        <span lang="nl">Klik iets aan om het te passen. Passen is gratis, en wat je koopt blijft van jou. Je betaalt met Miebux, nooit met echt geld.</span>
+      </p>
+      <div>
+        <h3><span lang="en">Hats</span><span lang="nl">Hoeden</span></h3>
+        <div class="items" id="shop-hats"></div>
+      </div>
+      <div>
+        <h3><span lang="en">Moves</span><span lang="nl">Bewegingen</span></h3>
+        <div class="items" id="shop-moves"></div>
+      </div>
+      <p class="intro">
+        <span lang="en">The police cap and the Christmas hat are not for sale: those you earn with <a href="/prestaties">achievements</a>. All the moves that were in <a href="/avatar">the fitting room</a> already stay free.</span>
+        <span lang="nl">De politiepet en de kerstmuts zijn niet te koop: die verdien je met <a href="/prestaties">prestaties</a>. Alle bewegingen die al in <a href="/avatar">het pashokje</a> stonden, blijven gratis.</span>
+      </p>
+    </section>
+  </main>
+</body>
+</html>

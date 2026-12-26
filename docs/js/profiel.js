@@ -172,8 +172,8 @@ window.Profiel = (function () {
     return (await ask('avatar', { avatar: { skin, parts, moves, odd, hat } })).me; // not the name of the avatar
   }
 
-  // In the fitting room: when you have not changed anything for a few seconds
-  if (document.querySelector('script[src$="avatar-editor.js"]')) {
+  // In the fitting room and the shop: when you have not changed anything for a few seconds
+  if (document.querySelector('script[src$="avatar-editor.js"], script[src$="winkel.js"]')) {
     const now = () => (token && Avatar.saved() ? look(current()) + JSON.stringify(Avatar.loadAll()) : '');
     let sent;
     let before;

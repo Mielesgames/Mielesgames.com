@@ -200,6 +200,49 @@
     cursor: pointer;
 }
 
+.my-sketches > div {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+}
+
+.movement .draw-whole {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.my-sketches {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+
+.my-sketches > div > button {
+    font-size: 16px;
+}
+
+.my-sketches > div > button:first-child {
+    width: 100%;
+    background: var(--dark-purple);
+}
+
+.my-sketches > div > button:nth-child(2) {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+    align-content: center;
+}
+
+.my-sketches .throw-away {
+    justify-self: center;
+    min-height: 44px;
+    background: none;
+    box-shadow: none;
+    color: #ffb0a0;
+}
+
+.my-sketches .throw-away:hover {
+    background: none;
+}
+
 .draw-whole:hover {
     background: #5b4790;
 }
@@ -258,7 +301,7 @@
 
 .items {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 8px;
     min-height: 130px;
 }
@@ -340,14 +383,9 @@
     gap: 8px;
 }
 
-/* Three buttons, and two below them */
+/* Three buttons, and three below them */
 .actions .pixel-button {
     grid-column: span 2;
-}
-
-.actions #export,
-.actions #import {
-    grid-column: span 3;
 }
 
 .actions .pixel-button {
@@ -432,6 +470,28 @@
     top: 34px;
     margin: 0;
     font-size: 24px;
+}
+
+/* For sale in the shop: js/koopwaar.js */
+.items .price {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-size: 16px;
+}
+
+.items .price img {
+    width: 16px;
+    height: 16px;
+    image-rendering: pixelated;
+}
+
+.to-shop {
+    text-decoration: none;
+}
+
+.status a {
+    color: var(--yellow);
 }
 
 /* A part you drew yourself: js/tekenen.js */

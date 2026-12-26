@@ -9,13 +9,14 @@
 //
 // All but the first two have a maximum per day (CAPS), so nobody has to click all day. js/eggs.js loads this file on every
 // page that is not a game. With an account it is the same on every device: each device only writes down what it earned and
-// spent itself (in and out), and server/src/miebux.js puts them together. What things cost: PRICES.
+// spent itself (in and out), and server/src/miebux.js puts them together. What things cost: PRICES, and js/koopwaar.js for the
+// shop. What you bought there is in the purse with what you paid for it ({id: price}), so buying it on two devices costs it once.
 window.Miebux = (function () {
   const NAME = 'Miebux';
   const KEY = 'miebux';
   const DEVICE = 'miebux-apparaat';
   const OWNER = 'miebux-van'; // the account these belong to
-  const PRIZE = { alles: 200 }; // for an achievement
+  const PRIZE = { alles: 200, welkom: 100 }; // for an achievement
   const PRIZES = 20; // the other achievements
   const STAMPS = [10, 15, 20, 25, 30, 35, 60]; // a full card, and then a new one
   const CAPS = { kijken: 20, spelen: 30, straat: 30, vinden: 45 };
@@ -43,7 +44,7 @@ window.Miebux = (function () {
   function read() {
     let one;
     try { one = JSON.parse(get(KEY)); } catch { /* broken: start again */ }
-    return { devices: one?.devices || {}, paid: one?.paid || [], days: one?.days || [], today: one?.today?.n ? one.today : { day: 0, n: {} } };
+    return { devices: one?.devices || {}, paid: one?.paid || [], days: one?.days || [], today: one?.today?.n ? one.today : { day: 0, n: {} }, bought: one?.bought || {} };
   }
   function device() {
     let id = get(DEVICE);
@@ -58,13 +59,14 @@ window.Miebux = (function () {
     paid: [...new Set([...a.paid, ...b.paid])].sort(),
     days: [...new Set([...a.days, ...b.days])].sort((x, y) => x - y),
     today: a.today.day === b.today.day ? { day: a.today.day, n: mostOfAll(a.today.n, b.today.n) } : a.today.day > b.today.day ? a.today : b.today,
+    bought: most(a.bought, b.bought),
   });
 
   const sum = (list) => list.reduce((total, one) => total + one, 0);
   const stamps = (count) => Math.floor(count / 7) * sum(STAMPS) + sum(STAMPS.slice(0, count % 7));
   function balance(purse = read()) {
-    const { devices, paid, days } = purse;
-    return Math.max(0, sum(Object.values(devices).map((one) => one.in - one.out)) + sum(paid.map((id) => PRIZE[id] || PRIZES)) + stamps(days.length));
+    const { devices, paid, days, bought } = purse;
+    return Math.max(0, sum(Object.values(devices).map((one) => one.in - one.out)) + sum(paid.map((id) => PRIZE[id] || PRIZES)) + stamps(days.length) - sum(Object.values(bought)));
   }
   const done = (reason, { today: { day, n } } = read()) => (day === today() ? sum(Object.values(n).map((one) => one[reason] || 0)) : 0);
   const isStamped = ({ days } = read()) => days.includes(today());
@@ -108,6 +110,16 @@ window.Miebux = (function () {
     save(purse);
     return true;
   }
+  // Something in the shop. False: he does not have enough
+  function buy(id, price) {
+    const purse = read();
+    if (Object.hasOwn(purse.bought, id)) return true;
+    if (balance(purse) < price) return false;
+    purse.bought = { ...purse.bought, [id]: price };
+    save(purse);
+    return true;
+  }
+  const has = (id) => Object.hasOwn(read().bought, id);
   const touched = new WeakMap();
   function touch(el, reason) {
     if (Date.now() - (touched.get(el) || 0) < AGAIN) return 0;
@@ -126,7 +138,9 @@ window.Miebux = (function () {
     save(purse);
     const count = balance(purse) - before;
     pop(count, pill);
-    if (fresh.length > 1) window.Eggs.toast(coin, both([`${count} ${NAME}!`, `${count} ${NAME}!`]), both([`Achterstallig loon voor ${fresh.length} prestaties.`, `Overdue pay for ${fresh.length} achievements.`]));
+    const old = fresh.filter((id) => Date.now() - Date.parse(got[id]) > 60000);
+    const late = sum(old.map((id) => PRIZE[id] || PRIZES));
+    if (old.length > 1) window.Eggs.toast(coin, both([`${late} ${NAME}!`, `${late} ${NAME}!`]), both([`Achterstallig loon voor ${old.length} prestaties.`, `Overdue pay for ${old.length} achievements.`]));
   }
 
   function stamp(at) {
@@ -208,7 +222,12 @@ window.Miebux = (function () {
   let pill = null; // in the header
   let panel = null;
   const short = (n) => (n < 100000 ? String(n) : `${Math.floor(n / 1000)}k`);
+  let shown = null; // what he had bought
   function show() {
+    const bought = Object.keys(read().bought).sort().join();
+    if (shown !== null && shown !== bought) dispatchEvent(new Event('gekocht')); // here, in another tab or on another device
+    shown = bought;
+    dispatchEvent(new Event('miebux'));
     if (!pill) return;
     const purse = read();
     const text = short(balance(purse));
@@ -249,6 +268,7 @@ window.Miebux = (function () {
       <p>${both([`Elke <a href="/prestaties">prestatie</a>: ${PRIZES}, één keer.`, `Every <a href="/prestaties">achievement</a>: ${PRIZES}, once.`])}</p>
       <h3>${both(['Uitgeven', 'Spending'])}</h3>
       <p>${both([`Teken zelf een onderdeel voor je avatar in <a href="/avatar">het pashokje</a>: ${PRICES.draw}.`, `Draw a part for your avatar yourself in <a href="/avatar">the fitting room</a>: ${PRICES.draw}.`])}</p>
+      <p>${both(['Koop een hoed of een beweging in <a href="/winkel">de winkel</a>.', 'Buy a hat or a move in <a href="/winkel">the shop</a>.'])}</p>
       ${token() ? '' : `<p>${both(['<a href="/vrienden">Log in</a>, dan heb je ze op al je apparaten.', '<a href="/vrienden">Log in</a> to have them on all your devices.'])}</p>`}`;
     const button = panel.querySelector('.miebux-stamp');
     button?.addEventListener('click', () => {
@@ -300,9 +320,10 @@ window.Miebux = (function () {
       if (!response.ok || !answer.purse || token() !== pass) return;
       // isOther: these were of somebody else who was logged in here, his are safe on the server
       const isNewer = !answer.isOther && JSON.stringify(read()) !== sent;
-      synced = JSON.stringify(answer.purse);
+      const purse = { ...answer.purse, bought: answer.purse.bought || (answer.isOther ? {} : read().bought) };
+      synced = JSON.stringify(purse);
       set(OWNER, answer.owner);
-      set(KEY, isNewer ? JSON.stringify(merge(read(), answer.purse)) : synced);
+      set(KEY, isNewer ? JSON.stringify(merge(read(), purse)) : synced);
       if (answer.isOther) pay();
       show();
     } catch {
@@ -318,6 +339,7 @@ window.Miebux = (function () {
     style.textContent = STYLE;
     document.head.append(style);
     build();
+    show();
     pay();
     sync();
     addEventListener('prestatie', pay);
@@ -354,5 +376,6 @@ window.Miebux = (function () {
   if (isGame) document.addEventListener('DOMContentLoaded', start);
   else start();
 
-  return { PRICES, coin, earn, spend, touch, balance, forget: () => set(OWNER, null) }; // forget: the account is gone, the Miebux stay here
+  return { PRICES, coin, earn, spend, buy, has, touch, balance, forget: () => set(OWNER, null) }; // forget: the account is gone, the Miebux stay here
 })();
+dispatchEvent(new Event('miebux')); // js/winkel.js can be waiting for it
