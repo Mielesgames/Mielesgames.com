@@ -168,7 +168,7 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 | `docs/js/spel-motor.js` | What every block does. It knows nothing about the screen, so a test can play without a browser |
 | `docs/js/spel-beeld.js` | What every block looks like |
 | `docs/js/spel.js`, `docs/css/spel.css` | The page: menu, keys, fingers, sound, towers and the end screen |
-| `docs/js/spel-maker.js`, `docs/css/spel-maker.css` | The editor: blocks, wires, settings, undo, a list of things to check, and trying the game right away |
+| `docs/js/spel-maker.js`, `docs/css/spel-maker.css` | The editor: blocks, wires, settings, undo, a list of things to check, and trying the game right away. Easy first: `EASY` are the blocks a new visitor sees, `FIRST` the settings that are not under "More settings", `ALSO` other words to find a block with, and `THEN` is what you can choose at "When this happens, then…" |
 | `scripts/oude-spellen/` | Games made by older versions of the site, and `controleer.mjs`, which checks that they still open with everything in them. Run it when the format of a .mggame changes (`VERSION` in `spel-blokken.js`) |
 | `docs/js/passend.js` | The homepage on a phone: makes everything fit on the screen, with zoom buttons |
 | `docs/js/muziek.js` | Music and sounds that a visitor makes for a game: only numbers in the file, the browser makes the sound. Also `compose()`, which makes a new song itself |
@@ -176,8 +176,11 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 | `docs/js/spel-post.js` | Sending a game to a friend of `/vrienden`, and the games you got. The server keeps one until the friend removes it (table `gifts` in `server/src/leden.js`) |
 | `docs/js/spel-samen.js` | Friends of `/vrienden` who play the same game at the same moment see each other in it, without a code: the checksum of the game is the room (`server/src/speeltuin.js`). Everybody plays his own game, only the places are shared. A friend can hold a button or a door for you |
 | `docs/js/melden.js` | Reporting a game you got, or a friend with a nasty name or avatar (also used on `/vrienden`). Only the owner sees the reports, on `/vrienden`, and can block somebody: `report()`, `judge()` in `server/src/leden.js`. Reports go away after 90 days |
+| `docs/js/spel-plaatjes.js` | Pictures that a visitor draws for a block: what they look like in the file (`game.pics`, letters for pixels, never a real image) and the window to draw them |
+| `docs/js/spel-cursus.js` | The lessons inside the editor, in three levels (Beginner, Builder, Inventor). A 10-year-old should be able to follow them, so keep the texts short. A new block has to be in one of them: `node scripts/oude-spellen/cursus.mjs` checks that |
+| `docs/js/spel-eerste.js` | The coach that takes you through a lesson: it looks at what you made and goes on by itself |
 | `docs/js/spel-bewaar.js` | The games of a visitor, in this browser (IndexedDB) |
-| `docs/js/spel-lessen.js` | The start of a new game for every kind (`fresh`), seven tiny lessons (`lessons`) and ready-made pieces for the editor (`kits`) |
+| `docs/js/spel-lessen.js` | The start of a new game for every kind (`fresh`), the world of the first game (`first`), tiny lessons (`lessons`) and ready-made pieces for the editor (`kits`) |
 | `docs/js/spel-voorbeelden.js` | Five example games of five kinds: a platformer, a maze, a race, a puzzle and tower defence |
 
 - **Wires**: a block that is on sends power through its wires. In a game T shows them. Power takes one moment (1/60 of a second) per block, so a circle of wires cannot hang.

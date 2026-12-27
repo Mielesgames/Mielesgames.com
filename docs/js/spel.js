@@ -382,6 +382,8 @@
 
   // ---------- what is on top of the game ----------
   let hudNow = '';
+  const safe = (text) => text.replace(/[&<>"']/g, (one) => `&#${one.charCodeAt(0)};`); // somebody made this text
+  const numbers = () => g.things.filter((b, i, all) => b.type === 'number' && b.show && all.findIndex((one) => one.type === 'number' && one.show && one.nr === b.nr) === i);
   function showHud() {
     const list = [];
     if (game.control === 'car') {
@@ -392,6 +394,7 @@
     if (Number.isFinite(g.lives)) list.push(`<span class="box-lives" aria-label="${g.lives} levens / lives">${g.lives > 5 ? `❤ ${g.lives}` : '❤'.repeat(g.lives)}</span>`);
     if (g.money || game.money || g.things.some(({ type, price }) => type === 'coin' || price > 0)) list.push(`<span><i style="background:#f5c431"></i>${g.money}</span>`);
     for (const [color, many] of Object.entries(g.keys)) if (many > 0) list.push(`<span>🔑 <i style="background:${color}"></i>${many > 1 ? many : ''}</span>`); // a clean colour, see spel-blokken.js
+    for (const b of numbers()) list.push(`<span>${safe(SpelBeeld.say(b.text).trim()) || '🧮'} ${g.numbers[b.nr]}</span>`);
     if (game.control === 'step') list.push(`<span>${both('Stappen', 'Steps')} ${g.moves}</span>`);
     else if (!Motor.isStill(g)) list.push(`<span>${clock(Math.floor(g.tick / 60))}</span>`);
     const html = list.join('');
@@ -499,7 +502,8 @@
     const text = game.control === 'car' ? both(`Je werd nummer ${g.place || '?'}. Tijd: ${time}.`, `You came in at number ${g.place || '?'}. Time: ${time}.`)
       : game.control === 'step' ? both(`In ${g.moves} stappen.`, `In ${g.moves} steps.`)
         : both(`Tijd: ${time}.${g.money ? ` Munten: ${g.money}.` : ''}`, `Time: ${time}.${g.money ? ` Coins: ${g.money}.` : ''}`);
-    over(isWon ? heading('Gewonnen!', 'You won!') : heading('Helaas', 'Too bad'), [paragraph(text)], [again('pixel-button'), leave()]);
+    const counted = numbers().map((b) => `${safe(SpelBeeld.say(b.text).trim()) || '🧮'}: ${g.numbers[b.nr]}`);
+    over(isWon ? heading('Gewonnen!', 'You won!') : heading('Helaas', 'Too bad'), [paragraph(text), ...(counted.length ? [paragraph(counted.join('<br>'))] : [])], [again('pixel-button'), leave()]);
   }
 
   // ---------- starting and stopping ----------

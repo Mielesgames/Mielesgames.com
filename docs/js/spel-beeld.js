@@ -11,7 +11,7 @@ window.SpelBeeld = (() => {
   const TAU = Math.PI * 2;
   const isDutch = () => document.documentElement.lang !== 'en';
   const say = (words) => (Array.isArray(words) ? words[isDutch() ? 0 : 1] || words[0] || words[1] : words);
-  const SKIES = { day: ['#8fd3f4', '#d8f3ff'], night: ['#141233', '#3a2c6b'], cave: ['#241c38', '#241c38'], grass: ['#7cb35a', '#7cb35a'], floor: ['#d9d2e6', '#d9d2e6'], kitchen: ['#ffe9c4', '#ffd199'] };
+  const SKIES = { day: ['#8fd3f4', '#d8f3ff'], night: ['#141233', '#3a2c6b'], cave: ['#241c38', '#241c38'], grass: ['#7cb35a', '#7cb35a'], floor: ['#d9d2e6', '#d9d2e6'], kitchen: ['#ffe9c4', '#ffd199'], sunset: ['#ff9a6b', '#ffd9a0'], snow: ['#dcecf7', '#f7fbff'], desert: ['#f3d28b', '#fbe9bd'], space: ['#0b0a24', '#1d1547'], sea: ['#1f6fa8', '#0f3f6b'] };
 
   const mix = (hex, by) => { // lighter or darker, by from -1 to 1
     const goal = by > 0 ? 255 : 0;
@@ -47,6 +47,58 @@ window.SpelBeeld = (() => {
     }
     return out;
   }
+  // ---------- pictures of the maker, see spel-plaatjes.js ----------
+  const picOf = (g, b) => (b.pic && g.game.pics.find(({ id }) => id === b.pic)) || null;
+  function image(c, picture, x, y, w, h) {
+    c.imageSmoothingEnabled = false;
+    c.drawImage(picture, x, y, w, h);
+    c.imageSmoothingEnabled = true;
+  }
+  // Something long gets the picture more than once
+  function tiles(c, picture, { x, y, w, h }) {
+    const side = Math.min(w, h);
+    const [across, down] = [Math.max(1, Math.round(w / side)), Math.max(1, Math.round(h / side))];
+    for (let i = 0; i < across; i += 1) for (let n = 0; n < down; n += 1) image(c, picture, x + (i * w) / across, y + (n * h) / down, w / across, h / down);
+  }
+  function ownGround(c, b, pic, { x, y }, time, view) {
+    const picture = Plaatjes.canvas(pic, time);
+    for (let row = Math.max(0, Math.floor(view.y) - b.y); row < Math.min(b.h, view.y + view.h - b.y); row += 1) for (let at = Math.max(0, Math.floor(view.x) - b.x); at < Math.min(b.w, view.x + view.w - b.x); at += 1) image(c, picture, x + at * U, y + row * U, U + 0.5, U + 0.5);
+  }
+  const ONE = new Set(['decor', 'base', 'sign', 'portal']); // these have it only once
+  function own(c, b, pic, at, g, time) {
+    const picture = Plaatjes.canvas(pic, time);
+    const old = c.globalAlpha;
+    let { x, y, w, h } = at;
+    c.save();
+    if (b.type === 'loose') {
+      const { body } = b;
+      const [wide, high] = body.r ? [body.r * 2, body.r * 2] : [0, 1].map((i) => Math.max(...body.pts.map((p) => p[i])) * 2);
+      c.translate(body.cx * U, body.cy * U);
+      c.rotate(body.a);
+      tiles(c, picture, { x: (-wide / 2) * U, y: (-high / 2) * U, w: wide * U, h: high * U });
+      c.restore();
+      return null;
+    }
+    if (b.type === 'door') { c.beginPath(); c.rect(x, y, w, h); c.clip(); if (h >= w) y -= h * b.gap * 0.86; else x -= w * b.gap * 0.86; }
+    if (['coin', 'key', 'heart'].includes(b.type)) y += Math.sin(time * 3 + b.x) * 3;
+    if (b.type === 'button' && (b.on || b.isIn)) { y += h * 0.3; h *= 0.7; }
+    if (b.type === 'spring') { const press = Math.max(0, 1 - (g.tick - (b.hit ?? -99)) / 18) * 0.45; y += h * press; h *= 1 - press; }
+    if ((['spikes', 'light', 'belt'].includes(b.type) && !b.isOn) || (b.type === 'finish' && b.isOpen === false) || (b.type === 'note' && b.on)) c.globalAlpha = old * 0.45;
+    if (b.type === 'racer' && Math.cos(b.angle) > 0) { c.translate(x * 2 + w, 0); c.scale(-1, 1); }
+    if (b.type === 'decor') moving(c, b, at, time);
+    if (ONE.has(b.type)) { const side = Math.min(w, h); image(c, picture, x + (w - side) / 2, y + h - side, side, side); } else tiles(c, picture, { x, y, w, h });
+    c.restore();
+    if (b.type === 'base') bar(c, x + w / 2, y - 7, w * 0.8, b.health / b.most);
+    return b.type === 'sign' ? signText(c, b, at, g) : null;
+  }
+  function moving(c, b, { x, y, w, h }, time) {
+    if (b.moves === 'bob') c.translate(0, Math.sin(time * 2 + b.x) * 5);
+    if (b.moves !== 'sway' && b.moves !== 'spin') return;
+    const foot = b.moves === 'sway' ? y + h : y + h / 2;
+    c.translate(x + w / 2, foot);
+    c.rotate(b.moves === 'sway' ? Math.sin(time * 1.8 + b.x) * 0.09 : time * 1.5);
+    c.translate(-x - w / 2, -foot);
+  }
   const dots = (x, y) => ((x * 73 + y * 151) % 97) / 97; // always the same chance for a cell
   const eyes = (c, x, y, look, isAngry) => {
     for (const side of [-1, 1]) {
@@ -62,7 +114,7 @@ window.SpelBeeld = (() => {
   // open() says which cells of a side have no such neighbour, as [from, to] in cells
   const JOINS = new Set(['wall', 'ice', 'lava', 'water', 'mud', 'road']);
   const joined = new WeakMap(); // for every game: { cells, open }
-  const kin = ({ type, color, look, seen }) => `${type} ${color} ${look} ${seen}`;
+  const kin = ({ type, color, look, seen, pic }) => `${type} ${color} ${look} ${seen} ${pic}`;
   function open(g, b) {
     let all = joined.get(g.game);
     if (!all) {
@@ -214,9 +266,24 @@ window.SpelBeeld = (() => {
     ball(c, x - wide / 2 + 11, y, 5, '#f5c431', 1.5);
     letters(c, text, x + 7, y + 1, 15);
   }
+  function signText(c, b, { x, y, w }, g) {
+    const p = g.player;
+    if (!Motor.isStill(g) && Math.hypot(p.x + p.w / 2 - b.x - b.w / 2, p.y + p.h / 2 - b.y - b.h / 2) > 3.2) return null;
+    return () => bubble(c, say(b.text), x + w / 2, y - 8); // on top of everything
+  }
   const DRAW = {
+    decor(c, b, at, g, time) {
+      const size = Math.min(at.w, at.h) * 0.92;
+      c.save();
+      moving(c, b, at, time);
+      c.font = `${size}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'alphabetic';
+      c.fillStyle = INK;
+      c.fillText(Blokken.BLOCKS.decor.set.icon.options[b.icon][0], at.x + at.w / 2, at.y + at.h - size * 0.13);
+      c.restore();
+    },
     sign(c, b, { x, y, w, h }, g) {
-      const text = say(b.text);
       if (!isSide(g)) { box(c, x + 4, y + 8, w - 8, h - 14, '#c98f4e'); letters(c, '…', x + w / 2, y + h / 2 - 3, 18); }
       else {
         c.fillStyle = '#7a4b22';
@@ -224,9 +291,7 @@ window.SpelBeeld = (() => {
         box(c, x, y, w, h - 4, '#c98f4e');
         letters(c, '!', x + w / 2, y + h / 2 - 1, 24);
       }
-      const p = g.player;
-      if (!Motor.isStill(g) && Math.hypot(p.x + p.w / 2 - b.x - b.w / 2, p.y + p.h / 2 - b.y - b.h / 2) > 3.2) return null;
-      return () => bubble(c, text, x + w / 2, y - 8); // on top of everything
+      return signText(c, b, { x, y, w }, g);
     },
     lift(c, b, { x, y, w, h }) {
       box(c, x, y, w, h * 0.55, b.color);
@@ -413,7 +478,9 @@ window.SpelBeeld = (() => {
       c.translate(x, y);
       c.rotate(body.a);
       const head = b.look === 'head' && faces?.find(({ part }) => part === 'head');
-      if (head) {
+      const mine = picOf(g, b);
+      if (mine) image(c, Plaatjes.canvas(mine, time), -r * 1.1, -r * 1.1, r * 2.2, r * 2.2);
+      else if (head) {
         const size = r * 2.7;
         c.drawImage(head.picture, -size / 2, -size / 2, size, size);
       } else if (b.look === 'bomb') {
@@ -731,6 +798,20 @@ window.SpelBeeld = (() => {
     }
     const [x, y, w, h] = [one.x * U, one.y * U, one.w * U, one.h * U];
     const isHit = g.tick - (one.hit ?? -99) < 6;
+    const mine = picOf(g, one);
+    if (mine) { // drawn looking to the left
+      const size = Math.max(w, h) * 1.25;
+      const up = one.act === 'still' ? 0 : Math.abs(Math.sin(time * one.speed * 2.6 + one.id)) * 3;
+      const old = c.globalAlpha;
+      c.save();
+      if (isHit) c.globalAlpha = old * 0.5;
+      c.translate(x + w / 2, y + h - up);
+      if (one.dir > 0) c.scale(-1, 1);
+      image(c, Plaatjes.canvas(mine, time), -size / 2, -size, size, size);
+      c.restore();
+      if (one.most > 1 && one.health < one.most) bar(c, x + w / 2, y - 14, w, one.health / one.most);
+      return;
+    }
     const color = isHit ? '#ffffff' : one.cold > 0 ? '#8fd6f5' : one.color;
     const hop = one.act === 'still' ? 0 : Math.abs(Math.sin(time * one.speed * 2.6 + one.id)) * 3;
     if (!isSide(g)) { c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x + w / 2, y + h, w * 0.42, 5, 0, 0, TAU); c.fill(); }
@@ -740,20 +821,26 @@ window.SpelBeeld = (() => {
       c.strokeStyle = INK;
       c.lineWidth = 2;
       for (const side of [-1, 1]) { c.beginPath(); c.ellipse(x + w / 2 + side * 17, y + 8 - flap / 2, 11, 6, side * (0.5 - flap / 20), 0, TAU); c.fill(); c.stroke(); }
-    } else { // feet
+    } else if (one.look !== 'ghost') { // feet
       c.fillStyle = INK;
       for (const side of [-1, 1]) c.fillRect(x + w / 2 + side * 8 - 4, y + h - 5 + (side * Math.sin(time * one.speed * 5.2 + one.id) > 0 ? -2 : 0), 8, 5);
     }
     c.beginPath();
-    c.moveTo(x + 2, y + h - 4 - hop);
-    c.bezierCurveTo(x - 1, y - 6 - hop, x + w + 1, y - 6 - hop, x + w - 2, y + h - 4 - hop);
-    c.closePath();
+    if (one.look === 'robot') c.roundRect(x + 1, y + 2 - hop, w - 2, h - 6, 5);
+    else {
+      c.moveTo(x + 2, y + h - 4 - hop);
+      c.bezierCurveTo(x - 1, y - 6 - hop, x + w + 1, y - 6 - hop, x + w - 2, y + h - 4 - hop);
+      if (one.look === 'ghost') for (let i = 1; i <= 6; i += 1) c.lineTo(x + w - 2 - (i * (w - 4)) / 6, y + h - 4 - hop + (i % 2 ? 7 : 0) + Math.sin(time * 6 + i) * 1.5);
+      c.closePath();
+    }
     c.fillStyle = color;
     c.fill();
     c.lineWidth = 2.5;
     c.strokeStyle = INK;
     c.stroke();
+    if (one.look === 'robot') { c.beginPath(); c.moveTo(x + w / 2, y + 2 - hop); c.lineTo(x + w / 2, y - 6 - hop); c.stroke(); ball(c, x + w / 2, y - 8 - hop, 3.5, Math.sin(time * 5 + one.id) > 0 ? '#ff5f5f' : '#ffd84a', 2); }
     eyes(c, x + w / 2 + one.dir * 3, y + h * 0.42 - hop, one.dir, one.isAngry);
+    if (one.hits === 'none') { c.beginPath(); c.arc(x + w / 2 + one.dir * 3, y + h * 0.58 - hop, 5, 0.2, Math.PI - 0.2); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); } // it smiles
     if (one.most > 1 && one.health < one.most) bar(c, x + w / 2, y - 8 - hop, w, one.health / one.most);
   }
 
@@ -767,7 +854,7 @@ window.SpelBeeld = (() => {
       if (!parts) return void box(c, x - 10, foot - 50, 20, 50, '#c4cd26');
       c.save();
       c.translate(x, foot + down);
-      c.scale(scale * dir, scale);
+      c.scale(scale * dir * (p.size || 1), scale * (p.size || 1));
       c.translate(-65, -248);
       Avatar.paint(c, parts, pose);
       c.restore();
@@ -797,9 +884,10 @@ window.SpelBeeld = (() => {
     c.fillStyle = '#120b2499';
     c.fillRect(0, 0, g.game.w * U, g.game.h * U);
     const at = (b) => [(b.x + b.w / 2) * U, (b.y + b.h / 2) * U];
+    const isWired = new Set(g.fixed.wires.flatMap(([from, to]) => [g.things[from], g.things[to]]));
     for (const b of g.things) {
-      const { hidden, name, sends, ins } = Blokken.BLOCKS[b.type];
-      if (!hidden && !sends && !Object.keys(ins || {}).some((one) => one !== 'weg' && one !== 'komt')) continue;
+      const { hidden, name } = Blokken.BLOCKS[b.type];
+      if (!hidden && !isWired.has(b)) continue;
       if (b.type === 'path') { const [x, y] = at(b); ball(c, x, y, 9, '#fff'); letters(c, String(b.order), x, y, 12); continue; }
       const [x, y] = at(b);
       c.font = '600 11px "Pixelify Sans", monospace';
@@ -807,6 +895,7 @@ window.SpelBeeld = (() => {
       box(c, x - wide / 2, y - 10, wide, 20, b.on || b.isOn ? '#fff3a0' : '#cfc8dd', { round: 6 });
       letters(c, say(name), x, y, 11);
       if (b.type === 'counter') letters(c, `${b.count}/${b.target}`, x, y + 18, 11, '#fff');
+      if (b.type === 'number') letters(c, String(g.numbers[b.nr]), x, y + 18, 11, '#fff');
       if (b.type === 'timer' && b.left > 0) letters(c, b.left.toFixed(1), x, y + 18, 11, '#fff');
     }
     c.lineWidth = 3;
@@ -827,7 +916,7 @@ window.SpelBeeld = (() => {
   }
 
   // ---------- the plan: what the editor shows on top of the game ----------
-  const SIGNS = { zone: '👁', empty: '👻', purse: '👛', counter: '🔢', timer: '⏰', and: ['EN', 'AND'], or: ['OF', 'OR'], not: ['NIET', 'NOT'], random: '🎲', memory: '🧠', spawner: '👾', show: '💬', hero: '🧍', sound: '🔊', pay: '💰', win: '🏆', lose: '💔' };
+  const SIGNS = { zone: '👁', empty: '👻', purse: '👛', counter: '🔢', number: '🧮', timer: '⏰', and: ['EN', 'AND'], or: ['OF', 'OR'], not: ['NIET', 'NOT'], random: '🎲', memory: '🧠', spawner: '👾', show: '💬', hero: '🧍', sound: '🔊', pay: '💰', win: '🏆', lose: '💔' };
   const TINTS = { merken: '#bfe3ff', denken: '#ffe49a', leven: '#e3c4ff', spel: '#c9f0b8' };
   const heart = (b) => [(b.x + b.w / 2) * U, (b.y + b.h / 2) * U];
   function plan(c, g, picked) {
@@ -870,10 +959,10 @@ window.SpelBeeld = (() => {
       c.stroke();
       c.setLineDash([]);
     }
-    for (const [from, to] of g.game.wires) {
+    for (const [from, to, input] of g.game.wires) {
       if (from === to) { itself(c, at.get(from)); continue; }
       const isPicked = picked?.has(from) || picked?.has(to);
-      wire(c, heart(at.get(from)), heart(at.get(to)), isPicked ? '#ffe14d' : '#ffffffcc');
+      wire(c, heart(at.get(from)), heart(at.get(to)), isPicked ? '#ffe14d' : input === 'vast' ? '#7fe3ff' : '#ffffffcc');
     }
     for (const b of g.game.blocks) {
       if (b.type === 'lift') { // where it goes to
@@ -1045,18 +1134,21 @@ window.SpelBeeld = (() => {
     };
     const isSeen = (b) => b.x < seen.x + seen.w + 1 && b.x + b.w > seen.x - 1 && b.y < seen.y + seen.h + 1 && b.y + b.h > seen.y - 2;
     const at = (b) => ({ x: b.x * U, y: b.y * U, w: b.w * U, h: b.h * U });
-    for (const b of g.game.blocks) if (GROUND[b.type] && b.type !== 'water' && isSeen(b)) show(b, () => GROUND[b.type](c, b, at(b), g, time, seen));
+    for (const b of g.game.blocks) if (GROUND[b.type] && b.type !== 'water' && isSeen(b)) show(b, () => { const pic = picOf(g, b); if (pic) ownGround(c, b, pic, at(b), time, seen); else GROUND[b.type](c, b, at(b), g, time, seen); });
     if (control === 'car') arrows(c, g.fixed.routes[1]);
     if (isFromSide && seen.y + seen.h > h) { // a tall screen: no sky below the floor
       c.fillStyle = INK;
       c.fillRect(0, h * U, w * U, (seen.y + seen.h - h) * U);
     }
     const last = [];
-    const FLAT = ['button', 'note', 'wind', 'finish', 'check', 'spot', 'portal']; // you walk over these
+    const FLAT = ['button', 'note', 'wind', 'finish', 'check', 'spot', 'portal', 'decor']; // you walk over these
     const order = isFromSide ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
+    const paintThing = (b) => { const pic = b.type !== 'ball' && !(b.type === 'spot' && b.level) && picOf(g, b); return pic ? own(c, b, pic, at(b), g, time) : DRAW[b.type](c, b, at(b), g, time, chosen); };
+    const inFront = (b) => b.type === 'decor' && b.front;
     for (const b of order) {
+      if (inFront(b)) continue;
       if (b.gone || !DRAW[b.type] || (!isSeen(b) && b.type !== 'sign')) continue;
-      const later = show(b, () => DRAW[b.type](c, b, at(b), g, time, chosen));
+      const later = show(b, () => paintThing(b));
       if (typeof later === 'function') last.push(later);
       if (b.type === 'button' && b.price > 0 && !(b.on && b.mode === 'once') && b.seen !== false) price(c, b, g);
       if (b.use && !isPlan && Motor.canUse(g, b)) last.push(() => bubble(c, matchMedia('(pointer: coarse)').matches ? say(['Gebruik', 'Use']) : 'E', (b.x + b.w / 2) * U, b.y * U - 8 - (b.type === 'button' ? 14 : 0)));
@@ -1077,6 +1169,7 @@ window.SpelBeeld = (() => {
       if (hasPlayer) player(c, g, time, { parts, avatar });
       for (const one of alive) if (one.y + one.h > foot) enemy(c, one, g, time);
     }
+    for (const b of order) if (inFront(b) && !b.gone && isSeen(b)) show(b, () => paintThing(b));
     GROUND.water(c, g.game.blocks.filter((b) => b.type === 'water' && b.seen !== false && isSeen(b)), g, time);
     if (isPlan || wires) show({ seen: false }, () => GROUND.water(c, g.game.blocks.filter((b) => b.type === 'water' && b.seen === false && isSeen(b)), g, time));
     c.restore();
@@ -1141,6 +1234,8 @@ window.SpelBeeld = (() => {
       for (let y = Math.max(0, Math.floor(seen.y)); y < Math.min(h, seen.y + seen.h); y += 1) for (let x = Math.max(0, Math.floor(seen.x)); x < Math.min(w, seen.x + seen.w); x += 1) if ((x + y) % 2) c.fillRect(x * U, y * U, U, U);
       return;
     }
+    if (sky === 'sunset' || sky === 'desert') ball(c, (seen.x + seen.w * 0.72) * U, (seen.y + seen.h * 0.3) * U, 46, sky === 'desert' ? '#fff6d6' : '#fff0c2', 0);
+    if (sky === 'space') { ball(c, (seen.x + seen.w * 0.75) * U, (seen.y + seen.h * 0.28) * U, 44, '#c46fb0', 0); c.beginPath(); c.ellipse((seen.x + seen.w * 0.75) * U, (seen.y + seen.h * 0.28) * U, 74, 15, -0.3, 0, TAU); c.lineWidth = 6; c.strokeStyle = '#f0c987aa'; c.stroke(); }
     const slow = seen.x * 0.6;
     for (let i = Math.floor((seen.x - slow) / 7) - 1; i < (seen.x - slow + seen.w) / 7 + 1; i += 1) {
       const x = (slow + i * 7) * U;
@@ -1151,7 +1246,9 @@ window.SpelBeeld = (() => {
         ball(c, x + 130, y + 40, 26, '#e0a96d', 0);
         c.fillStyle = '#e0a96d';
         c.fillRect(x + 127, y - 30, 7, 50);
-      } else if (sky === 'night' || sky === 'cave') for (let n = 0; n < 4; n += 1) ball(c, x + dots(i + n, 1) * 260, dots(n + 9, i + 70) * h * U * 0.7, 2, '#ffffff88', 0);
+      } else if (sky === 'desert') { c.beginPath(); c.ellipse(x + 120, h * U, 260, 90 + dots(i + 9, 4) * 90, 0, 0, TAU); c.fillStyle = '#e6b96655'; c.fill(); }
+      else if (sky === 'sea') for (let n = 0; n < 4; n += 1) ball(c, x + dots(i + n, 1) * 260, dots(n + 9, i + 70) * h * U, 3 + dots(n, i + 30) * 7, '#ffffff33', 0);
+      else if (sky === 'night' || sky === 'cave' || sky === 'space') for (let n = 0; n < 4; n += 1) ball(c, x + dots(i + n, 1) * 260, dots(n + 9, i + 70) * h * U * 0.7, 2, '#ffffff88', 0);
       else for (const [dx, dy, r] of [[0, 0, 26], [28, -10, 32], [60, 0, 24]]) ball(c, x + dx, y + dy, r, '#ffffffb0', 0);
     }
   }

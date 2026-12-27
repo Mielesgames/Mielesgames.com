@@ -311,6 +311,281 @@
     outline-offset: 1px;
 }
 
+.maker .maker-then-go {
+    padding: 10px 12px;
+    background: var(--yellow);
+    color: black;
+    font-size: 17px;
+}
+
+.maker .maker-then-go:hover:not(:disabled) {
+    background: #d9e23a;
+}
+
+.maker [hidden] {
+    display: none !important;
+}
+
+.maker .maker-then-quick {
+    display: none;
+}
+
+.maker-rest {
+    padding: 0 10px;
+    border: 2px solid #4a3777;
+    border-radius: 8px;
+}
+
+.maker-rest summary {
+    padding: 10px 0;
+    font: 600 17px/1.1 var(--pixel-font);
+    cursor: pointer;
+}
+
+.maker-rest > :not(summary) {
+    margin-bottom: 12px;
+}
+
+.maker-find {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.maker-pics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.maker .maker-pic {
+    padding: 3px;
+}
+
+.maker-pic canvas {
+    display: block;
+    width: 40px;
+    height: 40px;
+    image-rendering: pixelated;
+}
+
+/* ---------- when this happens, then: the pictures to choose from ---------- */
+.maker-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.maker .maker-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 58px;
+    padding: 6px 10px;
+    font: 15px/1.2 Helvetica, Arial, sans-serif;
+    text-align: left;
+}
+
+.maker-choice i {
+    flex: none;
+    font: 26px/1 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+}
+
+/* ---------- your first game: js/spel-eerste.js ---------- */
+.maker-coach {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    width: min(560px, calc(100% - 20px));
+    padding: 12px 16px;
+    border: 3px solid var(--yellow);
+    border-radius: 12px;
+    background: #fffdf5;
+    color: #1c1230;
+    transform: translateX(-50%);
+}
+
+.maker .maker-coach .maker-next {
+    background: #4a3777;
+    white-space: nowrap;
+}
+
+.maker-coach p {
+    margin: 0 0 6px;
+    font: 600 18px/1.35 var(--pixel-font);
+}
+
+.maker-coach div {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+}
+
+.maker-coach small {
+    margin-right: auto;
+    font-size: 14px;
+}
+
+.maker .maker-coach .maker-link {
+    min-height: 32px;
+    color: #4a3777;
+    font-size: 15px;
+}
+
+.maker .is-asked {
+    outline: 4px solid var(--yellow);
+    outline-offset: 2px;
+    animation: maker-asked 1s infinite alternate;
+}
+
+@keyframes maker-asked {
+    to { outline-color: white; box-shadow: 0 0 18px 4px var(--yellow); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .maker .is-asked { animation: none; }
+}
+
+/* ---------- drawing a picture: js/spel-plaatjes.js ---------- */
+.maker .pic-dialog {
+    width: min(980px, calc(100vw - 24px));
+}
+
+.pic-dialog[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 0 20px;
+}
+
+.pic-dialog > h2,
+.pic-foot {
+    grid-column: 1 / -1;
+}
+
+.pic-screen {
+    display: block;
+    width: 100%;
+    max-width: min(100%, calc(100dvh - 190px));
+    margin: 0 auto;
+    border-radius: 8px;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.pic-side {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    min-width: 0;
+}
+
+.pic-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.pic-foot {
+    justify-content: space-between;
+}
+
+.maker .pic-thumb {
+    padding: 3px;
+}
+
+.pic-thumb canvas {
+    display: block;
+    width: 44px;
+    height: 44px;
+    image-rendering: pixelated;
+}
+
+.pic-paints {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+    gap: 5px;
+}
+
+.maker .pic-paints button {
+    min-height: 38px;
+    padding: 0;
+    border: 2px solid #1c1230;
+}
+
+.maker .pic-paints button[aria-pressed="true"] {
+    outline: 3px solid white;
+}
+
+.maker .pic-paints input {
+    width: 100%;
+    min-height: 38px;
+    height: 38px;
+    padding: 2px;
+}
+
+.pic-emoji summary {
+    padding: 6px 0;
+    cursor: pointer;
+}
+
+.pic-emoji .maker-icons {
+    max-height: 190px;
+    overflow: auto;
+}
+
+/* A phone on its side: the coach is on top of the buttons you do not need now */
+@media (max-height: 500px) and (max-width: 900px) {
+    .maker .maker-coach {
+        position: fixed;
+        top: 3px;
+        left: 4px;
+        z-index: 1;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        width: calc(100% - 134px);
+        min-height: 50px;
+        padding: 2px 10px;
+        transform: none;
+    }
+
+    .maker .maker-coach p {
+        flex: 1;
+        font-size: 14px;
+        line-height: 1.15;
+    }
+
+    .maker-coach div {
+        gap: 10px;
+    }
+
+    .maker .maker-then-quick {
+        bottom: 60px;
+    }
+}
+
+@media (max-width: 760px) {
+    .maker .pic-dialog {
+        padding: 12px;
+    }
+
+    .pic-dialog[open] {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .pic-dialog > h2 {
+        margin: 0;
+        font-size: 22px;
+    }
+
+    .pic-screen {
+        max-width: min(100%, 46dvh);
+    }
+}
+
 /* ---------- windows ---------- */
 .maker-field-one.is-yes {
     display: flex;
@@ -664,6 +939,36 @@
     .maker-tools button {
         padding: 4px 9px;
         font-size: 15px;
+    }
+
+    .maker-find {
+        flex: none;
+        align-content: start;
+        width: 128px;
+        margin: 0;
+    }
+
+    .maker .maker-then-quick {
+        position: absolute;
+        bottom: 62px;
+        left: 8px;
+        display: block;
+    }
+
+    .maker-coach {
+        top: 58px;
+        padding: 8px 12px;
+    }
+
+    /* no room for it next to the coach */
+    .maker-field:has(.maker-coach:not([hidden])) [data-tool="from"] {
+        display: none;
+    }
+
+    .maker-coach p {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.25;
     }
 
     .maker .maker-set {

@@ -96,6 +96,15 @@ window.Lessen = (() => {
     { kind: ['Slepen en slopen', 'Drag and wreck'], make: aim },
   ];
 
+  // For the first lesson of spel-cursus.js: only the ground, and a gap for a door before the flag
+  // w: narrower on a phone, so all of it fits
+  const first = (w = 24) => make({ control: 'jump', camera: 'whole', sky: 'day', lives: 0, w, h: 11 }, ({ add }) => {
+    add('wall', 0, 9, { w, h: 2, look: 'grass', color: '#8a5a3b' });
+    add('wall', w - 4, 0, { h: 7, ...BRICK });
+    add('start', 1, 8);
+    add('finish', w - 2, 7, { h: 2 });
+  });
+
   // ---------- lessons ----------
   // A hall from the side with a door in it, and the finish behind that. fill() gets the number of the door
   const hall = (name, goal, note, fill) => () => make({ name, goal, maker: 'Mielesgames', control: 'jump', camera: 'whole', sky: 'day', lives: 0, w: 24, h: 11 }, (tools) => {
@@ -110,14 +119,14 @@ window.Lessen = (() => {
     fill({ ...tools, door });
   });
   const lessons = [
-    { id: 'les-knop', kind: ['Les 1: draadjes', 'Lesson 1: wires'], make: hall(['Knop en Deur', 'Button and Door'], ['Druk op de knop.', 'Press the button.'], [
+    { id: 'les-knop', kind: ['Truc 1: draadjes', 'Trick 1: wires'], make: hall(['Knop en Deur', 'Button and Door'], ['Druk op de knop.', 'Press the button.'], [
       'Van de knop gaat een draadje naar de deur. Staat de knop aan, dan gaat er stroom doorheen, en stroom maakt de deur open.\n\nMet de T-toets zie je de draadjes tijdens het spelen. Op een telefoon kan het in het pauzescherm.\n\nEn nu jij: open deze les in de editor, klik op de knop en zet hem op "Zolang er iets op staat". Er staat al een duwblok klaar.',
       'A wire goes from the button to the door. When the button is on, power goes through it, and power opens the door.\n\nWith the T key you see the wires while you play. On a phone that is in the pause screen.\n\nNow you: open this lesson in the editor, click the button and choose "While something is on it". There is a crate ready for it.',
     ], ({ add, wire, door }) => {
       add('crate', 8, 8);
       wire(add('button', 13, 8, { mode: 'once' }), door, 'open');
     }) },
-    { id: 'les-samen', kind: ['Les 2: alles tegelijk', 'Lesson 2: all together'], make: hall(['Twee Is Meer', 'Two Is More'], ['Eén knop is niet genoeg.', 'One button is not enough.'], [
+    { id: 'les-samen', kind: ['Truc 2: alles tegelijk', 'Trick 2: all together'], make: hall(['Twee Is Meer', 'Two Is More'], ['Eén knop is niet genoeg.', 'One button is not enough.'], [
       'Twee knoppen gaan naar het blok EN. Dat staat pas aan als alles wat eraan vastzit aan is.\n\nZou je OF gebruiken, dan was één knop al genoeg.\n\nJe ziet EN niet tijdens het spelen, alleen in de editor of met de T-toets.',
       'Two buttons go to the block AND. It is only on when everything connected to it is on.\n\nWith OR, one button would be enough.\n\nYou do not see AND while you play, only in the editor or with the T key.',
     ], ({ add, wire, door }) => {
@@ -127,7 +136,7 @@ window.Lessen = (() => {
       wire(add('button', 12, 5, { mode: 'once' }), all);
       wire(all, door, 'open');
     }) },
-    { id: 'les-tellen', kind: ['Les 3: tellen', 'Lesson 3: counting'], make: hall(['Drie Is Genoeg', 'Three Is Enough'], ['Pak drie munten. Het maakt niet uit welke.', 'Take three coins. It does not matter which.'], [
+    { id: 'les-tellen', kind: ['Truc 3: tellen', 'Trick 3: counting'], make: hall(['Drie Is Genoeg', 'Three Is Enough'], ['Pak drie munten. Het maakt niet uit welke.', 'Take three coins. It does not matter which.'], [
       'Elke munt geeft stroom als je hem pakt, en de teller houdt bij hoe vaak dat gebeurt. Bij drie gaat hij aan.\n\nEr liggen er vijf, dus je mag kiezen.\n\nTellen werkt met alles wat stroom kan geven: vijanden, sleutels, knoppen.',
       'Every coin gives power when you take it, and the counter keeps track of how often that happens. At three it turns on.\n\nThere are five, so you can choose.\n\nCounting works with everything that gives power: enemies, keys, buttons.',
     ], ({ add, wire, door }) => {
@@ -136,7 +145,7 @@ window.Lessen = (() => {
       for (const [x, y] of [[7, 8], [9, 8], [10, 5], [12, 5], [15, 8]]) wire(add('coin', x, y), count, 'plus');
       wire(count, door, 'open');
     }) },
-    { id: 'les-wachten', kind: ['Les 4: wachten', 'Lesson 4: waiting'], make: hall(['Even Geduld', 'One Moment Please'], ['De deur heeft er even geen zin in.', 'The door does not feel like it yet.'], [
+    { id: 'les-wachten', kind: ['Truc 4: wachten', 'Trick 4: waiting'], make: hall(['Even Geduld', 'One Moment Please'], ['De deur heeft er even geen zin in.', 'The door does not feel like it yet.'], [
       'De knop start een wekker van drie seconden. Als die afgaat, geeft hij maar een heel kort tikje stroom.\n\nDaar heeft een deur niet genoeg aan. Daarom zit er een geheugen tussen: dat gaat aan door één tikje, en blijft aan.\n\nDe knop zit ook vast aan "Laat tekst zien". Uit één blok kunnen zoveel draadjes komen als je wilt.',
       'The button starts a timer of three seconds. When it goes off, it only gives a very short bit of power.\n\nThat is not enough for a door. So there is a memory in between: it turns on from one short bit, and stays on.\n\nThe button is also connected to "Show text". As many wires as you like can come out of one block.',
     ], ({ add, wire, door }) => {
@@ -148,7 +157,7 @@ window.Lessen = (() => {
       wire(clock, memory);
       wire(memory, door, 'open');
     }) },
-    { id: 'les-verrassing', kind: ['Les 5: verrassingen', 'Lesson 5: surprises'], make: hall(['Er Is Niks Aan de Hand', 'Nothing Is Going On'], ['Loop gerust door.', 'Just keep walking.'], [
+    { id: 'les-verrassing', kind: ['Truc 5: verrassingen', 'Trick 5: surprises'], make: hall(['Er Is Niks Aan de Hand', 'Nothing Is Going On'], ['Loop gerust door.', 'Just keep walking.'], [
       'Verderop staat een onzichtbaar vak: "Is er iemand?". Loop je erdoorheen, dan start het een vijandenmaker.\n\nSpring op de vijand. De deur gaat open als de vijandenmaker klaar is EN alle vijanden weg zijn.\n\nWaarom allebei? Aan het begin zijn er ook geen vijanden. Dan zou de deur meteen al open zijn.',
       'Further on there is an invisible area: "Is somebody there?". When you walk through it, it starts an enemy maker.\n\nJump on the enemy. The door opens when the enemy maker is done AND all enemies are gone.\n\nWhy both? At the beginning there are no enemies either. The door would be open right away.',
     ], ({ add, wire, door }) => {
@@ -161,11 +170,11 @@ window.Lessen = (() => {
       wire(add('empty', 13, 4), all);
       wire(all, door, 'open');
     }) },
-    { id: 'les-route', kind: ['Les 6: routes en golven', 'Lesson 6: routes and waves'], make: () => mouse({ name: ['Achter Elkaar Aan', 'One After Another'], maker: 'Mielesgames', goal: ['Bouw torens en druk op BEGIN.', 'Build towers and press START.'] }, [
+    { id: 'les-route', kind: ['Truc 6: routes en golven', 'Trick 6: routes and waves'], make: () => mouse({ name: ['Achter Elkaar Aan', 'One After Another'], maker: 'Mielesgames', goal: ['Bouw torens en druk op BEGIN.', 'Build towers and press START.'] }, [
       'De witte rondjes met een nummer zijn de punten van een route. Vijanden lopen van 1 naar 2 naar 3. Je ziet ze in de editor, of met de T-toets.\n\nBEGIN start een vijandenmaker die op "Volgt een route" staat. Als die klaar is en alle vijanden weg zijn, heb je gewonnen.\n\nNog een golf? Zet er een tweede vijandenmaker bij, met een wekker ertussen. De game "Blijf Van Mijn Taart Af" doet dat vijf keer.',
       'The white dots with a number are the points of a route. Enemies walk from 1 to 2 to 3. You see them in the editor, or with the T key.\n\nSTART starts an enemy maker that is set to "Follows a route". When it is done and all enemies are gone, you win.\n\nAnother wave? Add a second enemy maker, with a timer in between. The game "Hands Off My Cake" does that five times.',
     ]) },
-    { id: 'les-slepen', kind: ['Les 7: slepen en slopen', 'Lesson 7: drag and wreck'], make: () => make({ name: ['Loslaten Is Ook Een Kunst', 'Letting Go Is an Art'], goal: ['Trek de bal naar achteren en laat los. Raak de knop.', 'Pull the ball back and let go. Hit the button.'], maker: 'Mielesgames', control: 'aim', camera: 'whole', sky: 'day', lives: 0, w: 24, h: 12 }, ({ add, wire }) => {
+    { id: 'les-slepen', kind: ['Truc 7: slepen en slopen', 'Trick 7: drag and wreck'], make: () => make({ name: ['Loslaten Is Ook Een Kunst', 'Letting Go Is an Art'], goal: ['Trek de bal naar achteren en laat los. Raak de knop.', 'Pull the ball back and let go. Hit the button.'], maker: 'Mielesgames', control: 'aim', camera: 'whole', sky: 'day', lives: 0, w: 24, h: 12 }, ({ add, wire }) => {
       add('wall', 0, 10, { w: 24, h: 2, ...BRICK });
       add('start', 1, 9);
       add('note', 1, 3, { w: 3, h: 2, label: ['LEES MIJ', 'READ ME'], text: [
@@ -178,12 +187,49 @@ window.Lessen = (() => {
       add('wall', 20, 7, { w: 2, h: 3, ...BRICK });
       wire(add('button', 20, 6, { w: 2, shot: true, touch: false, mode: 'once' }), add('win', 22, 1));
     }) },
+    { id: 'les-getallen', kind: ['Truc 8: getallen', 'Trick 8: numbers'], make: hall(['Tien Punten', 'Ten Points'], ['Haal tien punten. Sterren zijn er vijf waard.', 'Get ten points. Stars are worth five.'], [
+      'Bovenin staat Punten. Dat is het blok Getal: het houdt een getal bij, en je bepaalt zelf hoe het heet.\n\nEr staan er hier twee met hetzelfde nummer, dus ze delen hun punten. Bij de ene komt er 1 bij, bij de andere 5.\n\nBij tien gaat het eerste aan, en dat opent de deur. Ook leuk: laat een getal omlaag gaan met een wekker, en je hebt een aftelklok.',
+      'At the top it says Points. That is the block Number: it keeps a number, and you choose what it is called.\n\nThere are two here with the same number, so they share their points. One adds 1, the other adds 5.\n\nAt ten the first one turns on, and that opens the door. Also fun: let a number go down with a timer, and you have a countdown.',
+    ], ({ add, wire, door }) => {
+      const one = add('number', 13, 1, { text: ['Punten', 'Points'], target: 10 });
+      const five = add('number', 15, 1, { show: false, step: 5 });
+      add('wall', 8, 6, { w: 3, look: 'wood', color: '#a8703c' });
+      add('wall', 12, 4, { w: 3, look: 'wood', color: '#a8703c' });
+      for (const [x, y] of [[8, 5], [10, 5], [7, 8], [12, 8], [15, 8]]) wire(add('coin', x, y), one, 'plus');
+      wire(add('coin', 13, 3, { look: 'star' }), five, 'plus');
+      wire(one, door, 'open');
+    }) },
+    { id: 'les-mee', kind: ['Truc 9: vastmaken', 'Trick 9: attaching'], make: hall(['Wie Gaat Er Mee?', 'Who Is Coming Along?'], ['Praat met Bob, en pak de sleutel.', 'Talk to Bob, and get the key.'], [
+      'Bob is een vijand die op "Niks, hij is aardig" staat. Zijn tekst zit aan hem vast, dus die loopt mee.\n\nOok de sleutel zit vast: aan de lift. Dat kan met een draadje dat op "Beweegt mee" staat. In de editor is dat draadje blauw.\n\nEn als je de sleutel pakt, word je een tijdje klein. Dat was nergens voor nodig, maar het kan.',
+      'Bob is an enemy that is set to "Nothing, it is friendly". His text is attached to him, so it walks along.\n\nThe key is attached too: to the lift. That is a wire set to "Moves along". In the editor that wire is blue.\n\nAnd when you take the key, you get small for a while. There was no need for that, but it is possible.',
+    ], ({ add, wire, door }) => {
+      const bob = add('enemy', 8, 8, { hits: 'none', speed: 1, color: '#4fa3e0' });
+      wire(bob, add('note', 8, 6, { touch: true, tap: true, color: '#4fa3e0', text: ['Hoi, ik ben Bob. Ik loop hier de hele dag heen en weer.\n\nDe sleutel? Die zit in de lift. Vraag me niet waarom.', 'Hi, I am Bob. I walk up and down here all day.\n\nThe key? It is on the lift. Do not ask me why.'] }), 'vast');
+      const lift = add('lift', 13, 7, { w: 3, dy: -4 });
+      const key = add('key', 14, 6);
+      wire(lift, key, 'vast');
+      wire(key, door, 'open');
+      wire(key, add('hero', 16, 1, { does: 'size', pace: 0.5, seconds: 4 }));
+    }) },
   ];
 
   // ---------- kits: blocks with their wires ----------
   const kit = (w, h, name, help, fill) => ({ name, help, w, h, make: () => { const { blocks, wires } = make({ w: Math.max(5, w), h: Math.max(5, h) }, fill); return { blocks, wires }; } });
   const kits = {
     door: kit(6, 3, ['Knop opent deur', 'Button opens door'], ['De deur is open zolang er iets op de knop staat.', 'The door is open while something is on the button.'], ({ add, wire }) => wire(add('button', 0, 2), add('door', 5, 0, { h: 3 }), 'open')),
+    points: kit(6, 4, ['Punten tellen', 'Count points'], ['Elke munt is een punt, en bij drie punten heb je gewonnen. De punten staan boven in beeld.', 'Every coin is a point, and with three points you win. The points are at the top of the screen.'], ({ add, wire }) => {
+      const points = add('number', 2, 0, { text: ['Punten', 'Points'], target: 3 });
+      for (const x of [0, 2, 4]) wire(add('coin', x, 3), points, 'plus');
+      wire(points, add('win', 5, 0));
+    }),
+    countdown: kit(6, 1, ['Aftelklok', 'Countdown'], ['Dertig seconden. Staat het getal op nul, dan heb je verloren.', 'Thirty seconds. When the number is zero, you lose.'], ({ add, wire }) => {
+      const left = add('number', 2, 0, { text: ['Tijd', 'Time'], begin: 30, when: 'less', target: 0 });
+      wire(add('timer', 0, 0, { seconds: 1, repeat: 'yes' }), left, 'min');
+      wire(left, add('lose', 5, 0));
+    }),
+    friend: kit(3, 3, ['Vriend die praat', 'Friend who talks'], ['Hij loopt rond en doet niks. Zijn tekst loopt met hem mee.', 'He walks around and does no harm. His text walks along with him.'], ({ add, wire }) => wire(add('enemy', 1, 2, { hits: 'none', speed: 1, color: '#4fa3e0' }), add('note', 1, 0, { color: '#4fa3e0', text: ['Hoi! Wat leuk dat je er bent.', 'Hi! How nice that you are here.'] }), 'vast')),
+    boss: kit(3, 3, ['Vijand die schiet', 'Enemy that shoots'], ['Het kanon zit aan de vijand vast. Is de vijand weg, dan het kanon ook.', 'The cannon is attached to the enemy. When the enemy is gone, so is the cannon.'], ({ add, wire }) => wire(add('enemy', 1, 2, { look: 'robot', health: 5, speed: 1.5, color: '#c0392b' }), add('turret', 1, 1, { range: 8 }), 'vast')),
+    ride: kit(4, 2, ['Lift met stekels', 'Lift with spikes'], ['Alles wat aan een lift vastzit, gaat mee.', 'Everything attached to a lift goes along.'], ({ add, wire }) => wire(add('lift', 0, 1, { w: 3 }), add('spikes', 1, 0), 'vast')),
     dash: kit(4, 1, ['Toets voor een sprintje', 'Key for a dash'], ['Druk op F, en je krijgt een duw naar rechts. Daarna moet je twee tellen wachten.', 'Press F, and you get a push to the right. Then you have to wait two seconds.'], ({ add, wire }) => wire(add('press', 0, 0, { key: 'F', icon: 'i3', text: ['Sprintje', 'Dash'], wait: 2 }), add('hero', 3, 0, { does: 'push', dx: 16, dy: -3 }))),
     laser: kit(4, 1, ['Toets om te schieten', 'Key to shoot'], ['Druk op F voor een laser, lopend of met de auto. In het tweede blok kies je wat je schiet, en hoe ver.', 'Press F for a laser, on foot or in the car. In the second block you choose what you shoot, and how far.'], ({ add, wire }) => wire(add('press', 0, 0, { key: 'F', icon: 'i3', text: ['Schieten', 'Shoot'], mode: 'repeat', wait: 0.3 }), add('hero', 3, 0, { does: 'shoot' }))),
     two: kit(8, 4, ['Twee knoppen, één deur', 'Two buttons, one door'], ['Alleen open als allebei de knoppen aan zijn.', 'Only open when both buttons are on.'], ({ add, wire }) => {
@@ -254,5 +300,5 @@ window.Lessen = (() => {
     help: kit(1, 1, ['Uitleg voor de speler', 'Help for the player'], ['Een tekstknop met twee bladzijden.', 'A text button with two pages.'], ({ add }) => add('note', 0, 0, { text: ['Hier staat je uitleg.\n\nEn dit is de tweede bladzijde.', 'Here is your explanation.\n\nAnd this is the second page.'] })),
   };
 
-  return { fresh, lessons, kits };
+  return { fresh, first, lessons, kits };
 })();

@@ -30,6 +30,58 @@
     max-width: 60ch;
 }
 
+/* The lessons: js/spel-cursus.js */
+.box-course {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+    align-items: start;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.box-course li {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    background: var(--purple);
+}
+
+.box-course h3 {
+    margin: 0;
+    font: 600 24px/1.1 var(--pixel-font);
+}
+
+.box-course p {
+    margin: 0 0 4px;
+    line-height: 1.4;
+}
+
+.box-course button {
+    display: grid;
+    gap: 5px;
+    padding: 12px;
+    border: 3px solid transparent;
+    background: #4a3777;
+    color: white;
+    font: 15px/1.35 Helvetica, Arial, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.box-course button:hover {
+    background: #5b4790;
+}
+
+.box-course button.is-next {
+    border-color: var(--yellow);
+}
+
+.box-course b {
+    font: 600 19px/1.15 var(--pixel-font);
+}
+
 .box-new {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));

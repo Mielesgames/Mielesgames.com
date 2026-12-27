@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 globalThis.window = globalThis;
 globalThis.Avatar = { drawings: { KINDS: {} } };
-for (const name of ['avatar-bestand', 'muziek', 'spel-blokken', 'spel-bestand', 'spel-herstel', 'spel-voorbeelden']) (0, eval)(readFileSync(join(here, '..', '..', 'docs', 'js', `${name}.js`), 'utf8'));
+for (const name of ['avatar-bestand', 'muziek', 'spel-plaatjes', 'spel-blokken', 'spel-bestand', 'spel-herstel', 'spel-voorbeelden']) (0, eval)(readFileSync(join(here, '..', '..', 'docs', 'js', `${name}.js`), 'utf8'));
 
 let seed = 7;
 const random = (max) => { seed = (seed * 16807) % 2147483647; return seed % max; };
@@ -17,6 +17,7 @@ const check = (name, isGood, more = '') => { console.log(isGood ? 'OK  ' : 'FOUT
 
 const games = Voorbeelden.list.map(({ make }) => make());
 games[0].songs = [{ ...Muziek.compose('happy', () => 0.3), id: 1, name: 'Lied' }];
+games[0].pics = [{ id: 1, name: 'Kat', size: 16, colors: ['#ff8800', '#000000'], frames: ['0.1.'.repeat(64)] }];
 const files = await Promise.all(games.map(async (game) => new Uint8Array(await (await SpelBestand.pack(game)).arrayBuffer())));
 const rescue = (bytes) => SpelHerstel.open(new Blob([bytes]));
 const change = (bytes, work) => { const copy = bytes.slice(); work(copy); return copy; };

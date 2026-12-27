@@ -113,14 +113,26 @@
     [80, 'Er is een plaat van. Hij duurt drie verdiepingen.', 'There is a record of it. It lasts three floors.'],
   ];
 
-  // Only in the first round, one after the other. done: when the next one may come
+  // The first ride explains the game, one thing at a time, and the lift waits until you did it. until: when the lift has gone far
+  // enough and stops for the next step. show: what gets a ring around it (rings()). Also with the button on the title screen
+  const LESSON = [
+    { text: ['Dit is Wims liedje. Het speelt alleen als de lift <b>rijdt</b>.', 'This is Wim\'s tune. It only plays while the lift <b>moves</b>.'], button: ['Rijden', 'Go'], show: 'staff', act: () => { g.lever = 1; } },
+    { until: () => g.pos > 1.5 },
+    { text: ['Kom je aan, dan begint de regel <b>opnieuw</b>. Keer dus op tijd om!', 'If you arrive, the line <b>starts again</b>. So turn back in time!'], button: ['Keer om', 'Turn back'], show: 'cabin', act: () => { g.lever = -1; } },
+    { until: () => { if (g.pos < 1.05) Object.assign(g.people[0], { look: 'look', lookTime: 1e9 }); return g.pos < 0.85; } },
+    { text: ['Maar nu kijkt er iemand naar de <b>cijfers</b>. Keer je nu, dan word je betrapt.', 'But now somebody looks at the <b>numbers</b>. Turn now, and you get caught.'], button: ['Even wachten', 'Wait a moment'], show: 'dial', act: () => { g.people[0].lookTime = 0.4; } },
+    { until: () => { if (g.people[0].look === 'away') g.people[0].lookTime = 1e9; return g.people[0].look === 'away' && g.pos < 0.5; } },
+    { text: ['Niemand kijkt meer. <b>Nu</b> kan het!', 'Nobody is looking any more. <b>Now</b> you can!'], button: ['Keer om', 'Turn back'], show: 'cabin', act: () => { g.lever = 1; } },
+    { until: () => { g.silence = 0.5; return g.pos > 0.8; } },
+    { text: ['Die mist is de <b>stilte</b>. Hij stijgt vanzelf, en sneller als je betrapt wordt. Bij het plafond is het afgelopen.', 'That fog is the <b>silence</b>. It rises by itself, and faster when you get caught. At the ceiling it is over.'], button: ['Snap ik', 'Got it'], show: 'cabin', act: () => {} },
+    { text: ['Te veel stilte? Kom dan aan terwijl de muziek in het <b>groene stukje</b> is. Dat kost niets, en de mist zakt.', 'Too much silence? Then arrive while the music is in the <b>green part</b>. That costs nothing, and the fog goes down.'], button: ['Snap ik', 'Got it'], show: 'green', act: () => {} },
+    { text: ['Haal alle <b>vijf regels</b>, dan hoort eindelijk iemand het einde.', 'Finish all <b>five lines</b>, and somebody finally hears the end.'], button: ['Beginnen!', 'Start!'], show: 'staff', act: () => endLesson() },
+  ];
+  // Only in the first rounds, each of them once, at the moment that it helps
   const HINTS = [
-    { text: ['Tik (of spatie) en de lift rijdt. Hoor je? Muziek.', 'Tap (or space) and the lift goes. Hear that? Music.'], done: () => Math.abs(g.v) > 0.5 },
-    { text: ['Tik weer om te keren, vóór je er bent. Aankomen is het einde van de muziek.', 'Tap again to turn back before you arrive. Arriving ends the music.'], done: () => g.turns > 0 || g.stops > 0 },
-    { text: ['Kijkt er iemand naar de cijfers? Wacht dan even met keren.', 'Is somebody looking at the numbers? Then wait before you turn.'], done: () => g.turns > 2 && g.hintTime > 5 },
-    { text: ['Slepen of ↑ ↓: langzamer rijden. Zo rek je tijd.', 'Drag or ↑ ↓: go slower. That buys you time.'], done: () => g.hintTime > 6 },
-    { text: ['Die mist is de stilte. Stop aan het begin van een regel, dan zakt hij.', 'That fog is the silence. Stop at the start of a line to let it out.'], done: () => g.hintTime > 7 },
-    { text: ['Praatje maken: even kijkt iedereen naar Wim. Dan kun je keren.', 'Small talk: everybody looks at Wim for a moment. Then you can turn.'], done: () => g.hintTime > 6 },
+    { text: ['Zit je klem? Maak een praatje: dan kijkt iedereen naar Wim en kun je keren.', 'Stuck? Make small talk: everybody looks at Wim, and you can turn.'], when: () => g.talks > 0 && lookers().length > 0 && ahead() < 0.45, isUp: true },
+    { text: ['Veel stilte! Kom aan terwijl de muziek in het groene stukje is, dan zakt hij.', 'So much silence! Arrive while the music is in the green part to let it out.'], when: () => g.silence > 0.45 },
+    { text: ['Slepen of ↑ ↓ is langzamer rijden. Zo rek je tijd als er iemand kijkt.', 'Drag or ↑ ↓ to go slower. That buys you time while somebody looks.'], when: () => g.time > 14 },
   ];
 
   // ---------- what is kept ----------
@@ -134,7 +146,7 @@
     }
     const number = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
     const days = Array.isArray(memory.days) ? [...new Set(memory.days)].filter((day) => DAYS[day]) : []; // on which days you heard the end
-    return { best: number(memory.best), heard: number(memory.heard), rounds: number(memory.rounds), days, isMuted: memory.isMuted === true };
+    return { best: number(memory.best), heard: number(memory.heard), rounds: number(memory.rounds), days, isMuted: memory.isMuted === true, isTaught: memory.isTaught === true };
   }
   function save(changes) {
     memory = { ...saved(), ...changes };
@@ -239,7 +251,7 @@
   // ---------- the round ----------
   let g; // everything of this round
   let lastDay = -1;
-  function reset(isDemo) {
+  function reset(isDemo, isLesson = false) {
     const isFirst = !isDemo && saved().rounds === 0;
     const { days } = saved();
     const open = DAYS.map((_, i) => i).filter((i) => !days.includes(i));
@@ -252,10 +264,11 @@
       line: 0, beat: 0, silence: 0, shown: 0, bars: 0, heard: 0,
       people: [], waiting: [[], [], []], walking: [], met: new Set(), call: 0, nextCall: rand(5, 10),
       talks: 2, talkTime: 0, isTired: 0, turns: 0, unseen: 0, streak: 0, longest: 0, caught: 0, stops: 0, spills: 0,
-      hint: isFirst ? 0 : HINTS.length, hintTime: 0, bubble: null, bits: [], chirp: 0, idle: 0,
+      hints: new Set(), hint: null, hintTime: 0, resets: 0, lesson: isLesson ? { step: 0, time: 0 } : null, bubble: null, bits: [], chirp: 0, idle: 0,
     };
     g.people.push(person('office'));
-    if (isDemo) g.people.push(person('soup'), person('starer'));
+    if (isLesson) g.people[0].lookTime = 1e9; // looks when the lesson says so
+    else if (isDemo) g.people.push(person('soup'), person('starer'));
     else if (!isFirst) { // whoever belongs to this day is there already
       const { type } = DAYS[day];
       g.people.push(person(type));
@@ -291,6 +304,7 @@
     for (let i = 0; i < (isCalm ? Math.ceil(count / 4) : count); i++) g.bits.push({ x, y, vx: rand(-0.7, 0.7), vy: rand(0.4, 1.5), left: rand(0.6, 1.3), colour: pick(colours), sign });
   }
   const raise = (amount) => {
+    if (g.lesson) return;
     const part = amount > 0 && g.isGentle && g.time < GENTLE.seconds ? GENTLE.part : 1;
     g.silence = clamp(g.silence + amount * part, 0, g.isDemo ? 0.45 : 1);
   };
@@ -302,6 +316,7 @@
 
   // Every way to steer ends here
   function turnAround() {
+    if (g.lesson) { nextStep(); return; }
     if (g.phase === 'finale' || g.phase === 'lost') return;
     if (g.pos <= 0.03) g.lever = 1;
     else if (g.pos >= 1.97) g.lever = -1;
@@ -309,6 +324,7 @@
     else g.lever = g.lever > 0 ? -1 : 1;
   }
   function talk() {
+    if (g.lesson) { nextStep(); return; }
     if (g.talks < 1 || g.talkTime > 0 || g.phase !== 'ride') return;
     g.talks -= 1;
     g.talkTime = 2.5;
@@ -350,6 +366,7 @@
     raise(-Math.min(RELIEF.most, RELIEF.stop + g.ride * RELIEF.ride) - (isClean ? RELIEF.clean : 0));
     if (!isClean) {
       SOUND.reset();
+      g.resets += 1;
       g.dropped = { beat: g.beat, left: 1 };
       g.beat = 0;
       bubble('wim', pick(WORDS.reset));
@@ -591,11 +608,55 @@
     bubble('wim', ['Ze willen een toegift! Ik heb er nog een.', 'They want an encore! I have another one.'], 3);
   }
 
+  // How far it still is to where the lift stops
+  function ahead() {
+    if (!g.direction) return 9;
+    const isCall = g.call > 0;
+    return g.direction > 0 ? (isCall && g.pos < 1 ? 1 : 2) - g.pos : g.pos - (isCall && g.pos > 1 ? 1 : 0);
+  }
+
+  // The first ride. True: the lift stands still, until you do what it says
+  function lesson(dt) {
+    g.lesson.time += dt;
+    const step = LESSON[g.lesson.step];
+    if (step.until?.()) { g.lesson.step += 1; g.lesson.time = 0; }
+    return !LESSON[g.lesson.step].until;
+  }
+  function nextStep() {
+    const step = LESSON[g.lesson.step];
+    if (step.until || g.lesson.time < 0.4) return; // not by accident
+    g.lesson.step += 1;
+    g.lesson.time = 0;
+    step.act();
+    showLesson();
+  }
+  function endLesson() {
+    save({ isTaught: true });
+    begin();
+  }
+  function showLesson() {
+    const step = g.lesson && LESSON[g.lesson.step];
+    const isShown = Boolean(step?.text);
+    if (showLesson.last === step) return;
+    showLesson.last = step;
+    $('lesson').hidden = !isShown;
+    if (!isShown) return;
+    $('lesson-text').innerHTML = both(step.text);
+    $('lesson-next').innerHTML = both(step.button);
+  }
+
   function update(dt) {
+    const isWaiting = g.lesson && lesson(dt);
+    showLesson();
+    if (isWaiting) {
+      walk(dt);
+      g.shown += (g.silence - g.shown) * Math.min(1, dt * 6);
+      return;
+    }
     g.phaseTime += dt;
     if (g.isStarted && g.phase !== 'finale') g.time += dt;
     if (g.phase === 'ride') {
-      calls(dt);
+      if (!g.lesson) calls(dt);
       looks(dt);
       jumps(dt);
       ride(dt);
@@ -621,16 +682,17 @@
   }
 
   function hints(dt) {
-    let text = '';
-    if (!g.isDemo && g.hint < HINTS.length && g.phase === 'ride') {
-      g.hintTime += dt;
-      if (HINTS[g.hint].done()) { g.hint += 1; g.hintTime = 0; }
-    }
-    if (!g.isDemo && HINTS[g.hint]) text = both(HINTS[g.hint].text);
-    if (hints.last === text) return;
-    hints.last = text;
-    $('hint').innerHTML = text;
-    $('hint').classList.toggle('is-up', g.hint === HINTS.length - 1); // this one is about the button, so do not cover it
+    if (g.isGentle && !g.isDemo && !g.lesson && g.phase === 'ride') {
+      g.hintTime -= dt;
+      if (g.hintTime <= 0) {
+        g.hint = HINTS.find((one) => !g.hints.has(one) && one.when()) || null;
+        if (g.hint) { g.hints.add(g.hint); g.hintTime = 6; }
+      }
+    } else if (g.phase !== 'ride') g.hint = null;
+    if (hints.last === g.hint) return;
+    hints.last = g.hint;
+    $('hint').innerHTML = g.hint ? both(g.hint.text) : '';
+    $('hint').classList.toggle('is-up', Boolean(g.hint?.isUp)); // this one is about the button, so do not cover it
   }
 
   // Somebody who can play: for the title screen, and for tests. late: how many seconds it is behind with what it sees
@@ -1201,7 +1263,8 @@
     ctx.textBaseline = 'alphabetic';
     ctx.font = `700 ${head * 0.92}px ${FONT}`;
     ctx.textAlign = 'right';
-    const count = say(isEnd ? ['EINDE', 'THE END'] : [`regel ${number + 1} van ${LINES}`, `line ${number + 1} of ${LINES}`]);
+    const dots = '●'.repeat(isEnd ? LINES : number) + '○'.repeat(isEnd ? 0 : LINES - number);
+    const count = `${dots}  ${say(isEnd ? ['EINDE', 'THE END'] : [`regel ${number + 1} van ${LINES}`, `line ${number + 1} of ${LINES}`])}`;
     ctx.fillText(count, x + w - 10, y + head + 3);
     const room = w - 30 - ctx.measureText(count).width;
     ctx.textAlign = 'left';
@@ -1266,6 +1329,48 @@
     circle(x, knob, 21.5 + beat, LIGHTS[level], 0);
     if (g.talkTime > 0) { ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x, knob, 21, -Math.PI / 2, -Math.PI / 2 + (g.talkTime / 2.5) * Math.PI * 2); ctx.stroke(); }
     eye(x, knob, 13, level > 0, INK);
+  }
+
+  // In the first rounds the lift says itself when to turn
+  function drawAdvice() {
+    if (!g.isGentle || g.isDemo || g.lesson || g.phase !== 'ride' || !g.lever || g.talkTime > 0 || ahead() > 0.55) return;
+    const isStop = g.silence > 0.45 && g.beat < SAFE - 1;
+    const words = isStop ? ['Stop maar even', 'Good time to stop'] : danger() === 2 ? ['Wacht...', 'Wait...'] : ['Keer om!', 'Turn back!'];
+    const { floor, middle, wide } = view;
+    const y = g.direction > 0 ? ground(g.pos) + floor * 0.26 : ground(g.pos) - floor * 1.02;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 ${clamp(floor * 0.19, 22, 44)}px ${PIXEL}`;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = isStop ? BRASS : LIGHTS[danger() === 2 ? 2 : 0];
+    ctx.strokeText(say(words), middle, y, wide);
+    ctx.fillText(say(words), middle, y, wide);
+  }
+
+  // A ring around what the lesson is about
+  function drawRing() {
+    const step = g.lesson && LESSON[g.lesson.step];
+    if (!step?.show) return;
+    const { staff, middle, wide, floor } = view;
+    const y = ground(g.pos);
+    const u = floor / 100;
+    const dial = Math.min(74 * u, wide * 0.44);
+    const [rx, ry, rw, rh] = {
+      staff: [staff.x, staff.y, staff.w, staff.h],
+      green: [staff.x + 6, staff.y + staff.h * 0.28, ((staff.w - 26) * SAFE) / LINE + 12, staff.h * 0.7],
+      cabin: [middle - wide / 2 - 6, y - floor * 0.95, wide + 12, floor * 0.95 + 10],
+      dial: [middle - dial / 2 - 6 * u, y - floor * 0.93 + 0.5 * u, dial + 12 * u, 26 * u],
+    }[step.show];
+    const grow = isCalm ? 2 : 2 + Math.sin(clock * 6) * 3;
+    for (const [width, colour] of [[10, INK], [5, '#fff']]) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = colour;
+      ctx.beginPath();
+      ctx.roundRect(rx - grow, ry - grow, rw + grow * 2, rh + grow * 2, 10);
+      ctx.stroke();
+    }
   }
 
   function drawBubble() {
@@ -1354,7 +1459,9 @@
     // On the title screen of a phone the words are where the sheet music is
     if (!isTitle || !view.isTall) drawStaff();
     if (!isTitle) drawLever();
+    drawAdvice();
     drawBubble();
+    if (!isTitle) drawRing();
   }
 
   // ---------- words and buttons ----------
@@ -1371,13 +1478,18 @@
     const { best, days } = saved();
     $('record').innerHTML = best ? both([`Record: ${best} maten. Einde gehoord: ${days.length} van de 7 dagen`, `Record: ${best} bars. Heard the end: ${days.length} of 7 days`]) : both(['Einde gehoord: nog nooit', 'Heard the end: never']);
   }
-  function start() {
-    wake();
+  function begin(isLesson = false) {
     keys.clear();
-    reset(false);
+    reset(false, isLesson);
     measure();
     showHud();
+    showLesson();
+    $('talk').hidden = isLesson;
     go('play');
+  }
+  function start() {
+    wake();
+    begin(!saved().isTaught);
   }
   function finish() {
     const { best, rounds } = saved();
@@ -1386,6 +1498,12 @@
     $('over-title').innerHTML = both(g.heard ? ['Het hele liedje!', 'The whole tune!'] : ['Iedereen neemt de trap', 'Everybody takes the stairs']);
     $('verdict').innerHTML = both(VERDICTS.findLast(([bars]) => g.bars >= bars).slice(1));
     $('score').textContent = g.bars;
+    // What would have helped the most
+    const line = (g.line % LINES) + 1;
+    const tip = g.caught > 2 ? ['Tip: is het oog open en rood? Wacht dan met keren.', 'Tip: is the eye open and red? Then wait before you turn.']
+      : g.resets > 1 ? ['Tip: je kwam vaak aan. Keer eerder om, dan loopt de regel door.', 'Tip: you arrived a lot. Turn back sooner, so the line goes on.']
+        : ['Tip: kom af en toe aan in het groene stukje. Dan zakt de stilte.', 'Tip: arrive in the green part now and then. That lets the silence out.'];
+    $('tip').innerHTML = both(g.heard ? tip : [`De stilte raakte het plafond in regel ${line} van ${LINES}. ${tip[0]}`, `The silence reached the ceiling in line ${line} of ${LINES}. ${tip[1]}`]);
     const unit = g.bars === 1 ? ['maat', 'bar'] : ['maten', 'bars'];
     $('score-unit').innerHTML = both(isRecord ? [`${unit[0]}, een record!`, `${unit[1]}, a record!`] : [`${unit[0]} (record: ${best})`, `${unit[1]} (record: ${best})`]);
     const rows = [
@@ -1431,7 +1549,7 @@
     drag = { id: event.pointerId, y: event.clientY, lever: g.lever, isLever, isMoved: false, at: performance.now() };
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (!drag || drag.id !== event.pointerId || !isPlaying() || g.phase === 'finale' || g.phase === 'lost') return;
+    if (!drag || drag.id !== event.pointerId || !isPlaying() || g.lesson || g.phase === 'finale' || g.phase === 'lost') return;
     const moved = drag.y - event.clientY;
     if (!drag.isMoved && Math.abs(moved) < 9) return;
     if (!drag.isMoved) Object.assign(drag, { isMoved: true, y: event.clientY, lever: g.lever });
@@ -1464,7 +1582,7 @@
     keys.add(event.code);
     if (event.repeat) return;
     wake();
-    if (event.code === 'Space') turnAround();
+    if (event.code === 'Space' || (g.lesson && [...UP, ...DOWN].includes(event.code))) turnAround();
     if (event.code === 'Enter') talk();
   });
   addEventListener('keyup', (event) => keys.delete(event.code));
@@ -1473,11 +1591,14 @@
   addEventListener('resize', measure);
   function steer(dt) {
     const push = UP.some((key) => keys.has(key)) - DOWN.some((key) => keys.has(key));
-    if (push && g.phase !== 'finale' && g.phase !== 'lost') g.lever = clamp(g.lever + push * dt * 2.6, -1, 1);
+    if (push && !g.lesson && g.phase !== 'finale' && g.phase !== 'lost') g.lever = clamp(g.lever + push * dt * 2.6, -1, 1);
   }
 
   $('start').addEventListener('click', start);
   $('again').addEventListener('click', start);
+  $('teach').addEventListener('click', () => { wake(); begin(true); });
+  $('lesson-next').addEventListener('click', () => { wake(); if (g.lesson) nextStep(); $('lesson-next').blur(); });
+  $('lesson-skip').addEventListener('click', endLesson);
   $('continue').addEventListener('click', resume);
   $('pause').addEventListener('click', pause);
   $('sound').addEventListener('click', () => { mute(); $('sound').blur(); });

@@ -15,13 +15,13 @@ const [task, oldFolder, target] = process.argv.slice(2);
 const js = oldFolder || join(dirname(dirname(here)), 'docs', 'js');
 globalThis.window = globalThis;
 globalThis.Avatar = { drawings: { KINDS: {} } };
-for (const name of ['avatar-bestand', 'muziek', 'spel-blokken', 'spel-bestand']) {
+for (const name of ['avatar-bestand', 'muziek', 'spel-plaatjes', 'spel-blokken', 'spel-bestand']) {
   const path = join(js, `${name}.js`);
   if (existsSync(path)) (0, eval)(readFileSync(path, 'utf8'));
 }
 
 if (task === 'maak') {
-  const other = ({ kind, standard, options, min, max }) => ({ choice: () => Object.keys(options).at(-1), yes: () => !standard, number: () => (standard === max ? min : max), colour: () => '#123456', song: () => 1, text: () => ['Hallo', 'Hello'] })[kind]();
+  const other = ({ kind, standard, options, min, max }) => ({ choice: () => Object.keys(options).at(-1), yes: () => !standard, number: () => (standard === max ? min : max), colour: () => '#123456', song: () => 1, pic: () => 1, text: () => ['Hallo', 'Hello'] })[kind]();
   const all = (set) => Object.fromEntries(Object.entries(set).map(([key, setting]) => [key, other(setting)]));
   const game = { ...all(Blokken.GAME), w: 60, h: 40, blocks: [], wires: [], songs: [] };
   if (window.Muziek) game.songs = [{ ...Muziek.compose('happy', () => 0.3), id: 1, name: 'Lied' }, { ...Muziek.EFFECTS.quack, id: 2, name: 'Kwaak', kind: 'effect' }];

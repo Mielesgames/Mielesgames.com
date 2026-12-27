@@ -181,6 +181,16 @@ body {
     color: var(--plum);
 }
 
+/* Looks like the circle around everything that you can tap */
+.game .pink {
+    padding: 0 0.35em;
+    border: 2px solid #ff4f93;
+    border-radius: 1em;
+    background: #ffe3ee;
+    color: #8c2350;
+    white-space: nowrap;
+}
+
 .game .pixel-button {
     min-width: 150px;
     min-height: 60px;

@@ -15,6 +15,8 @@ window.Blokken = (() => {
   // first: what a new block gets, when that is not what a block in an old file means without it
   const yes = (standard, name, first = standard) => ({ kind: 'yes', standard, first, name });
   const words = (name = ['Tekst', 'Text'], more = {}) => ({ kind: 'text', standard: '', name, ...more });
+  // A picture out of game.pics, see spel-plaatjes.js. 0 is what it looks like without
+  const pic = () => ({ kind: 'pic', standard: 0, name: ['Eigen plaatje', 'Your own picture'] });
 
   const GROUPS = { bouwen: ['Bouwen', 'Building'], bewegen: ['Bewegen', 'Moving'], merken: ['Merken', 'Noticing'], denken: ['Denken', 'Thinking'], leven: ['Leven', 'Living'], spel: ['Spel', 'Game'] };
   const ACTS = { walk: ['Loopt heen en weer', 'Walks up and down'], chase: ['Zit achter je aan', 'Chases you'], fly: ['Vliegt', 'Flies'], path: ['Volgt een route', 'Follows a route'], still: ['Staat stil', 'Stands still'] };
@@ -27,6 +29,11 @@ window.Blokken = (() => {
   const KEYS = Object.fromEntries([...'FGHQXCVBNMYUIOJKL'].map((key) => [key, [key, key]]).concat([...'1234567890'].map((key) => [`d${key}`, [key, key]])));
   const ICONS = Object.fromEntries('✋ ⭐ ⚡ 🔥 ❄️ 💣 🚀 🏹 🛡️ 🔨 🔧 💡 🔑 🚪 🎁 🍎 ❤️ 👁️ 💬 📣 🎵 🚗 👢 🪄'.split(' ').map((icon, i) => [`i${i + 1}`, [icon, icon]])); // only add at the end
 
+  // For the block 'decor'. Only add at the end
+  const DECOR = Object.fromEntries('🌳 🌲 🌴 🌵 🌸 🌻 🍄 🪨 🏠 🏰 ⛺ 🚀 ⛵ 🚗 🪑 🛏️ 📺 🕯️ 🎈 🎄 ⛄ ☁️ 🌙 ⭐ 🌈 🔥 💎 🍕 🍰 🍎 👑 🗡️ 🛡️ 🐱 🐶 🐔 🐟 🦋 👻 🤖 ❓ ➡️'.split(' ').map((icon, i) => [`d${i + 1}`, [icon, icon]]));
+  const HITS = choice({ hurt: ['Kost een leven', 'Costs a life'], push: ['Geeft je een duw', 'Pushes you away'], none: ['Niks, hij is aardig', 'Nothing, it is friendly'] }, ['Als hij je aanraakt', 'When it touches you']);
+  const FOES = { slime: ['Blubber', 'Blob'], ghost: ['Spook', 'Ghost'], robot: ['Robot', 'Robot'] };
+
   // cell: part of the ground, never moves. sends: it can be the start of a wire. hidden: you only see it with the wires on
   const BLOCKS = {
     // ---------- building ----------
@@ -38,13 +45,14 @@ window.Blokken = (() => {
     mud: { group: 'bouwen', cell: true, name: ['Stroef gras', 'Rough grass'], set: { color: colour('#4f8f3a') } },
     road: { group: 'bouwen', cell: true, name: ['Vloer', 'Floor'], set: { color: colour('#55536b') } },
     sign: { group: 'bouwen', name: ['Bordje', 'Sign'], set: { text: words() } },
+    decor: { group: 'bouwen', name: ['Versiering', 'Decoration'], set: { icon: { ...choice(DECOR, ['Wat het is', 'What it is']), isIcons: true }, moves: choice({ still: ['Staat stil', 'Stands still'], sway: ['Wiebelt', 'Sways'], bob: ['Gaat op en neer', 'Goes up and down'], spin: ['Draait rond', 'Spins around'] }, ['Beweging', 'Movement']), front: yes(false, ['Voor de speler langs', 'In front of the player']) } },
 
     // ---------- moving ----------
-    lift: { group: 'bewegen', solid: true, name: ['Lift', 'Lift'], ins: power, set: { dx: num(0, -40, 40, ['Naar rechts', 'To the right']), dy: num(-3, -40, 40, ['Naar beneden', 'Down']), seconds: num(3, 0.5, 30, ['Seconden', 'Seconds']), way: choice({ loop: ['Heen en weer', 'Back and forth'], power: ['Heen met stroom, terug zonder', 'There with power, back without'] }, ['Hoe', 'How']), color: colour('#d9a227') } },
+    lift: { group: 'bewegen', solid: true, sends: true, name: ['Lift', 'Lift'], ins: power, set: { dx: num(0, -40, 40, ['Naar rechts', 'To the right']), dy: num(-3, -40, 40, ['Naar beneden', 'Down']), seconds: num(3, 0.5, 30, ['Seconden', 'Seconds']), way: choice({ loop: ['Heen en weer', 'Back and forth'], power: ['Heen met stroom, terug zonder', 'There with power, back without'] }, ['Hoe', 'How']), color: colour('#d9a227') } },
     belt: { group: 'bewegen', solid: true, name: ['Lopende band', 'Conveyor belt'], ins: power, set: { speed: num(3, -10, 10, ['Snelheid', 'Speed']) } },
-    spring: { group: 'bewegen', name: ['Trampoline', 'Trampoline'], set: { high: num(6, 1, 20, ['Hoogte', 'Height']) } },
-    portal: { group: 'bewegen', name: ['Portaal', 'Portal'], set: { pair: num(1, 1, 9, ['Paar', 'Pair']), look: looks({ portal: ['Portaal', 'Portal'], door: ['Deur', 'Door'], hole: ['Muizengat', 'Mouse hole'] }), use: yes(false, ['Pas als je op E of omhoog drukt', 'Only when you press E or up']) } },
-    crate: { group: 'bewegen', solid: true, name: ['Duwblok', 'Crate'], set: { look: looks({ wood: ['Hout', 'Wood'], stone: ['Steen', 'Stone'], gift: ['Cadeau', 'Present'] }), color: colour('#b97a3d') } },
+    spring: { group: 'bewegen', sends: true, name: ['Trampoline', 'Trampoline'], set: { high: num(6, 1, 20, ['Hoogte', 'Height']) } },
+    portal: { group: 'bewegen', sends: true, name: ['Portaal', 'Portal'], set: { pair: num(1, 1, 9, ['Paar', 'Pair']), look: looks({ portal: ['Portaal', 'Portal'], door: ['Deur', 'Door'], hole: ['Muizengat', 'Mouse hole'] }), use: yes(false, ['Pas als je op E of omhoog drukt', 'Only when you press E or up']) } },
+    crate: { group: 'bewegen', solid: true, sends: true, name: ['Duwblok', 'Crate'], set: { look: looks({ wood: ['Hout', 'Wood'], stone: ['Steen', 'Stone'], gift: ['Cadeau', 'Present'] }), color: colour('#b97a3d') } },
     ball: { group: 'bewegen', sends: true, name: ['Sleepbal', 'Drag ball'], ins: { nieuw: ['Een keer erbij', 'One more try'] }, set: {
       way: choice({ pull: ['Trek hem naar achteren, en laat los', 'Pull it back, and let go'], move: ['Sleep hem rond, en gooi', 'Drag it around, and throw'] }, ['Hoe', 'How']),
       look: looks({ ball: ['Bal', 'Ball'], stone: ['Steen', 'Stone'], head: ['Jouw hoofd', 'Your head'], bomb: ['Bom', 'Bomb'] }),
@@ -83,6 +91,15 @@ window.Blokken = (() => {
 
     // ---------- thinking ----------
     counter: { group: 'denken', sends: true, hidden: true, name: ['Teller', 'Counter'], ins: { plus: ['Erbij', 'Add'], reset: ['Op nul', 'To zero'] }, set: { target: num(3, 1, 999, ['Aan vanaf', 'On from']) } },
+    number: { group: 'denken', sends: true, hidden: true, name: ['Getal', 'Number'], ins: { plus: ['Erbij', 'Add'], min: ['Eraf', 'Take away'], reset: ['Terug naar het begin', 'Back to the beginning'] }, set: {
+      text: words(['Hoe het heet (zoals Punten)', 'What it is called (like Points)']),
+      show: yes(true, ['Laat het zien op het scherm', 'Show it on the screen']),
+      begin: num(0, -99999, 99999, ['Begint op', 'Begins at']),
+      step: num(1, 0, 99999, ['Hoeveel erbij of eraf per keer', 'How much is added or taken away each time']),
+      when: choice({ more: ['Dit getal of hoger is', 'Is this number or more'], less: ['Dit getal of lager is', 'Is this number or less'], same: ['Precies dit getal is', 'Is exactly this number'] }, ['Gaat aan als het', 'Turns on when it']),
+      target: num(10, -99999, 99999, ['Dit getal', 'This number']),
+      nr: num(1, 1, 20, ['Welk getal (blokken met hetzelfde nummer delen het)', 'Which number (blocks with the same one share it)']),
+    } },
     timer: { group: 'denken', sends: true, hidden: true, name: ['Wekker', 'Timer'], ins: { start: ['Start', 'Start'] }, set: { seconds: num(3, 0.1, 600, ['Seconden', 'Seconds']), repeat: choice({ no: ['Eén keer', 'Once'], yes: ['Steeds opnieuw', 'Again and again'] }, ['Herhalen', 'Repeat']) } },
     and: { group: 'denken', sends: true, hidden: true, name: ['En', 'And'], ins: power, set: {} },
     or: { group: 'denken', sends: true, hidden: true, name: ['Of', 'Or'], ins: power, set: {} },
@@ -91,17 +108,17 @@ window.Blokken = (() => {
     memory: { group: 'denken', sends: true, hidden: true, name: ['Geheugen', 'Memory'], ins: { aan: ['Aan', 'On'], uit: ['Uit', 'Off'] }, set: {} },
 
     // ---------- living ----------
-    enemy: { group: 'leven', sends: true, name: ['Vijand', 'Enemy'], set: { act: choice(ACTS, ['Wat hij doet', 'What it does']), speed: num(2, 0, 12, ['Snelheid', 'Speed']), health: num(1, 1, 999, ['Levens', 'Health']), reward: num(0, 0, 999, ['Munten als hij weg is', 'Coins when it is gone']), route, color: colour('#8e44ad') } },
-    spawner: { group: 'leven', sends: true, name: ['Vijandenmaker', 'Enemy maker'], ins: { start: ['Start', 'Start'] }, set: { count: num(5, 1, 200, ['Hoeveel', 'How many']), every: num(1, 0.1, 60, ['Seconden ertussen', 'Seconds in between']), act: choice(ACTS, ['Wat ze doen', 'What they do']), speed: num(2, 0, 12, ['Snelheid', 'Speed']), health: num(1, 1, 999, ['Levens', 'Health']), reward: num(0, 0, 999, ['Munten als hij weg is', 'Coins when it is gone']), route, color: colour('#8e44ad') } },
+    enemy: { group: 'leven', sends: true, name: ['Vijand of vriend', 'Enemy or friend'], set: { look: looks(FOES), act: choice(ACTS, ['Wat hij doet', 'What it does']), hits: HITS, speed: num(2, 0, 12, ['Snelheid', 'Speed']), health: num(1, 1, 999, ['Levens', 'Health']), reward: num(0, 0, 999, ['Munten als hij weg is', 'Coins when it is gone']), route, color: colour('#8e44ad') } },
+    spawner: { group: 'leven', sends: true, name: ['Vijandenmaker', 'Enemy maker'], ins: { start: ['Start', 'Start'] }, set: { count: num(5, 1, 200, ['Hoeveel', 'How many']), every: num(1, 0.1, 60, ['Seconden ertussen', 'Seconds in between']), look: looks(FOES), act: choice(ACTS, ['Wat ze doen', 'What they do']), hits: HITS, speed: num(2, 0, 12, ['Snelheid', 'Speed']), health: num(1, 1, 999, ['Levens', 'Health']), reward: num(0, 0, 999, ['Munten als hij weg is', 'Coins when it is gone']), route, color: colour('#8e44ad') } },
     path: { group: 'leven', hidden: true, name: ['Punt van een route', 'Point of a route'], set: { route, order: num(1, 1, 99, ['Hoeveelste', 'Which one']) } },
     turret: { group: 'leven', name: ['Schieter', 'Shooter'], ins: power, set: { at: choice({ player: ['Op de speler', 'At the player'], enemy: ['Op vijanden', 'At enemies'] }, ['Schiet', 'Shoots']), range: num(6, 1, 30, ['Hoe ver', 'How far']), every: num(1.5, 0.2, 20, ['Seconden ertussen', 'Seconds in between']), damage: num(1, 1, 99, ['Schade', 'Damage']) } },
-    spot: { group: 'leven', name: ['Bouwplek voor een toren', 'Place to build a tower'], set: { cost: num(20, 0, 9999, ['Prijs', 'Price']) } },
+    spot: { group: 'leven', sends: true, name: ['Bouwplek voor een toren', 'Place to build a tower'], set: { cost: num(20, 0, 9999, ['Prijs', 'Price']) } },
     base: { group: 'leven', sends: true, name: ['Verdedig dit', 'Defend this'], set: { health: num(10, 1, 999, ['Levens', 'Health']), look: choice({ cake: ['Taart', 'Cake'], castle: ['Kasteel', 'Castle'] }, ['Uiterlijk', 'Look']) } },
-    racer: { group: 'leven', name: ['Andere auto', 'Other car'], set: { route, speed: num(8, 1, 14, ['Snelheid', 'Speed']), color: colour('#2e86de') } },
-    spikes: { group: 'leven', name: ['Stekels', 'Spikes'], ins: power, set: {} },
+    racer: { group: 'leven', sends: true, name: ['Andere auto', 'Other car'], set: { route, speed: num(8, 1, 14, ['Snelheid', 'Speed']), color: colour('#2e86de') } },
+    spikes: { group: 'leven', sends: true, name: ['Stekels', 'Spikes'], ins: power, set: {} },
 
     // ---------- game ----------
-    start: { group: 'spel', name: ['Start', 'Start'], set: { angle: num(0, 0, 359, ['Kijkrichting', 'Direction']) } },
+    start: { group: 'spel', sends: true, name: ['Start', 'Start'], set: { angle: num(0, 0, 359, ['Kijkrichting', 'Direction']) } },
     finish: { group: 'spel', sends: true, name: ['Finish', 'Finish'], ins: { open: ['Open', 'Open'] }, set: { laps: num(1, 1, 50, ['Rondes (auto)', 'Laps (car)']), place: num(1, 1, 9, ['Gewonnen tot en met plek (auto)', 'Won up to place (car)']) } },
     check: { group: 'spel', sends: true, name: ['Controlepunt', 'Checkpoint'], set: {} },
     coin: { group: 'spel', sends: true, name: ['Munt', 'Coin'], set: { look: looks({ coin: ['Munt', 'Coin'], gem: ['Edelsteen', 'Gem'], star: ['Ster', 'Star'] }), worth: num(1, 1, 999, ['Waarde', 'Worth']) } },
@@ -111,12 +128,12 @@ window.Blokken = (() => {
     sound: { group: 'spel', hidden: true, name: ['Geluid', 'Sound'], ins: power, set: { how: choice({ once: ['Eén keer', 'Once'], loop: ['Zolang er stroom op staat', 'While it has power'], music: ['Wordt de achtergrondmuziek', 'Becomes the background music'], quiet: ['Stopt de achtergrondmuziek', 'Stops the background music'] }, ['Hoe', 'How']), song: song(['Geluid', 'Sound'], ['Kant-en-klaar', 'Ready-made']), tune: choice({ ping: ['Ping', 'Ping'], good: ['Goed', 'Good'], bad: ['Fout', 'Bad'], boom: ['Knal', 'Bang'] }, ['Welk', 'Which']) } },
     pay: { group: 'spel', hidden: true, name: ['Geef munten', 'Give coins'], ins: power, set: { many: num(10, -9999, 9999, ['Hoeveel', 'How many']) } },
     hero: { group: 'spel', sends: true, hidden: true, name: ['Doe iets met de speler', 'Do something to the player'], ins: power, set: {
-      does: choice({ move: ['Komt hierheen', 'Comes here'], hurt: ['Raakt levens kwijt', 'Loses lives'], heal: ['Krijgt levens', 'Gets lives'], stop: ['Staat even stil', 'Stands still for a moment'], pace: ['Loopt sneller of langzamer', 'Walks faster or slower'], push: ['Krijgt een duw', 'Gets a push'], shoot: ['Schiet, de kant op waar je kijkt', 'Shoots, the way you look'], safe: ['Kan even niks gebeuren', 'Cannot be hurt for a moment'] }, ['Wat er gebeurt', 'What happens']),
+      does: choice({ move: ['Komt hierheen', 'Comes here'], hurt: ['Raakt levens kwijt', 'Loses lives'], heal: ['Krijgt levens', 'Gets lives'], stop: ['Staat even stil', 'Stands still for a moment'], pace: ['Loopt sneller of langzamer', 'Walks faster or slower'], push: ['Krijgt een duw', 'Gets a push'], shoot: ['Schiet, de kant op waar je kijkt', 'Shoots, the way you look'], safe: ['Kan even niks gebeuren', 'Cannot be hurt for a moment'], high: ['Springt hoger of lager', 'Jumps higher or lower'], fly: ['Kan vliegen', 'Can fly'], size: ['Wordt groter of kleiner', 'Gets bigger or smaller'] }, ['Wat er gebeurt', 'What happens']),
       touch: yes(false, ['Ook bij aanraken', 'On touch as well']),
       many: num(1, 1, 99, ['Hoeveel levens', 'How many lives']),
       back: yes(true, ['Terug naar het begin of het controlepunt', 'Back to the start or the checkpoint']),
       seconds: num(2, 0.1, 60, ['Seconden', 'Seconds']),
-      pace: num(2, 0.2, 3, ['Hoe snel (1 = gewoon)', 'How fast (1 = normal)']),
+      pace: num(2, 0.2, 3, ['Hoeveel (1 = gewoon, 2 = dubbel)', 'How much (1 = normal, 2 = double)']),
       dx: num(0, -30, 30, ['Duw naar rechts', 'Push to the right']),
       dy: num(-15, -30, 30, ['Duw naar beneden', 'Push down']),
       ammo: choice({ laser: ['Laser', 'Laser'], ball: ['Bal', 'Ball'], fire: ['Vuur', 'Fire'], snow: ['Sneeuwbal: maakt langzaam', 'Snowball: slows down'] }, ['Wat je schiet', 'What you shoot']),
@@ -138,11 +155,13 @@ window.Blokken = (() => {
     mud: ['Je gaat hier langzamer, ook met de auto.', 'You are slower here, in the car too.'],
     road: ['Alleen voor hoe het eruitziet: hier loop of rijd je gewoon overheen.', 'Only for the looks: you just walk or drive over it.'],
     sign: ['Laat de tekst zien als je in de buurt komt. Het spel gaat door.', 'Shows its text when you come near. The game goes on.'],
-    lift: ['Een plaat die heen en weer gaat en je meeneemt. Rechts zie je hoe ver.', 'A platform that goes back and forth and takes you along. The settings say how far.'],
+    decor: ['Alleen voor het mooi: iedereen loopt erdoorheen. Sleep om het groter te maken. Of teken zelf een plaatje.', 'Only for the looks: everybody walks through it. Drag to make it bigger. Or draw a picture yourself.'],
+    number: ['Onzichtbaar. Houdt een getal bij, zoals punten, energie of een aftelklok, en laat het op het scherm zien. Een draadje kan er iets bij of af doen.', 'Invisible. Keeps a number, like points, energy or a countdown, and shows it on the screen. A wire can add to it or take away from it.'],
+    lift: ['Een plaat die heen en weer gaat en je meeneemt. Andere dingen kun je eraan vastmaken. Aan als hij aan het eind is.', 'A platform that goes back and forth and takes you along. You can attach other things to it. On when it is at the end.'],
     belt: ['Schuift je opzij. Een snelheid onder de 0 is naar links.', 'Moves you sideways. A speed below 0 is to the left.'],
-    spring: ['Spring erop en je vliegt omhoog. Alleen in een game van opzij.', 'Land on it and you fly up. Only in a game from the side.'],
+    spring: ['Spring erop en je vliegt omhoog. Alleen in een game van opzij. Aan als iemand springt.', 'Land on it and you fly up. Only in a game from the side. On when somebody jumps.'],
     portal: ['Zet er twee neer met hetzelfde paar: wie in de ene stapt, komt uit de andere. Het kan er ook uitzien als een deur.', 'Place two with the same pair: whoever steps into one comes out of the other. It can also look like a door.'],
-    crate: ['Kun je duwen, en kan een knop ingedrukt houden.', 'You can push it, and it can hold down a button.'],
+    crate: ['Kun je duwen, en kan een knop ingedrukt houden. Aan als iemand hem duwt.', 'You can push it, and it can hold down a button. On while somebody pushes it.'],
     ball: ['Pak hem vast met de muis of je vinger, en laat los. Hij raakt losse blokken, vijanden, en alles dat op een schot let. Munten, sleutels en de finish kan hij ook pakken. Aan als hij op is en alles stilligt.', 'Grab it with the mouse or your finger, and let go. It hits loose blocks, enemies, and everything that looks for a shot. It can take coins, keys and the finish too. On when there are no tries left and everything lies still.'],
     loose: ['Valt, kantelt, schuift en breekt bij een harde klap. Stapel ze maar op. Van boven vallen ze niet, daar schuiven ze. Aan als het gebroken is.', 'Falls, tumbles, slides and breaks when it is hit hard. Stack them up. From above they do not fall, there they slide. On when it is broken.'],
     door: ['Dicht is hij een muur. Hieronder kies je wanneer hij opengaat. Voor stroom trek je een draadje naar de deur, vanaf een knop bijvoorbeeld. Wil je er ergens anders weer uitkomen? Trek een draadje van deur naar deur.', 'Shut, it is a wall. Choose below when it opens. For power, run a wire to the door, from a button for example. Want to come out somewhere else? Run a wire from door to door.'],
@@ -162,7 +181,7 @@ window.Blokken = (() => {
     not: ['Andersom: aan als er geen stroom komt.', 'The other way around: on when no power comes in.'],
     random: ['Geeft soms stroom door, en soms niet.', 'Sometimes passes the power on, and sometimes not.'],
     memory: ['Onthoudt of hij aan of uit gezet is.', 'Remembers whether it was turned on or off.'],
-    enemy: ['Raakt je hem aan, dan kost dat een leven. Van opzij kun je erop springen. Aan als hij weg is.', 'Touching it costs a life. From the side you can jump on it. On when it is gone.'],
+    enemy: ['Raak je hem aan, dan kost dat een leven. Van opzij kun je erop springen. Hij kan ook aardig zijn. Aan als hij weg is.', 'Touching it costs a life. From the side you can jump on it. It can be friendly too. On when it is gone.'],
     spawner: ['Onzichtbaar. Maakt vijanden op deze plek. Aan als ze er allemaal uit zijn.', 'Invisible. Makes enemies on this spot. On when they are all out.'],
     path: ['Onzichtbaar. Vijanden en auto\'s lopen van 1 naar 2 naar 3. Makkelijker: klik op een vijand die een route volgt, en dan op Teken de route.', 'Invisible. Enemies and cars go from 1 to 2 to 3. Easier: click an enemy that follows a route, and then Draw the route.'],
     turret: ['Schiet op de speler of op vijanden.', 'Shoots at the player or at enemies.'],
@@ -170,7 +189,7 @@ window.Blokken = (() => {
     base: ['Komen er te veel vijanden bij, dan is het spel verloren.', 'When too many enemies reach it, the game is lost.'],
     racer: ['Rijdt mee over een route. Zet er punten voor neer.', 'Races along a route. Place points for it.'],
     spikes: ['Kosten een leven als je ze raakt.', 'Cost a life when you touch them.'],
-    start: ['Hier begint de speler. Er is er maar één van.', 'The player begins here. There is only one.'],
+    start: ['Hier begint de speler. Er is er maar één van. Wat je hieraan vastmaakt, beweegt met de speler mee. Aan zodra het spel begint.', 'The player begins here. There is only one. What you attach to it moves along with the player. On as soon as the game begins.'],
     finish: ['Kom hier en je hebt gewonnen. Met een draadje eraan moet er eerst stroom op staan.', 'Get here and you win. With a wire going in, it needs power first.'],
     check: ['Ga je af, dan begin je hier weer. In een race moet je erlangs voordat een ronde telt.', 'When you lose a life you start here again. In a race you have to pass it before a lap counts.'],
     coin: ['Om te pakken. Aan als hij gepakt is.', 'To collect. On when it is taken.'],
@@ -194,6 +213,11 @@ window.Blokken = (() => {
   // Not for the ground, which never changes, and not for what a race counts
   for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner', 'hero', 'press'].includes(type)) && !['start', 'path', 'racer', 'check'].includes(type)) one.ins = { ...one.ins, komt: ['Tevoorschijn', 'Appear'], weg: ['Weghalen', 'Remove'] };
 
+  // 'vast': it moves along with what the wire comes from (Motor.CARRIERS). Not for what moves by itself
+  for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner', 'hero'].includes(type)) && !['start', 'path', 'racer', 'enemy', 'crate', 'ball', 'loose'].includes(type)) one.ins = { ...one.ins, vast: ['Beweegt mee', 'Moves along'] };
+  // A picture of your own
+  for (const [type, one] of Object.entries(BLOCKS)) if (['wall', 'road', 'spawner'].includes(type) || (!one.cell && !one.hidden && !['start', 'path', 'wind'].includes(type))) one.set.pic = pic();
+
   // The settings of the whole game
   const GAME = {
     name: words(['Naam', 'Name']),
@@ -201,7 +225,7 @@ window.Blokken = (() => {
     goal: words(['Wat je moet doen', 'What you have to do']),
     control: choice({ jump: ['Lopen en springen, van opzij', 'Walk and jump, from the side'], walk: ['Vrij lopen, van boven', 'Walk around, from above'], step: ['Stap voor stap, van boven', 'Step by step, from above'], car: ['Autorijden, van boven', 'Drive a car, from above'], mouse: ['Aanwijzen en bouwen', 'Point and build'], aim: ['Niet lopen, alleen slepen, van opzij', 'No walking, only dragging, from the side'] }, ['Besturing', 'Controls']),
     camera: choice({ follow: ['Loopt mee', 'Follows you'], whole: ['Alles in beeld', 'Everything in view'] }, ['Camera', 'Camera']),
-    sky: choice({ day: ['Dag', 'Day'], night: ['Nacht', 'Night'], cave: ['Grot', 'Cave'], grass: ['Gras', 'Grass'], floor: ['Tegels', 'Tiles'], kitchen: ['Keuken', 'Kitchen'] }, ['Achtergrond', 'Background']),
+    sky: choice({ day: ['Dag', 'Day'], night: ['Nacht', 'Night'], cave: ['Grot', 'Cave'], grass: ['Gras', 'Grass'], floor: ['Tegels', 'Tiles'], kitchen: ['Keuken', 'Kitchen'], sunset: ['Zonsondergang', 'Sunset'], snow: ['Sneeuw', 'Snow'], desert: ['Woestijn', 'Desert'], space: ['Ruimte', 'Space'], sea: ['Onder water', 'Under water'] }, ['Achtergrond', 'Background']),
     gravity: num(1, 0.1, 3, ['Zwaartekracht', 'Gravity']),
     dark: num(0, 0, 20, ['Hoe ver je ziet in het donker (0 = licht)', 'How far you see in the dark (0 = light)']),
     lives: num(3, 0, 99, ['Levens (0 = oneindig)', 'Lives (0 = endless)']),
@@ -218,6 +242,7 @@ window.Blokken = (() => {
   function cleanValue({ kind, standard, min, max, options, long }, value) {
     if (kind === 'number') return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : standard;
     if (kind === 'song') return Number.isInteger(value) && value >= -1 && value < 10000 ? value : standard;
+    if (kind === 'pic') return Number.isInteger(value) && value >= 0 && value < 10000 ? value : standard;
     if (kind === 'yes') return typeof value === 'boolean' ? value : standard;
     if (kind === 'choice') return typeof value === 'string' && Object.hasOwn(options, value) ? value : standard;
     if (kind === 'colour') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : standard;
@@ -232,11 +257,12 @@ window.Blokken = (() => {
   // UPGRADES: what has to change in a game of that number to get to the next one. Nothing, when there is only more: what a file does
   // not have gets its standard value. So never change a standard without a line here. Never remove a line: an old file goes through all of them.
   // Test it with scripts/oude-spellen/controleer.mjs
-  const VERSION = 4;
+  const VERSION = 5;
   const UPGRADES = {
     1: (old) => old, // 2 has more: the block "Do something to the player", and music and sounds
     2: (old) => old, // 3 has more: the block for a key, and shooting
     3: (old) => old, // 4 has more: the ball you drag, loose blocks, and a game where you do not walk
+    4: (old) => old, // 5 has more: pictures of your own, decoration, numbers, things that move along, and friends
   };
   // For everything that was kept: a file, or a game in this browser. After this it is a game of now
   function read(input) {
@@ -255,6 +281,7 @@ window.Blokken = (() => {
     game.h = Math.min(Math.round(game.h), Math.floor(MAX.cells / game.w));
     game.lives = Math.round(game.lives);
     game.songs = Muziek.clean(input.songs);
+    game.pics = Plaatjes.clean(input.pics);
     game.blocks = [];
     const ids = new Map();
     for (const one of (Array.isArray(input.blocks) ? input.blocks : []).slice(0, MAX.blocks)) {

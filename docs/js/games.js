@@ -35,7 +35,21 @@ function showCurrent(number) {
     // A click on the buttons of another machine brings it to the middle
     machine.querySelector('.machine-controls').inert = i !== number;
   });
+  showName(links[number]);
 }
+
+// On a big screen the list scrolls by itself: keep the name of the machine in the middle in sight, with one more around it
+function showName(link) {
+  if (list.scrollHeight <= list.clientHeight) return;
+  const room = link.offsetHeight * 1.5;
+  const top = Math.min(link.offsetTop - room, Math.max(list.scrollTop, link.offsetTop + link.offsetHeight + room - list.clientHeight));
+  list.scrollTo({ top, behavior: isCalm.matches ? 'instant' : 'smooth' });
+}
+function fadeList() {
+  list.style.setProperty('--above', `${Math.min(48, list.scrollTop)}px`);
+  list.style.setProperty('--below', `${Math.min(48, Math.max(0, list.scrollHeight - list.clientHeight - list.scrollTop))}px`);
+}
+list.addEventListener('scroll', fadeList, { passive: true });
 
 function update() {
   let place = row.scrollLeft / step();
@@ -175,6 +189,7 @@ arcade.addEventListener('wheel', (event) => {
   const page = document.documentElement;
   const isSideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
   if (event.ctrlKey || (!isSideways && page.scrollHeight > page.clientHeight)) return;
+  if (!isSideways && list.contains(event.target) && list.scrollHeight > list.clientHeight) return; // the list itself scrolls
   event.preventDefault();
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   // A touchpad sends many small steps, the row follows them. A mouse sends one big step for every click of the wheel
@@ -226,6 +241,7 @@ function choose(kind) {
   current = undefined;
   delete row.dataset.direction;
   arrive(Math.max(0, machines.indexOf(before)));
+  fadeList();
 }
 for (const button of kinds) button.addEventListener('click', () => choose(button.dataset.kind));
 
@@ -254,7 +270,10 @@ window.addEventListener('load', () => {
 });
 
 // Another size of the screen, or other names in the list
-const sizes = new ResizeObserver(() => arrive(goal ?? current));
+const sizes = new ResizeObserver(() => {
+  arrive(goal ?? current);
+  fadeList();
+});
 for (const element of [row, ...everything.map((one) => one.link)]) sizes.observe(element);
 
 // "What is this?": screenshots you can swipe. They change by themselves until you touch something

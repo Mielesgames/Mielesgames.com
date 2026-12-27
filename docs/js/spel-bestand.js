@@ -17,8 +17,8 @@ window.SpelBestand = (() => {
 
   const MAX_LOOSE = 5e5;
   async function pack(input, isToKeep = false) {
-    const { wires, blocks, songs, ...settings } = Blokken.clean(input);
-    const content = new TextEncoder().encode(JSON.stringify({ ...settings, wires, blocks, songs })); // the end breaks off first: that is the least needed
+    const { wires, blocks, songs, pics, ...settings } = Blokken.clean(input);
+    const content = new TextEncoder().encode(JSON.stringify({ ...settings, wires, blocks, songs, pics })); // the end breaks off first: that is the least needed
     const isSmall = typeof CompressionStream === 'function' && !(isToKeep && content.length < MAX_LOOSE);
     const rest = isSmall ? await through(content, new CompressionStream('deflate-raw')) : content;
     const file = new Uint8Array(HEAD + rest.length);

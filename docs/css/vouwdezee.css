@@ -213,7 +213,7 @@ body {
 }
 
 .name p {
-    max-width: 21em;
+    max-width: 34em;
     font-size: 20px;
     line-height: 1.25;
     text-shadow: 0 2px 0 var(--ink);

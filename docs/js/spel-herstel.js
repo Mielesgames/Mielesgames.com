@@ -133,7 +133,7 @@ window.SpelHerstel = (() => {
   function pick(text) {
     const starts = [...text.matchAll(/\{"id":/g)].map(({ index }) => index);
     const top = pairs(text.slice(0, starts[0] ?? text.length)); // before the first block or song
-    const game = { version: top.version, songs: [], blocks: [], wires: [] };
+    const game = { version: top.version, songs: [], pics: [], blocks: [], wires: [] };
     for (const key of Object.keys(Blokken.GAME)) if (Object.hasOwn(top, key)) game[key] = top[key];
     let lost = 0;
     starts.forEach((start, i) => {
@@ -142,6 +142,7 @@ window.SpelHerstel = (() => {
       const one = good || pairs(piece);
       if (Object.hasOwn(Blokken.BLOCKS, one.type) && [one.id, one.x, one.y].every(Number.isInteger)) game.blocks.push(one);
       else if (good && ['music', 'effect'].includes(one.kind)) game.songs.push(one);
+      else if (good && Array.isArray(one.frames)) game.pics.push(one);
       else { lost += 1; return; }
       if (!good) lost += 1; // a part of it
     });

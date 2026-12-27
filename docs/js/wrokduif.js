@@ -48,6 +48,7 @@
 
   const INK = '#33203f';
   const PLUM = '#8c2350';
+  const PINK = '#ff4f93'; // the circle around everything that you can tap
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // What Gerda has against it, worse every time. moves: it walks around, and so does the ring
@@ -150,8 +151,9 @@
   };
 
   const TEXT = {
-    hint: ['Tik iets aan. Gerda vliegt er recht vandaan.', 'Tap something. Gerda flies straight away from it.'],
-    first: ['Zo stuur je: tik iets aan <b>achter</b> haar, aan de andere kant dan het huis met de pijl.', 'This is how you steer: tap something <b>behind</b> her, opposite the house with the arrow.'],
+    hint: ['Breng de brief naar het huis met de <b>pijl</b>. Tik iets in een <b class="pink">roze cirkel</b> aan, dan vliegt Gerda er recht vandaan.', 'Take the letter to the house with the <b>arrow</b>. Tap something in a <b class="pink">pink circle</b>, and Gerda flies straight away from it.'],
+    miss: ['Dat boeit me niet. Tik iets in een roze cirkel aan.', 'I do not care about that. Tap something in a pink circle.'],
+    first: ['Zo stuur je: tik een roze cirkel <b>achter</b> haar aan, aan de andere kant dan het huis met de pijl.', 'This is how you steer: tap a pink circle <b>behind</b> her, opposite the house with the arrow.'],
     keys: ['Toetsen: ← → kiest iets, spatie beledigt.', 'Keys: ← → picks something, space offends.'],
     full: ['Bozer kan niet.', 'I cannot get any angrier.'],
     refuse: ['Daar? Naast HEM? Nee.', 'There? Next to HIM? No.'],
@@ -319,7 +321,7 @@
     town = {
       houses, things, bread: null, letter: null, goal: null,
       gerda: { ...spot, angle: -0.4, tilt: 0, side: 1, puff: 0, isFree: 0 },
-      day: DAY.start, isWaiting: true, letters: 0, stamps: 0, offences: 0, taps: 0, told: [], news: [], evens: 0, evenAt: 0,
+      day: DAY.start, isWaiting: true, letters: 0, stamps: 0, offences: 0, taps: 0, told: [], news: [], evens: 0, evenAt: 0, show: 0,
       nextBread: BREAD.every, nextHail: 6, hail: 0, edgeSaid: 0, tick: 0, stop: 0, shake: 0,
       captions: [], pops: [], bits: [],
     };
@@ -553,6 +555,7 @@
     }
     for (const house of town.houses) house.glad = Math.max(0, house.glad - dt);
     town.shake = Math.max(0, town.shake - dt);
+    town.show = Math.max(0, town.show - dt);
     gerda.puff = Math.max(0, gerda.puff - dt * 1.6);
     gerda.isFree = Math.max(0, gerda.isFree - dt);
     moveThings(dt);
@@ -674,8 +677,15 @@
       town.gerda.puff = 1;
       bits(town.gerda.x, town.gerda.y, 5, FEATHERS);
       play('coo');
-    } else if (house && !(aim && far(aim, point) < far(house, point))) caption(PEOPLE[house.id].quip, house);
-    else if (aim) offend(aim);
+    } else if (house && !(aim && far(aim, point) < far(house, point))) {
+      caption(PEOPLE[house.id].quip, house);
+      town.show = 1.5; // a house does nothing: these do
+    } else if (aim) offend(aim);
+    else {
+      caption(TEXT.miss, point);
+      town.show = 1.5;
+      play('full');
+    }
     aim = null; // a mouse points at it again when it moves
   });
   canvas.addEventListener('pointercancel', () => { isDown = false; aim = null; });
@@ -1198,6 +1208,22 @@
     c.restore();
   }
 
+  // Everything that you can tap stands in a pink circle, a house or a tree never does. Grey: she cannot get any angrier.
+  // They grow and shrink before the first tap, and after a tap that hit nothing
+  function drawSpot(thing, isLine = false) {
+    const isFull = thing.level >= RINGS.length - 1;
+    const isShown = town.show > 0 || (town.isWaiting && !demo);
+    const r = 39 + (isShown && !isFull ? (isCalm ? 4 : 3 + Math.sin(clock * 7) * 4) : 0);
+    if (!isLine) ball(thing.x, thing.y, r, isFull ? '#d9d5de99' : '#ffe3eecc', r, 0);
+    for (const [width, color] of [[8, 'white'], [4.5, isFull ? '#8a8494' : PINK]]) {
+      c.beginPath();
+      c.arc(thing.x, thing.y, r, 0, Math.PI * 2);
+      c.lineWidth = width;
+      c.strokeStyle = color;
+      c.stroke();
+    }
+  }
+
   // One scribble around everything she is angry with
   function drawRing(thing) {
     if (thing.ring < 6) return;
@@ -1382,6 +1408,7 @@
     c.lineJoin = 'round';
 
     for (const thing of town.things) drawRing(thing);
+    for (const thing of town.things) drawSpot(thing);
     if (town.goal) {
       const wave = isCalm ? 0.5 : (clock * 0.8) % 1;
       c.beginPath();
@@ -1404,6 +1431,10 @@
       c.fillStyle = `rgb(${mix(0)}, ${mix(1)}, ${mix(2)})`;
       c.fillRect(-20, -20, W + 40, H + 40);
       c.globalCompositeOperation = 'source-over';
+      // The pink stays pink at night, because that is what the text says
+      c.globalAlpha = Math.min(1, dark * 1.5) * 0.85;
+      for (const thing of town.things) if (thing.level < RINGS.length - 1) drawSpot(thing, true);
+      c.globalAlpha = 1;
       if (dark > 0.45) for (const house of town.houses) ball(house.x - 11, house.y, 26, 'rgba(255, 223, 112, .16)', 26, 0);
     }
     if (town.goal) drawHouse(town.goal, dark);

@@ -558,6 +558,7 @@
     for (const p of g.seenBy) if (!before.includes(p) || p.sigh <= 0) {
       if (!before.includes(p)) g.sighs += FIRST_SIGH;
       g.stats.sighs += 1;
+      if (g.day === 1 && g.stats.sighs === 1) tell(g, ['Gezien! De tijd staat stil en ze zuchten. Is de balk vol, dan is het afgelopen.', 'Seen! Time stands still, and they sigh. When the bar is full, it is over.'], 6);
       g.isClean = false;
       g.clean = 0;
       sighFrom(g, p);

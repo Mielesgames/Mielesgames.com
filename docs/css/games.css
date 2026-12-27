@@ -100,6 +100,21 @@
     background: url("../assets/Icons/menu-pointer.svg") 0 50% no-repeat;
 }
 
+/* Next to the machines the list scrolls by itself, so more games never make the page and the machines longer. It is as high as
+   the screen allows, at least as high as the machines and at most 17 names */
+@media (min-width: 1150.02px) {
+    .game-list {
+        align-self: start;
+        max-height: clamp(490px, 100vh - 420px, 824px);
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #5b4790 transparent;
+        /* games.js: the names fade where there are more of them */
+        mask-image: linear-gradient(transparent, #000 var(--above, 0px) calc(100% - var(--below, 0px)), transparent);
+    }
+}
+
 /* The row of machines. The one in the middle is big, the others stand further back */
 .machines {
     --view: calc(100cqw - 370px);

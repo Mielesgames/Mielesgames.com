@@ -85,6 +85,77 @@ body {
     display: none;
 }
 
+/* The first ride: the lift waits until you did it */
+.lesson {
+    position: absolute;
+    z-index: 2;
+    bottom: 12px;
+    left: 12px;
+    display: grid;
+    gap: 12px;
+    box-sizing: border-box;
+    width: calc(var(--side) - 24px);
+    max-width: 440px;
+    padding: 16px;
+    border: 4px solid var(--ink);
+    border-radius: 16px;
+    background: var(--paper);
+    font-size: clamp(17px, 1.7vw, 23px);
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.lesson[hidden],
+.talk[hidden],
+.lift:not([data-screen="play"]) .lesson {
+    display: none;
+}
+
+.lesson b,
+#title .motto b {
+    font-weight: 800;
+}
+
+.lesson b {
+    color: #b3262f;
+}
+
+.lesson div,
+.links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+}
+
+.links {
+    justify-content: center;
+}
+
+.lesson .pixel-button {
+    flex: 1 1 auto;
+}
+
+button.back {
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.is-tall .lesson {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    gap: 8px;
+    width: auto;
+    max-width: none;
+    padding: 12px;
+    font-size: 17px;
+}
+
 .talk {
     position: absolute;
     bottom: 12px;
@@ -417,6 +488,10 @@ body {
     height: 320px;
 }
 
+#over::before {
+    height: min(560px, calc(100% - 16px));
+}
+
 .notice > * {
     max-width: min(490px, calc(100% - 40px));
     text-align: center;
@@ -438,6 +513,10 @@ body {
     font-size: 54px;
     font-weight: 800;
     line-height: 1;
+}
+
+#tip {
+    font-weight: 700;
 }
 
 #stats {
@@ -468,7 +547,46 @@ body {
 
 @media (max-height: 480px) {
     #title .motto {
+        font-size: 13px;
+        line-height: 1.15;
+    }
+
+    #title {
+        gap: 4px;
+    }
+
+    #title h1 {
+        font-size: 28px;
+    }
+
+    .rules {
+        font-size: 13px;
+    }
+
+    .rules svg {
+        width: 20px;
+    }
+
+    #record,
+    #verdict {
         display: none;
+    }
+
+    .links { /* the Miebux are in the corner on the left */
+        justify-content: flex-end;
+        font-size: 13px;
+    }
+
+    .links .back {
+        padding-inline: 0;
+        font-size: inherit;
+    }
+
+    .lesson {
+        gap: 6px;
+        padding: 10px;
+        font-size: 14px;
+        line-height: 1.2;
     }
 
     .notice {
