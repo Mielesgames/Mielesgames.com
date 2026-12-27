@@ -12,6 +12,8 @@
 //
 // On a touchscreen there are buttons. There are ten coins in the whole world of js/wereld.js. With all ten you can buy a
 // biscuit at the bakery, with a key in it. That one fits door 99, and you come out of door 101.
+// After that somebody giggles behind door 100: knock three times, js/honderd.js. The coins he has are kept in this browser (key
+// 'muntjes'), until he buys the biscuit. With the key there are no coins any more.
 window.Speler = function ({ home, road, door, walkers, add, say, size, begin, clamp, pick, shake }) {
   const { both, unlock, toast } = window.Eggs;
   const frame = document.querySelector('.world-frame');
@@ -106,16 +108,16 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   let trip = null; // through a door: { to, time }
   const lines = []; // what he says after this, one by one
   // The buildings with a room behind the door. How far the door is in the picture, as in js/home.js
-  const DOORS = { bakery: 0.77, garage: 0.88, barn: 0.5, ship: 0.5, wc: 0.5 };
+  const DOORS = { bakery: 0.77, garage: 0.88, barn: 0.5, ship: 0.5, wc: 0.5, 'door-100': 0.5 };
   const toilet = () => window.Hokje?.now; // js/hokje.js: no room of js/binnen.js, and somebody can be in there
-  const ROOM = { ship: 'dek' }; // the room of js/zee.js. The others have the name of the building
+  const ROOM = { ship: 'dek', 'door-100': 'honderd' }; // the rooms of js/zee.js and js/honderd.js. The others have the name of the building
   let room = null; // where he is inside: { art, deep, inside }
   const invited = new Set();
   const greeted = new WeakSet();
   const dared = new WeakSet(); // he said that he wants to fight with him
   const isShut = (art) => Boolean(window.Dagdeel?.isShut(art)); // js/dagdeel.js: not at night
   const entrance = () => Object.keys(DOORS).find((art) => {
-    if (isShut(art)) return false;
+    if (isShut(art) || (art === 'door-100' && !isFound)) return false;
     const box = document.querySelector(`.thing[data-art="${art}"]`)?.getBoundingClientRect();
     return box && (art === 'wc' ? toilet() : window.Binnen?.isRoom(ROOM[art] || art)) && Math.abs(box.left + box.width * DOORS[art] - road.getBoundingClientRect().left - player.x) < 60;
   });
@@ -131,7 +133,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     if (!player && document.querySelector('.world.is-locked')) return window.Wereld.notice();
     const isStreet = place === 'straat';
     const isJail = place === 'bureau' || place === 'cel'; // no building on the street
-    const art = isStreet || isJail ? null : place in DOORS ? place : 'ship';
+    const art = isStreet || isJail ? null : place in DOORS ? place : place === 'honderd' ? 'door-100' : 'ship';
     const doorOf = () => {
       const box = document.querySelector(`.thing[data-art="${art}"]`).getBoundingClientRect();
       return box.left + box.width * DOORS[art] - road.getBoundingClientRect().left;
@@ -204,12 +206,44 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     return (box.left + box.right) / 2 - road.getBoundingClientRect().left;
   };
   // True: something happened, so the thing itself says nothing
+  const { read, write, has } = window.Eggs;
+  let isFound = read('deur100', false) === true; // the one behind door 100 opened it
+  let knocks = 0;
+  const COUNTER = [
+    (n) => [`Eén koekje kost tien muntjes. Ik heb er ${n}. Ze liggen buiten op straat.`, `One biscuit costs ten coins. I have ${n}. They are outside, on the street.`],
+    (n) => [`Nog ${10 - n} te gaan. Sommige muntjes hangen hoog: springen!`, `${10 - n} to go. Some coins hang high up: jump!`],
+  ];
+  let asked = 0;
+  // Door 100: he knocks, and somebody in there answers
+  const ANSWERS = [['Sssst! Ik ben er niet!', 'Shhhh! I am not here!'], ['Ben je al klaar met tellen? Je was bij 99!', 'Have you finished counting? You were at 99!']];
+  function knock() {
+    const el = document.querySelector('.thing[data-art="door-100"]');
+    el.classList.remove('does-shake');
+    void el.offsetWidth; // so it starts again
+    el.classList.add('does-shake');
+    if (knocks < ANSWERS.length) return window.Wereld.words(el, ANSWERS[knocks++]);
+    isFound = true;
+    write('deur100', true);
+    player.talk = 0;
+    say(player, ['HONDERD! Wie niet weg is, is gezien!', 'A HUNDRED! Ready or not, here I come!'], 1.6);
+    const w = player;
+    setTimeout(() => { if (player === w && !room) goIn('door-100'); }, 1500);
+  }
   function quest(art) {
+    if (art === 'door-100' && !isFound && has('deur99')) {
+      knock();
+      return true;
+    }
+    if (art === 'bakery' && room && !isRich && asked++ % 2 === 0) { // the counter says what it wants
+      lines.push(hasKey ? ['Ik heb mijn koekje al gehad. Er zat een sleutel in. Van deur 99, helemaal rechts op straat.', 'I already had my biscuit. There was a key in it. For door 99, all the way on the right of the street.'] : COUNTER[(asked >> 1) % 2](COINS.length - coins.length));
+      return true;
+    }
     if (art === 'bakery' && isRich && !hasKey && !isShut(art)) {
       isRich = false;
+      write('muntjes', []);
       hasKey = true;
       try { localStorage.setItem(KEY, '1'); } catch { /* no storage */ }
-      lines.push(['Eén koekje, alstublieft. Tien muntjes?!', 'One biscuit, please. Ten coins?!'], ['*krak* AU. Er zit iets hards in.', '*crack* OW. There is something hard in it.'], ['Een sleutel! Er staat 99 op.', 'A key! It says 99.']);
+      lines.push(['Eén koekje, alstublieft. Tien muntjes?!', 'One biscuit, please. Ten coins?!'], ['*krak* AU. Er zit iets hards in.', '*crack* OW. There is something hard in it.'], ['Een sleutel! Er staat 99 op.', 'A key! It says 99.'], ['Rechts, voorbij de garage, stonden toch deuren met nummers?', 'Were there not doors with numbers on the right, past the garage?']);
       panel.querySelector('b').textContent = 0;
       showKey();
       return true;
@@ -233,7 +267,9 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     el.innerHTML = `<b>${count}</b> ${both(['in mijn zakken, niet van mij', 'in my pockets, not mine'])}`;
   }
   function showKey() {
-    if (hasKey) panel.querySelector('p').insertAdjacentHTML('beforeend', ' <span class="player-key" role="img" aria-label="🗝️"></span>');
+    if (!hasKey) return;
+    panel.querySelector('.player-coins').hidden = true; // he does not need them any more
+    panel.querySelector('p').insertAdjacentHTML('beforeend', `<span class="player-key" aria-hidden="true"></span> ${both(['Sleutel van deur 99', 'Key to door 99'])}`);
   }
 
   const letGo = () => Object.assign(keys, { left: false, right: false, jump: false, down: false });
@@ -265,6 +301,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     const enemy = player.lift === 0 && foeNear();
     if (enemy) return void window.Vecht(enemy);
     if (lostProperty()?.use(player)) return;
+    const numbered = atNumber();
+    if (numbered && quest(numbered)) return; // before anybody who happens to walk past
     const gate = door.getBoundingClientRect();
     const here = road.getBoundingClientRect().left + player.x;
     const isAtGate = here > gate.left && here < gate.right;
@@ -298,7 +336,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     panel = document.createElement('div');
     panel.className = 'player-panel';
     panel.innerHTML = `
-      <p><img src="/assets/Home/coin.png" alt="" width="24" height="24"> <b>0</b> / ${COINS.length}</p>
+      <p><span class="player-coins"><img src="/assets/Home/coin.png" alt="" width="24" height="24"> <b>0</b> / ${COINS.length}</span></p>
       <button type="button" class="player-stop">${both(['Stop', 'Stop'])}</button>
       <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen. Omlaag: bukken. E: gebruiken.', 'Arrows: walk. Space: jump. Down: duck. E: use.'])}</p>
       <div class="player-pad">
@@ -345,7 +383,13 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   let coins = [];
   function layCoins() {
     const { left, right } = window.Wereld?.edges() || { left: 0, right: home.clientWidth };
-    coins = COINS.map(([part, up]) => {
+    if (hasKey) return;
+    const kept = read('muntjes', []);
+    const got = Array.isArray(kept) ? kept : [];
+    isRich = COINS.every((_, i) => got.includes(i));
+    panel.querySelector('b').textContent = COINS.filter((_, i) => got.includes(i)).length;
+    coins = COINS.map(([part, up], i) => {
+      if (got.includes(i)) return null;
       const el = document.createElement('img');
       el.className = 'player-coin';
       el.src = '/assets/Home/coin.png';
@@ -353,8 +397,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       const x = left + (right - left) * part;
       el.style.transform = `translate(${x}px, ${-up}px)`;
       road.append(el);
-      return { el, x, up };
-    });
+      return { el, x, up, i };
+    }).filter(Boolean);
   }
   function collect(w) {
     for (const coin of [...coins]) {
@@ -365,9 +409,11 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       coins.splice(coins.indexOf(coin), 1);
       const count = COINS.length - coins.length;
       panel.querySelector('b').textContent = count;
+      write('muntjes', COINS.map((_, i) => i).filter((i) => !coins.some((one) => one.i === i)));
+      if (count === 1) say(w, ['Een muntje! In de koekjeswinkel kost een koekje er tien.', 'A coin! At the biscuit shop a biscuit costs ten.'], 3);
       if (coins.length) continue;
       isRich = true;
-      say(w, hasKey ? ['Alle muntjes! Waar is de gleuf?', 'All the coins! Where is the slot?'] : ['Alle muntjes! Wie verkoopt hier iets lekkers?', 'All the coins! Who sells something nice here?'], 4);
+      say(w, ['Alle tien! Nu naar de koekjeswinkel, rechts op straat. Naar de toonbank!', 'All ten! Now to the biscuit shop, on the right of the street. To the counter!'], 4);
       if (!unlock('muntjes')) toast('🪙', '10 / 10', both(['Er is nog steeds geen gleuf.', 'There is still no slot.']));
     }
   }
@@ -393,6 +439,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     const key = isTouch ? '✋' : 'Q';
     say(player, poster.isPlayer ? [`Dat ben IK! Druk op ${key}: eraf ermee.`, `That is ME! Press ${key}: off it comes.`] : [`Een opsporingsposter. Druk op ${key} om hem eraf te scheuren.`, `A wanted poster. Press ${key} to tear it off.`], 2.8);
   }
+  // A door with a number that he can do something with now
+  const atNumber = () => (hasKey ? ['door-99', 'door-101', ...(!isFound && has('deur99') ? ['door-100'] : [])] : []).find((art) => Math.abs(middleOf(art) - player.x) < 50);
   function* playing(w) {
     const low = window.Bukken();
     let speed = 0; // up
@@ -424,6 +472,11 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
         dared.add(enemy);
         say(w, enemy.kind === 'toaf' ? ['Shadow Toaf! Vechten? Druk op E!', 'Shadow Toaf! A fight? Press E!'] : ['Een dief! Ik houd hem tegen! Druk op E!', 'A thief! I will stop him! Press E!'], 2.4);
       }
+      const numbered = w.lift === 0 && w.talk <= 0 && !trip && atNumber();
+      if (numbered && !invited.has(numbered)) {
+        invited.add(numbered);
+        say(w, numbered === 'door-100' ? ['Ik hoor gegiechel. Aankloppen? Druk op E.', 'I hear giggling. Shall I knock? Press E.'] : ['Mijn sleutel past hier! Druk op E.', 'My key fits here! Press E.'], 2.6);
+      }
       const art = w.lift === 0 && w.talk <= 0 && entrance();
       if (art && !invited.has(art)) {
         invited.add(art);
@@ -445,6 +498,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
           lines.push(trip.to === 'door-101' ? ['Deur 99 gaat naar... deur 101. Logisch.', 'Door 99 goes to... door 101. Makes sense.'] : ['En terug. Honderd slaan we over.', 'And back. We skip a hundred.']);
           trip = null;
           unlock('deur99');
+          if (!isFound) lines.push(['Wacht. Hoorde ik gegiechel? Achter deur 100?', 'Wait. Did I hear giggling? Behind door 100?'], ['Eens aankloppen. Een paar keer.', 'Let me knock. A few times.']);
         }
         camera += (w.x - camera) * Math.min(1, dt * 7);
         window.Wereld?.look(camera);
@@ -517,6 +571,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       document.addEventListener('visibilitychange', hidden);
       say(w, boss ? ['Ik ben de baas. Voor even.', 'I am the boss. For a while.'] : ['Wacht. Ik kan mezelf besturen?', 'Wait. I can control myself?'], 2.6);
       unlock('speler');
+      if (hasKey && !has('deur99')) lines.push(['Ik heb nog een sleutel op zak. Er staat 99 op.', 'I still have a key in my pocket. It says 99.'], ['Deur 99 staat helemaal rechts op straat.', 'Door 99 is all the way on the right of the street.']);
       if (!boss) map?.found('straat');
     } catch {
       boss?.done();

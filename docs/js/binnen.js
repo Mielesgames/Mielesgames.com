@@ -3,6 +3,7 @@
 //
 // To add something to a room: a line in things. at: where, 0 is left and 1 is right. wide: in pixels on a big screen. up: above
 // the floor. bounce: you can jump on it, so many pixels high. does: what happens when you use it, or only lines.
+// isFirst: E is for this thing, also when somebody stands next to it.
 // What hangs on the walls is in js/inrichting.js. isBehind: only to look at. isGrab: you get it when you touch it (worth: how many Miebux, got(): and then). when(): is it there? A name can be a function.
 //
 // Who else is in there, and the officer: js/bezoek.js.
@@ -42,7 +43,7 @@ window.Binnen = (function () {
       things: [
         { art: 'schap', at: 0.45, wide: 230, up: 190, name: ['Schap', 'Shelf'], lines: [['Alleen om naar te kijken. Staat erbij.', 'For looking only. It says so.'], ['De roze taart kijkt terug.', 'The pink cake is looking back.']] },
         { art: 'oven', at: 0.3, wide: 165, name: ['Oven', 'Oven'], does: 'shake', lines: [['Nog drie minuten. Al sinds dinsdag.', 'Three more minutes. Since Tuesday.'], ['Heet. Dat had ik kunnen weten.', 'Hot. I could have known.'], ['Er zit een koekje in. Het zwaait.', 'There is a biscuit in it. It is waving.']] },
-        { art: 'toonbank', at: 0.62, wide: 260, name: ['Toonbank', 'Counter'], does: 'buy', lines: [['*ting*', '*ding*'], ['Er ligt een briefje: "Ben zo terug. Of niet. Gerit."', 'There is a note: "Back soon. Or not. Gerit."'], ['*ting ting ting*', '*ding ding ding*'], ['Achterop staat: "Ik hoorde je wel."', 'On the back it says: "I did hear you."']] },
+        { art: 'toonbank', at: 0.62, wide: 260, isFirst: true, name: ['Koekje kopen (10 munten)', 'Buy a biscuit (10 coins)'], does: 'buy', lines: [['*ting*', '*ding*'], ['Er ligt een briefje: "Zelfbediening. Tien munten in het blik. Gerit."', 'There is a note: "Self-service. Ten coins in the tin. Gerit."'], ['*ting ting ting*', '*ding ding ding*'], ['Achterop staat: "Ik hoorde je wel."', 'On the back it says: "I did hear you."']] },
         { art: 'kruimels', at: 0.88, wide: 115, name: ['Gratis kruimels', 'Free crumbs'], does: 'eat', lines: [['Kruimels zijn gratis!', 'Crumbs are free!'], ['Nog eentje. Voor onderweg.', 'One more. For the road.'], ['Dit was geen kruimel. Dit was een koekje.', 'That was not a crumb. That was a biscuit.'], ['Ik heb de winkel leeggegeten. Sorry, Gerit.', 'I ate the whole shop. Sorry, Gerit.']] },
       ],
     },
@@ -229,6 +230,7 @@ window.Binnen = (function () {
     function use() {
       if (isClimbing) { climb = -1; return; }
       if (isAtLadder()) return void touch(ladder); // or a chicken keeps him down
+      if (near()?.isFirst) return void touch(near());
       if (guests?.talk()) return;
       const chicken = !isUp() && chickens.find((one) => Math.abs(one.x - me.x) < 60 * zoom);
       if (chicken) return say(chicken, BAWK[Math.floor(Math.random() * BAWK.length)], 1.6);
@@ -353,7 +355,7 @@ window.Binnen = (function () {
       rise += (Math.max(0, FLOOR + stand + 262 * unit + 84 - frame.clientHeight) - rise) * Math.min(1, dt * 7);
       place.style.transform = `translate(${camera.toFixed(1)}px, ${rise.toFixed(1)}px)`;
       follow();
-      const person = !isAtLadder() && guests?.near();
+      const person = !isAtLadder() && !near()?.isFirst && guests?.near();
       const here = isClimbing || me.lift !== floorAt(me.x, me.lift) || me.isHeld ? null : person ? { x: person.x, name: person.name || ['Praten', 'Talk'] } : near();
       const label = here ? both(value(here.name)) : '';
       const isLoot = Boolean(here && fingers?.canTake(kind, here));

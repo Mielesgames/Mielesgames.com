@@ -91,6 +91,7 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Scheet | vogeltje, groen wolkje | `scheet.js, straat.css` | Homepage |
 | [ ] | Slaap | deken | `slaap.js` | Homepage, 's nachts |
 | [ ] | Politiebureau en cel | balie, bak, donuts, krukje, celdeur, bed, poster van een strand, gat, lepel, emmer, streepjes op de muur | `vingers.js` | Als speler, na het pikken |
+| [ ] | Achter deur 100 | kledingkast, plant, speelkist, doos, bordje "nog een keer", streepjes op de muur | `honderd.js` | Als speler, na deur 99 drie keer aankloppen |
 | [ ] | Kat van Pejoe | kat in vier kleuren, telefoon, foto | `pejoe.js` | Homepage |
 | [ ] | Vlogger | camera, microfoon aan een hengel, mobiel | `vlogger.js` | Homepage |
 | [ ] | Op wielen | fiets, skeeler, skateboard, eenwieler, skippybal, winkelwagen | `wielen.js` | Homepage |

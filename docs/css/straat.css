@@ -432,8 +432,18 @@
 .player-key {
     width: 28px;
     height: 14px;
-    margin-left: 8px;
+    margin-right: 2px;
     background: url("../assets/Home/key.svg") center / contain no-repeat;
+}
+
+.player-coins {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.player-coins[hidden] {
+    display: none;
 }
 
 .player-panel .player-help {
@@ -444,6 +454,10 @@
 /* js/vingers.js. Next to the coins and the key */
 .player-panel .player-bag {
     left: 224px;
+}
+
+.player-panel:has(.player-key) .player-bag {
+    left: 316px;
 }
 
 @media (max-width: 700px), (pointer: coarse) {
@@ -1728,6 +1742,14 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-schemer {
     --plint: #35508f;
     --plint-licht: #4465ad;
     --vloer: #7f88a3;
+}
+
+.binnen-honderd {
+    --muur: #4d3b78;
+    --streep: #56438a;
+    --plint: #2c1d50;
+    --plint-licht: #3d2a68;
+    --vloer: #7a5a86;
 }
 
 .binnen-cel {
