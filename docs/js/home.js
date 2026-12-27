@@ -382,6 +382,7 @@ sans.addEventListener('click', () => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     requestAnimationFrame(frame); // first, so one mistake in an act does not stop the whole street
+    if (window.Vecht?.isOn) return; // js/gevecht.js: everybody waits
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i];
       // Out of sight he stands still, and that costs nothing. Back in sight within two seconds: then he has walked on

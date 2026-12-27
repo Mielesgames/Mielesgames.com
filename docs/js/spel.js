@@ -64,7 +64,7 @@
   }
   const tune = (...notes) => notes.forEach((note, i) => beep(note, note, 0.13, { wait: i * 0.09 }));
   const SOUNDS = {
-    jump: () => beep(300, 620, 0.12), spring: () => beep(200, 900, 0.22), coin: () => tune(988, 1319), hurt: () => beep(400, 90, 0.3, { shape: 'sawtooth' }),
+    jump: () => beep(300, 620, 0.12), spring: () => beep(200, 900, 0.22), slide: () => beep(420, 140, 0.24, { shape: 'sine', loud: 0.05 }), coin: () => tune(988, 1319), hurt: () => beep(400, 90, 0.3, { shape: 'sawtooth' }),
     key: () => tune(660, 880, 1100), unlock: () => tune(440, 660), door: () => beep(160, 110, 0.2), button: () => beep(700, 500, 0.06), portal: () => beep(900, 300, 0.15, { shape: 'sine', loud: 0.08 }),
     check: () => tune(523, 784), heart: () => tune(660, 990, 1320), gone: () => beep(500, 120, 0.14), hit: () => beep(240, 180, 0.04, { loud: 0.025 }), shoot: () => beep(900, 500, 0.05, { loud: 0.018 }),
     boom: () => beep(140, 40, 0.3, { shape: 'sawtooth', loud: 0.07 }), build: () => tune(330, 494), bite: () => beep(300, 100, 0.25, { shape: 'sawtooth', loud: 0.07 }), push: () => beep(120, 90, 0.09), undo: () => beep(400, 300, 0.06),
@@ -117,7 +117,7 @@
     if (kind === 'coin') sparks.push({ x, y: y - 0.4, dx: 0, dy: -1.2, life: 1, text: `+${many}`, color: '#ffd84a', size: 20 });
     if (kind === 'poor') sparks.push({ x, y: y - 0.7, dx: 0, dy: -0.8, life: 1, text: SpelBeeld.say(['Te weinig munten', 'Not enough coins']), color: '#ff9b9b', size: 18 });
     if (kind === 'boom') sparks.push({ x, y, dx: 0, dy: 0, life: 1, ring: size, color: '#ff9b3d', fast: 2.5 });
-    const burst = { cut: [8, '#fff'], appear: [8, '#fff'], gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], crash: [4, '#ffe58a'], launch: [6, '#fff'], break: [Math.min(26, 8 + 5 * (size || 1)), color] }[kind];
+    const burst = { cut: [8, '#fff'], appear: [8, '#fff'], gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], slide: [7, '#e9dfc8'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], crash: [4, '#ffe58a'], launch: [6, '#fff'], break: [Math.min(26, 8 + 5 * (size || 1)), color] }[kind];
     if (!burst || isCalm) return;
     for (let i = 0; i < burst[0]; i += 1) {
       const angle = Math.random() * Math.PI * 2;
@@ -139,6 +139,7 @@
   let click = null;
   addEventListener('keydown', (event) => {
     if ($('stage').hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (pen.isOn && $('over').hidden) return pen.key(event);
     if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
       if (!$('lines').hidden) return showLines(false);
@@ -237,11 +238,11 @@
   }
   function use(b) {
     if (b.type === 'spot') choose(b.id);
-    else click = Motor.middle(b);
+    else click = { ...Motor.middle(b), id: b.id };
   }
   const canvas = $('screen');
   canvas.addEventListener('pointerdown', (event) => {
-    if (isPaused || g.state !== 'play' || g.reads !== null) return;
+    if (isPaused || g.state !== 'play' || g.reads !== null || g.fight || g.draws !== null) return;
     event.preventDefault();
     canvas.focus({ preventScroll: true });
     const x = event.clientX / view.scale + view.x;
@@ -251,7 +252,9 @@
     // On a phone a tile is smaller than a finger: the nearest one within 24 pixels is good too
     const away = (one) => Math.hypot(Math.max(one.x - x, 0, x - one.x - one.w), Math.max(one.y - y, 0, y - one.y - one.h)) * view.scale;
     const b = places().filter((one) => (one.seen || event.pointerType === 'mouse') && away(one) <= (event.pointerType === 'mouse' ? 0 : 24)).sort((one, other) => away(one) - away(other))[0];
-    if (b) { marked = null; use(b); return; }
+    const isTap = b?.type === 'draw' && event.pointerType !== 'mouse' && !Motor.isStill(g); // in a big area your finger can also be for walking
+    if (b && !isTap) { marked = null; use(b); return; }
+    tapped = isTap ? { b, x: event.clientX, y: event.clientY, time: performance.now() } : null;
     if (Motor.isStill(g)) { marked = null; choose(null); return; }
     if (event.pointerType === 'mouse' || stick.id !== null) return;
     Object.assign(stick, { id: event.pointerId, fromX: event.clientX, fromY: event.clientY });
@@ -269,7 +272,10 @@
     stick.y = dy / size;
     $('stick').firstElementChild.style.transform = `translate(${stick.x * 44}px, ${stick.y * 44}px)`;
   });
+  let tapped = null;
   function letGo(event) {
+    if (event?.type === 'pointerup' && tapped && Math.hypot(event.clientX - tapped.x, event.clientY - tapped.y) < 12 && performance.now() - tapped.time < 400) use(tapped.b);
+    tapped = null;
     if (!event || event.pointerId === hold?.pointer) hold = null;
     if (event && event.pointerId !== stick.id) return;
     Object.assign(stick, { x: 0, y: 0, id: null });
@@ -277,9 +283,9 @@
     $('stick').firstElementChild.style.transform = '';
   }
   for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, letGo);
-  const hasUse = () => !['mouse', 'aim'].includes(game.control) && game.blocks.some(({ use }) => use);
+  const hasUse = () => !['mouse', 'aim'].includes(game.control) && game.blocks.some(({ use: isForUse, type }) => isForUse || type === 'draw');
   function touchButtons() {
-    const list = [...(hasUse() ? [['use', 'Gebruik', 'Use']] : []), ...({ jump: [['jump', 'Spring', 'Jump']], step: [['undo', 'Terug', 'Undo']] }[game.control] || [])];
+    const list = [...(hasUse() ? [['use', 'Gebruik', 'Use']] : []), ...({ jump: [...(game.low === 'none' ? [] : [['down', ...(game.low === 'slide' ? ['Glij', 'Slide'] : ['Buk', 'Duck'])]]), ['jump', 'Spring', 'Jump']], step: [['undo', 'Terug', 'Undo']] }[game.control] || [])];
     const { key: { options: names }, icon: { options: icons } } = Blokken.BLOCKS.press.set;
     const own = new Map();
     for (const b of game.blocks) if (b.type === 'press' && !own.has(b.key)) own.set(b.key, b);
@@ -313,6 +319,52 @@
       el.classList.toggle('is-down', held.has(key));
       el.style.setProperty('--wait', Math.min(...all.map((b) => Motor.cooling(g, b))).toFixed(2));
     }
+  }
+
+  // ---------- drawing ----------
+  const pen = SpelTeken({ stage: $('stage'), canvas, both, button, sound: (kind) => sound(kind === 'bad' ? 'poor' : kind) });
+  let sketched = null; // what he drew, for the engine
+  function pencil() {
+    held.clear();
+    letGo();
+    choose(null);
+    pen.open(g.things[g.fixed.at.get(g.draws)], view.scale, (lines) => { sketched = lines; pressed.clear(); canvas.focus({ preventScroll: true }); });
+  }
+
+  // ---------- a fight in turns ----------
+  let fighting = null; // the one of g.fight that is going on
+  let fought = null; // how it ended, for the engine
+  const loadFight = () => new Promise((done, reject) => { if (window.Gevecht) done(); else document.head.append(Object.assign(document.createElement('script'), { src: 'js/gevecht.js', onload: done, onerror: reject })); });
+  const FIGHTS = { slime: ['ren', 'golf', 'pik'], ghost: ['schaduw', 'golf', 'cape'], robot: ['gooi', 'ren', 'golf'] };
+  async function fight() {
+    const now = g;
+    fighting = now.fight;
+    const { id, isFirst } = fighting;
+    const one = now.enemies.find((other) => other.id === id);
+    held.clear();
+    letGo();
+    choose(null);
+    let end = 'won'; // when it does not load the game goes on
+    try {
+      const small = document.createElement('canvas'); // so small that it is vague when it is big again
+      small.width = 90;
+      small.height = Math.max(20, Math.round((90 * canvas.height) / canvas.width));
+      const c = small.getContext('2d');
+      c.drawImage(canvas, 0, 0, small.width, small.height);
+      const [red, green, blue] = c.getImageData(45, small.height - 3, 1, 1).data;
+      await loadFight();
+      end = await Gevecht.start({
+        kind: 'eigen', isFirst, hero: { parts, avatar, name: '' },
+        foe: {
+          hp: Math.min(400, 6 + Math.ceil(one.health) * 4), color: one.color, isMuted, view: small, ground: `rgb(${red * 0.6 + 20} ${green * 0.6 + 14} ${blue * 0.6 + 26})`,
+          attacks: one.act === 'fly' ? ['cape', 'gooi'] : FIGHTS[one.look], draw: (ctx, high, time) => SpelBeeld.foe(ctx, one, now, high, time),
+        },
+      });
+    } catch (problem) { console.warn(problem); }
+    if (g !== now) return;
+    fought = end;
+    pressed.clear();
+    canvas.focus({ preventScroll: true });
   }
 
   // ---------- reading a text button ----------
@@ -473,7 +525,12 @@
     if (game.control === 'mouse' && has('ball') && !has('spot')) return paragraph(isTouch ? both(HOW.aim[2], HOW.aim[3]) : both('Sleep met de muis en laat los.', 'Drag with the mouse and let go.'), 'box-keys');
     const more = game.control !== 'mouse' && has('spot') ? HOW.mouse : ['', '', '', ''];
     const use = hasUse() ? ['Met E gebruik je iets waar je bij staat.', 'With E you use what you stand at.', 'De knop Gebruik is voor deuren en knoppen waar je bij staat.', 'The button Use is for doors and buttons you stand at.'] : ['', '', '', ''];
-    const [nl, en, nlTouch, enTouch] = HOW[game.control].map((text, i) => [text, more[i], use[i]].filter(Boolean).join(' '));
+    const low = (game.control === 'jump' && {
+      crouch: ['Bukken doe je met omlaag.', 'You duck with down.', 'Met de knop Buk maak je jezelf klein.', 'With the button Duck you make yourself small.'],
+      slide: ['Ren en druk op omlaag om te glijden.', 'Run and press down to slide.', 'Loop en druk op Glij om te glijden.', 'Walk and press Slide to slide.'],
+      both: ['Bukken doe je met omlaag. Doe je dat terwijl je rent, dan glijd je.', 'You duck with down. Do that while you run, and you slide.', 'Met de knop Buk maak je jezelf klein. Doe je dat terwijl je loopt, dan glijd je.', 'With the button Duck you make yourself small. Do that while you walk, and you slide.'],
+    }[game.low]) || ['', '', '', ''];
+    const [nl, en, nlTouch, enTouch] = HOW[game.control].map((text, i) => [text, low[i], more[i], use[i]].filter(Boolean).join(' '));
     const out = paragraph(isTouch ? both(nlTouch, enTouch) : both(nl, en), 'box-keys');
     const own = new Set();
     for (const b of game.blocks) {
@@ -512,7 +569,8 @@
     isMusicNew = true;
     game = next;
     g = Motor.start(game, { from: how.from });
-    reading = null;
+    reading = fighting = fought = sketched = null;
+    pen.stop();
     isRead = false;
     $('read').hidden = true;
     sparks = [];
@@ -546,6 +604,7 @@
     together = null;
     $('talk').hidden = true;
     showLines(false);
+    pen.stop();
     const { back } = how;
     how = {};
     g = null;
@@ -579,8 +638,10 @@
       left += passed;
       while (left >= Motor.DT) {
         left -= Motor.DT;
-        const input = { stick: { x: stick.x, y: stick.y }, click, close: isRead, drag: hold, others };
+        const input = { stick: { x: stick.x, y: stick.y }, click, close: isRead, fight: fought, drawn: sketched, drag: hold, others };
         isRead = false;
+        if (fought) fought = fighting = null;
+        sketched = null;
         for (const key of [...held, ...pressed]) input[key] = true;
         pressed.clear();
         click = null;
@@ -595,13 +656,17 @@
       }
     }
     together?.move(g);
-    view = SpelBeeld.draw(canvas.getContext('2d'), g, { friends: friendsNow(), mine: together?.mine?.until > performance.now() ? together.mine.text : null, width: innerWidth, height: innerHeight, ratio, time: now / 1000, parts, avatar, wires: hasWires, sparks, chosen: chosen ?? null, tower: wanted });
+    if (g.draws !== null && !pen.isOn && !sketched) pencil();
+    view = SpelBeeld.draw(canvas.getContext('2d'), g, { ...(pen.isOn ? { camera: asCamera(pen.camera(view, passed)), drawing: g.draws } : {}), friends: friendsNow(), mine: together?.mine?.until > performance.now() ? together.mine.text : null, width: innerWidth, height: innerHeight, ratio, time: now / 1000, parts, avatar, wires: hasWires, sparks, chosen: chosen ?? null, tower: wanted });
+    if (pen.isOn) pen.paint(canvas.getContext('2d'), view, ratio);
     if (marked !== null && chosen === null) mark();
     placeTowers();
     showHud();
     showOwn();
     showRead();
+    if (g.fight && !fighting) fight();
   }
+  const asCamera = ({ scale, x, y }) => ({ scale: scale / SpelBeeld.U, x, y });
   function mark() { // where the keys are
     const b = g.things[g.fixed.at.get(marked)];
     if (b.gone) { marked = null; return; }

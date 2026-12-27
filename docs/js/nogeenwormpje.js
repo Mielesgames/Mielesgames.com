@@ -1,6 +1,9 @@
 // Nog Een Wormpje (One More Worm): click the little worm, and more and more of them move into the garden.
 //
-// BUILDINGS and UPGRADES are what you can buy. To add one: a line in the list, a drawing in DRAW, and its place in scene().
+// BUILDINGS and UPGRADES are what you can buy. A new building: a line in the list, five names in BETTER, a drawing in DRAW, a size in
+// iconOf() and its place in scene(). A new upgrade: a line in UPGRADES, and when it does something new, a has('its id') where that happens.
+// FOREVER is what you buy with golden compost, that stays in a new garden. The server keeps at most 120 names in 'bought', of
+// letters with one or two digits behind them (server/src/tuin.js). Never change an id: it is in the saved gardens.
 // The garden never shows more than MOST worms, however many you have: with more worms they dress up better instead
 // (TIERS). When the browser cannot keep up it shows fewer of them by itself, see watchSpeed().
 // The game is saved in this browser (localStorage, key 'nogeenwormpje'), and with an account of /vrienden on the server too,
@@ -27,20 +30,43 @@
     { id: 'disco', price: 1.4e6, makes: 1400, name: ['Ondergrondse disco', 'Underground disco'], text: ['Iedereen doet hier de worm. Ze kunnen niks anders.', 'Everybody does the worm here. It is all they can do.'] },
     { id: 'wormgat', price: 2e7, makes: 7800, name: ['Wormgat', 'Wormhole'], text: ['Wormpjes uit een ander heelal. Precies dezelfde, maar dan linkshandig.', 'Worms from another universe. Exactly the same, but left-handed.'] },
     { id: 'zusje', price: 3.3e8, makes: 44000, name: ['Het zusje', 'The little sister'], text: ['Zij heeft dit bedacht. Zij is dus de baas.', 'This was her idea. So she is the boss.'] },
+    { id: 'raket', price: 5.1e9, makes: 260000, name: ['Wormpjesraket', 'Worm rocket'], text: ['De maan is niet van kaas. Ze hebben het geproefd.', 'The moon is not made of cheese. They tasted it.'] },
+    { id: 'boek', price: 7.5e10, makes: 1.6e6, name: ['Boekwurmenbieb', 'Bookworm library'], text: ['Alle boeken hebben gaatjes. Dat heet hier een samenvatting.', 'Every book has holes in it. Here that is called a summary.'] },
+    { id: 'tijd', price: 1e12, makes: 1e7, name: ['Tijdmachine', 'Time machine'], text: ['De wormpjes van morgen zijn er gisteren al.', 'The worms of tomorrow were already here yesterday.'] },
+    { id: 'planeet', price: 1.4e13, makes: 6.5e7, name: ['Wormpjesplaneet', 'Worm planet'], text: ['Geen planeet mét wormpjes. Een planeet ván wormpjes.', 'Not a planet with worms. A planet made of worms.'] },
   ];
   const GROWS = 1.15;
 
-  // Three for every building: at 5, 25 and 50 of them, each makes them twice as fast
+  // Five for every building: at 5, 25, 50, 100 and 150 of them, each makes them twice as fast
   const BETTER = {
-    regen: [['Regendans', 'Rain dance'], ['Lauwwarme regen', 'Lukewarm rain'], ['Regen met prik', 'Sparkling rain']],
-    compost: [['Bananenschillen', 'Banana peels'], ['Dessertkaart', 'Dessert menu'], ['Michelinster', 'Michelin star']],
-    appel: [['Dubbele appels', 'Double apples'], ['Appels met balkon', 'Apples with a balcony'], ['Een penthouse in de kroon', 'A penthouse in the treetop']],
-    spaghetti: [['Al dente', 'Al dente'], ['Nachtploeg', 'Night shift'], ['Extra lange slierten', 'Extra long noodles']],
-    metro: [['Staan mag ook', 'Standing room'], ['Een bel die ping zegt', 'A bell that goes ping'], ['Op tijd rijden', 'Running on time']],
-    disco: [['Rookmachine', 'Smoke machine'], ['Een dj zonder armen', 'A DJ without arms'], ['Nog een liedje', 'One more song']],
-    wormgat: [['Deurmat', 'Doormat'], ['Draaideur', 'Revolving door'], ['Twee heelallen halen, één betalen', 'Two universes for the price of one']],
-    zusje: [['Limonade', 'Lemonade'], ['Een eigen kroon', 'A crown of her own'], ['Ze mag laat opblijven', 'She may stay up late']],
+    regen: [['Regendans', 'Rain dance'], ['Lauwwarme regen', 'Lukewarm rain'], ['Regen met prik', 'Sparkling rain'], ['Regen op afspraak', 'Rain by appointment'], ['Een wolk met een diploma', 'A cloud with a degree']],
+    compost: [['Bananenschillen', 'Banana peels'], ['Dessertkaart', 'Dessert menu'], ['Michelinster', 'Michelin star'], ['Tafeltje bij het raam', 'A table by the window'], ['Onbeperkt schillen', 'All you can peel']],
+    appel: [['Dubbele appels', 'Double apples'], ['Appels met balkon', 'Apples with a balcony'], ['Een penthouse in de kroon', 'A penthouse in the treetop'], ['Appels met lift', 'Apples with a lift'], ['Een klokhuis dat op tijd loopt', 'An apple core with central heating']],
+    spaghetti: [['Al dente', 'Al dente'], ['Nachtploeg', 'Night shift'], ['Extra lange slierten', 'Extra long noodles'], ['Gehaktballen op wieltjes', 'Meatballs on wheels'], ['Eén sliert van hier tot Rome', 'One noodle from here to Rome']],
+    metro: [['Staan mag ook', 'Standing room'], ['Een bel die ping zegt', 'A bell that goes ping'], ['Op tijd rijden', 'Running on time'], ['Een stiltecoupé waar niemand praat', 'A quiet coach that is quiet'], ['Halte: overal', 'Next stop: everywhere']],
+    disco: [['Rookmachine', 'Smoke machine'], ['Een dj zonder armen', 'A DJ without arms'], ['Nog een liedje', 'One more song'], ['Een vloer die terugdanst', 'A floor that dances back'], ['Buren die meedoen', 'Neighbours who join in']],
+    wormgat: [['Deurmat', 'Doormat'], ['Draaideur', 'Revolving door'], ['Twee heelallen halen, één betalen', 'Two universes for the price of one'], ['Een bel bij de ingang', 'A doorbell'], ['Een gat in het gat', 'A hole in the hole']],
+    zusje: [['Limonade', 'Lemonade'], ['Een eigen kroon', 'A crown of her own'], ['Ze mag laat opblijven', 'She may stay up late'], ['Een megafoon voor binnen', 'An indoor megaphone'], ['Zakgeld', 'Pocket money']],
+    raket: [['Raampje dat open kan', 'A window that opens'], ['Aftellen vanaf drie', 'Counting down from three'], ['Beenruimte', 'Legroom'], ['Een toeter', 'A horn'], ['Een parkeerplek op Mars', 'A parking spot on Mars']],
+    boek: [['Leesbrilletjes', 'Reading glasses'], ['Fluisteren mag', 'Whispering allowed'], ['Een boek zonder gaatjes', 'A book without holes'], ['Deel twee', 'Part two'], ['Nooit meer boete', 'No more late fees']],
+    tijd: [['Grote wijzer', 'Big hand'], ['Kleine wijzer', 'Little hand'], ['Elke dag vrijdag', 'Every day is Friday'], ['Morgen alvast', 'Tomorrow, already'], ['Een pauzeknop', 'A pause button']],
+    planeet: [['Een ring eromheen', 'A ring around it'], ['Eigen zwaartekracht', 'Its own gravity'], ['Een maan die meekronkelt', 'A moon that wriggles along'], ['Twee zomers per jaar', 'Two summers a year'], ['Een zwaaiende evenaar', 'An equator that waves']],
   };
+  const OWNS = [5, 25, 50, 100, 150];
+  // Two buildings that help each other: 1% faster for every one of the other. From ten of both
+  const TOGETHER = [
+    { pair: ['regen', 'appel'], price: 1e5, name: ['Gewassen appels', 'Washed apples'] },
+    { pair: ['compost', 'spaghetti'], price: 1e6, name: ['Restjesdag', 'Leftovers day'] },
+    { pair: ['spaghetti', 'metro'], price: 1.5e7, name: ['Restauratiewagen', 'Dining car'] },
+    { pair: ['metro', 'disco'], price: 2e8, name: ['Feesttrein', 'Party train'] },
+    { pair: ['disco', 'wormgat'], price: 3e9, name: ['Disco in twee heelallen', 'Disco in two universes'] },
+    { pair: ['wormgat', 'raket'], price: 8e11, name: ['Een kortere weg', 'A shortcut'] },
+    { pair: ['zusje', 'boek'], price: 1e13, name: ['Voorlezen voor het slapen', 'A bedtime story'] },
+    { pair: ['regen', 'tijd'], price: 2e14, name: ['De regen van gisteren', "Yesterday's rain"] },
+    { pair: ['appel', 'planeet'], price: 3e15, name: ['Een planeet vol bomen', 'A planet full of trees'] },
+  ];
+  const nameOf = (which) => BUILDINGS.find(({ id }) => id === which).name;
+  // id, price, name. when: is it in the shop yet? what: what it does, twice as fast when it is not there
   const UPGRADES = [
     // For your own click. adds: this part of what you get per second
     { id: 'klik0', price: 100, total: 50, name: ['Kietelen', 'Tickling'] },
@@ -49,7 +75,39 @@
     { id: 'klik3', price: 1e5, total: 40000, adds: 0.01, name: ['Megafoon', 'Megaphone'] },
     { id: 'klik4', price: 5e6, total: 2e6, adds: 0.02, name: ['Uitnodigingen met glitter', 'Invitations with glitter'] },
     { id: 'klik5', price: 5e8, total: 2e8, adds: 0.03, name: ['Rode loper', 'Red carpet'] },
-    ...BUILDINGS.flatMap(({ id, price }) => BETTER[id].map((name, i) => ({ id: `${id}${i}`, for: id, owns: [5, 25, 50][i], price: price * [20, 500, 20000][i], name }))),
+    { id: 'klik6', price: 5e10, total: 2e10, adds: 0.03, name: ['Kietelen met twee handen', 'Tickling with both hands'] },
+    { id: 'klik7', price: 5e12, total: 2e12, adds: 0.03, name: ['Een klik met echo', 'A click with an echo'] },
+    { id: 'klik8', price: 5e14, total: 2e14, adds: 0.03, name: ['De Grote Kietel', 'The Great Tickle'] },
+    // Now and then a click counts ten times
+    { id: 'geluk0', price: 3000, when: () => game.clicks >= 100, name: ['Dikke wormpjes', 'Chubby worms'], what: ['1 op de 25 klikken telt 10×', '1 in 25 clicks counts 10×'] },
+    { id: 'geluk1', price: 3e7, when: () => has('geluk0') && game.clicks >= 750, name: ['Nog dikkere wormpjes', 'Chubbier worms'], what: ['1 op de 10 klikken telt 10×', '1 in 10 clicks counts 10×'] },
+    // Your avatar clicks too. clicks: how many every second, the best one counts
+    { id: 'hulp0', price: 25000, clicks: 1, when: () => game.clicks >= 200, name: ['Tuinhandschoenen', 'Gardening gloves'], what: ['Je avatar klikt mee: 1× per seconde', 'Your avatar clicks too: once per second'] },
+    { id: 'hulp1', price: 2e7, clicks: 2, when: () => has('hulp0') && game.total >= 1e7, name: ['Kopje koffie', 'A cup of coffee'], what: ['Je avatar klikt 2× per seconde', 'Your avatar clicks twice per second'] },
+    { id: 'hulp2', price: 2e11, clicks: 4, when: () => has('hulp1') && game.total >= 1e11, name: ['Nog een kopje koffie', 'Another cup of coffee'], what: ['Je avatar klikt 4× per seconde', 'Your avatar clicks 4× per second'] },
+    // For the whole garden
+    ...[[5e4, 0.1, 'Tuinkabouter', 'Garden gnome'], [5e6, 0.1, 'Vijver zonder vissen', 'Pond without fish'], [5e8, 0.15, 'Naambordjes', 'Name tags'], [5e10, 0.2, 'Wifi onder de grond', 'Underground wifi'], [5e12, 0.2, 'Een eigen postcode', 'A postcode of their own'], [5e14, 0.25, 'Buurtfeest', 'Street party']]
+      .map(([price, all, ...name], i) => ({ id: `tuin${i}`, price, total: price * 0.6, all, name, what: [`Alles ${Math.round(all * 100)}% sneller`, `Everything ${Math.round(all * 100)}% faster`] })),
+    // Visitors
+    { id: 'goud0', price: 20000, when: () => game.gold >= 1, name: ['Een bankje', 'A little bench'], what: ['De gouden worm blijft langer', 'The golden worm stays longer'] },
+    { id: 'goud1', price: 5e6, when: () => game.gold >= 5, name: ['Een spoor van glitter', 'A trail of glitter'], what: ['De gouden worm komt 2× zo vaak', 'The golden worm comes twice as often'] },
+    { id: 'goud2', price: 2e9, when: () => game.gold >= 12, name: ['Hoge koorts', 'High fever'], what: ['Koorts duurt 2× zo lang', 'Fever lasts twice as long'] },
+    { id: 'goud3', price: 1e12, when: () => game.gold >= 20, name: ['Gouden neven en nichten', 'Golden cousins'], what: ['De gouden worm brengt 3× zo veel vrienden mee', 'The golden worm brings 3× as many friends'] },
+    { id: 'merel0', price: 1e5, when: () => game.birds >= 2, name: ['Vogelschrik', 'Scarecrow'], what: ['Een merel wegjagen levert 5× zo veel op', 'Chasing a blackbird away gives 5× as much'] },
+    { id: 'merel1', price: 1e8, when: () => has('merel0') && game.birds >= 6, name: ['Vrede met de merel', 'Peace with the blackbird'], what: ['Hij neemt niemand meer mee, maar brengt een cadeau', 'It takes nobody any more, but brings a present'] },
+    ...TOGETHER.map(({ pair: [a, b], price, name }, i) => ({ id: `samen${i}`, pair: [a, b], price, name, when: () => owns(a) >= 10 && owns(b) >= 10, what: [0, 1].map((l) => `${nameOf(a)[l]} + ${nameOf(b)[l]}: ${['1% sneller per stuk van de ander', '1% faster for each of the other'][l]}`) })),
+    ...BUILDINGS.flatMap(({ id, price }) => BETTER[id].map((name, i) => ({ id: `${id}${i}`, for: id, owns: OWNS[i], price: price * [20, 500, 20000, 2e7, 2e10][i], name, what: [`${nameOf(id)[0]} 2× zo snel`, `${nameOf(id)[1]} 2× as fast`] }))),
+  ];
+  // With golden compost, and they stay in every next garden. price: how much compost. Spending it does not make the garden slower
+  const FOREVER = [
+    { id: 'altijd0', price: 1, name: ['Verhuisdoos', 'Moving box'], what: ['Begin met 10 regenwolken en 5 compostbakken', 'Begin with 10 rain clouds and 5 compost bins'] },
+    { id: 'altijd1', price: 3, name: ['Nachtlampje', 'Night light'], what: ['Ze werken gewoon door als je weg bent', 'They keep up the pace while you are away'] },
+    { id: 'altijd2', price: 6, name: ['Logeerpartij', 'Sleepover'], what: ['Je mag 24 uur wegblijven, niet 8', 'You can stay away 24 hours, not 8'] },
+    { id: 'altijd3', price: 12, name: ['Kortingskaart', 'Discount card'], what: ['Alle gebouwen 10% goedkoper', 'All buildings 10% cheaper'] },
+    { id: 'altijd4', price: 25, name: ['Goudkoorts met slagroom', 'Gold fever with whipped cream'], what: ['Goudkoorts is 10×, niet 7×', 'Gold fever is 10×, not 7×'] },
+    { id: 'altijd5', price: 50, name: ['Verhuiswagen', 'Moving van'], what: ['Begin ook met 10 appelbomen, 10 fabrieken en 10 metro\'s', 'Also begin with 10 apple trees, 10 factories and 10 metros'] },
+    { id: 'altijd6', price: 100, name: ['Extra rijpe compost', 'Extra ripe compost'], what: ['Elke gouden compost geeft 8%, niet 5%', 'Every golden compost gives 8%, not 5%'] },
+    { id: 'altijd7', price: 250, name: ['Het Oerwormpje', 'The First Worm'], what: ['Alles 2× zo snel, voor altijd', 'Everything 2× as fast, forever'] },
   ];
 
   // ---------- the game itself ----------
@@ -60,7 +118,7 @@
     if (!saved || typeof saved !== 'object') return out;
     for (const key of ['bank', 'total', 'clicks', 'gold', 'birds', 'compost', 'at']) if (Number.isFinite(saved[key]) && saved[key] >= 0) out[key] = saved[key];
     for (const { id } of BUILDINGS) if (Number.isInteger(saved.owned?.[id]) && saved.owned[id] > 0) out.owned[id] = saved.owned[id];
-    if (Array.isArray(saved.bought)) out.bought = UPGRADES.map(({ id }) => id).filter((id) => saved.bought.includes(id));
+    if (Array.isArray(saved.bought)) out.bought = [...UPGRADES, ...FOREVER].map(({ id }) => id).filter((id) => saved.bought.includes(id));
     out.isMuted = saved.isMuted === true;
     out.isCheat = saved.isCheat === true;
     return out;
@@ -72,14 +130,30 @@
 
   const has = (id) => game.bought.includes(id);
   const owns = (id) => game.owned[id] || 0;
-  const each = ({ id, makes }) => makes * 2 ** [0, 1, 2].filter((i) => has(`${id}${i}`)).length * (1 + game.compost * 0.05);
-  const base = () => BUILDINGS.reduce((sum, one) => sum + each(one) * owns(one.id), 0);
+  const richness = () => 1 + game.compost * (has('altijd6') ? 0.08 : 0.05);
+  // For everything: the compost, and the upgrades with 'all'
+  const garden = () => UPGRADES.reduce((times, { id, all }) => (all && has(id) ? times * (1 + all) : times), richness() * (has('altijd7') ? 2 : 1));
+  const helped = (which) => UPGRADES.reduce((sum, { id, pair }) => (pair?.includes(which) && has(id) ? sum + owns(pair[0] === which ? pair[1] : pair[0]) * 0.01 : sum), 1);
+  const each = ({ id, makes }, all = garden()) => makes * 2 ** BETTER[id].filter((_, i) => has(`${id}${i}`)).length * helped(id) * all;
+  function base() {
+    const all = garden();
+    return BUILDINGS.reduce((sum, one) => (owns(one.id) ? sum + each(one, all) * owns(one.id) : sum), 0);
+  }
   const speed = () => base() * (boost?.kind === 'alles' ? boost.times : 1);
   function perClick() {
-    const mine = UPGRADES.filter(({ id, for: which }) => !which && has(id));
-    return (2 ** mine.length * (1 + game.compost * 0.05) + base() * mine.reduce((sum, { adds = 0 }) => sum + adds, 0)) * (boost ? boost.times : 1);
+    const mine = UPGRADES.filter(({ id }) => id.startsWith('klik') && has(id));
+    return (2 ** mine.length * garden() + base() * mine.reduce((sum, { adds = 0 }) => sum + adds, 0)) * (boost ? boost.times : 1);
   }
-  const priceOf = ({ id, price }, count) => Math.ceil(price * GROWS ** owns(id) * (GROWS ** count - 1) / (GROWS - 1));
+  // How often your avatar clicks, every second
+  const helpers = () => UPGRADES.reduce((most, { id, clicks = 0 }) => (clicks && has(id) ? Math.max(most, clicks) : most), 0);
+  const firstPrice = ({ id, price }) => price * GROWS ** owns(id) * (has('altijd3') ? 0.9 : 1);
+  const priceOf = (one, count) => Math.ceil(firstPrice(one) * (GROWS ** count - 1) / (GROWS - 1));
+  function mostOf(one) { // as many as you can pay, and otherwise one
+    let count = Math.max(1, Math.floor(Math.log((game.bank * (GROWS - 1)) / firstPrice(one) + 1) / Math.log(GROWS)));
+    while (count > 1 && priceOf(one, count) > game.bank) count -= 1;
+    return count;
+  }
+  const unspent = () => FOREVER.reduce((left, { id, price }) => (has(id) ? left - price : left), game.compost);
   function earn(count) {
     game.bank = Math.min(1e300, game.bank + count); // a number that is too big would be saved as nothing
     game.total = Math.min(1e300, game.total + count);
@@ -108,7 +182,7 @@
       boost = null;
       if (kind === 'alles') earn(base() * (times - 1) * inside);
     }
-    earn(speed() * seconds);
+    earn((speed() + perClick() * helpers()) * seconds);
   }
   function save() {
     if (isElsewhere) return;
@@ -188,6 +262,7 @@
     { from: 1e8, colour: '#ffcf3f', wears(c) { svg(c, '#ffe36b', 'M-10-8v-13l6 6 4-9 4 9 6-6v13z', 3); } },
     { from: 1e9, colour: '#e8eef7', wears(c) { c.globalAlpha *= 0.55; ball(c, 0, 0, 16, '#bfe6ff', 3); c.globalAlpha /= 0.55; } },
     { from: 1e11, colour: 'regenboog', wears(c) { c.beginPath(); c.moveTo(-3, -8); c.lineTo(-8, -20); c.moveTo(3, -8); c.lineTo(8, -20); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); ball(c, -8, -21, 3.5, '#ffd84a', 2); ball(c, 8, -21, 3.5, '#ffd84a', 2); } },
+    { from: 1e13, colour: '#ff8a5c', wears(c, time = performance.now() / 1000) { svg(c, '#7fd6c2', 'M-11-6Q-10-19 0-19T11-6z', 3); c.fillStyle = INK; c.fillRect(-1.5, -27, 3, 9); const wide = 4 + Math.abs(Math.sin(time * 14)) * 9; box(c, -wide, -29, wide * 2, 4, '#e2324b', 2, 2); } },
   ];
   const colourOf = (tier, time) => (TIERS[tier].colour === 'regenboog' ? `hsl(${(time * 90) % 360} 90% 72%)` : TIERS[tier].colour);
   function face(c, tier, blink) {
@@ -350,7 +425,92 @@
       if (has('zusje1')) { c.translate(0, -74); c.scale(1.2, 1.2); TIERS[7].wears(c); }
       c.restore();
     },
+    raket(c, time) {
+      for (const [size, colour] of [[1, '#ff8a3c'], [0.55, '#ffe36b']]) svg(c, colour, `M${-14 * size}-20h${28 * size}q0 ${(26 + Math.sin(time * 30) * 7) * size}-${14 * size} ${(40 + Math.sin(time * 23) * 9) * size}-${14 * size}-14-${14 * size}-${(40 + Math.sin(time * 23) * 9) * size}z`, 0);
+      svg(c, '#e2324b', 'M-18-52q-20 10-18 38l20-10zM18-52q20 10 18 38l-20-10z');
+      svg(c, '#f4f0ff', 'M0-116q30 32 20 96h-40q-10-64 20-96z');
+      svg(c, '#e2324b', 'M0-116q14 15 19 34h-38q5-19 19-34z');
+      ball(c, 0, -58, 14, '#bfe6ff');
+      c.save();
+      c.translate(0, -56);
+      c.scale(0.85, 0.85);
+      ball(c, 0, 0, 10, PINK, 3);
+      face(c, 0, time % 3 < 0.12);
+      c.restore();
+    },
+    boek(c, time) {
+      box(c, -46, -78, 92, 78, '#8a5a34');
+      const colours = ['#e2324b', '#ffd84a', '#7fd6c2', '#8db8ff', '#c29bff', '#ff8a3c'];
+      for (const [row, y] of [[0, -44], [1, -8]]) {
+        c.fillStyle = '#4a2c2a';
+        c.fillRect(-40, y - 28, 80, 28);
+        for (let i = 0; i < 7; i++) {
+          if (row === 0 && i === 3) continue; // somebody is reading there
+          const high = 20 + ((i * 5 + row * 3) % 8);
+          box(c, -39 + i * 11.3, y - high, 10, high, colours[(i + row * 2) % 6], 1, 2);
+        }
+      }
+      c.save();
+      c.translate(1, -52 + Math.sin(time * 2) * 2);
+      c.scale(0.8, 0.8);
+      ball(c, 0, 0, 11, PINK, 3);
+      face(c, 0, time % 4 < 0.12);
+      c.lineWidth = 2;
+      for (const x of [-5, 6]) { c.beginPath(); c.arc(x, -1, 5, 0, TAU); c.stroke(); }
+      c.restore();
+    },
+    tijd(c, time) {
+      svg(c, '#a9683a', 'M-24-10l-8 12h12l6-10zM24-10l8 12h-12l-6-10z');
+      for (const x of [-18, 18]) ball(c, x, -72, 9, '#ffd84a');
+      ball(c, 0, -38, 34, '#ffd84a');
+      ball(c, 0, -38, 26, '#fff6e2', 3);
+      c.fillStyle = INK;
+      for (let i = 0; i < 12; i++) c.fillRect(Math.cos((i * TAU) / 12) * 22 - 1.5, -38 + Math.sin((i * TAU) / 12) * 22 - 1.5, 3, 3);
+      c.save();
+      c.translate(0, -38);
+      for (const [angle, long] of [[-time * 2.4, 18], [-time * 0.5, 12]]) { // the hands are worms, and they go back
+        c.save();
+        c.rotate(angle);
+        body(c, [[0, 0], [long * 0.5, Math.sin(time * 9) * 2], [long, 0]], 5, PINK);
+        c.restore();
+      }
+      c.restore();
+    },
+    planeet(c, time) {
+      c.save();
+      c.translate(0, -36);
+      const ring = (from, to) => {
+        for (const [width, colour] of [[10, INK], [5, '#ffd84a']]) {
+          c.beginPath();
+          c.ellipse(0, 4, 48, 13, -0.25, from, to);
+          c.lineWidth = width;
+          c.strokeStyle = colour;
+          c.stroke();
+        }
+      };
+      c.lineCap = 'butt';
+      ring(Math.PI, TAU);
+      for (let i = 0; i < 9; i++) { // all kinds of worms stick out of it
+        const angle = (i * TAU) / 9 + time * 0.15;
+        const wave = Math.sin(time * 4 + i * 2) * 0.2;
+        body(c, [[Math.cos(angle) * 24, Math.sin(angle) * 24], [Math.cos(angle + wave) * 38, Math.sin(angle + wave) * 38]], 7, TIERS[i].colour);
+      }
+      ball(c, 0, 0, 29, PINK);
+      c.save();
+      c.scale(1.6, 1.6);
+      face(c, 0, time % 5 < 0.13);
+      c.restore();
+      c.lineCap = 'butt';
+      ring(0, Math.PI);
+      c.restore();
+    },
   };
+  function gnome(c) {
+    box(c, -11, -24, 22, 24, '#5b7fc0', 6, 3);
+    ball(c, 0, -30, 10, '#f4daaa', 3);
+    svg(c, '#fff', 'M-11-30q0 20 11 22 11-2 11-22-11 8-22 0z', 3);
+    svg(c, '#e2324b', 'M-13-34q13-7 26 0L3-64z', 3);
+  }
 
   // ---------- the garden ----------
   let W = 960;
@@ -520,6 +680,7 @@
     [1e6, ['Een miljoen! Het wormpje heeft een hoge hoed gekocht.', 'A million! The worm bought a top hat.']],
     [1e8, ['Het wormpje is nu koning van de tuin. Niemand heeft gestemd.', 'The worm is now king of the garden. Nobody voted.']],
     [1e10, ['Het wormpje gaat naar de ruimte. Zodra het een raket heeft.', 'The worm is going to space. As soon as it has a rocket.']],
+    [1e13, ['Het wormpje heeft de kroon geruild voor een propellerpet. Goede ruil.', 'The worm traded the crown for a propeller hat. Good trade.']],
   ];
   const big = { squash: 0, smile: 0, lookX: 0, lookY: 0 };
   function drawBig(c, time) {
@@ -598,7 +759,8 @@
     if (total >= 1000) { c.save(); c.translate(0, 9); TIERS[2].wears(c); c.restore(); }
     if (total >= 1e4) TIERS[3].wears(c);
     c.translate(0, -4);
-    if (total >= 1e8) TIERS[7].wears(c);
+    if (total >= 1e13) TIERS[10].wears(c, time);
+    else if (total >= 1e8) TIERS[7].wears(c);
     else if (total >= 1e6) TIERS[5].wears(c);
     else if (total >= 100) TIERS[1].wears(c);
     c.restore();
@@ -676,7 +838,7 @@
   let bird = null;
   let birdAt = performance.now() + between(100, 170) * 1000;
   function callGold() {
-    gold = { dir: pick([-1, 1]), time: 0, all: 13 };
+    gold = { dir: pick([-1, 1]), time: 0, all: has('goud0') ? 21 : 13 };
     gold.x = gold.dir > 0 ? -30 : W + 30;
     tune(880, 1175);
   }
@@ -688,14 +850,16 @@
     confetti(x, y);
     const luck = Math.random();
     const now = performance.now();
+    const long = has('goud2') ? 2 : 1;
+    const times = has('altijd4') ? 10 : 7;
     if (luck < 0.45 && base() > 0) {
-      boost = { kind: 'alles', times: 7, from: now, until: now + 40000 };
-      news(['GOUDKOORTS! Alles gaat zeven keer zo snel.', 'GOLD FEVER! Everything goes seven times as fast.'], true);
+      boost = { kind: 'alles', times, from: now, until: now + 40000 * long };
+      news([`GOUDKOORTS! Alles gaat ${times} keer zo snel.`, `GOLD FEVER! Everything goes ${times} times as fast.`], true);
     } else if (luck < 0.65) {
-      boost = { kind: 'klik', times: 20, from: now, until: now + 13000 };
+      boost = { kind: 'klik', times: 20, from: now, until: now + 13000 * long };
       news(['KIETELKOORTS! Elke klik telt twintig keer. KLIK DAN!', 'TICKLE FEVER! Every click counts twenty times. CLICK THEN!'], true);
     } else {
-      const gift = Math.min(game.bank * 0.15, base() * 900) + 13;
+      const gift = Math.min(game.bank * 0.15, base() * 900) * (has('goud3') ? 3 : 1) + 13;
       earn(gift);
       float(x, y - 20, `+${number(gift)}`, '#ffd84a', 2);
       news([`Het gouden wormpje nam vrienden mee: ${number(gift)}.`, `The golden worm brought friends: ${number(gift)}.`], true);
@@ -706,6 +870,7 @@
   function callBird() {
     const dir = pick([-1, 1]);
     bird = { dir, x: dir > 0 ? -40 : W + 40, y: ground - 200, to: W * (dir > 0 ? between(0.14, 0.32) : between(0.74, 0.9)), hits: 0, time: 0, state: 'komt' };
+    if (has('merel1')) return news(['De merel komt op bezoek. Hij heeft iets bij zich.', 'The blackbird comes to visit. It brought something.'], true);
     news(['Een merel! Klik hem weg, voordat hij iemand meeneemt.', 'A blackbird! Click it away before it takes somebody.'], true);
   }
   function hitBird() {
@@ -714,7 +879,7 @@
     float(bird.x, bird.y - 40, pick([['KSST!', 'SHOO!'], ['TJIEP?!', 'TWEET?!'], ['HÉ!', 'HEY!']].map(t)));
     if (bird.hits < 3) return;
     game.birds += 1;
-    const gift = base() * 60 + 10;
+    const gift = (base() * 60 + 10) * (has('merel0') ? 5 : 1);
     earn(gift);
     float(bird.x, bird.y - 60, `+${number(gift)}`, '#ffd84a', 2);
     news([`Merel weggejaagd. ${number(gift)} wormpjes durven weer naar buiten.`, `Blackbird chased away. ${number(gift)} worms dare to come out again.`], true);
@@ -730,7 +895,12 @@
       bird.y = ground - 4 - Math.abs(Math.sin(bird.time * 5)) * 8;
       if (bird.time > 11) {
         const worm = crowd.filter((one) => one.isUp).sort((a, b) => Math.abs(a.x - bird.x) - Math.abs(b.x - bird.x))[0];
-        if (worm) {
+        if (has('merel1')) {
+          const gift = base() * 120 + 10;
+          earn(gift);
+          float(bird.x, bird.y - 60, `+${number(gift)}`, '#ffd84a', 2);
+          news([`De merel bracht een mandje met ${number(gift)} wormpjes terug. Met een strik erom.`, `The blackbird brought back a basket of ${number(gift)} worms. With a bow on it.`], true);
+        } else if (worm) {
           crowd.splice(crowd.indexOf(worm), 1);
           bird.loot = worm.tier;
           news([`De merel heeft ${worm.name} meegenomen. ${worm.name} vindt het uitzicht prachtig.`, `The blackbird took ${worm.name}. ${worm.name} loves the view.`], true);
@@ -791,6 +961,16 @@
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(still, 0, 0);
     c.scale(scale, scale);
+    if (owns('planeet')) at(c, W * 0.25, 206 + Math.sin(time * 0.5) * 6, 1 + Math.min(owns('planeet'), 40) * 0.01, DRAW.planeet, time);
+    if (owns('raket')) for (let i = 0; i < Math.min(1 + Math.floor(owns('raket') / 25), 3); i++) { // up out of the garden, again and again
+      const way = (time * 0.09 + i / 3) % 1;
+      c.save();
+      c.translate(W * (0.66 + i * 0.1 - way * 0.12), ground - way * way * (ground + 160));
+      c.rotate(-way * 0.25);
+      c.scale(0.62, 0.62);
+      DRAW.raket(c, time + i);
+      c.restore();
+    }
     if (owns('wormgat')) {
       at(c, W * 0.86, 168, 0.9 + Math.min(owns('wormgat'), 40) * 0.015, DRAW.wormgat, time);
       const out = (time * 0.7) % 1;
@@ -805,6 +985,15 @@
     for (let i = Math.min(owns('appel'), 3) - 1; i >= 0; i--) at(c, W * 0.83 + [0, W * 0.07, -W * 0.055][i], ground - 4 - i * 4, 0.95 - i * 0.14, DRAW.appel, time + i * 2);
     if (owns('compost')) at(c, W * 0.09, ground + 2, 0.85 + Math.min(owns('compost'), 30) * 0.01, DRAW.compost, time);
     for (let i = Math.min(owns('zusje'), 3) - 1; i >= 0; i--) at(c, W * 0.94 - i * 34, ground + 6, 0.9, DRAW.zusje, time + i * 0.4);
+    if (has('tuin0')) at(c, W * 0.165, ground + 8, 1, gnome);
+    if (owns('boek')) {
+      box(c, W * 0.81 - 66, ground + 38, 132, 104, '#2b1840', 22);
+      at(c, W * 0.81, ground + 134, 1.05, DRAW.boek, time);
+    }
+    if (owns('tijd')) {
+      box(c, W * 0.5 - 48, ground + 44, 96, 98, '#2b1840', 22);
+      at(c, W * 0.5, ground + 134, 0.98, DRAW.tijd, time);
+    }
     if (owns('disco')) {
       const [x, y] = [W * 0.19, ground + 132];
       box(c, x - 74, y - 94, 148, 104, '#2b1840', 26);
@@ -861,6 +1050,7 @@
   // ---------- every frame ----------
   let last = performance.now();
   let settleAt = 0;
+  let helpAt = 1;
   let looked = 0; // which of LOOKS it has already
   const lookOf = () => LOOKS.filter(([from]) => game.total >= from).length;
   looked = lookOf();
@@ -904,13 +1094,19 @@
     big.smile = Math.max(0, big.smile - dt);
     me.jump = Math.max(0, me.jump - dt * 1.6);
     if (spoken && now > spoken.until) spoken = null;
+    helpAt -= dt * helpers();
+    if (helpAt <= 0) { // tick() counts it, this is to see it
+      helpAt = 1;
+      big.squash = Math.max(big.squash, 0.45);
+      float(W / 2 + between(40, 90), ground - 120, `+${number(perClick(), 1)}`, '#bfe6ff', 0.9);
+    }
 
     if (!gold && now > goldAt) callGold();
     if (gold) {
       gold.time += dt;
       gold.x += (gold.dir * (W + 60) * dt) / gold.all;
       if (gold.time > gold.all) gold = null;
-      goldAt = now + between(70, 150) * 1000; // every frame, so the wait also starts when you catch it
+      goldAt = now + between(70, 150) * (has('goud1') ? 500 : 1000); // every frame, so the wait also starts when you catch it
     }
     if (!bird && now > birdAt && crowd.length > 8) callBird();
     if (bird) {
@@ -963,12 +1159,14 @@
       return;
     }
     recent.push(now);
-    const count = perClick();
+    const isLucky = Math.random() < (has('geluk1') ? 0.1 : has('geluk0') ? 0.04 : 0);
+    const count = perClick() * (isLucky ? 10 : 1);
     earn(count);
     game.clicks += 1;
     big.squash = 1;
     big.smile = 0.5;
-    float(x + between(-34, 34), y - 34, `+${number(count, 1)}`);
+    float(x + between(-34, 34), y - 34, `+${number(count, 1)}`, isLucky ? '#ffd84a' : '#fff', isLucky ? 1.8 : 1.1);
+    if (isLucky) { confetti(x, y - 20, 14); beep(660, 1320, 0.18, 'triangle', 0.1); }
     toss(W / 2 + between(-120, 40), ground - 70);
     pop();
     renderHud();
@@ -1028,6 +1226,11 @@
     [1e8, ['De aarde is officieel een bol wol.', 'The Earth is now officially a ball of yarn.']],
     [1e9, ['Een miljard wormpjes. Tel ze gerust na.', 'A billion worms. Feel free to count them.']],
     [1e11, ['Astronauten zien de tuin vanuit de ruimte. Hij zwaait.', 'Astronauts can see the garden from space. It is waving.']],
+    [1e12, ['De mol heeft een kaart gekocht. Er staat alleen "wormpjes" op.', 'The mole bought a map. All it says is "worms".']],
+    [3e12, ['Wiskundeboeken herzien: na het grootste getal komt nog een wormpje.', 'Maths books revised: after the biggest number comes one more worm.']],
+    [1e13, ['Kees is nu een achternaam, een straat en een feestdag.', 'Kees is now a surname, a street and a public holiday.']],
+    [1e14, ['Buitenaardse wezens geland. Ze vroegen of er nog plek was.', 'Aliens landed. They asked if there was any room left.']],
+    [1e16, ['Buurman kijkt nog eens in de tuin. "Toch wel iets."', 'Neighbour looks at the garden again. "It was something after all."']],
   ];
   let newsUntil = 0;
   let lastLine = null;
@@ -1053,7 +1256,10 @@
   // ---------- the shop ----------
   let bulk = 1;
   const isShown = ({ id, price }, i) => owns(id) > 0 || game.total >= price * 0.4 || i === 0 || (owns(BUILDINGS[i - 1].id) > 0 && game.total >= price * 0.1);
-  const canSee = (one) => !has(one.id) && (one.for ? owns(one.for) >= one.owns : game.total >= one.total);
+  let isAll = false; // every upgrade you can buy, or only the four cheapest
+  const FEW = 4;
+  const canSee = (one) => !has(one.id) && (one.for ? owns(one.for) >= one.owns : one.when ? one.when() : game.total >= one.total);
+  const countOf = (one) => (bulk === 'max' ? mostOf(one) : bulk);
   let shown = '';
   const icons = {};
   function iconOf(id) {
@@ -1062,49 +1268,67 @@
     out.width = out.height = 112;
     const c = out.getContext('2d');
     c.translate(56, 104);
-    const size = { regen: 1.15, compost: 1.35, appel: 0.68, spaghetti: 0.9, metro: 1.05, disco: 1.15, wormgat: 1.45, zusje: 1.12 }[id];
+    const size = { regen: 1.15, compost: 1.35, appel: 0.68, spaghetti: 0.9, metro: 1.05, disco: 1.15, wormgat: 1.45, zusje: 1.12, raket: 0.74, boek: 1.1, tijd: 1.15, planeet: 1.05 }[id];
     c.scale(size, size);
     if (id === 'regen') c.translate(0, -8);
     if (id === 'spaghetti') c.translate(-8, 0);
     if (id === 'metro') c.translate(0, -22);
+    if (id === 'raket') c.translate(0, -10);
+    if (id === 'planeet') c.translate(0, -10);
     DRAW[id](c, 0.4);
     icons[id] = out.toDataURL();
     return icons[id];
   }
   function renderShop(isForced) {
     const list = BUILDINGS.filter(isShown);
-    const better = UPGRADES.filter(canSee).sort((a, b) => a.price - b.price).slice(0, 4);
+    const open = UPGRADES.filter(canSee).sort((a, b) => a.price - b.price);
+    const better = isAll ? open : open.slice(0, FEW);
+    const done = UPGRADES.filter(({ id }) => has(id)).length;
     const gain = compostGain();
-    const now = JSON.stringify([list.map(({ id }) => [id, owns(id)]), better.map(({ id }) => id), bulk, gain, game.compost, document.documentElement.lang]);
+    const now = JSON.stringify([list.map(({ id }) => [id, owns(id)]), better.map(({ id }) => id), open.length, done, isAll, bulk, gain, game.compost, unspent(), document.documentElement.lang]);
     if (now !== shown || isForced) {
       shown = now;
-      const focus = document.activeElement?.dataset?.buy;
+      const focus = document.activeElement?.dataset?.buy || document.activeElement?.dataset?.forever;
       $('better').innerHTML = better.map((one) => {
-        const what = one.for ? [`${BUILDINGS.find(({ id }) => id === one.for).name[0]} 2× zo snel`, `${BUILDINGS.find(({ id }) => id === one.for).name[1]} 2× as fast`] : one.adds ? ['Klik 2×, en een beetje van de hele tuin', 'Click 2×, and a bit of the whole garden'] : ['Klik telt 2×', 'Click counts 2×'];
+        const what = one.what || (one.adds ? ['Klik 2×, en een beetje van de hele tuin', 'Click 2×, and a bit of the whole garden'] : ['Klik telt 2×', 'Click counts 2×']);
         return `<button type="button" class="better" data-buy="${one.id}"><b>${both(one.name)}</b><small>${both(what)}</small><span class="price">${number(one.price)}</span></button>`;
       }).join('');
       $('better').hidden = !better.length;
+      $('better-all').hidden = open.length <= FEW;
+      $('better-all').innerHTML = both(isAll ? ['Minder upgrades laten zien', 'Show fewer upgrades'] : [`Alle ${open.length} upgrades laten zien`, `Show all ${open.length} upgrades`]);
+      $('better-count').innerHTML = both([`Upgrades: ${done} van ${UPGRADES.length}`, `Upgrades: ${done} of ${UPGRADES.length}`]);
       const next = BUILDINGS[list.length];
       $('buildings').innerHTML = list.map((one) => `<button type="button" class="building" data-buy="${one.id}">
           <img src="${iconOf(one.id)}" alt="" width="56" height="56">
-          <span class="about"><b>${both(one.name)}</b><span class="price">${number(priceOf(one, bulk))}</span><small>+${number(each(one), 1)} ${both(['per seconde', 'per second'])}</small></span>
+          <span class="about"><b>${both(one.name)}</b><span class="price"></span><small>+${number(each(one), 1)} ${both(['per seconde', 'per second'])}</small></span>
           <span class="count">${owns(one.id) || ''}</span></button>`).join('')
         + (next ? `<p class="building is-secret"><img src="${iconOf(next.id)}" alt="" width="56" height="56"><span class="about"><b>???</b><small>${both(['Eerst meer wormpjes', 'More worms first'])}</small></span></p>` : '');
-      for (const button of $('bulk').children) button.setAttribute('aria-pressed', Number(button.dataset.bulk) === bulk);
+      for (const button of $('bulk').children) button.setAttribute('aria-pressed', button.dataset.bulk === String(bulk));
       $('compost').hidden = gain < 1 && !game.compost;
-      $('compost-text').innerHTML = both([`Je hebt ${number(game.compost)} gouden compost: alles gaat ${number(game.compost * 5)}% sneller. Begin je een nieuwe tuin, dan krijg je er ${number(gain)} bij.`, `You have ${number(game.compost)} golden compost: everything goes ${number(game.compost * 5)}% faster. Start a new garden and you get ${number(gain)} more.`]);
+      $('compost-text').innerHTML = both([`Je hebt ${number(game.compost)} gouden compost: alles gaat ${number(Math.round((richness() - 1) * 100))}% sneller. Begin je een nieuwe tuin, dan krijg je er ${number(gain)} bij.`, `You have ${number(game.compost)} golden compost: everything goes ${number(Math.round((richness() - 1) * 100))}% faster. Start a new garden and you get ${number(gain)} more.`]);
+      const forever = game.compost ? FOREVER.filter(({ id }) => !has(id)).slice(0, 4) : [];
+      $('forever').hidden = !forever.length;
+      $('forever-text').hidden = !forever.length;
+      $('forever-text').innerHTML = both([`Nog uit te geven: ${number(unspent())}. Wat je hiervan koopt blijft voor altijd, en je tuin wordt er niet langzamer van.`, `Left to spend: ${number(unspent())}. What you buy with it stays forever, and it does not slow your garden down.`]);
+      $('forever').innerHTML = forever.map((one) => `<button type="button" class="better" data-forever="${one.id}"><b>${both(one.name)}</b><small>${both(one.what)}</small><span class="price is-compost">${number(one.price)} <small>compost</small></span></button>`).join('');
       $('compost-go').hidden = gain < 1;
-      if (focus) document.querySelector(`[data-buy="${focus}"]`)?.focus({ preventScroll: true });
+      if (focus) (document.querySelector(`[data-buy="${focus}"], [data-forever="${focus}"]`) || document.activeElement)?.focus({ preventScroll: true });
     }
     for (const button of document.querySelectorAll('[data-buy]')) {
       const building = BUILDINGS.find(({ id }) => id === button.dataset.buy);
-      const cost = building ? priceOf(building, bulk) : UPGRADES.find(({ id }) => id === button.dataset.buy).price;
+      const count = building && countOf(building);
+      const cost = building ? priceOf(building, count) : UPGRADES.find(({ id }) => id === button.dataset.buy).price;
       button.setAttribute('aria-disabled', game.bank < cost);
+      if (!building) continue;
+      const text = `${bulk === 'max' ? `${count}× ` : ''}${number(cost)}`; // only the text: a new button would lose your click
+      const price = button.querySelector('.price');
+      if (price.textContent !== text) price.textContent = text;
     }
+    for (const button of document.querySelectorAll('[data-forever]')) button.setAttribute('aria-disabled', unspent() < FOREVER.find(({ id }) => id === button.dataset.forever).price);
   }
   function renderHud() {
     $('count').textContent = number(game.bank);
-    $('speed').innerHTML = `${number(speed(), 1)} ${both(['per seconde', 'per second'])}`;
+    $('speed').innerHTML = `${number(speed() + perClick() * helpers(), 1)} ${both(['per seconde', 'per second'])}`;
     $('boost').hidden = !boost;
     if (boost) {
       $('boost').style.setProperty('--left', clamp((boost.until - performance.now()) / (boost.until - boost.from), 0, 1));
@@ -1114,19 +1338,34 @@
   $('shop').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (button?.dataset.bulk) {
-      bulk = Number(button.dataset.bulk);
+      bulk = Number(button.dataset.bulk) || 'max';
       return renderShop();
+    }
+    if (button?.id === 'better-all') {
+      isAll = !isAll;
+      return renderShop();
+    }
+    if (button?.dataset.forever) {
+      const one = FOREVER.find(({ id }) => id === button.dataset.forever);
+      if (has(one.id) || unspent() < one.price) return beep(180, 120, 0.12, 'square', 0.04);
+      game.bought.push(one.id);
+      confetti(W / 2, ground - 160, 40);
+      tune(523, 659, 784);
+      renderHud();
+      renderShop();
+      return save();
     }
     const id = button?.dataset.buy;
     if (!id) return;
     const building = BUILDINGS.find((one) => one.id === id);
     const upgrade = UPGRADES.find((one) => one.id === id);
-    const cost = building ? priceOf(building, bulk) : upgrade.price;
-    if (game.bank < cost) return beep(180, 120, 0.12, 'square', 0.04);
+    const count = building && countOf(building);
+    const cost = building ? priceOf(building, count) : upgrade.price;
+    if (game.bank < cost || has(id)) return beep(180, 120, 0.12, 'square', 0.04);
     game.bank -= cost;
     if (building) {
       if (!owns(id)) news(building.text, true);
-      game.owned[id] = owns(id) + bulk;
+      game.owned[id] = owns(id) + count;
     } else {
       game.bought.push(id);
       confetti(W / 2, ground - 160, 24);
@@ -1165,7 +1404,9 @@
   }
   twice($('compost-go'), ['Zeker weten? De wormpjes verhuizen mee.', 'Are you sure? The worms move with you.'], () => {
     const { compost, clicks, gold: golden, birds, isMuted, isCheat } = game;
-    begin({ ...fresh(), compost: compost + compostGain(), clicks, gold: golden, birds, isMuted, isCheat });
+    const bought = game.bought.filter((id) => FOREVER.some((one) => one.id === id));
+    const owned = { ...(has('altijd0') && { regen: 10, compost: 5 }), ...(has('altijd5') && { appel: 10, spaghetti: 10, metro: 10 }) };
+    begin({ ...fresh(), owned, bought, compost: compost + compostGain(), clicks, gold: golden, birds, isMuted, isCheat });
     news(['Een nieuwe tuin. Hij ruikt naar succes. En naar compost.', 'A new garden. It smells of success. And of compost.'], true);
   });
   twice($('restart'), ['Echt alles weg? Klik nog een keer', 'Really throw it all away? Click again'], () => {
@@ -1272,10 +1513,10 @@
   }
 
   // ---------- start ----------
-  // What they did while you were away: half as fast, eight hours at most
+  // What they did while you were away: half as fast and eight hours at most, unless you have altijd1 and altijd2
   function welcome() {
-    const away = clamp((Date.now() - game.at) / 1000, 0, 8 * 3600);
-    const gift = base() * away * 0.5;
+    const away = clamp((Date.now() - game.at) / 1000, 0, (has('altijd2') ? 24 : 8) * 3600);
+    const gift = base() * away * (has('altijd1') ? 1 : 0.5);
     if (away < 60 || gift < 1) return game.total ? news(['Je bent er weer. Ze hebben je gemist. Kees het meest.', 'You are back. They missed you. Kees most of all.']) : moreNews();
     earn(gift);
     news([`Terwijl jij weg was kwamen er ${worms(gift)} bij.`, `While you were away ${worms(gift)} moved in.`], true);

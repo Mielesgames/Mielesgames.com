@@ -24,6 +24,7 @@ if (task === 'maak') {
   const other = ({ kind, standard, options, min, max }) => ({ choice: () => Object.keys(options).at(-1), yes: () => !standard, number: () => (standard === max ? min : max), colour: () => '#123456', song: () => 1, pic: () => 1, text: () => ['Hallo', 'Hello'] })[kind]();
   const all = (set) => Object.fromEntries(Object.entries(set).map(([key, setting]) => [key, other(setting)]));
   const game = { ...all(Blokken.GAME), w: 60, h: 40, blocks: [], wires: [], songs: [] };
+  game.pics = [{ id: 1, name: 'Slak', size: 16, colors: ['#7a4b22', '#ffffff'], frames: ['0', '01', '011'], isBack: true }];
   if (window.Muziek) game.songs = [{ ...Muziek.compose('happy', () => 0.3), id: 1, name: 'Lied' }, { ...Muziek.EFFECTS.quack, id: 2, name: 'Kwaak', kind: 'effect' }];
   const types = Object.keys(Blokken.BLOCKS);
   types.forEach((type, i) => {

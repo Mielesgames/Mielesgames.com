@@ -15,7 +15,7 @@ import { cleanAvatar } from './avatar.js';
 const ROOM = 300; // everybody who plays this game now
 const FRIENDS = 11; // who you see at the same time
 const LINES = 8; // LINES in docs/js/samen.js
-const POSES = 6;
+const POSES = 8;
 const PER_SECOND = 20; // messages, a normal player sends at most 8
 const BIGGEST = 400; // cells
 

@@ -1,6 +1,7 @@
 // Things that fall, tumble and bump into each other, for spel-motor.js. It knows nothing about blocks or the screen.
 //
 //   const body = Botsen.body({ x, y, pts or r, weight, grip, bounce });   pts: a convex shape, clockwise on the screen
+//     or parts: a list of convex shapes that are one thing, like a line that somebody drew
 //   Botsen.step(bodies, fixed, { gravity, drag, memory, onHit });         1/60 of a second
 //
 // A body is plain data: cx, cy, a (its middle and angle), vx, vy, va (how fast), im and ii (one divided by how heavy it is and by
@@ -33,9 +34,20 @@ window.Botsen = (() => {
     });
     return { area, x: x / area, y: y / area };
   }
-  function body({ x, y, r = 0, pts = null, weight = 1, grip = 0.6, bounce = 0, isFixed = false, more = {} }) {
-    const one = { cx: x, cy: y, a: 0, vx: 0, vy: 0, va: 0, im: 0, ii: 0, r, pts, grip, bounce, ...more };
+  function body({ x, y, r = 0, pts = null, parts = null, weight = 1, grip = 0.6, bounce = 0, isFixed = false, more = {} }) {
+    const one = { cx: x, cy: y, a: 0, vx: 0, vy: 0, va: 0, im: 0, ii: 0, r, pts, grip, bounce, ...(parts ? { parts } : {}), ...more };
     if (isFixed) return one;
+    if (parts) {
+      const all = parts.map((one_) => body({ x: 0, y: 0, pts: one_, weight })); // every part by itself
+      const mass_ = all.reduce((sum, { im }) => sum + 1 / im, 0);
+      const [mx, my] = ['cx', 'cy'].map((key) => all.reduce((sum, part) => sum + part[key] / part.im, 0) / mass_);
+      one.parts = parts.map((list) => list.map(([px, py]) => [px - mx, py - my]));
+      one.cx += mx;
+      one.cy += my;
+      one.im = 1 / mass_;
+      one.ii = 1 / all.reduce((sum, part) => sum + 1 / part.ii + ((part.cx - mx) ** 2 + (part.cy - my) ** 2) / part.im, 0);
+      return one;
+    }
     let mass = Math.PI * r * r * weight;
     let turn = (mass * r * r) / 2;
     if (!r) {
@@ -57,6 +69,11 @@ window.Botsen = (() => {
   }
   // Where it is now: its corners, and the box around it
   function place(b) {
+    if (b.parts) {
+      const list = b.parts.map((pts, n) => ({ ...place({ cx: b.cx, cy: b.cy, a: b.a, pts }), b, n }));
+      const [x, y] = [Math.min(...list.map((one) => one.x)), Math.min(...list.map((one) => one.y))];
+      return { b, list, x, y, w: Math.max(...list.map((one) => one.x + one.w)) - x, h: Math.max(...list.map((one) => one.y + one.h)) - y };
+    }
     if (b.r) return { b, r: b.r, x: b.cx - b.r, y: b.cy - b.r, w: b.r * 2, h: b.r * 2 };
     const [cos, sin] = [Math.cos(b.a), Math.sin(b.a)];
     const pts = b.pts.map(([x, y]) => [b.cx + x * cos - y * sin, b.cy + x * sin + y * cos]);
@@ -142,16 +159,19 @@ window.Botsen = (() => {
     const at = place(b);
     if (!isNear(at, box, -less)) return false;
     const [x, y, w, h] = [box.x + less, box.y + less, box.w - less * 2, box.h - less * 2];
-    return Boolean(meet(place({ cx: 0, cy: 0, a: 0, pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] }), at, 0));
+    const me = place({ cx: 0, cy: 0, a: 0, pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] });
+    return (at.list || [at]).some((one) => isNear(one, me, 0) && Boolean(meet(me, one, 0)));
   }
 
   // ---------- one moment ----------
   // drag: how much it slows down by itself, for a game seen from above. onHit(a, b, speed, x, y) is before they bounce
   function step(bodies, fixed, { gravity = 0, drag = 0, memory = new Map(), onHit = null } = {}) {
-    const all = bodies.map(place).sort((a, b) => a.x - b.x);
-    const still = fixed.map(place);
+    const spread = (b) => { const at = place(b); return at.list || [at]; };
+    const all = bodies.flatMap(spread).sort((a, b) => a.x - b.x);
+    const still = fixed.flatMap(spread);
     const contacts = [];
     const add = (A, B) => {
+      if (A.b === B.b) return;
       const reach = Math.min(0.8, (Math.hypot(A.b.vx - B.b.vx, A.b.vy - B.b.vy) + Math.abs(A.b.va) + Math.abs(B.b.va)) / 60) + 0.04;
       if (!isNear(A, B, reach)) return;
       const hit = meet(A, B, reach);
@@ -164,7 +184,7 @@ window.Botsen = (() => {
         const [ax, ay, bx, by] = [x - a.cx, y - a.cy, x - b.cx, y - b.cy];
         const [an, bn, at, bt] = [ax * ny - ay * nx, bx * ny - by * nx, ax * nx + ay * ny, bx * nx + by * ny];
         const speed = (b.vx - b.va * by - a.vx + a.va * ay) * nx + (b.vy + b.va * bx - a.vy - a.va * ax) * ny;
-        const key = `${a.key}|${b.key}|${id}`;
+        const key = `${a.key}.${A.n || 0}|${b.key}.${B.n || 0}|${id}`;
         const [push, rub] = memory.get(key) || [0, 0];
         contacts.push({ a, b, nx, ny, ax, ay, bx, by, gap, key, push, rub, most: 0, speed, isFixed: !a.im || !b.im,
           heavy: 1 / (a.im + b.im + a.ii * an * an + b.ii * bn * bn), heavyRub: 1 / (a.im + b.im + a.ii * at * at + b.ii * bt * bt),

@@ -529,6 +529,53 @@ window.SpelBeeld = (() => {
       }
       c.restore();
     },
+    // The area where the player can draw. Pale when he can not any more
+    draw(c, b, { x, y, w, h }, g) {
+      const isFree = b.slots ? Motor.canDraw(g, b) : true;
+      const old = c.globalAlpha;
+      if (!isFree) c.globalAlpha = old * 0.3;
+      c.beginPath();
+      c.roundRect(x + 2, y + 2, w - 4, h - 4, 8);
+      c.fillStyle = `${b.color}2e`;
+      c.fill();
+      c.lineWidth = 3;
+      c.setLineDash([9, 7]);
+      c.strokeStyle = '#fff';
+      c.stroke();
+      c.lineDashOffset = 8;
+      c.strokeStyle = b.color;
+      c.stroke();
+      c.setLineDash([]);
+      c.lineDashOffset = 0;
+      if (isFree && !b.strokes?.length && g.draws !== b.id) { // a pencil
+        const size = Math.min(w, h, 90) * 0.5;
+        c.save();
+        c.translate(x + w / 2, y + h / 2);
+        c.rotate(Math.PI / 4);
+        c.scale(size / 40, size / 40);
+        box(c, -6, -22, 12, 7, '#ff9dbb', { round: 2 });
+        box(c, -6, -15, 12, 25, b.color, { round: 0 });
+        c.beginPath();
+        c.moveTo(-6, 10);
+        c.lineTo(6, 10);
+        c.lineTo(0, 22);
+        c.closePath();
+        c.fillStyle = '#ffe0b0';
+        c.fill();
+        c.lineWidth = 2.5;
+        c.strokeStyle = INK;
+        c.stroke();
+        c.restore();
+      }
+      c.globalAlpha = old;
+    },
+    drawn(c, b) {
+      c.save();
+      c.translate(b.body.cx * U, b.body.cy * U);
+      c.rotate(b.body.a);
+      sketch(c, b.lines, b);
+      c.restore();
+    },
     wind(c, b, { x, y, w, h }, g, time) {
       if (!b.isOn) return;
       const angle = Math.atan2(b.dy, b.dx);
@@ -844,6 +891,41 @@ window.SpelBeeld = (() => {
     if (one.most > 1 && one.health < one.most) bar(c, x + w / 2, y - 8 - hop, w, one.health / one.most);
   }
 
+  // Lines that somebody drew, in cells. unit: how big a cell is
+  function sketch(c, lines, { makes, color }, unit = U) {
+    const thick = Motor.THICK * unit;
+    const stroke = (width, tint, dash = []) => {
+      c.beginPath();
+      for (const line of lines) {
+        line.forEach(([x, y], i) => (i ? c.lineTo(x * unit, y * unit) : c.moveTo(x * unit, y * unit)));
+        if (line.length === 1) c.lineTo(line[0][0] * unit + unit / 900, line[0][1] * unit);
+      }
+      c.lineWidth = thick * width;
+      c.strokeStyle = tint;
+      c.setLineDash(dash.map((n) => n * unit));
+      c.stroke();
+    };
+    c.save();
+    c.lineCap = c.lineJoin = 'round';
+    stroke(1.2, INK);
+    stroke(0.82, { ice: '#bfeaff', lava: '#ff5a1f', ladder: '#8a5a3b' }[makes] || color);
+    c.lineCap = 'butt';
+    if (makes === 'ice') stroke(0.25, '#fff');
+    if (makes === 'lava') stroke(0.35, '#ffde59', [0.25, 0.2]);
+    if (makes === 'bounce') stroke(0.4, '#fff', [0.12, 0.2]);
+    if (makes === 'ladder') { stroke(2.6, INK, [0.16, 0.28]); stroke(2.2, '#d9a05b', [0.1, 0.34]); }
+    c.restore();
+  }
+
+  // One enemy, big, for a fight (js/gevecht.js): his feet are at 0,0 and he looks to the left
+  function foe(c, one, g, high, time) {
+    c.save();
+    c.scale(high / (one.h * U), high / (one.h * U));
+    c.translate((-one.w * U) / 2, -one.h * U);
+    enemy(c, { ...one, x: 0, y: 0, dir: -1, hit: -99, health: one.most, cold: 0, body: null, isAngry: true }, g, time);
+    c.restore();
+  }
+
   function player(c, g, time, { parts, avatar, p = g.player }) { // p: somebody else in the same game
     const isMe = p === g.player;
     if (isMe && g.state === 'play' && p.safe > 0.2 && g.tick % 10 < 4) return;
@@ -874,7 +956,8 @@ window.SpelBeeld = (() => {
     const pose = isWon ? is('win', time)
       : p.isSwimming ? is('swim', time)
         : p.isClimbing ? { rightArm: 160 + Math.sin(p.y * 4) * 25, leftArm: -160 + Math.sin(p.y * 4) * 25, rightLeg: Math.sin(p.y * 4) * 20, leftLeg: -Math.sin(p.y * 4) * 20 }
-          : isSide(g) && !p.isDown ? is('jump', Math.min(0.85, Math.max(0.15, 0.5 + p.vy / 40)))
+          : p.lowness > 0 ? Avatar.move(avatar, p.isSliding ? 'slide' : 'crouch', p.lowness, p.isSliding ? p.slid : p.walked * 0.7)
+            : isSide(g) && !p.isDown ? is('jump', Math.min(0.85, Math.max(0.15, 0.5 + p.vy / 40)))
             : p.isMoving ? is('walk', p.walked * 0.42) : is('idle', time / 2.6);
     place(isSide(g) ? 0.245 : 0.2, pose, p.dir, isSide(g) ? 1 : 2);
   }
@@ -1066,7 +1149,7 @@ window.SpelBeeld = (() => {
     const first = Motor.isStill(g) && g.things.find((b) => b.type === 'ball' && !b.gone);
     const p = flying || first || g.player; // without walking, you follow the ball
     const ahead = control === 'car' ? [Math.cos(p.angle) * p.speed * 0.25, Math.sin(p.angle) * p.speed * 0.25] : control === 'jump' ? [p.dir * 1.2, 0] : [0, 0];
-    const goal = { x: p.x + p.w / 2 + ahead[0], y: p.y + p.h / 2 + ahead[1] };
+    const goal = { x: p.x + p.w / 2 + ahead[0], y: p.y + p.h - (p.base ? p.base[1] * p.size : p.h) / 2 + ahead[1] }; // the camera stays where it is when he ducks
     const old = eye.get(g);
     const now = old && Math.hypot(old.x - goal.x, old.y - goal.y) < 14 ? { x: old.x + (goal.x - old.x) * 0.1, y: old.y + (goal.y - old.y) * 0.12 } : goal;
     eye.set(g, now);
@@ -1099,7 +1182,7 @@ window.SpelBeeld = (() => {
     c.drawImage(night, 0, 0);
   }
 
-  function draw(c, g, { width, height, ratio = 1, time = 0, parts = null, avatar = null, wires = false, sparks = [], chosen = null, tower: wanted = null, camera: fixed = null, isPlan = false, hasPlayer = true, picked = null, friends = [], mine = null }) {
+  function draw(c, g, { width, height, ratio = 1, time = 0, parts = null, avatar = null, wires = false, sparks = [], chosen = null, tower: wanted = null, camera: fixed = null, isPlan = false, hasPlayer = true, picked = null, friends = [], mine = null, drawing = null }) {
     const view = fixed || camera(g, width, height);
     const seen = { x: view.x, y: view.y, w: width / view.scale / U, h: height / view.scale / U };
     const { w, h, sky, control } = g.game;
@@ -1141,17 +1224,19 @@ window.SpelBeeld = (() => {
       c.fillRect(0, h * U, w * U, (seen.y + seen.h - h) * U);
     }
     const last = [];
-    const FLAT = ['button', 'note', 'wind', 'finish', 'check', 'spot', 'portal', 'decor']; // you walk over these
+    const FLAT = ['draw', 'button', 'note', 'wind', 'finish', 'check', 'spot', 'portal', 'decor']; // you walk over these
     const order = isFromSide ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
     const paintThing = (b) => { const pic = b.type !== 'ball' && !(b.type === 'spot' && b.level) && picOf(g, b); return pic ? own(c, b, pic, at(b), g, time) : DRAW[b.type](c, b, at(b), g, time, chosen); };
     const inFront = (b) => b.type === 'decor' && b.front;
     for (const b of order) {
       if (inFront(b)) continue;
+      if (drawing !== null && b.of === drawing) continue; // he draws it again now: js/spel-teken.js
       if (b.gone || !DRAW[b.type] || (!isSeen(b) && b.type !== 'sign')) continue;
       const later = show(b, () => paintThing(b));
       if (typeof later === 'function') last.push(later);
       if (b.type === 'button' && b.price > 0 && !(b.on && b.mode === 'once') && b.seen !== false) price(c, b, g);
-      if (b.use && !isPlan && Motor.canUse(g, b)) last.push(() => bubble(c, matchMedia('(pointer: coarse)').matches ? say(['Gebruik', 'Use']) : 'E', (b.x + b.w / 2) * U, b.y * U - 8 - (b.type === 'button' ? 14 : 0)));
+      const isForUse = b.use || (b.type === 'draw' && b.seen !== false && drawing === null && Motor.canDraw(g, b));
+      if (isForUse && !isPlan && Motor.canUse(g, b)) last.push(() => bubble(c, matchMedia('(pointer: coarse)').matches ? say(['Gebruik', 'Use']) : 'E', (b.x + b.w / 2) * U, b.y * U - 8 - (b.type === 'button' ? 14 : 0)));
     }
     const alive = g.enemies.filter(isSeen);
     const over = (p) => [(p.x + p.w / 2) * U, Math.min(p.y * U, (p.y + p.h) * U - (isFromSide ? 62 : 52)) - 6];
@@ -1253,5 +1338,5 @@ window.SpelBeeld = (() => {
     }
   }
 
-  return { draw, icon, wire, bend, say, U };
+  return { draw, foe, sketch, icon, wire, bend, say, U };
 })();

@@ -91,8 +91,9 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Kat van Pejoe | kat in vier kleuren, telefoon, foto | `pejoe.js` | Homepage |
 | [ ] | Vlogger | camera, microfoon aan een hengel, mobiel | `vlogger.js` | Homepage |
 | [ ] | Op wielen | fiets, skeeler, skateboard, eenwieler, skippybal, winkelwagen | `wielen.js` | Homepage |
-| [ ] | Bakkerij, garage en schuur van binnen | deur, oven, toonbank, kruimels, schap, banden, radio, gereedschap, hooi, nest, knop, hooivork | `binnen.js` | Als speler naar binnen |
-| [ ] | Aan de muur in de bakkerij, garage en schuur | raam, gordijn, slinger, planken met potten, krijtbord, klok, lijst met koekje, hanglamp, kachelpijp, tl-lamp, roldeur, neonbord, blikken, affiche, buis, bakstenen, lantaarn, spinnenweb, hooizolder, ladder, hoefijzer, touw | `inrichting.js` en `straat.css` | Als speler naar binnen |
+| [ ] | Bakkerij, garage en schuur van binnen | deur, oven, toonbank, kruimels, schap, banden, radio, gereedschap, hooi, nest, knop, hooivork, ladder, naald in de hooiberg | `binnen.js` | Als speler naar binnen |
+| [ ] | Aan de muur in de bakkerij, garage en schuur | raam, gordijn, slinger, planken met potten, krijtbord, klok, lijst met koekje, hanglamp, kachelpijp, tl-lamp, roldeur, neonbord, blikken, affiche, buis, bakstenen, lantaarn, spinnenweb, hooizolder, hoefijzer, touw | `inrichting.js` en `straat.css` | Als speler naar binnen |
+| [ ] | Gevecht om de beurt | stokbrood, koekje, blik verf, sok, golf van schaduw, schaduw op de grond, straat en schuur als achtergrond | `gevecht.js` | Als speler: E bij de inbreker |
 | [ ] | Aan boord van het schip | loopplank, stuurwiel, mast met zeil, kanon, kapitein in een ton, vliegende vis, en de vier eilanden in de verte | `zee.js` | Als speler op het schip |
 | [ ] | Kokoseiland | palmboom, krab, fles met brief, zandkasteel | `zee.js` | Als speler op zee |
 | [ ] | Glijeiland | pinguïn, iglo, sneeuwpop, schep | `zee.js` | Als speler op zee |
@@ -122,7 +123,7 @@ Een hele game overtekenen is veel werk. Begin met één figuur, zoals het grote 
 | [ ] | Vouw de Zee Op | alles | `vouwdezee.js` |
 | [ ] | Is het al vijf uur? | alles behalve jouw avatar | `vijfuur.js` |
 | [ ] | Wrokduif | alles | `wrokduif.js` |
-| [ ] | Nog Een Wormpje | wormpjes, wolk, compostbak, appelboom, spaghettifabriek, metro, disco, wormgat, zusje, merel, gieter | `nogeenwormpje.js` |
+| [ ] | Nog Een Wormpje | wormpjes, wolk, compostbak, appelboom, spaghettifabriek, metro, disco, wormgat, zusje, raket, boekenkast, tijdmachine, planeet, tuinkabouter, merel, gieter | `nogeenwormpje.js` |
 | [ ] | Het Wormpjesjournaal | alles | `wormpjesjournaal.html` |
 | [ ] | Tante Aan Een Touwtje | alles behalve de avatars | `tantetouw.js` |
 | [ ] | Het Licht Komt Later | alles behalve de avatars | lichtkomtlater.js en .html |

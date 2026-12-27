@@ -1,9 +1,10 @@
 // The pictures that somebody draws for a .mggame, and the little drawing board for them in the editor.
 //
-//   { id, name, size, colors: ['#rrggbb', ...], frames: ['..00110..', ...] }
+//   { id, name, size, colors: ['#rrggbb', ...], frames: ['..00110..', ...], isBack: true }
 //
 // size: 16 or 32 pixels wide and high. A frame has one letter for every pixel, row after row: '.' is nothing, and the rest is the
-// place of the colour in LETTERS. More than one frame: it moves. Only this data is in a file, never a real image.
+// place of the colour in LETTERS. More than one frame: it moves.
+// isBack is only there when it goes there and back: 1 2 3 4 3 2, and again. Only this data is in a file, never a real image.
 //
 //   Plaatjes.clean(list)               safe and complete, whatever is in it
 //   Plaatjes.canvas(pic, time)         to draw it
@@ -24,7 +25,7 @@ window.Plaatjes = (() => {
       const frames = one.frames.slice(0, MAX.frames).filter((frame) => typeof frame === 'string').map((frame) => [...frame.slice(0, many).padEnd(many, '.')].map((letter) => (good.has(letter) ? letter : '.')).join(''));
       if (!frames.length) continue;
       ids.add(one.id);
-      list.push({ id: one.id, name: typeof one.name === 'string' ? one.name.replace(/\p{Cc}/gu, ' ').slice(0, MAX.name) : '', size: one.size, colors, frames });
+      list.push({ id: one.id, name: typeof one.name === 'string' ? one.name.replace(/\p{Cc}/gu, ' ').slice(0, MAX.name) : '', size: one.size, colors, frames, ...(one.isBack === true && { isBack: true }) });
     }
     return list;
   }
@@ -46,7 +47,12 @@ window.Plaatjes = (() => {
     }
     return made.get(pic);
   }
-  const canvas = (pic, time = 0) => { const all = canvases(pic); return all[Math.floor(time * 5) % all.length]; };
+  function canvas(pic, time = 0) {
+    const all = canvases(pic);
+    const last = all.length - 1;
+    const step = Math.floor(time * 5) % (pic.isBack && last ? last * 2 : all.length);
+    return all[step > last ? last * 2 - step : step];
+  }
 
   return { LETTERS, MAX, clean, canvas };
 })();
@@ -56,7 +62,7 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
   const { LETTERS, MAX } = Plaatjes;
   const PAINTS = ['#1c1230', '#6b6480', '#c9c3d6', '#ffffff', '#7a4b22', '#c98f4e', '#f2c79c', '#e8425a', '#ff8a3c', '#ffd84a', '#c4cd26', '#4caf50', '#1f6b3a', '#4fd6e8', '#2e86de', '#2b3a8f', '#8e44ad', '#ff9dbb'];
   const EMOJI = '😀 😎 😡 👽 🤖 👻 💀 🐱 🐶 🐰 🐸 🐔 🐟 🐝 🐉 🦖 🍕 🍔 🍩 🍦 🍎 🥕 ⚽ 🎁 💎 👑 🗡️ 🛡️ 💣 🚀 🚗 ⛵ 🏠 🌳 🌵 🍄 🌸 🔥 ❄️ ☁️ ⭐ 🌙 🚪 🔑 📦 🪨'.split(' ');
-  const TOOLS = { pen: ['✏️', 'Tekenen', 'Draw'], fill: ['🪣', 'Vullen', 'Fill'], gum: ['🧽', 'Gummen', 'Rub out'], pick: ['💧', 'Kleur oppakken', 'Pick a colour'] };
+  const TOOLS = { pen: ['✏️', 'Tekenen', 'Draw'], fill: ['🪣', 'Vullen', 'Fill'], gum: ['🧽', 'Gum', 'Eraser'], pick: ['💧', 'Kleur oppakken', 'Pick a colour'] };
   const dialog = el('dialog', 'maker-dialog pic-dialog');
   dialog.setAttribute('aria-labelledby', 'pic-title');
   let now = null; // { id, name, size, frames: [[colour or null, ...]] }
@@ -186,7 +192,20 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
   const film = el('div', 'pic-row pic-film');
   const back = button('↶', '', () => { if (!past.length) return; now = past.pop(); at = Math.min(at, now.frames.length - 1); build(); });
   back.setAttribute('aria-label', 'Ongedaan maken / Undo');
+  // How it moves, next to the frames
+  const preview = el('canvas', 'pic-preview');
+  preview.setAttribute('role', 'img');
+  let moving = null;
+  function play() {
+    if (!dialog.open) return;
+    requestAnimationFrame(play);
+    if (!moving) return;
+    const c = preview.getContext('2d');
+    c.clearRect(0, 0, preview.width, preview.height);
+    c.drawImage(Plaatjes.canvas(moving, performance.now() / 1000), 0, 0);
+  }
   function thumbs() {
+    moving = now.frames.length > 1 ? shut(now) : null;
     film.replaceChildren(...now.frames.map((frame, i) => {
       const one = button('', 'pic-thumb', () => { at = i; build(); });
       one.setAttribute('aria-pressed', i === at);
@@ -196,6 +215,19 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
     }));
     if (now.frames.length < MAX.frames) film.append(button(both('+ Laat het bewegen', '+ Make it move'), '', () => { keep(); now.frames.splice(at + 1, 0, [...now.frames[at]]); at += 1; build(); }));
     if (now.frames.length > 1) film.append(button(both('Dit weg', 'Remove this'), '', () => { keep(); now.frames.splice(at, 1); at = Math.max(0, at - 1); build(); }));
+    if (!moving) return;
+    preview.width = preview.height = now.size;
+    preview.setAttribute('aria-label', say(['Zo beweegt het', 'This is how it moves']));
+    const ways = el('div', 'pic-row pic-ways');
+    ways.append(preview);
+    if (now.frames.length > 2) { // with two it is the same
+      for (const [isBack, nl, en] of [[false, '🔁 Steeds opnieuw', '🔁 Start over'], [true, '↔️ Heen en weer', '↔️ Back and forth']]) {
+        const one = button(both(nl, en), '', () => { if (Boolean(now.isBack) === isBack) return; keep(); now.isBack = isBack; build(); });
+        one.setAttribute('aria-pressed', Boolean(now.isBack) === isBack);
+        ways.append(one);
+      }
+    }
+    film.append(ways);
   }
   function build() {
     const row = (className, ...all) => { const one = el('div', className); one.append(...all); return one; };
@@ -259,6 +291,7 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
         return resolve(now.id);
       };
       dialog.showModal();
+      play();
     });
   }
   return { dialog, open };

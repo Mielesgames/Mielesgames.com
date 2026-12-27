@@ -31,7 +31,7 @@ window.Blokken = (() => {
 
   // For the block 'decor'. Only add at the end
   const DECOR = Object.fromEntries('🌳 🌲 🌴 🌵 🌸 🌻 🍄 🪨 🏠 🏰 ⛺ 🚀 ⛵ 🚗 🪑 🛏️ 📺 🕯️ 🎈 🎄 ⛄ ☁️ 🌙 ⭐ 🌈 🔥 💎 🍕 🍰 🍎 👑 🗡️ 🛡️ 🐱 🐶 🐔 🐟 🦋 👻 🤖 ❓ ➡️'.split(' ').map((icon, i) => [`d${i + 1}`, [icon, icon]]));
-  const HITS = choice({ hurt: ['Kost een leven', 'Costs a life'], push: ['Geeft je een duw', 'Pushes you away'], none: ['Niks, hij is aardig', 'Nothing, it is friendly'] }, ['Als hij je aanraakt', 'When it touches you']);
+  const HITS = choice({ hurt: ['Kost een leven', 'Costs a life'], push: ['Geeft je een duw', 'Pushes you away'], fight: ['Een gevecht om de beurt', 'A fight in turns'], none: ['Niks, hij is aardig', 'Nothing, it is friendly'] }, ['Als hij je aanraakt', 'When it touches you']);
   const FOES = { slime: ['Blubber', 'Blob'], ghost: ['Spook', 'Ghost'], robot: ['Robot', 'Robot'] };
 
   // cell: part of the ground, never moves. sends: it can be the start of a wire. hidden: you only see it with the wires on
@@ -75,6 +75,15 @@ window.Blokken = (() => {
       boom: num(0, 0, 8, ['Ontploft als het breekt, zo groot (0 = niet)', 'Explodes when it breaks, this big (0 = not)']),
       reward: num(0, 0, 999, ['Munten als het breekt', 'Coins when it breaks']),
       color: colour('#c98a4b'),
+    } },
+    draw: { group: 'bewegen', sends: true, name: ['Tekenvlak', 'Drawing area'], ins: { ...power, wis: ['Wissen', 'Wipe'] }, set: {
+      makes: choice({ solid: ['Vast: je kunt erop lopen', 'Fixed: you can walk on it'], loose: ['Los: het valt en rolt', 'Loose: it falls and rolls'], bounce: ['Trampoline', 'Trampoline'], ice: ['IJs', 'Ice'], ladder: ['Ladder', 'Ladder'], lava: ['Lava', 'Lava'] }, ['Wat je tekent wordt', 'What you draw becomes']),
+      ink: num(12, 0, 200, ['Inkt, in vakjes (0 = zoveel je wilt)', 'Ink, in cells (0 = as much as you like)']),
+      times: num(0, 0, 99, ['Hoe vaak je mag tekenen (0 = zo vaak je wilt)', 'How often you can draw (0 = as often as you like)']),
+      weight: num(1, 0.2, 20, ['Gewicht', 'Weight']),
+      bounce: num(0, 0, 0.95, ['Hoe goed het stuitert (0 tot 0,95)', 'How well it bounces (0 to 0.95)']),
+      high: num(5, 1, 20, ['Hoe hoog je springt', 'How high you jump']),
+      color: colour('#2e86de'),
     } },
     door: { group: 'bewegen', solid: true, sends: true, name: ['Deur', 'Door'], ins: { open: ['Open', 'Open'] }, set: { ...when(false, false, { touch: yes(false, ['Als je ervoor staat', 'When you stand in front of it'], true) }), look: looks({ slide: ['Schuifdeur', 'Sliding door'], wood: ['Hout', 'Wood'], bars: ['Tralies', 'Bars'] }), color: colour('#c0392b') } },
     wind: { group: 'bewegen', name: ['Wind', 'Wind'], ins: power, set: { dx: num(20, -60, 60, ['Naar rechts', 'To the right']), dy: num(0, -60, 60, ['Naar beneden', 'Down']) } },
@@ -181,7 +190,8 @@ window.Blokken = (() => {
     not: ['Andersom: aan als er geen stroom komt.', 'The other way around: on when no power comes in.'],
     random: ['Geeft soms stroom door, en soms niet.', 'Sometimes passes the power on, and sometimes not.'],
     memory: ['Onthoudt of hij aan of uit gezet is.', 'Remembers whether it was turned on or off.'],
-    enemy: ['Raak je hem aan, dan kost dat een leven. Van opzij kun je erop springen. Hij kan ook aardig zijn. Aan als hij weg is.', 'Touching it costs a life. From the side you can jump on it. It can be friendly too. On when it is gone.'],
+    draw: ['Klik erop, of druk op E als je erbij staat: het spel wacht, en je tekent in dit vak. Na Klaar wordt je tekening echt: een brug, een blok dat valt, een ladder… Aan als er iets getekend is.', 'Click it, or press E when you are next to it: the game waits, and you draw in this area. After Done your drawing becomes real: a bridge, a block that falls, a ladder… On when something was drawn.'],
+    enemy: ['Raak je hem aan, dan kost dat een leven. Van opzij kun je erop springen. Hij kan ook aardig zijn, of om de beurt met je vechten: dan is hij pas weg als je dat wint. Aan als hij weg is.', 'Touching it costs a life. From the side you can jump on it. It can be friendly too, or fight you in turns: then it is only gone when you win. On when it is gone.'],
     spawner: ['Onzichtbaar. Maakt vijanden op deze plek. Aan als ze er allemaal uit zijn.', 'Invisible. Makes enemies on this spot. On when they are all out.'],
     path: ['Onzichtbaar. Vijanden en auto\'s lopen van 1 naar 2 naar 3. Makkelijker: klik op een vijand die een route volgt, en dan op Teken de route.', 'Invisible. Enemies and cars go from 1 to 2 to 3. Easier: click an enemy that follows a route, and then Draw the route.'],
     turret: ['Schiet op de speler of op vijanden.', 'Shoots at the player or at enemies.'],
@@ -214,9 +224,9 @@ window.Blokken = (() => {
   for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner', 'hero', 'press'].includes(type)) && !['start', 'path', 'racer', 'check'].includes(type)) one.ins = { ...one.ins, komt: ['Tevoorschijn', 'Appear'], weg: ['Weghalen', 'Remove'] };
 
   // 'vast': it moves along with what the wire comes from (Motor.CARRIERS). Not for what moves by itself
-  for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner', 'hero'].includes(type)) && !['start', 'path', 'racer', 'enemy', 'crate', 'ball', 'loose'].includes(type)) one.ins = { ...one.ins, vast: ['Beweegt mee', 'Moves along'] };
+  for (const [type, one] of Object.entries(BLOCKS)) if (!one.cell && (!one.hidden || ['zone', 'spawner', 'hero'].includes(type)) && !['start', 'path', 'racer', 'enemy', 'crate', 'ball', 'loose', 'draw'].includes(type)) one.ins = { ...one.ins, vast: ['Beweegt mee', 'Moves along'] };
   // A picture of your own
-  for (const [type, one] of Object.entries(BLOCKS)) if (['wall', 'road', 'spawner'].includes(type) || (!one.cell && !one.hidden && !['start', 'path', 'wind'].includes(type))) one.set.pic = pic();
+  for (const [type, one] of Object.entries(BLOCKS)) if (['wall', 'road', 'spawner'].includes(type) || (!one.cell && !one.hidden && !['start', 'path', 'wind', 'draw'].includes(type))) one.set.pic = pic();
 
   // The settings of the whole game
   const GAME = {
@@ -226,6 +236,7 @@ window.Blokken = (() => {
     control: choice({ jump: ['Lopen en springen, van opzij', 'Walk and jump, from the side'], walk: ['Vrij lopen, van boven', 'Walk around, from above'], step: ['Stap voor stap, van boven', 'Step by step, from above'], car: ['Autorijden, van boven', 'Drive a car, from above'], mouse: ['Aanwijzen en bouwen', 'Point and build'], aim: ['Niet lopen, alleen slepen, van opzij', 'No walking, only dragging, from the side'] }, ['Besturing', 'Controls']),
     camera: choice({ follow: ['Loopt mee', 'Follows you'], whole: ['Alles in beeld', 'Everything in view'] }, ['Camera', 'Camera']),
     sky: choice({ day: ['Dag', 'Day'], night: ['Nacht', 'Night'], cave: ['Grot', 'Cave'], grass: ['Gras', 'Grass'], floor: ['Tegels', 'Tiles'], kitchen: ['Keuken', 'Kitchen'], sunset: ['Zonsondergang', 'Sunset'], snow: ['Sneeuw', 'Snow'], desert: ['Woestijn', 'Desert'], space: ['Ruimte', 'Space'], sea: ['Onder water', 'Under water'] }, ['Achtergrond', 'Background']),
+    low: choice({ none: ['Kan niet', 'Not possible'], crouch: ['Bukken', 'Ducking'], slide: ['Glijden', 'Sliding'], both: ['Bukken en glijden', 'Ducking and sliding'] }, ['Bukken en glijden (pijltje omlaag)', 'Ducking and sliding (arrow down)']),
     gravity: num(1, 0.1, 3, ['Zwaartekracht', 'Gravity']),
     dark: num(0, 0, 20, ['Hoe ver je ziet in het donker (0 = licht)', 'How far you see in the dark (0 = light)']),
     lives: num(3, 0, 99, ['Levens (0 = oneindig)', 'Lives (0 = endless)']),
@@ -257,12 +268,13 @@ window.Blokken = (() => {
   // UPGRADES: what has to change in a game of that number to get to the next one. Nothing, when there is only more: what a file does
   // not have gets its standard value. So never change a standard without a line here. Never remove a line: an old file goes through all of them.
   // Test it with scripts/oude-spellen/controleer.mjs
-  const VERSION = 5;
+  const VERSION = 6;
   const UPGRADES = {
     1: (old) => old, // 2 has more: the block "Do something to the player", and music and sounds
     2: (old) => old, // 3 has more: the block for a key, and shooting
     3: (old) => old, // 4 has more: the ball you drag, loose blocks, and a game where you do not walk
     4: (old) => old, // 5 has more: pictures of your own, decoration, numbers, things that move along, and friends
+    5: (old) => old, // 6 has more: a picture that moves there and back, ducking and sliding, a fight in turns, and the block to draw on
   };
   // For everything that was kept: a file, or a game in this browser. After this it is a game of now
   function read(input) {

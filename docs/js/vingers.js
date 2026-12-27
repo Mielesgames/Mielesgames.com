@@ -2,7 +2,10 @@
 // Nobody gets rich of it: there are no Miebux for it, and it always ends at the police station (js/speler.js lends its tools).
 //
 //   E at the empty place           puts it back. That is an achievement
-//   seen? then an officer waits outside, and he runs. Faster than him: he gives up
+//   seen? then an officer comes in (js/bezoek.js), or waits outside, and he runs. Faster than him: he gives up
+//   somebody in the room who looks your way always sees it
+//   got away                       his own wanted poster on the street, with what he took, and an achievement
+//                                  and as long as he keeps it he is wanted: every officer who sees him runs after him
 //   caught                         the police station ('bureau'): hand in everything, and you can go
 //   caught with a lot              the cell ('cel'): wait, or look behind the poster
 //
@@ -42,6 +45,10 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   const nameOf = (id) => LOOT[spotOf(id)][1];
   const isGone = (kind, art) => bag.includes(LOOT[`${kind} ${art}`]?.[0]);
   let isHunted = false; // somebody saw it
+  const WANTED = 'voortvluchtig';
+  let isKnown = read(WANTED, false) === true && bag.length > 0; // every officer knows his face
+  let again = 20; // seconds until the next one comes for him
+  let isWanted = false; // he got away inside: the poster hangs there when he comes out
   let chase = 0; // the number of the officer who runs now
 
   // ---------- taking and putting back ----------
@@ -66,7 +73,12 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
       setTimeout(() => arrest(true), 4200);
       return;
     }
-    if (Math.random() < 0.3 + bag.length * 0.2) {
+    const witness = api.guests?.witness();
+    if (witness) {
+      isHunted = true;
+      api.lines.length = 0;
+      setTimeout(() => api.guests.shout(witness), 700);
+    } else if (isKnown || Math.random() < 0.4 + bag.length * 0.2) {
       isHunted = true;
       api.lines.push(pick([['Buiten roept iemand: "HOUD DE DIEF!"', 'Somebody outside shouts: "STOP THIEF!"'], ['Ik hoor een fluitje. Dat is geen ketel.', 'I hear a whistle. That is not a kettle.']]));
     }
@@ -78,7 +90,7 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
     bag = bag.filter((other) => other !== id);
     keep();
     mark(kind, one);
-    if (!bag.length) isHunted = false;
+    if (!bag.length) { isHunted = isWanted = false; know(false); window.Opsporing?.clear?.(); }
     api.say(api.me, [`Teruggelegd: ${name[0]}. Dat voelt beter.`, `Put back: ${name[1]}. That feels better.`], 2.4);
     unlock('teruggebracht');
     return true;
@@ -86,17 +98,66 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
 
   // ---------- outside ----------
   // He comes out of the door: when somebody saw it, there is an officer
+  const joined = () => { const names = bag.map(nameOf); return [0, 1].map((i) => names.map((one) => one[i]).join(', ').replace(/, ([^,]*)$/, ` ${['en', 'and'][i]} $1`)); };
+  function escaped(isIn = false) {
+    unlock('voortvluchtig');
+    know(true);
+    if (!isIn) return void hang();
+    isWanted = true;
+  }
+  function know(isIt) {
+    isKnown = isIt;
+    write(WANTED, isIt);
+    again = 25 + Math.random() * 25;
+  }
+  // An officer who walks by sees him, or a new one comes. In a room: js/bezoek.js lets him in
+  setInterval(() => {
+    const w = getPlayer();
+    if (!isKnown || !w || document.hidden || isHunted || isRunning) return;
+    again -= 1;
+    if (w.deep > 0.5) {
+      if (again <= 0) { isHunted = true; again = 40; }
+      return;
+    }
+    const cop = again < 15 && walkers.find((one) => one.isCop && !one.isPlayer && one.going === 'walk' && (!one.act || one.isPatrol) && Math.abs(one.x - w.x) < 480);
+    if (cop) {
+      cop.act?.return();
+      cop.isPatrol = false;
+      begin(cop, running(cop, ++chase, pick(KNOWN)));
+    } else if (again <= 0) send(w, pick(KNOWN));
+  }, 1000);
+  const KNOWN = [['HÉ! Jij bent van de poster!', 'HEY! You are from the poster!'], ['Dat gezicht ken ik! STAAN BLIJVEN!', 'I know that face! STOP!'], ['Gevonden! Zakken leeg, jij!', 'Found you! Empty your pockets!']];
+  let isRunning = false;
+  function hang() {
+    const w = getPlayer();
+    if (!w || !bag.length) return;
+    const [nl, en] = joined();
+    window.Opsporing?.(w.x + 150 * (w.dir || 1), w.person.avatar, [`Pikte ${nl} en was sneller dan de politie`, `Took ${en} and was faster than the police`]);
+  }
   function outside() {
     const w = getPlayer();
+    if (isWanted) {
+      isWanted = false;
+      hang();
+      if (w) say(w, ['Hé. Die poster hing er net nog niet. Wacht. DAT BEN IK!', 'Hey. That poster was not there before. Wait. THAT IS ME!'], 3.2);
+    }
     if (!isHunted || !w || !bag.length) return;
     isHunted = false;
+    send(w);
+  }
+  function send(w, line) {
+    again = 30; // in case nobody can come
     const mine = ++chase;
     const { left, right } = window.Wereld?.view() || { left: 0, right: innerWidth };
     const from = w.x - left > right - w.x ? left + 30 : right - 30;
-    add({ avatar: { ...Avatar.random(), hat: 'politie' }, lines: [['Doorlopen. Niets te zien.', 'Move along. Nothing to see.']], role: 'cop', isPlain: true }, from).then((cop) => begin(cop, running(cop, mine))).catch(() => {});
+    add({ avatar: { ...Avatar.random(), hat: 'politie' }, lines: [['Doorlopen. Niets te zien.', 'Move along. Nothing to see.']], role: 'cop', isPlain: true }, from).then((cop) => begin(cop, running(cop, mine, line))).catch(() => {});
   }
-  function* running(cop, mine) {
-    say(cop, ['STAAN BLIJVEN! ZAKKEN LEEG!', 'STOP! EMPTY YOUR POCKETS!'], 2);
+  function* running(cop, mine, line = ['STAAN BLIJVEN! ZAKKEN LEEG!', 'STOP! EMPTY YOUR POCKETS!']) {
+    isRunning = true;
+    try { yield* hunt(cop, mine, line); } finally { if (mine === chase) isRunning = false; }
+  }
+  function* hunt(cop, mine, line) {
+    say(cop, line, 2);
     const speed = 205; // the player does 260
     let jump = 0;
     for (let time = 0; time < 16; ) {
@@ -104,6 +165,7 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
       time += dt;
       const w = getPlayer();
       if (!w || mine !== chase || !walkers.includes(w)) break;
+      if (!bag.length) return say(cop, ['Alles terug? Mooi. Dan ga ik lunchen.', 'All of it back? Good. Then I am off to lunch.'], 2.4);
       const far = w.x - cop.x;
       cop.dir = Math.sign(far) || cop.dir;
       if (w.deep > 0.5) { // he went inside. The officer waits at the door
@@ -120,6 +182,7 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
     say(cop, pick([['Pfff... ik stond... voor een brug.', 'Phew... the bridge... was open.'], ['Goed. Jij wint. Maar ik onthoud je schoenen.', 'Fine. You win. But I will remember your shoes.'], ['Hij is sneller dan mijn formulieren.', 'He is faster than my forms.']]), 2.6);
     for (let time = 0; time < 2.6; time += yield) cop.pose = { body: 34, head: 14, rightArm: -20, leftArm: 20, high: 0.97 + Math.sin(time * 7) * 0.02 };
     const w = getPlayer();
+    if (w && mine === chase && bag.length) escaped();
     if (w && !(w.deep > 0) && w.talk <= 0) say(w, ['Ontsnapt! Waarom voelt dit dan niet leuk?', 'Got away! Then why does this not feel nice?'], 2.4);
   }
 
@@ -138,12 +201,13 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   const tellHim = (api, line, seconds) => api.say(officer || api.me, line, seconds);
   // Everything out of his pockets
   function empty() {
-    const names = bag.map(nameOf);
+    const names = joined();
     bag = [];
-    isHunted = false;
+    isHunted = isWanted = isRunning = false;
+    know(false);
+    window.Opsporing?.clear?.();
     keep();
-    const join = (i, and) => names.map((one) => one[i]).join(', ').replace(/, ([^,]*)$/, ` ${and} $1`);
-    return [join(0, 'en'), join(1, 'and')];
+    return names;
   }
   const DOES = {
     inleveren(one, api) {
@@ -228,7 +292,7 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   const walls = window.Inrichting;
   walls?.add('bureau', [
     { kind: 'raam', at: 0.1, up: 230, wide: 160, high: 176, html: walls.window },
-    { kind: 'bord', at: 0.48, up: 330, wide: 270, html: () => `<h3><span lang="nl">Gezocht</span><span lang="en">Wanted</span></h3><p><b><span lang="nl">Inbreker</span><span lang="en">Burglar</span></b><b>3 🍪</b></p><p><b><span lang="nl">Mijn pen</span><span lang="en">My pen</span></b><b>5 🍪</b></p>` },
+    { kind: 'bord', at: 0.48, up: 330, wide: 270, html: () => `<h3><span lang="nl">Gezocht</span><span lang="en">Wanted</span></h3><p><b><span lang="nl">Inbreker</span><span lang="en">Burglar</span></b><b>3 🍪</b></p>${isKnown ? '<p><b><span lang="nl">Jij</span><span lang="en">You</span></b><b>9 🍪</b></p>' : ''}<p><b><span lang="nl">Mijn pen</span><span lang="en">My pen</span></b><b>5 🍪</b></p>` },
     { at: 0.73, up: 330, wide: 100, html: walls.clock },
     walls.tube(0.27), walls.tube(0.86),
   ]);
@@ -241,6 +305,9 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   return {
     LOOT, enter, canTake, take, putBack, outside,
     count: () => bag.length,
+    isHunted: () => isHunted,
+    lose() { isHunted = false; escaped(true); }, // the officer in the room gave up
+    catch: () => arrest(true),
     // Where he goes when they have him
     sentence(isCaught) {
       chase += 1;
@@ -253,6 +320,6 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
       }
       return 'bureau';
     },
-    stop() { chase += 1; },
+    stop() { chase += 1; isRunning = false; },
   };
 };

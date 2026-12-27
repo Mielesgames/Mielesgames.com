@@ -178,7 +178,7 @@ window.SpelHerstel = (() => {
       if (!Number.isInteger(game.version) || game.version < 1 || game.version > Blokken.VERSION) game.version = bytes[4] >= 1 && bytes[4] <= Blokken.VERSION ? bytes[4] : Blokken.VERSION;
       let one;
       try { one = Blokken.read(game); } catch { continue; }
-      if (one.blocks.length && (!best || one.blocks.length > best.blocks)) best = { game: one, isWhole, blocks: one.blocks.length, wires: one.wires.length, lost };
+      if (one.blocks.length && (!best || isWhole || one.blocks.length > best.blocks)) best = { game: one, isWhole, blocks: one.blocks.length, wires: one.wires.length, lost };
       if (isWhole) break;
     }
     return best;

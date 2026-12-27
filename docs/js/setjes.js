@@ -182,6 +182,11 @@ window.Setjes = function ({ road, say, size, during, idle, walkTo, snap, shake, 
         spot.turn = 0;
         quiet();
       };
+      // Player 1 can help: js/speler.js. Then Toaf fights along
+      let isBeaten = false;
+      const foe = { kind: 'toaf', x: () => spot.x, isOpen: () => !isBeaten && isHere, partner: { parts: w.parts, avatar: w.person.avatar, name: 'Toaf' }, end(how) { isBeaten = how === 'won'; if (how === 'lost') isHere = false; } };
+      let isHere = false;
+      window.Vijanden?.push(foe);
       try {
         road.before(dark);
         road.append(villain);
@@ -195,11 +200,15 @@ window.Setjes = function ({ road, say, size, during, idle, walkTo, snap, shake, 
           w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
         });
         spot.up = 0;
+        isHere = true;
         yield* speak(['Eindelijk. Toaf.', 'At last. Toaf.'], 1.8);
         yield* tell(w, ['SHADOW TOAF!', 'SHADOW TOAF!'], 1.4);
         yield* speak(['Ik ben jou. Maar dan met een cape.', 'I am you. But with a cape.'], 2.3);
         yield* tell(w, ['En een masker. Is het carnaval?', 'And a mask. Is it a costume party?'], 2.2);
-        yield* speak(['GENOEG! Vecht!', 'ENOUGH! Fight!'], 1.4);
+        yield* speak(['GENOEG! Vecht!', 'ENOUGH! Fight!'], window.Speler && document.querySelector('.player-panel') ? 3 : 1.4);
+        isHere = false;
+        if (isBeaten) yield* speak(['Twee tegen één! En jullie hadden stokbrood!', 'Two against one! And you had a baguette!'], 2.4);
+        else {
         // The oldest move there is
         const from = w.x;
         const top = high * 0.92;
@@ -223,6 +232,7 @@ window.Setjes = function ({ road, say, size, during, idle, walkTo, snap, shake, 
           w.pose = Avatar.move(w.person.avatar, 'jump', t);
         });
         w.lift = 0;
+        }
         w.dir = side;
         yield* speak(['Au. Mijn cape.', 'Ow. My cape.'], 1.8);
         yield* during(0.4, (t) => { spot.tall = mix(0.16, 1, t); spot.wide = mix(1.6, 1, t); draw(); });
@@ -242,6 +252,7 @@ window.Setjes = function ({ road, say, size, during, idle, walkTo, snap, shake, 
         yield* tell(w, ['Eigenlijk best een aardige vent.', 'Actually quite a nice guy.'], 2.2);
       } finally {
         for (const el of [dark, villain, words]) el?.remove();
+        if (window.Vijanden?.includes(foe)) window.Vijanden.splice(window.Vijanden.indexOf(foe), 1);
       }
     }],
 

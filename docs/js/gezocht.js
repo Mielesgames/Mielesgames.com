@@ -1,6 +1,6 @@
 // A wanted poster of an avatar, for the button "Wanted" on /avatar. Needs js/avatar.js and js/gezocht-teksten.js.
 //
-//   const canvas = await Gezocht.draw(avatar, 'nl');   // or 'en'
+//   const canvas = await Gezocht.draw(avatar, 'nl');   // or 'en'. A third one: what he did, [Dutch, English]
 //
 // The reward (in cookies) and the texts follow from the avatar, so the same avatar always gets the same poster.
 // The texts are in js/gezocht-teksten.js.
@@ -28,8 +28,8 @@
     };
   }
 
-  async function draw(input, language = 'en') {
-    const { avatar, reward, alias, condition, crime, warning } = facts(input);
+  async function draw(input, language = 'en', done = null) {
+    const { avatar, reward, alias, condition, crime, warning } = { ...facts(input), ...(done && { crime: done }) };
     const isDutch = language === 'nl';
     const t = (pair) => pair[isDutch ? 0 : 1];
     const [parts] = await Promise.all([

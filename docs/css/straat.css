@@ -1137,6 +1137,29 @@ body:has(.binnen:not(.is-buiten, .is-gone)) .feest-canvas {
     width: 100%;
 }
 
+/* The colours of the sky, from high up to the horizon. For the homepage (css/home.css) and the windows in the houses */
+html {
+    --air: linear-gradient(#0d0820, #1a1140 35%, #33235f 62%, #54397f 82%, #6b4a90);
+}
+
+html[data-deel="ochtend"] {
+    --air: radial-gradient(ellipse 70% 45% at 30% 100%, rgb(255 236 190 / 75%), transparent),
+        linear-gradient(#7fb0e6, #a3c4ea 35%, #c9d4e8 58%, #f0d3c8 78%, #fbd9b4);
+}
+
+html[data-deel="dag"] {
+    --air: linear-gradient(#4aa3e8, #6bb7ef 35%, #95cff5 68%, #c4e6fa);
+}
+
+html[data-deel="schemer"] {
+    --air: radial-gradient(ellipse 75% 50% at 35% 100%, rgb(255 222 140 / 70%), transparent),
+        linear-gradient(#2a2056, #45306f 20%, #73407c 40%, #a9527c 57%, #d96f6c 72%, #f2935f 86%, #f9b46a);
+}
+
+html[data-deel="nacht"] {
+    --air: linear-gradient(#05030c, #0c0820 40%, #1e1542 65%, #35265f 85%, #40306c);
+}
+
 /* What you see outside goes with the clock: js/dagdeel.js */
 .kamer-lucht {
     position: absolute;
@@ -1144,27 +1167,27 @@ body:has(.binnen:not(.is-buiten, .is-gone)) .feest-canvas {
     background:
         url("../assets/Home/skyline.png") 30% 100% / calc(320px * var(--zoom)) calc(72px * var(--zoom)) repeat-x,
         url("../assets/Home/moon.png") 78% 14% / calc(28px * var(--zoom)) auto no-repeat,
-        linear-gradient(#120b24 30%, #2a1a4a 0);
+        var(--air);
 }
 
 html[data-deel="nacht"] .kamer-lucht {
     background:
         url("../assets/Home/skyline.png") 30% 100% / calc(320px * var(--zoom)) calc(72px * var(--zoom)) repeat-x,
         url("../assets/Home/moon.png") 78% 14% / calc(28px * var(--zoom)) auto no-repeat,
-        #07040f;
+        var(--air);
 }
 
 html[data-deel="schemer"] .kamer-lucht {
     background:
         url("../assets/Home/skyline-schemer.png") 30% 100% / calc(320px * var(--zoom)) calc(72px * var(--zoom)) repeat-x,
-        linear-gradient(#3b2a66 30%, #a34f7c 0 60%, #f0905c 0);
+        var(--air);
 }
 
 html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-lucht {
     background:
         url("../assets/Home/skyline-dag.png") 30% 100% / calc(320px * var(--zoom)) calc(72px * var(--zoom)) repeat-x,
         url("../assets/Home/sun.png") 80% 10% / calc(44px * var(--zoom)) auto no-repeat,
-        linear-gradient(#5fb0ee 40%, #7cc2f3 0 70%, #a4d8f8 0);
+        var(--air);
 }
 
 /* The sun comes in */
@@ -1353,6 +1376,19 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-schemer {
         var(--muur);
 }
 
+/* The top of the roof. You only see it on a low screen, from the hay loft */
+.binnen-barn .binnen-kamer::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 500px;
+    border-bottom: 4px solid #1d1336;
+    background:
+        linear-gradient(#a5643a 30%, #87502c 0) 0 100% / 100% 20px no-repeat,
+        repeating-linear-gradient(90deg, #1d133670 0 4px, #ffffff12 4px 8px, transparent 8px calc(74px * var(--zoom)), #1d133618 0 calc(148px * var(--zoom))),
+        #6b2e27;
+}
+
 .kamer-balk {
     inset: 96px 0 auto;
     height: calc(30px * var(--zoom));
@@ -1419,8 +1455,39 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-schemer {
 }
 
 /* The light is off in the barn. Only the eyes are left */
-.binnen.is-dark .binnen-kamer {
-    filter: brightness(0.18);
+.binnen.is-dark .binnen-kamer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2; /* under what is said */
+    background: rgb(8 4 20 / 84%);
+    pointer-events: none;
+}
+
+/* Shadow Toaf likes that: js/bezoek.js */
+.binnen-schaduw {
+    position: absolute;
+    z-index: 3;
+    filter: brightness(1.3) drop-shadow(0 0 14px #c9a2ff);
+    transition: opacity 0.4s;
+    animation: binnen 0.8s;
+}
+
+.binnen-schaduw.is-gone {
+    opacity: 0;
+}
+
+.binnen-schaduw img {
+    display: block;
+    height: 100%;
+}
+
+.binnen h2 {
+    transition: opacity 0.2s;
+}
+
+.binnen.is-boven h2 {
+    opacity: 0; /* he stands behind it on the hay loft */
 }
 
 /* ---------- wanted: js/boef.js ---------- */

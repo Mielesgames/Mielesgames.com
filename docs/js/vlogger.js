@@ -63,16 +63,19 @@ window.Vlogger = function ({ walkers, add, say, begin, during, put, pick, size, 
     const { gap, arms, thing } = CREW[what];
     const held = hold(one, what, thing);
     let time = 0;
+    let isWalking = false;
     try {
       while (!show.isOver) {
         const goal = show.w.x - show.way * gap * size();
         const far = goal - one.x;
-        const isWalking = Math.abs(far) > 10;
+        isWalking = Math.abs(far) > (isWalking ? 4 : 16); // not the same number, or he stops and starts at every step
+        // Slower when he is close. So he goes just as fast as the vlogger, a little behind his place
+        const pace = Math.min(260 * (size() / 0.75), Math.abs(far) * 3.2);
         const dt = yield;
         time += dt;
         if (isWalking) {
-          one.x += Math.sign(far) * Math.min(Math.abs(far), (Math.abs(far) > 90 ? 260 : show.speed + 20) * (size() / 0.75) * dt);
-          one.step += dt * 9;
+          one.x += Math.sign(far) * Math.min(Math.abs(far), pace * dt);
+          one.step += dt * Math.max(3, pace * 0.085);
         }
         one.dir = show.way;
         one.pose = { ...Avatar.move(one.person.avatar, isWalking ? 'walk' : 'idle', isWalking ? one.step / (Math.PI * 2) : time / 2.6), ...arms, ...show.poses[what]?.(time) };

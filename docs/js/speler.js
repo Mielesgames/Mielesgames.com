@@ -3,7 +3,9 @@
 // avatar. js/sloper.js loads this and lends its tools. In the console: mieles.speel().
 //
 //   Arrow keys or A and D  walk        Space, up or W  jump
+//   Up and down             climb a ladder
 //   Down, S or E           use what you stand in front of, go inside (js/binnen.js), talk to somebody, or pick up lost property
+//   E next to a thief      a fight in turns: js/gevecht.js. So does landing on his head
 //   Q                      take something that is not yours: js/vingers.js
 //   Escape                 stop
 //
@@ -26,11 +28,33 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     ['Muntjes? Hier? Waarvoor?', 'Coins? Here? What for?'],
   ];
 
+  // ---------- fighting ----------
+  // Who he can fight with now: { kind, x(), isOpen(), foe, partner, end('won', 'lost' or 'fled') }. js/boef.js and js/setjes.js put
+  // somebody in this list, and take him out again. js/bezoek.js calls Vecht itself, inside
+  const foes = window.Vijanden = window.Vijanden || [];
+  const loadFight = () => new Promise((done, reject) => { if (window.Gevecht) done(); else document.head.append(Object.assign(document.createElement('script'), { src: '/js/gevecht.js', onload: done, onerror: reject })); });
+  window.Vecht = async function (foe, { place = 'straat', isFirst = false } = {}) {
+    if (window.Vecht.isOn || !player) return 'fled';
+    window.Vecht.isOn = true;
+    letGo();
+    let end = 'fled';
+    try {
+      const { parts, person: { avatar, name } } = player;
+      await loadFight();
+      end = await window.Gevecht.start({ kind: foe.kind, hero: { parts, avatar, name }, partner: foe.partner || null, foe: foe.foe || null, place, isFirst });
+    } catch { /* it did not load: then nobody fights */ }
+    window.Vecht.isOn = false;
+    letGo();
+    foe.end?.(end);
+    return end;
+  };
+  const foeNear = (far = 130) => foes.find((one) => one.isOpen() && Math.abs(one.x() - player.x) < far);
+
   let egg = null; // the button on the street
   let player = null;
   let isStarting = false;
   let street = null; // the others, js/samen.js
-  const keys = { left: false, right: false, jump: false };
+  const keys = { left: false, right: false, jump: false, down: false };
 
   // boss: { parts, name, done } when you are somebody else for a while, js/dak.js
   function drop(x, up = 180, boss = null) {
@@ -65,12 +89,16 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   function press(event) {
     const key = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
     const isDown = event.type === 'keydown';
+    const isLow = ['ArrowDown', 's', 'S'].includes(event.key); // also the key to climb down a ladder
+    if (isLow && !isDown) keys.down = false;
     if (key in keys && !isDown) keys[key] = false; // letting go always counts, or he walks on forever
     // The friends of js/stunts.js open a window too, but that one is not for the visitor
+    if (window.Vecht.isOn) return;
     const isWindow = document.querySelector(':popover-open') && !document.querySelector('.stunt-stage');
     if (!key || event.ctrlKey || event.metaKey || event.altKey || isWindow || event.target.closest?.('input, textarea')) return;
     event.preventDefault(); // js/wereld.js does not scroll then
-    if (key === 'stop') { if (isDown) (room ? room.leave() : stop()); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else if (key === 'steal') { if (isDown && !event.repeat) steal(); } else keys[key] = isDown;
+    if (isLow) keys.down = isDown;
+    if (key === 'stop') { if (isDown) (room ? room.leave() : stop()); } else if (key === 'use') { if (isDown && !event.repeat) use(isLow); } else if (key === 'steal') { if (isDown && !event.repeat) steal(); } else keys[key] = isDown;
   }
   // ---------- ten coins, a biscuit, a key and a door ----------
   const KEY = 'mieles-sleutel';
@@ -85,6 +113,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   let room = null; // where he is inside: { art, deep, inside }
   const invited = new Set();
   const greeted = new WeakSet();
+  const dared = new WeakSet(); // he said that he wants to fight with him
   const isShut = (art) => Boolean(window.Dagdeel?.isShut(art)); // js/dagdeel.js: not at night
   const entrance = () => Object.keys(DOORS).find((art) => {
     if (isShut(art)) return false;
@@ -138,7 +167,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     const kind = fingers.sentence(true);
     if (cop) say(cop, ['Hebbes! Mee jij.', 'Got you! Come along.'], 1.6);
     say(player, ['Het was... om te lenen?', 'I was... borrowing it?'], 1.4);
-    if (isInside && kind === 'bureau') return; // he is there already
+    if (isInside && kind === 'bureau' && !room.art) return; // he is there already
     const caught = player;
     setTimeout(() => {
       if (player !== caught) return;
@@ -204,7 +233,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     if (hasKey) panel.querySelector('p').insertAdjacentHTML('beforeend', ' <span class="player-key" role="img" aria-label="🗝️"></span>');
   }
 
-  const letGo = () => Object.assign(keys, { left: false, right: false, jump: false });
+  const letGo = () => Object.assign(keys, { left: false, right: false, jump: false, down: false });
   // Another program, another tab, or the edge of the window: the key goes up and nobody tells us. When it is still down it
   // repeats, and he walks on. The others have to know it now, because in a hidden tab there is no next frame
   function lost() {
@@ -227,9 +256,11 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   }
 
   const lostProperty = () => window.Verloren?.now; // js/verloren.js: he can take it to the box
-  function use() {
+  function use(isLow = false) {
     if (!player) return;
-    if (room) return void room.inside?.use();
+    if (room) return void room.inside?.use(isLow);
+    const enemy = player.lift === 0 && foeNear();
+    if (enemy) return void window.Vecht(enemy);
     if (lostProperty()?.use(player)) return;
     const gate = door.getBoundingClientRect();
     const here = road.getBoundingClientRect().left + player.x;
@@ -355,6 +386,16 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
         continue;
       }
       if (lines.length && w.talk <= 0) say(w, lines.shift(), 2.4);
+      const enemy = foeNear(speed < -200 && w.lift > 20 && w.lift < 130 ? 46 : 150);
+      if (enemy && speed < -200 && w.lift > 20 && w.lift < 130 && Math.abs(enemy.x() - w.x) < 46) { // on his head
+        w.lift = speed = 0;
+        window.Vecht(enemy, { isFirst: true });
+        continue;
+      }
+      if (enemy && w.lift === 0 && !dared.has(enemy)) {
+        dared.add(enemy);
+        say(w, enemy.kind === 'toaf' ? ['Shadow Toaf! Vechten? Druk op E!', 'Shadow Toaf! A fight? Press E!'] : ['Een dief! Ik houd hem tegen! Druk op E!', 'A thief! I will stop him! Press E!'], 2.4);
+      }
       const art = w.lift === 0 && w.talk <= 0 && entrance();
       if (art && !invited.has(art)) {
         invited.add(art);

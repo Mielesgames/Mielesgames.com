@@ -7,15 +7,20 @@
 window.Bewegen = (() => {
   const KINDS = {
     idle: ['Stilstaan', 'Idle'], walk: ['Lopen', 'Walking'], jump: ['Springen', 'Jumping'], fly: ['Vliegen', 'Flying'],
+    crouch: ['Bukken', 'Ducking'], slide: ['Glijden', 'Sliding'],
     swim: ['Zwemmen', 'Swimming'], attack: ['Aanvallen', 'Attack'], win: ['Winnen', 'Winning'], death: ['Game over', 'Game over'],
   };
   // Seconds that a move takes, and the seconds after it before it starts again
-  const TIMES = { idle: [2.6, 0], walk: [1.1, 0], jump: [0.8, 0.5], fly: [1.2, 0], swim: [1.7, 0], attack: [0.7, 0.6], win: [1, 0], death: [1.8, 0.7] };
+  const TIMES = { idle: [2.6, 0], walk: [1.1, 0], jump: [0.8, 0.5], fly: [1.2, 0], crouch: [2, 0.5], slide: [1.2, 0.6], swim: [1.7, 0], attack: [0.7, 0.6], win: [1, 0], death: [1.8, 0.7] };
   const FEET = Avatar.HEIGHT - 12; // where the ground is, in avatar units
   const JUMP = 80; // how high, in avatar units
 
   // A jump goes up here, in a game that is up to the game
   function pose(avatar, kind, seconds) {
+    if (kind === 'crouch' || kind === 'slide') { // down, on for a while, and up again. Ducking: first still, and then some steps
+      const down = Math.max(0, Math.min(1, seconds / 0.18, (TIMES[kind][0] - seconds) / 0.18));
+      return Avatar.move(avatar, kind, down, kind === 'slide' ? seconds : Math.max(0, seconds - 0.7) * 1.4);
+    }
     const t = seconds / TIMES[kind][0];
     const p = Avatar.move(avatar, kind, t);
     if (kind === 'jump' && t < 1) p.y = (p.y || 0) - JUMP * 4 * t * (1 - t);

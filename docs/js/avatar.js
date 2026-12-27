@@ -12,12 +12,14 @@
 //   const parts = await Avatar.layers(avatar);
 //   Avatar.paint(ctx, parts, {leftLeg: 20, rightLeg: -20});   // in avatar units, 130 x 260
 //
-// Every avatar has its own way to stand still, walk, jump, fly, swim, attack, win and be game over (see MOVES).
+// Every avatar has its own way to stand still, walk, jump, duck, slide, fly, swim, attack, win and be game over (see MOVES).
 // A game asks for the pose of a moment:
 //
 //   Avatar.paint(ctx, parts, Avatar.move(avatar, 'walk', steps));    // 1 is a left and a right step, goes on forever
 //   Avatar.paint(ctx, parts, Avatar.move(avatar, 'fly', time));      // idle, fly, swim and win go on forever too
 //   Avatar.paint(ctx, parts, Avatar.move(avatar, 'jump', part));     // from 0 (leaves the ground) to 1 (lands)
+//   Avatar.paint(ctx, parts, Avatar.move(avatar, 'crouch', part, steps));    // from 0 (stands) to 1 (is down). steps: walks like that
+//   Avatar.paint(ctx, parts, Avatar.move(avatar, 'slide', part, time));      // the same, over the ground. time: goes on while it slides
 //   Avatar.paint(ctx, parts, Avatar.move(avatar, 'attack', part));   // from 0 to 1, it hits at 0.5
 //   Avatar.paint(ctx, parts, Avatar.move(avatar, 'death', part));    // from 0 to 1, and it stays at 1
 //
@@ -69,7 +71,7 @@
     { part: 'head', item: 'Sans', file: 'SansHead.png', set: 'Sans' },
     { part: 'head', item: 'Kip', file: 'KipHead.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kip', 'Chicken'] },
     { part: 'head', item: 'Gehaktbal', file: 'GehaktbalHead.png', set: 'Extra', name: ['Gehaktbal', 'Meatball'] },
-    { part: 'head', item: 'Doos', file: 'DoosHead.png', set: 'Extra', skin: SKIN, name: ['Doos', 'Box'] },
+    { part: 'head', item: 'Doos', file: 'DoosHead.png', set: 'Extra', skin: SKIN, low: 'schuilen', name: ['Doos', 'Box'] },
     { part: 'head', item: 'Super Gerit', file: 'SuperGeritHead.png', set: 'Super Gerit', frame: { x: -13.3, y: 14.4, size: 158.6 }, pivot: [65, 83], skin: '#efe4b0', name: ['Super Gerit', 'Super Gerit'] },
     { part: 'head', item: 'Toaf', file: 'ToafHead.png', set: 'Toaf', skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
     { part: 'head', item: 'Boer Harm', file: 'BoerHarmHead.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
@@ -125,6 +127,8 @@
   // t = 0 to 1. How high a jump is and how far a walk goes is up to the game, that is not in the pose.
   // Somebody who flies or swims lies around the middle of the box of 130 by 260.
   // speed: how fast this walk is, compared to the standard one.
+  // crouch and slide get a second number, for what goes on while you are down: steps or seconds. Then nothing is higher than
+  // 160 units above the ground, so it fits through a gap of one cell on /spel.
   const LOOPS = ['idle', 'walk', 'fly', 'swim', 'win'];
   const wave = (t) => Math.sin(t * Math.PI * 2);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -132,6 +136,10 @@
   const smooth = (t) => t * t * (3 - 2 * t);
   // Falls from 0 to 1, and bounces twice
   const fall = (t) => (t < 0.6 ? (t / 0.6) ** 2 : t < 0.85 ? 1 - 0.12 * Math.sin(((t - 0.6) / 0.25) * Math.PI) : 1 - 0.03 * Math.sin(((t - 0.85) / 0.15) * Math.PI));
+
+  const INSIDE = ['torso', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'];
+  // Everything goes into the head, and that is on the ground
+  const hidden = (t, more = {}) => ({ ground: t, move: Object.fromEntries(INSIDE.map((part) => [part, [0, 84 * t]])), stretch: Object.fromEntries(INSIDE.map((part) => [part, mix(1, 0.25, t)])), hide: t > 0.55 ? INSIDE : [], ...more });
 
   const MOVES = {
     idle: [
@@ -200,6 +208,22 @@
       { id: 'schroef', name: ['Schroef', 'Corkscrew'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.8); return { wide: Math.cos(smooth(t) * Math.PI * 6) || 0.01, body: 0, rightArm: up * 168, leftArm: -up * 168, rightLeg: -up * 5, leftLeg: up * 5 }; } },
       { id: 'bommetje', name: ['Bommetje', 'Cannonball'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.8); return { body: -up * 12, rightLeg: -up * 92, leftLeg: -up * 82, rightArm: -up * 58, leftArm: -up * 48, head: up * 16, y: up * 14 }; } },
     ],
+    crouch: [
+      { id: 'gewoon', name: ['Gewoon', 'Normal'], pose: (t, s = 0) => ({ sink: 0.8 * t, rightLeg: -58 * t + wave(s) * 16 * t, leftLeg: 34 * t + wave(s) * 16 * t, stretch: { rightLeg: mix(1, 0.4, t), leftLeg: mix(1, 0.24, t) }, rightArm: -48 * t - wave(s) * 14 * t, leftArm: -30 * t + wave(s) * 14 * t, head: 5 * t, y: -Math.abs(wave(s)) * 4 * t }) },
+      { id: 'schuilen', name: ['In je hoofd', 'Inside your head'], pose: (t, s = 0) => hidden(t, { head: wave(s) * 7 * t, y: -Math.abs(wave(s)) * 9 * t }) },
+      { id: 'plat', name: ['Platgedrukt', 'Squashed'], pose: (t, s = 0) => ({ high: mix(1, 0.2, t) + Math.sin(Math.min(1, t) * Math.PI) * 0.04 + Math.abs(wave(s)) * 0.05 * t, wide: mix(1, 1.6, t) - Math.abs(wave(s)) * 0.18 * t, rightArm: 78 * t, leftArm: -78 * t, rightLeg: 26 * t, leftLeg: -26 * t }) },
+      { id: 'dekking', name: ['Dekking zoeken', 'Taking cover'], pose: (t, s = 0) => ({ sink: 0.82 * t, rightLeg: -30 * t + wave(s) * 18 * t, leftLeg: 26 * t + wave(s) * 18 * t, stretch: { rightLeg: mix(1, 0.24, t), leftLeg: mix(1, 0.24, t), rightArm: mix(1, 0.72, t), leftArm: mix(1, 0.72, t) }, rightArm: -152 * t, leftArm: 152 * t, head: 12 * t + wave(s * 2) * 3 * t }) },
+      { id: 'schildpad', name: ['Schildpad', 'Turtle'], pose: (t, s = 0) => ({ sink: t, move: { torso: [-8 * t, 0], rightArm: [-8 * t, 0], leftArm: [-8 * t, 0], head: [34 * t + wave(s) * 5 * t, 34 * t], rightLeg: [-20 * t, -14 * t], leftLeg: [14 * t, -14 * t] }, stretch: { rightLeg: mix(1, 0.16, t), leftLeg: mix(1, 0.16, t), rightArm: mix(1, 0.3, t), leftArm: mix(1, 0.3, t) }, rightArm: -20 * t + wave(s) * 22 * t, leftArm: 20 * t - wave(s) * 22 * t, rightLeg: -wave(s) * 30 * t, leftLeg: wave(s) * 30 * t }) },
+      { id: 'ninja', name: ['Ninja', 'Ninja'], pose: (t, s = 0) => ({ x: -12 * t, sink: 0.8 * t, rightLeg: mix(0, -80, t) + Math.abs(wave(s)) * 12 * t, leftLeg: 40 * t, stretch: { leftLeg: mix(1, 0.26, t), rightLeg: mix(1, 0.85, t) }, rightArm: -26 * t - wave(s) * 10 * t, leftArm: 112 * t + wave(s) * 8 * t, head: 6 * t, y: -Math.abs(wave(s)) * 3 * t }) },
+    ],
+    slide: [
+      { id: 'gewoon', name: ['Gewoon', 'Normal'], pose: (t, s = 0) => ({ spin: -66 * t, y: 58 * t + wave(s * 5) * 1.2 * t, rightLeg: -12 * t, leftLeg: 10 * t, stretch: { leftLeg: mix(1, 0.72, t), rightArm: mix(1, 0.75, t) }, rightArm: 78 * t, leftArm: 118 * t + wave(s * 2) * 8 * t, head: 34 * t }) },
+      { id: 'bobslee', name: ['Bobslee', 'Bobsleigh'], pose: (t, s = 0) => ({ x: -14 * t, sink: 0.8 * t, rightLeg: -82 * t + wave(s * 6) * 1.5 * t, leftLeg: -84 * t - wave(s * 6) * 1.5 * t, rightArm: -66 * t, leftArm: -70 * t, head: wave(s * 3) * 4 * t }) },
+      { id: 'pinguin', name: ['Pinguïn', 'Penguin'], pose: (t, s = 0) => ({ spin: 84 * t, y: 84 * t + wave(s * 5) * 1.5 * t, rightArm: 16 * t + wave(s * 4) * 12 * t, leftArm: 26 * t - wave(s * 4) * 12 * t, rightLeg: 8 * t, leftLeg: -4 * t, head: -40 * t }) },
+      { id: 'rockster', name: ['Rockster', 'Rock star'], pose: (t, s = 0) => ({ sink: 0.78 * t, rightLeg: 74 * t, leftLeg: 66 * t, stretch: { rightLeg: mix(1, 0.7, t), leftLeg: mix(1, 0.6, t) }, rightArm: -50 * t + wave(s * 8) * 16 * t, leftArm: -96 * t, head: -10 * t + wave(s * 5) * 7 * t }) },
+      { id: 'schuilen', name: ['In je hoofd', 'Inside your head'], pose: (t, s = 0) => hidden(t, { head: -5 * t + wave(s * 4) * 4 * t }) },
+      { id: 'plat', name: ['Vloerkleed', 'Doormat'], pose: (t, s = 0) => ({ high: mix(1, 0.14, t) + Math.abs(wave(s * 4)) * 0.03 * t, wide: mix(1, 1.7, t) + wave(s * 4) * 0.06 * t, rightArm: 80 * t, leftArm: -80 * t, rightLeg: 24 * t, leftLeg: -24 * t }) },
+    ],
     death: [
       { id: 'omvallen', name: ['Omvallen', 'Falling over'], pose: (t) => { const down = fall(t); return { body: -88 * down, rightArm: -Math.sin(t * Math.PI) * 50 - 8 * down, leftArm: -Math.sin(t * Math.PI) * 30 - 24 * down, rightLeg: -Math.sin(Math.min(1, t * 1.3) * Math.PI) * 34, leftLeg: -Math.sin(Math.min(1, t * 1.1) * Math.PI) * 20, head: -Math.sin(t * Math.PI) * 14, y: -34 * down }; } },
       { id: 'drama', name: ['Vol drama', 'Dramatic'], pose: (t) => {
@@ -244,10 +268,10 @@
 
   const FISTS = ['stoot', 'rubber', 'uppercut']; // somebody with his hands in his pockets kicks instead
   // The pose of this avatar at one moment of its walk, jump and so on: see MOVES
-  function move(avatar, kind, t) {
+  function move(avatar, kind, t, more = 0) {
     let chosen = findMove(kind, avatar?.moves?.[kind]) || MOVES[kind][0];
     if (kind === 'attack' && FISTS.includes(chosen.id) && find('rightArm', avatar?.parts?.rightArm?.item)?.pockets) chosen = findMove(kind, 'trap');
-    return chosen.pose(LOOPS.includes(kind) ? t : between(t, 0, 1));
+    return chosen.pose(LOOPS.includes(kind) ? t : between(t, 0, 1), more);
   }
 
   // How fast this avatar walks, compared to the standard walk
@@ -410,9 +434,14 @@
   // Hands in the pockets are fixed to the trousers, so those arms and that body are one. Two short legs are a pair
   const TOGETHER = [['torso', 'rightArm', 'leftArm'], ['rightLeg', 'leftLeg']];
 
+  // How somebody ducks and slides who chose nothing: with a box on his head he goes into the box
+  const LOW = ['crouch', 'slide'];
+  const lowOf = (kind, head) => (findMove(kind, find('head', head)?.low) || MOVES[kind][0]).id;
+
   // Puts one item on an avatar. What cannot stay with it changes along
   function wear(avatar, part, item) {
     const chosen = find(part, item);
+    if (part === 'head') for (const kind of LOW) if (avatar.moves?.[kind] === lowOf(kind, avatar.parts.head?.item)) avatar.moves[kind] = lowOf(kind, item);
     avatar.parts[part] = { item };
     for (const other of TOGETHER.find((group) => group.includes(part)) || []) {
       if (other === part) continue;
@@ -450,7 +479,7 @@
       parts: {},
       moves: {},
     };
-    for (const kind in MOVES) out.moves[kind] = (findMove(kind, input.moves?.[kind]) || MOVES[kind][0]).id;
+    for (const kind in MOVES) out.moves[kind] = (findMove(kind, input.moves?.[kind]) || findMove(kind, LOW.includes(kind) && lowOf(kind, input.parts?.head?.item)) || MOVES[kind][0]).id;
     for (const part in PARTS) {
       const chosen = input.parts && typeof input.parts === 'object' ? input.parts[part] : null;
       const item = chosen && find(part, chosen.item) ? chosen.item : 'Template';
@@ -847,6 +876,8 @@
   //       and body to tilt the whole avatar around its feet, or spin to turn it around its middle.
   // Not angles: x and y move the avatar, wide and high stretch it from its feet (1 is normal, wide: -1 looks the other
   // way), move: {head: [x, y]} moves one part away from its place, and stretch: {rightArm: 2} makes one part longer.
+  // hide: ['torso'] leaves parts out, and ground: 1 puts the head on the ground, however long the legs are.
+  // sink: how far the hips go down, from 0 to 1 (on the ground).
   function paint(ctx, parts, pose = {}) {
     ctx.save();
     const { x = 0, y = 0, wide = 1, high = 1 } = pose;
@@ -862,15 +893,18 @@
       ctx.rotate((pose.spin * Math.PI) / 180);
       ctx.translate(-WIDTH / 2, -HEIGHT / 2);
     }
+    if (pose.sink) ctx.translate(0, pose.sink * (HEIGHT - 12 - (parts.find(({ part }) => part === 'rightLeg')?.pivot[1] ?? 156)));
     for (const layer of parts) {
+      if (pose.hide?.includes(layer.part)) continue;
       ctx.save();
+      if (pose.ground && layer.part === 'head') ctx.translate(0, pose.ground * (HEIGHT - 12 - layer.pivot[1]));
       const away = pose.move?.[layer.part];
       if (away) ctx.translate(away[0], away[1]);
       let angle = pose[layer.part];
       let longer = pose.stretch?.[layer.part];
       if (layer.pockets) {
         angle = Math.max(-4, Math.min(4, (angle || 0) * 0.04));
-        longer = 0;
+        longer = longer < 1 ? longer : 0;
       }
       if (layer.short && angle) angle *= 0.6; // short legs, small steps
       if (angle || longer) {

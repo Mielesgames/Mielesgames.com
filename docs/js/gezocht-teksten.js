@@ -488,7 +488,8 @@
   function write(input) {
     const avatar = Avatar.clean(input);
     const f = look(avatar);
-    const roll = dice(JSON.stringify([avatar.name, avatar.skin, avatar.parts, avatar.moves]));
+    const { crouch, slide, ...moves } = avatar.moves; // came later: a poster stays the same
+    const roll = dice(JSON.stringify([avatar.name, avatar.skin, avatar.parts, moves]));
     const title = pick(TITLES[f.head] || TITLES.Template, roll);
     const feature = pick(features(f), roll);
     return {

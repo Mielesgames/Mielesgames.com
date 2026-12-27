@@ -483,6 +483,34 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     j.prop?.remove();
     j.loot.back();
   }
+  // Into his pocket, also when it can not fit in there. It is in its place again a while later, when nobody looks at that
+  function* pocket(w, j) {
+    const { prop, loot } = j;
+    const [fromX, fromUp] = j.where;
+    const unit = size() * (w.scale || 1);
+    j.holder = null;
+    unpin(j);
+    yield* during(0.8, (t) => {
+      const part = t * t * (3 - 2 * t);
+      show(j, mix(fromX, w.x + w.dir * 8 * unit, part), mix(fromUp, w.lane + 88 * unit, part));
+      prop.style.scale = mix(1, 0.08, part);
+      w.pose = { rightArm: mix(166, 12, part), leftArm: mix(-166, -12, part) };
+    });
+    prop.remove();
+    j.isBack = true; // for the others this is over
+    const since = performance.now();
+    const look = setInterval(() => {
+      const past = performance.now() - since;
+      if (past < 8000) return;
+      const { x, wide = 0, high = 0, up = 0 } = loot.home();
+      const { left, right } = window.Wereld?.view() || view();
+      const isSeen = x + wide / 2 > left && x - wide / 2 < right && !document.hidden;
+      if (isSeen && past < 40000) return;
+      clearInterval(look);
+      loot.back();
+      if (isSeen && loot.how === 'up') arrive(loot.el, x, up + high, ['WEER TERUG!', 'BACK AGAIN!']);
+    }, 500);
+  }
   const finish = (j) => {
     restore(j);
     if (job !== j) return;
@@ -496,7 +524,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     if (j.isBack || !j.prop) return;
     if (loot.victim && !loot.victim.isRobbed) { // he did not wait
       yield* tells(w, [['Van wie was dit? Dan bewaar ik het even.', 'Whose was this? I will keep it safe then.']], j);
-      return restore(j);
+      return yield* pocket(w, j);
     }
     const near = loot.how === 'person' || loot.how === 'low' ? 70 : 0;
     // Somebody can walk on, also out of sight: then all the way to him
@@ -505,7 +533,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     const { x } = loot.home();
     if (Math.abs(x - w.x) > THROW * size() / 0.75) { // too far to throw
       yield* tells(w, [['Dat is te ver. Ik breng het straks wel even.', 'That is too far. I will bring it later.']], j);
-      return restore(j);
+      return yield* pocket(w, j);
     }
     w.dir = Math.sign(x - w.x) || w.dir;
     const [fromX, fromUp] = j.where;
@@ -610,12 +638,24 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       j.isTripped = true;
       unlock('burgerarrest');
     };
+    // Player 1 can fight with him: js/speler.js. He wins: the same as a click
+    const foe = {
+      kind: 'dief', x: () => w.x, foe: w.sprite ? null : { parts: w.parts, avatar: w.person.avatar },
+      isOpen: () => Boolean(w.caught) && !foe.isDone && j.isTaken && !j.isTripped && !j.isBack && !['down', 'gone', 'hidden'].includes(j.state) && !(w.deep > 0) && !(w.lift > 60),
+      end(how) {
+        if (how === 'won') return w.caught?.();
+        foe.isDone = how === 'lost';
+        if (how === 'lost') speak(w, ['Ha! Tot nooit!', 'Ha! See you never!'], j, 1.6);
+      },
+    };
+    window.Vijanden?.push(foe);
     try {
       yield* carrying(j, crime(w, j));
     } finally {
       undress(w);
       if (j.hide) j.hide.remove();
       w.el.classList.remove('is-boxed', 'is-statue');
+      if (window.Vijanden?.includes(foe)) window.Vijanden.splice(window.Vijanden.indexOf(foe), 1);
       Object.assign(w, { caught: null, deep: 0, lift: 0 });
       j.thief = null;
       j.over = true;
@@ -1007,11 +1047,16 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       const { el, how } = j.loot;
       if (how !== 'up' || !el?.isConnected) return;
       const { x, up, high } = j.loot.home();
-      el.animate([{ transform: 'translateY(-140px)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.7 }, { transform: 'translateY(-10px)', offset: 0.85 }, { transform: 'none' }], { duration: 800, easing: 'ease-in' });
-      const words = put(window.Eggs.both(['NIEUW!', 'NEW!']), 'friend-words');
-      words.style.transform = `translate(${inView(x, 60)}px, ${-(up + high + 6)}px)`;
-      setTimeout(() => words.remove(), 2200);
+      arrive(el, x, up + high, ['NIEUW!', 'NEW!']);
     }, 4000);
+  }
+  // It drops into its place while you look
+  function arrive(el, x, up, line) {
+    if (!el?.isConnected) return;
+    el.animate([{ transform: 'translateY(-140px)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.7 }, { transform: 'translateY(-10px)', offset: 0.85 }, { transform: 'none' }], { duration: 800, easing: 'ease-in' });
+    const words = put(window.Eggs.both(line), 'friend-words');
+    words.style.transform = `translate(${inView(x, 60)}px, ${-(up + 6)}px)`;
+    setTimeout(() => words.remove(), 2200);
   }
   // The officer puts a new one in the place of what the thief kept
   function* replace(c, j) {
@@ -1032,9 +1077,9 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   const BURGLAR_FACE = Avatar.clean({ name: 'Inbreker', parts: Object.fromEntries(Object.keys(Avatar.PARTS).map((part) => [part, { item: 'Crimineel' }])) });
   let maker = null;
   const load = (src) => new Promise((done, reject) => { document.head.append(Object.assign(document.createElement('script'), { src, onload: done, onerror: reject })); });
-  const drawn = (avatar) => {
+  const drawn = (avatar, crime) => {
     maker ??= window.Gezocht ? Promise.resolve() : load('/js/gezocht-teksten.js').then(() => load('/js/gezocht.js'));
-    return maker.then(() => window.Gezocht.draw(avatar, document.documentElement.lang === 'en' ? 'en' : 'nl'));
+    return maker.then(() => window.Gezocht.draw(avatar, document.documentElement.lang === 'en' ? 'en' : 'nl', crime));
   };
   let hanging = null; // { el, x, trace }
   const WALL = 78;
@@ -1053,7 +1098,8 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     const seen = all.filter(({ x }) => x > left + 50 && x < right - 50);
     return (seen.length ? seen : all).sort((a, b) => Math.abs(a.x - from) - Math.abs(b.x - from))[0];
   }
-  function hangPoster(from, avatar, person = null) {
+  // crime: what the visitor took as player 1. Then it is his own poster: it stays longer, and nobody comes to take it
+  function hangPoster(from, avatar, person = null, crime = null) {
     if (hanging) hanging.drop();
     const { x } = boardFor(from);
     for (const old of [...(window.Sporen?.list || [])]) if (old.isWall && Math.abs(old.x - x) < 130) window.Sporen.drop(old);
@@ -1062,7 +1108,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     el.style.transform = `translate(${x}px, ${-WALL}px) translate(-50%, 0)`;
     const button = el.firstChild;
     button.addEventListener('click', () => el.classList.toggle('is-big')); // to read it
-    drawn(avatar).then((canvas) => button.append(canvas)).catch(() => mine.drop());
+    drawn(avatar, crime).then((canvas) => button.append(canvas)).catch(() => mine.drop());
     const mine = hanging = {
       el, x, avatar, person, seen: 0, seers: new WeakSet(),
       drop() { // the wind takes it
@@ -1081,15 +1127,16 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       if (mine.trace?.isBusy || mine.trace?.wants || el.classList.contains('is-big')) return void (mine.timer = setTimeout(end, 4000)); // somebody reads it
       endPoster();
     };
-    mine.timer = setTimeout(end, (HANGS[0] + Math.random() * (HANGS[1] - HANGS[0])) * 1000);
-    herkend?.comeBack(mine, person);
+    mine.isPlayer = Boolean(crime);
+    mine.timer = setTimeout(end, (HANGS[0] + Math.random() * (HANGS[1] - HANGS[0])) * (crime ? 3000 : 1000));
+    if (!crime) herkend?.comeBack(mine, person);
     return mine;
   }
   function endPoster(how) {
     const mine = hanging;
     if (!mine) return;
     const near = walkers.find((one) => isFree(one) && !one.isCop && (one.sprite || one.person.avatar.parts.head.item === 'Crimineel') && Math.abs(one.x - mine.x) < 500);
-    if (how === 'waait' || (!how && !near && Math.random() < 0.6) || isStage()) return mine.drop();
+    if (mine.isPlayer || how === 'waait' || (!how && !near && Math.random() < 0.6) || isStage()) return mine.drop();
     if (near) return void begin(near, collect(near, mine));
     mine.timer = setTimeout(() => mine.drop(), 40000); // when he does not come
     add({ avatar: Avatar.random(), lines: BURGLAR_LINES, role: 'verzamelaar', isSprite: true }, pick(['left', 'right'])).then((w) => {
@@ -1196,6 +1243,8 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     const outside = isWall ? [] : [['De eigenaar vindt het vast goed.', 'The owner will not mind, I am sure.'], ['Hier komt iedereen langs. Vooral ik.', 'Everybody passes here. Mostly me.']];
     yield* stay(c, speak(c, fresh([...outside, ['Zo. Hij hangt recht. Bijna.', 'There. It is straight. Almost.'], ['De beloning is in koekjes. Meer hadden we niet.', 'The reward is in biscuits. We had nothing else.']], 'geplakt'), j));
   }
+  window.Opsporing = (x, avatar, crime) => hangPoster(x, avatar, null, crime); // js/vingers.js: player 1 got away
+  window.Opsporing.clear = () => { if (hanging?.isPlayer) hanging.drop(); }; // he gave everything back
   if (window.Toneel) window.Toneel.walls.opsporing = (x) => { hangPoster(x, BURGLAR_FACE); return hanging.trace; };
   if (window.mieles) window.mieles.opsporing = (how, kind) => {
     unlock('console');

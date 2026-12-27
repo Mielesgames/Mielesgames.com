@@ -59,15 +59,20 @@
         <div class="bulk" id="bulk" role="group" aria-label="Hoeveel tegelijk / How many at once">
           <button type="button" data-bulk="1" aria-pressed="true">1×</button>
           <button type="button" data-bulk="10" aria-pressed="false">10×</button>
+          <button type="button" data-bulk="max" aria-pressed="false">Max</button>
         </div>
       </div>
       <div class="better-list" id="better" hidden></div>
+      <button type="button" class="better-all" id="better-all" hidden></button>
       <div class="buildings" id="buildings"></div>
       <div class="compost" id="compost" hidden>
         <h2><span lang="en">Golden compost</span><span lang="nl">Gouden compost</span></h2>
         <p id="compost-text"></p>
         <button class="pixel-button gold" type="button" id="compost-go"><span lang="en">New garden</span><span lang="nl">Nieuwe tuin</span></button>
+        <p id="forever-text" hidden></p>
+        <div class="better-list" id="forever" hidden></div>
       </div>
+      <p class="better-count" id="better-count"></p>
       <div class="shop-foot">
         <button type="button" id="sound"></button>
         <button type="button" id="restart"><span lang="en">Start over</span><span lang="nl">Opnieuw beginnen</span></button>

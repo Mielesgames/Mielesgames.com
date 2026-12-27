@@ -13,7 +13,7 @@ export function cleanAvatar(input, withDrawings = false) {
     if (color) avatar.parts[part].color = color;
     if (withDrawings && isDrawing(input.parts[part].drawing)) avatar.parts[part].drawing = input.parts[part].drawing;
   }
-  for (const kind of ['idle', 'walk', 'jump', 'fly', 'swim', 'attack', 'win', 'death']) {
+  for (const kind of ['idle', 'walk', 'jump', 'fly', 'swim', 'attack', 'win', 'death', 'crouch', 'slide']) {
     const move = text(input.moves?.[kind]);
     if (move) avatar.moves[kind] = move;
   }

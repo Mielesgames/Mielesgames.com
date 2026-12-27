@@ -29,7 +29,7 @@ window.Testbaan = (() => {
   };
   const isTouch = matchMedia('(pointer: coarse)').matches;
   const SIGNS = [
-    [190, ['Lopen: ← →', 'Walk: ← →']], [430, isTouch ? ['Springen: ↑', 'Jump: ↑'] : ['Springen: spatie', 'Jump: space']], [1050, isTouch ? ['Sla de pop: 👊', 'Hit the dummy: 👊'] : ['Sla de pop: X', 'Hit the dummy: X']],
+    [190, ['Lopen: ← →', 'Walk: ← →']], [430, isTouch ? ['Springen: ↑', 'Jump: ↑'] : ['Springen: spatie', 'Jump: space']], [690, ['Bukken: ↓  Rennen + ↓: glijden', 'Duck: ↓  Run + ↓: slide']], [1050, isTouch ? ['Sla de pop: 👊', 'Hit the dummy: 👊'] : ['Sla de pop: X', 'Hit the dummy: X']],
     [1290, ['Zwemmen: duik erin', 'Swim: dive in']], [2200, isTouch ? ['Vliegen: 🪽', 'Fly: 🪽'] : ['Vliegen: F', 'Fly: F']], [3040, ['Bijna klaar!', 'Almost there!']],
   ];
 
@@ -52,7 +52,7 @@ window.Testbaan = (() => {
       </div>`;
     const canvas = box.querySelector('canvas');
     const ctx = canvas.getContext('2d');
-    const me = { x: STARTS[0], y: GROUND, vx: 0, vy: 0, side: 1, isDown: true, isFlying: false, steps: 0, time: 0, busy: null };
+    const me = { x: STARTS[0], y: GROUND, vx: 0, vy: 0, side: 1, isDown: true, isFlying: false, steps: 0, time: 0, busy: null, low: null };
     const held = new Set();
     const tried = new Set();
     const dummy = { angle: 0, speed: 0, pow: 0 };
@@ -103,11 +103,24 @@ window.Testbaan = (() => {
       const isStuck = me.busy?.kind === 'win';
       const go = isStuck ? 0 : held.has('right') - held.has('left');
       const lift = isStuck ? 0 : held.has('down') - held.has('up');
-      if (go) me.side = go;
+      if (go && !me.low?.isSlide) me.side = go;
       const isIn = isWet();
       if (isIn) me.isFlying = false;
       const isFree = isIn || me.isFlying;
-      me.vx += (go * SPEED * (me.isFlying ? 1.3 : isIn ? 0.8 : 1) - me.vx) * Math.min(1, dt * (isFree ? 6 : 14));
+      // Down: he ducks, or slides when he is running
+      const canLow = me.isDown && !isFree && !me.busy;
+      if (canLow && held.has('down') && !me.low) {
+        me.low = { time: 0, steps: 0, isSlide: Math.abs(me.vx) > SPEED * 0.6 };
+        if (me.low.isSlide) me.vx = me.side * SPEED * 1.6;
+      }
+      if (me.low) {
+        me.low.time += dt;
+        me.low.steps += (Math.abs(me.vx) / SPEED) * dt * 2.4;
+        if (me.low.isSlide && Math.abs(me.vx) < 90) me.low = held.has('down') ? { time: 1, steps: 0, isSlide: false } : null;
+        else if (!canLow || (!me.low.isSlide && !held.has('down'))) me.low = null;
+      }
+      if (me.low?.isSlide) me.vx -= me.side * Math.min(Math.abs(me.vx), 330 * dt);
+      else me.vx += (go * SPEED * (me.low ? 0.4 : 1) * (me.isFlying ? 1.3 : isIn ? 0.8 : 1) - me.vx) * Math.min(1, dt * (isFree ? 6 : 14));
       if (isFree) {
         me.vy += (lift * 220 + (isIn && !lift ? 25 : 0) - me.vy) * Math.min(1, dt * 6);
         if (isIn && lift < 0 && me.y - TALL / 2 < WATER.y + 14) me.vy = -LEAP * 0.9; // out of the water
@@ -146,6 +159,7 @@ window.Testbaan = (() => {
       if (isWet()) return ['swim', me.time / TIMES.swim[0]];
       if (me.isFlying) return ['fly', me.time / TIMES.fly[0]];
       if (!me.isDown) return ['jump', Math.max(0, Math.min(1, (me.vy + LEAP) / (LEAP * 2)))];
+      if (me.low) return [me.low.isSlide ? 'slide' : 'crouch', me.low.time / 0.12, me.low.isSlide ? me.low.time : me.low.steps];
       if (Math.abs(me.vx) > 25) return ['walk', (me.steps / TIMES.walk[0]) * Avatar.walkSpeed(avatar)];
       return ['idle', me.time / TIMES.idle[0]];
     }
@@ -220,7 +234,7 @@ window.Testbaan = (() => {
         ctx.fillText(isDutch ? 'POF!' : 'POW!', DUMMY, GROUND - 146 - (0.45 - dummy.pow) * 50);
       }
 
-      const [kind, t] = pose();
+      const [kind, t, more] = pose();
       if (!tried.has(kind)) {
         tried.add(kind);
         box.querySelector(`[data-kind="${kind}"]`).classList.add('is-on');
@@ -229,7 +243,7 @@ window.Testbaan = (() => {
       ctx.translate(me.x, me.y);
       ctx.scale(SCALE * me.side, SCALE);
       ctx.translate(-Avatar.WIDTH / 2, -Bewegen.FEET);
-      Avatar.paint(ctx, parts, Avatar.move(avatar, kind, t));
+      Avatar.paint(ctx, parts, Avatar.move(avatar, kind, t, more));
       ctx.restore();
       block(WATER.x, WATER.y, WATER.w, WATER.h, '#2e86de77'); // over you, so you are in it
       for (let x = 0; x < WATER.w; x += 28) block(WATER.x + x, WATER.y - 2 + Math.sin(me.time * 3 + x) * 2, 28, 4, '#ffffffaa');

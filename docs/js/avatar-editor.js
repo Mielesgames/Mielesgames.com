@@ -103,7 +103,7 @@
         if (seconds > (Avatar.LOOPS.includes(playing.kind) ? length * (length > 2 ? 1 : 3) : length + rest)) playing = null;
         else {
           p = movePose(playing.kind, seconds);
-          goal = ['death', 'fly', 'swim', 'attack'].includes(playing.kind) ? 0.55 : 0.64;
+          goal = ['death', 'fly', 'swim', 'attack', 'slide'].includes(playing.kind) ? 0.55 : 0.64;
         }
       }
       zoom += (goal - zoom) * 0.3;

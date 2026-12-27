@@ -11,8 +11,8 @@ window.SpelSamen = (() => {
   const { LINES } = window.Samen;
   const EVERY = 125; // milliseconds between two messages
   const SAID = 2400;
-  const POSES = ['idle', 'walk', 'jump', 'swim', 'climb', 'won']; // the server knows how many
-  const MOVING = { walk: 5, swim: 5, climb: 5 }; // cells per second, for the legs
+  const POSES = ['idle', 'walk', 'jump', 'swim', 'climb', 'won', 'crouch', 'slide']; // the server knows how many
+  const MOVING = { walk: 5, swim: 5, climb: 5, crouch: 2.8 }; // cells per second, for the legs
   const KEY = 'spel-alleen';
   const store = { get: () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } }, set: (isAlone) => { try { localStorage.setItem(KEY, isAlone ? '1' : '0'); } catch { /* then only now */ } } };
   let isAlone = store.get();
@@ -31,6 +31,7 @@ window.SpelSamen = (() => {
     if (g.state === 'won') return 5;
     if (p.isSwimming) return 3;
     if (p.isClimbing) return 4;
+    if (p.isLow) return p.isSliding ? 7 : 6;
     if (Motor.isSide(g) && !p.isDown) return 2;
     return p.isMoving ? 1 : 0;
   }
@@ -87,7 +88,7 @@ window.SpelSamen = (() => {
         if (!people.length || now - before < EVERY) return; // nobody to see it: the free server counts messages
         const p = g.player;
         const round = (value) => Math.round(value * 100) / 100;
-        const message = { t: 'ga', x: round(p.x), y: round(p.y), d: p.dir, a: round(Math.atan2(Math.sin(p.angle), Math.cos(p.angle))), m: poseOf(g) };
+        const message = { t: 'ga', x: round(p.x), y: round(p.y + p.h - p.base[1] * p.size), d: p.dir, a: round(Math.atan2(Math.sin(p.angle), Math.cos(p.angle))), m: poseOf(g) };
         const data = JSON.stringify(message);
         if (data === sent) return; // stands still
         sent = data;
@@ -103,9 +104,10 @@ window.SpelSamen = (() => {
           one.isNew = false;
           const turn = Math.atan2(Math.sin(goal.a - p.angle), Math.cos(goal.a - p.angle));
           Object.assign(p, {
-            w: g.player.w, h: g.player.h, x: p.x + dx * soft, y: p.y + dy * soft, dir: goal.d, angle: p.angle + turn * soft,
+            w: g.player.w, h: g.player.base[1] * g.player.size, x: p.x + dx * soft, y: p.y + dy * soft, dir: goal.d, angle: p.angle + turn * soft,
             vy: soft === 1 ? 0 : dy * 12, walked: p.walked + (MOVING[pose] || 0) * passed,
             isDown: pose !== 'jump', isMoving: pose === 'walk', isSwimming: pose === 'swim', isClimbing: pose === 'climb', isWinning: pose === 'won',
+            isSliding: pose === 'slide', lowness: Math.max(0, Math.min(1, (p.lowness || 0) + (['crouch', 'slide'].includes(pose) ? 1 : -1) * passed * 10)), slid: pose === 'slide' ? (p.slid || 0) + passed : 0,
           });
         }
       },

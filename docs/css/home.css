@@ -16,17 +16,17 @@
         url("../assets/Home/skyline.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
         url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat,
         url("../assets/Home/stars.png") 50% 0 / 480px 240px,
-        linear-gradient(#120b24 30%, #181030 0 60%, #1d1336 0);
+        var(--air);
     image-rendering: pixelated;
 }
 
-/* The time of day: js/dagdeel.js. Without it, it is evening */
+/* The time of day: js/dagdeel.js. Without it, it is evening. --air: the colours of the sky, in css/straat.css */
 html[data-deel="ochtend"] .world {
     background:
         url("../assets/Home/skyline-dag.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
         url("../assets/Home/sun.png") calc(50% - min(34vw, 440px)) 90px / 96px 96px no-repeat,
         url("../assets/Home/clouds.png") 50% 40px / 960px 240px repeat-x,
-        linear-gradient(#8fb8e8 30%, #b9cdea 0 60%, #f6d3c0 0);
+        var(--air);
 }
 
 html[data-deel="dag"] .world {
@@ -34,14 +34,14 @@ html[data-deel="dag"] .world {
         url("../assets/Home/skyline-dag.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
         url("../assets/Home/sun.png") calc(50% + min(34vw, 440px)) 8px / 96px 96px no-repeat,
         url("../assets/Home/clouds.png") 50% 40px / 960px 240px repeat-x,
-        linear-gradient(#5fb0ee 30%, #7cc2f3 0 60%, #a4d8f8 0);
+        var(--air);
 }
 
 html[data-deel="schemer"] .world {
     background:
         url("../assets/Home/skyline-schemer.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
         url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat,
-        linear-gradient(#3b2a66 30%, #a34f7c 0 60%, #f0905c 0);
+        var(--air);
 }
 
 html[data-deel="nacht"] .world {
@@ -49,7 +49,7 @@ html[data-deel="nacht"] .world {
         url("../assets/Home/skyline.png") calc(50% + var(--pan, 0px)) calc(100% - var(--street-height)) / 640px 144px repeat-x,
         url("../assets/Home/moon.png") calc(50% + min(34vw, 440px)) 20px / var(--moon, 56px) var(--moon, 56px) no-repeat,
         url("../assets/Home/stars.png") 50% 0 / 480px 240px,
-        linear-gradient(#07040f 30%, #0c0819 0 60%, #120b24 0);
+        var(--air);
 }
 
 html:is([data-deel="dag"], [data-deel="ochtend"]) .building {

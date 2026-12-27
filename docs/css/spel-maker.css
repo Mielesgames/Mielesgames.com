@@ -48,6 +48,7 @@
     font: 600 20px/1.2 var(--pixel-font);
     white-space: nowrap;
     text-overflow: ellipsis;
+    cursor: pointer;
 }
 
 .maker-top > span {
@@ -423,14 +424,91 @@
 }
 
 .maker-coach small {
-    margin-right: auto;
     font-size: 14px;
+    white-space: nowrap;
 }
 
 .maker .maker-coach .maker-link {
     min-height: 32px;
     color: #4a3777;
     font-size: 15px;
+}
+
+.coach-pictures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    margin-right: auto;
+}
+
+.coach-pictures i {
+    font-size: 26px;
+    font-style: normal;
+    line-height: 1;
+}
+
+.coach-pictures canvas {
+    width: 36px;
+    height: 36px;
+}
+
+.maker .maker-coach .coach-aloud {
+    min-height: 40px;
+    padding: 2px 8px;
+    background: #ece6ff;
+    color: #1c1230;
+    font-size: 22px;
+    line-height: 1;
+}
+
+/* The hand of js/spel-handje.js. Never in the way of the mouse */
+.maker-hand {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: none;
+    color: inherit;
+    pointer-events: none;
+}
+
+.maker-hand svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+
+.maker-hand line {
+    stroke: #ff4d5e;
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-dasharray: 2 14;
+}
+
+.maker-hand marker path {
+    fill: #ff4d5e;
+}
+
+.maker-hand b {
+    position: absolute;
+    border: 5px solid #ff4d5e;
+    border-radius: 28px;
+    box-shadow: 0 0 0 2px white, inset 0 0 0 2px white;
+}
+
+.maker-hand i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-size: 46px;
+    font-style: normal;
+    line-height: 1;
+    filter: drop-shadow(0 0 2px #1c1230) drop-shadow(0 3px 3px #0008);
 }
 
 .maker .is-asked {
@@ -502,6 +580,22 @@
     image-rendering: pixelated;
 }
 
+.pic-ways {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    flex-basis: 100%;
+    justify-items: start;
+}
+
+.pic-preview {
+    grid-row: span 2;
+    width: 86px;
+    height: 86px;
+    border-radius: 6px;
+    background: #f6f3fb;
+    image-rendering: pixelated;
+}
+
 .pic-paints {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
@@ -549,6 +643,10 @@
         min-height: 50px;
         padding: 2px 10px;
         transform: none;
+    }
+
+    .maker .maker-coach.is-low {
+        top: 60px;
     }
 
     .maker .maker-coach p {
@@ -882,7 +980,8 @@
     }
 
     .maker-top b,
-    .maker-top > span {
+    .maker-top > span,
+    #maker-game span {
         display: none;
     }
 

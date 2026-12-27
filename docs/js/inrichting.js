@@ -65,7 +65,6 @@ window.Inrichting = (function () {
     ],
     barn: [
       { kind: 'zolder', at: 0.79, up: 398, wide: 500, html: ART.zolder },
-      { at: 0.76, up: 0, wide: 82, html: ART.ladder },
       { kind: 'raam', at: 0.27, up: 262, wide: 150, high: 165, html: window_ },
       { x: 64, up: 196, wide: 54, html: ART.hoefijzer },
       { at: 0.45, up: 250, wide: 62, html: ART.touw },
