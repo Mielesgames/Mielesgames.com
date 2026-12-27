@@ -346,7 +346,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   // Somebody who does not walk
   const wheels = window.Wielen?.({ walkers, add, say, begin, during, tell, pick, size, shake, snap, isCalm, isStage });
   // Somebody who makes a video
-  const film = window.Vlogger?.({ walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage });
+  const film = window.Vlogger?.({ robbery: () => crime?.robbery(), walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage });
   // Somebody who is tired
   const sleep = window.Slaap?.({ walkers, add, say, begin, during, idle, tell, put, pick, size, clamp, width, isCalm, isStage, canStop });
   // Somebody who has to go

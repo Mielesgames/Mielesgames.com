@@ -51,7 +51,14 @@ sans.addEventListener('click', () => {
     ['Eén arm zit in mijn zak. Welke zak? Geen idee.', 'One arm is in my pocket. Which pocket? No idea.'],
     ['Dit is geen bug. Zo ben ik.', 'This is not a bug. This is me.'],
   ];
-  const stranger = () => { const avatar = Avatar.random(); return { avatar, lines: window.Sans?.superLines(avatar) || (avatar.odd ? ODD_LINES : LINES) }; };
+  // Somebody with a hat that you bought in the shop: Koopwaar.lend()
+  const HAT_LINES = [
+    ['Mooie hoed, hè? Uit jouw kast.', 'Nice hat, right? It is from your wardrobe.'],
+    ['Ik heb hem geleend. Je krijgt hem terug. Ooit.', 'I borrowed it. You will get it back. One day.'],
+    ['Jij hebt deze hoed betaald. Ik draag hem alleen.', 'You paid for this hat. I just wear it.'],
+    ['Zelfde hoed als jij. Eén van ons moet zich omkleden.', 'Same hat as yours. One of us has to change.'],
+  ];
+  const stranger = () => { const avatar = Koopwaar.lend(Avatar.random()); return { avatar, lines: window.Sans?.superLines(avatar) || (avatar.odd ? ODD_LINES : LINES) }; };
   const SET_LINES = {
     Kip: [['Tok.', 'Bawk.'], ['Tok tok. Tok? Tok!', 'Bawk bawk. Bawk? Bawk!'], ['Ik ben niet ontsnapt. Tok.', 'I did not escape. Bawk.']],
     Toaf: [['Ik ben geen huis.', 'I am not a house.'], ['Niet in de soep, alsjeblieft.', 'Not in the soup, please.'], ['Vochtig, hè? Heerlijk.', 'Damp, is it not? Lovely.']],
@@ -71,10 +78,10 @@ sans.addEventListener('click', () => {
     // The skin colour of the drawing itself
     const skin = Avatar.ITEMS.find((item) => item.set === set && item.part === 'head').skin;
     const { rarity = 1 } = Avatar.ITEMS.find((item) => item.set === set && item.part === 'head');
-    return { rarity, avatar: { skin, parts }, name: set === 'Super Gerit' ? set : '', lines: SET_LINES[set] || LINES }; // Gerit has his own acts in js/vrienden.js
+    return { rarity, plain: { skin, parts }, avatar: { skin, parts }, name: set === 'Super Gerit' ? set : '', lines: SET_LINES[set] || LINES }; // Gerit has his own acts in js/vrienden.js
   });
   // Only a head in the fitting room, but on the street they are somebody: js/setjes.js
-  for (const head of ['Gehaktbal', 'Doos']) if (window.Setjes) residents.push({ avatar: Avatar.clean(window.Setjes.avatar(head)), name: '', lines: SET_LINES[head] });
+  for (const head of ['Gehaktbal', 'Doos']) if (window.Setjes) residents.push({ plain: window.Setjes.avatar(head), avatar: Avatar.clean(window.Setjes.avatar(head)), name: '', lines: SET_LINES[head] });
   let queue = shuffle([...own, ...residents.filter((one) => one.name)]); // Super Gerit always comes by, also when you did not make him
   // The real avatars of the friends, for everybody: js/figuren.js. Your own drawing of somebody goes first, unless you are one of them
   window.Figuren?.load().then((ids) => {
@@ -92,6 +99,8 @@ sans.addEventListener('click', () => {
   const look = (person) => JSON.stringify([person.name, person.avatar.parts]);
   const isHere = (person) => [...coming, ...walkers.map((w) => w.person)].some((one) => one === person || (person.name && look(one) === look(person)));
   function nextPerson() {
+    // The chicken in a crown. Not Gerit and the friends: they are who they are
+    if (queue.every(isHere)) for (const one of residents) if (one.plain && !one.name && !isHere(one)) one.avatar = Koopwaar.lend(one.plain);
     if (queue.every(isHere)) queue = shuffle([...own, ...residents.filter(({ rarity = 1 }) => Math.random() < rarity), ...Array.from({ length: 10 }, stranger)]);
     return queue.splice(queue.findIndex((person) => !isHere(person)), 1)[0]; // nobody walks here twice at the same time
   }
@@ -220,7 +229,7 @@ sans.addEventListener('click', () => {
     if (w.wake) return w.wake(); // js/slaap.js
     if (w.going !== 'walk' || w.act || w.lift > 0) return;
     const isUsual = !w.lines && (w.person.lines === LINES || own.includes(w.person));
-    const lines = (isUsual && Math.random() < 0.5 && window.Karakter?.lines(w.person)) || (isUsual && Math.random() < 0.35 && window.Dagdeel?.lines()) || w.lines || w.person.lines;
+    const lines = (isUsual && Math.random() < 0.5 && window.Karakter?.lines(w.person)) || (isUsual && w.person.avatar.hat && !own.includes(w.person) && Math.random() < 0.6 && HAT_LINES) || (isUsual && Math.random() < 0.35 && window.Dagdeel?.lines()) || w.lines || w.person.lines;
     let line = pick(lines);
     while (line === w.line && lines.length > 1) line = pick(lines);
     w.isClicked = true;

@@ -147,7 +147,7 @@ window.Bezoek = (function () {
     async function come(x, isFirst) {
       isBusy = true;
       const lives = room.lives?.filter((name) => !all.some((one) => one.home === name)).map((name) => [name, resident(name)]).filter(([, look]) => look) || [];
-      const [home, look] = lives.length && Math.random() < 0.3 ? pick(lives) : ['', Avatar.random()];
+      const [home, look] = lives.length && Math.random() < 0.3 ? pick(lives) : ['', Koopwaar.lend(Avatar.random())];
       try {
         const one = await api.guest(look, x, isFirst ? pick([-1, 1]) : 1, true);
         Object.assign(one, { home, left: Math.floor(between(2, 5)), wait: isFirst ? between(0.5, 3) : 0, goal: null, at: null, time: Math.random() * 9 });

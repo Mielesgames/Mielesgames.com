@@ -24,7 +24,7 @@ window.SchetsBestand = (() => {
     const boxes = (isSheet ? input.boxes.slice(0, 6) : [input]).map(one);
     if (!boxes.length || boxes.includes(null) || new Set(boxes.map(({ part }) => part)).size < boxes.length) return null;
     const known = Object.entries(moves || {}).filter(([kind, id]) => Object.hasOwn(Avatar.MOVES, kind) && Avatar.MOVES[kind].some((move) => move.id === id));
-    return { ...(isSheet ? { boxes } : boxes[0]), body, isPair: isPair === true, isFlipped: isFlipped === true, moves: Object.fromEntries(known) };
+    return { ...(isSheet ? { boxes } : boxes[0]), ...(isSheet && input.isEdit === true && { isEdit: true }), body, isPair: isPair === true, isFlipped: isFlipped === true, moves: Object.fromEntries(known) };
   }
 
   async function pack(sketch) {

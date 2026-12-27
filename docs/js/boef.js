@@ -285,6 +285,17 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     ['Ik heb alles gezien. Behalve wie, wat en waar.', 'I saw everything. Except who, what and where.'],
     ['Dat masker staat hem goed.', 'That mask suits him.'],
   ];
+  // Who sees him pass with it: [what he does, Dutch, English]
+  const GASPS = [
+    ['wijst', 'DAAR! Met {it}!', 'THERE! With {it}!'],
+    ['wijst', 'HOUD DE DIEF! Iemand. Niet ik.', 'STOP THIEF! Somebody. Not me.'],
+    ['wijst', 'Hé! Is {it} wel van jou?', 'Hey! Is {it} really yours?'],
+    ['schrikt', 'Mijn oma gaat dit NOOIT geloven.', 'My grandma will NEVER believe this.'],
+    ['schrikt', 'Een DIEF! Een echte! Met masker en al!', 'A THIEF! A real one! Mask and everything!'],
+    ['schrikt', 'Ik loop hier één keer langs!', 'The one time I walk past here!'],
+    ['kijkt', 'Zag jij dat ook? Zeg dat je dat ook zag.', 'Did you see that too? Say you saw it too.'],
+    ['kijkt', 'Zoiets doe je toch niet. Overdag ook niet.', 'You do not do that. At any time of day.'],
+  ];
   const STOP = [
     ['STAAN BLIJVEN! POLITIE!', 'STOP! POLICE!'],
     ['HÉ! JIJ DAAR! MET {it}!', 'HEY! YOU THERE! WITH {it}!'],
@@ -598,6 +609,39 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   function witness(j, lines, fan) {
     const one = walkers.find((w) => w !== fan && isFree(w) && isOrdinary(w) && !w.isShy && w.talk <= 0 && Math.abs(w.x - (j.thief?.x || 0)) > 180);
     if (one) say(one, fresh(lines, lines === APPEAL ? 'hulp' : 'getuige'), 2.8);
+  }
+
+  // The thief, as long as everybody can see that he has something that is not his
+  const inSight = () => {
+    const j = job;
+    return j?.thief && j.prop && j.isNoticed && !j.isBack && !j.isTripped && j.holder === j.thief && !['hidden', 'gone', 'down', 'sorry'].includes(j.state) ? j : null;
+  };
+  // Nobody just walks on when he comes by with it. Once for everybody
+  function* gasps(w, j) {
+    const [how, ...line] = fresh(GASPS, 'schrik van');
+    const dir = w.dir;
+    const isLoud = walkers.every((one) => one === w || one.talk <= 0 || Math.abs(one.x - w.x) > 260);
+    const text = fill(line, j);
+    if (isLoud) say(w, text, lasts(text));
+    yield* during(isLoud ? lasts(text) + 0.2 : 1.6, (t, time) => {
+      if (j.thief) w.dir = Math.sign(j.thief.x - w.x) || w.dir; // his eyes go with him
+      const hop = time < 0.3 ? -Math.sin((time / 0.3) * Math.PI) * 26 : 0;
+      w.pose = {
+        wijst: { rightArm: -96 + Math.sin(time * 16) * 7, leftArm: 12, body: 5, y: hop },
+        schrikt: { rightArm: 152 + snap(time, 0.08) * 6, leftArm: -152 + snap(time, 0.08, 1) * 6, body: -7, head: -6, y: hop },
+        kijkt: { ...Avatar.move(w.person.avatar, 'idle', time / 2.6), body: 8, head: -5, y: hop },
+      }[how];
+    });
+    w.dir = dir;
+  }
+  function gasp(w) {
+    const j = inSight();
+    if (!j || w === j.thief || w === j.loot.victim || w.isCop || w.sprite || w.isShy || isFan(w) || w.person.isAsked || !isFree(w) || Math.abs(w.x - j.thief.x) > 300) return false;
+    j.saw ??= new Set();
+    if (j.saw.has(w)) return false;
+    j.saw.add(w);
+    begin(w, gasps(w, j));
+    return true;
   }
 
   // ---------- who was robbed ----------
@@ -1672,6 +1716,8 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   const herkend = window.Herkend?.({ walkers, add, say, size, begin, during, pick, put, isStage, isOrdinary, isFree, isBusy: () => Boolean(job || call), view, inView, go, stay, tells, standing, listens, fresh, lasts, art: ART, poster: () => hanging, FACE: BURGLAR_FACE, BURGLAR_LINES, COP_LINES });
 
   return {
+    // For js/vlogger.js: somebody is getting away with something, and this is the robbery. Null: no
+    robbery: inSight,
     // Somebody new on the street. True: nothing else for him
     meet(w) {
       const { role, isDriving, isSprite } = w.person;
@@ -1710,6 +1756,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
         if (Math.random() < BURGLAR[1] && walkers.length < 6 && !walkers.some((one) => one.sprite || one.plot || one.person.avatar.parts.head.item === 'Crimineel')) burglar('burglar', pick(['left', 'right']));
       }
       if (w.sprite) waddle(w);
+      if (gasp(w)) return true;
       if (herkend?.spots(w)) return true;
       if (job && !job.thief && !job.cop && !call && now - job.since > 150000) finish(job); // should not happen
       if (forced && !job && isFree(w) && w.person.role === 'thief') {

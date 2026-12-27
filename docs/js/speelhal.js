@@ -73,7 +73,7 @@
   const own = Avatar.saved() ? Avatar.loadAll().list.map((avatar) => ({ avatar, name: avatar.name, lines: LINES })) : [];
   const PARTS = Object.keys(Avatar.PARTS);
   const set = (name, lines, label = '') => ({ avatar: { parts: Object.fromEntries(PARTS.map((part) => [part, { item: name }])), skin: Avatar.ITEMS.find((item) => item.set === name && item.part === 'head').skin }, name: label, lines });
-  const guests = () => [...own, set('Super Gerit', GERIT, 'Super Gerit'), set('Boer Harm', [['Ik zoek mijn kip. Speelt hij hier?', 'I am looking for my chicken. Is it playing here?'], ['Heb je ook een spel met bieten?', 'Do you have a game with beets?']]), ...Array.from({ length: 3 }, () => ({ avatar: Avatar.random(), name: '', lines: LINES }))];
+  const guests = () => [...own, set('Super Gerit', GERIT, 'Super Gerit'), set('Boer Harm', [['Ik zoek mijn kip. Speelt hij hier?', 'I am looking for my chicken. Is it playing here?'], ['Heb je ook een spel met bieten?', 'Do you have a game with beets?']]), ...Array.from({ length: 3 }, () => ({ avatar: Koopwaar.lend(Avatar.random()), name: '', lines: LINES }))];
   let queue = [];
   const visitors = [];
   const coming = new Set();
@@ -82,7 +82,7 @@
     if (!queue.length) queue = guests().sort(() => Math.random() - 0.5);
     const isHere = (person) => [...coming, ...visitors.map((w) => w.person)].some((one) => same(one) === same(person));
     const at = queue.findIndex((person) => !isHere(person));
-    return at < 0 ? { avatar: Avatar.random(), name: '', lines: LINES } : queue.splice(at, 1)[0];
+    return at < 0 ? { avatar: Koopwaar.lend(Avatar.random()), name: '', lines: LINES } : queue.splice(at, 1)[0];
   }
 
   // Places are on the carpet: what you see begins at row.scrollLeft

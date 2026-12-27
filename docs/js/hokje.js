@@ -324,7 +324,7 @@ window.Hokje = function ({ walkers, road, add, say, begin, during, idle, walkTo,
   };
   function stranger(i) {
     if (i === 5 || i === 13) return { avatar: dressed(i === 5 ? 'Kip' : 'Doos'), line: i === 5 ? ['Tok tok TOK.', 'Bawk bawk BAWK.'] : ['Ik ben een doos. Ik moet nooit. Maar toch.', 'I am a box. I never have to go. But still.'] };
-    return { avatar: Avatar.random() };
+    return { avatar: Koopwaar.lend(Avatar.random()) };
   }
   // The officer: the one who was after him already, or a new one. Always at the front
   function police(fingers, thief, hunter) {

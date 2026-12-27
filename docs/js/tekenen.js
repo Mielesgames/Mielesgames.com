@@ -3,9 +3,10 @@
 //
 //   Tekenen.open({avatar, part, one, done})   one: the drawing to change, or null for a new one
 //   Tekenen.open({avatar, done})              the whole avatar on one sheet, with a box for every part
+//   Tekenen.open({avatar, isNew: true, done}) the same, for a new avatar: always empty. What was not finished becomes a sketch
 //                                             done([{id, parts}], moves) after saving. moves: the ones that were chosen here,
 //                                             like {walk: 'ninja'}
-//   Tekenen.open({avatar, sketch, done})      goes on with a sketch, see Tekenen.sketches: {list, look, picture, add, remove}
+//   Tekenen.open({avatar, sketch, done})      goes on with a sketch, see Tekenen.sketches: {list, look, picture, add, remove, isNew, shelve}
 //   await Tekenen.buy(avatar, drawings)       'with', 'without' or null. With: they are paid and saved
 //
 // Drawings are in Avatar.drawings (js/avatar.js). A new one costs Miebux when you are done, changing it is free. What you did
@@ -13,7 +14,7 @@
 // event 'schets' says that the sketches changed. Only you and your friends of /vrienden see your drawings: others see an ordinary part (js/tekeningen.js).
 window.Tekenen = (function () {
   const { SIZE, KINDS, BODIES, MAX_SIZE } = Avatar.drawings;
-  const DRAFT = 'tekenconcept-'; // and the kind of part, or heel for a whole avatar
+  const DRAFT = 'tekenconcept-'; // and the kind of part, heel for a whole avatar, or nieuw for a new one
   const SKETCH = 'tekenschets-'; // and its id
   const MAX_SKETCHES = 10;
   const FLIP = 'tekenen-gespiegeld'; // what you chose the last time
@@ -214,12 +215,16 @@ window.Tekenen = (function () {
       const mine = frames.find((layer) => layer.part === part);
       if (now.isGuide && mine) {
         const scale = wide / mine.size;
-        if (!isAll) { // what is around it
-          screen.setTransform(scale, 0, 0, scale, left - mine.x * scale, top - mine.y * scale);
-          screen.globalAlpha = 0.22;
-          for (const layer of layers) if (layer.part !== part) screen.drawImage(layer.picture, layer.x, layer.y, layer.size, layer.size);
-          screen.globalAlpha = 1;
+        // What is around it, where it is on the avatar, so your lines can join. On the whole sheet only what you drew yourself
+        screen.setTransform(scale, 0, 0, scale, left - mine.x * scale, top - mine.y * scale);
+        screen.globalAlpha = isAll ? 0.3 : 0.22;
+        for (const layer of layers) {
+          if (layer.part === part) continue;
+          const isDrawn = now.boxes.some((other) => !other.isEmpty && other.parts.includes(layer.part));
+          const { picture, x, y, size } = (isDrawn && frames.find((one) => one.part === layer.part)) || layer;
+          if (isDrawn || !isAll) screen.drawImage(picture, x, y, size, size);
         }
+        screen.globalAlpha = 1;
         const side = isFlip(box, part) ? -1 : 1;
         screen.setTransform((wide / SIZE) * side, 0, 0, wide / SIZE, side < 0 ? left + wide : left, top);
         screen.lineWidth = 2;
@@ -300,14 +305,14 @@ window.Tekenen = (function () {
     for (let i = 3; i < data.length; i += 4) if (data[i] > 128) count += 1;
     return count;
   }
-  const draftKey = () => (now.sketch ? SKETCH + now.sketch : DRAFT + (now.isSheet ? 'heel' : now.boxes[0].kind));
+  const draftKey = () => (now.sketch ? SKETCH + now.sketch : DRAFT + (now.isNew ? 'nieuw' : now.isSheet ? 'heel' : now.boxes[0].kind));
   // What you have now, to go on with later. Null: nothing changed
   function draftOf() {
     const { body, isPair, isFlipped, boxes, isSheet, steps, moves } = now;
     const mine = isSheet ? boxes.filter(({ isChanged }) => isChanged) : steps.length || now.isKept ? boxes : [];
     if (!mine.length) return null;
     const all = mine.map((box) => ({ part: box.part, id: box.one?.id || null, png: box.art.toDataURL('image/png') }));
-    return { ...(isSheet ? { boxes: all } : all[0]), body, isPair, isFlipped, moves, ...(now.sketch ? { sketch: now.sketch, changed: Date.now() } : {}) };
+    return { ...(isSheet ? { boxes: all } : all[0]), body, isPair, isFlipped, moves, ...(isSheet && !now.isNew ? { isEdit: true, on: JSON.stringify(now.worn) } : {}), ...(now.sketch ? { sketch: now.sketch, changed: Date.now() } : {}) };
   }
   function keep() {
     clearTimeout(keepTimer);
@@ -336,6 +341,18 @@ window.Tekenen = (function () {
       if (sketches.list().length >= MAX_SKETCHES || !store.set(SKETCH + id, { ...input, sketch: id, changed: Date.now() })) return false;
       sketchesChanged();
       return true;
+    },
+    // For a new avatar, or for the one you are wearing now?
+    isNew: (one) => Boolean(one.boxes) && !one.isEdit && one.boxes.every(({ id }) => !id),
+    // A whole avatar that was not finished becomes a sketch, so the next sheet is empty. False: there is no room for it
+    shelve() {
+      return ['nieuw', 'heel'].every((name) => {
+        const draft = store.get(DRAFT + name);
+        if (!draft?.boxes?.length || !sketches.isNew(draft)) return true; // changes to an avatar stay with that avatar
+        if (!sketches.add(draft)) return false;
+        store.set(DRAFT + name, null);
+        return true;
+      });
     },
     // What it looks like on this avatar: {avatar, parts}, with the moves that belong to it
     async look(one, wearer) {
@@ -574,7 +591,13 @@ window.Tekenen = (function () {
     });
     dialog.addEventListener('close', () => {
       const isSketch = Boolean(now?.sketch);
-      if (now) keep(); // you can go on with it later
+      if (now) {
+        keep(); // you can go on with it later
+        if (now.isNew && !now.sketch) {
+          if (now.boxes.some((box) => amount(box) >= 150)) sketches.shelve();
+          else store.set(draftKey(), null);
+        }
+      }
       now = null;
       if (isSketch) sketchesChanged();
       document.documentElement.classList.remove('is-tekenen');
@@ -647,7 +670,7 @@ window.Tekenen = (function () {
   let opening = 0;
   // A drawing that is still there, and that you may change
   const mineOf = (id) => (id && Avatar.drawings.list().find((one) => one.id === id && !one.isBought)) || null;
-  async function open({ avatar, part = null, one = null, sketch = null, done }) {
+  async function open({ avatar, part = null, one = null, sketch = null, isNew = false, done }) {
     if (sketch) {
       part = sketch.boxes ? null : sketch.part;
       one = sketch.boxes ? null : mineOf(sketch.id);
@@ -661,10 +684,10 @@ window.Tekenen = (function () {
     const isAllFlipped = known.length > 0 && known.every((is) => is === 'flipped');
     const twos = {};
     const isSheet = !part;
-    const kept = sketch || store.get(DRAFT + (isSheet ? 'heel' : KINDS[part]));
+    const kept = sketch || (isNew ? null : store.get(DRAFT + (isSheet ? 'heel' : KINDS[part])));
     const others = isSheet ? [] : partsOf(KINDS[part]).filter((other) => other !== part);
     now = {
-      avatar: structuredClone(avatar), moves: {}, isSheet, sketch: sketch?.sketch || null, zoom: null, done, tool: 'pen', color: LINE, wide: 7, isMirror: false, isGuide: true, steps: [], undone: [],
+      avatar: structuredClone(avatar), worn: structuredClone(avatar.parts), isNew, moves: {}, isSheet, sketch: sketch?.sketch || null, zoom: null, done, tool: 'pen', color: LINE, wide: 7, isMirror: false, isGuide: true, steps: [], undone: [],
       isPair: isSheet ? isAllFlipped || known.every((is) => is === 'same') : others.length > 0 && (!one || known[0] !== 'apart'),
       isFlipped: isAllFlipped && (isSheet || Boolean(one)) ? true : known.length && (isSheet || one) ? false : store.get(FLIP) === true,
       twos,
@@ -673,7 +696,7 @@ window.Tekenen = (function () {
     let isKept;
     if (isSheet) {
       // What you were working on only fits the avatar it was for: changing a drawing that is not on this one would be odd
-      const fits = (boxes) => Array.isArray(kept?.boxes) && kept.boxes.length > 0 && kept.boxes.every(({ part: p, id }) => boxes.some((box) => box.part === p && (box.one?.id || null) === id));
+      const fits = (boxes) => Array.isArray(kept?.boxes) && kept.boxes.length > 0 && (!kept.on || kept.on === JSON.stringify(avatar.parts)) && kept.boxes.every(({ part: p, id }) => boxes.some((box) => box.part === p && (box.one?.id || null) === id));
       now.boxes = sheet(avatar, kept ? kept.isPair === true : now.isPair);
       if (sketch) { // it can be for another avatar than this one, or its drawings can be gone
         const drawn = new Map(kept.boxes.map(({ part: p, id }) => [p, mineOf(id)]));
@@ -684,6 +707,7 @@ window.Tekenen = (function () {
         }
       }
       isKept = Boolean(sketch) || fits(now.boxes);
+      if (kept && !isKept && sketches.add(kept)) store.set(DRAFT + 'heel', null); // of another avatar: keep it, but not here
       if (isKept) { now.isPair = kept.isPair === true; now.isFlipped = kept.isFlipped === true; }
       else now.boxes = sheet(avatar, now.isPair);
     } else {
@@ -719,7 +743,7 @@ window.Tekenen = (function () {
     }));
     if (now !== mine) return; // closed, or another one was opened
     const kind = KINDS[part];
-    $('title').innerHTML = isSheet ? both('Hele avatar tekenen', 'Draw a whole avatar') : both(`${NAMES[kind][0]} tekenen`, `Draw: ${NAMES[kind][1].toLowerCase()}`);
+    $('title').innerHTML = isSheet ? (isNew ? both('Hele avatar tekenen', 'Draw a whole avatar') : both('Avatar aanpassen', 'Edit your avatar')) : both(`${NAMES[kind][0]} tekenen`, `Draw: ${NAMES[kind][1].toLowerCase()}`);
     dialog.classList.toggle('is-sheet', isSheet);
     $('pair-field').hidden = !isSheet && !others.length;
     $('pair').checked = now.isPair;
@@ -731,7 +755,7 @@ window.Tekenen = (function () {
     $('undo').disabled = $('redo').disabled = true;
     const each = window.Miebux?.PRICES.draw ?? '';
     tell(sketch ? both('Je schets. Hij bewaart zichzelf terwijl je tekent.', 'Your sketch. It saves itself while you draw.') : isKept ? both('Hier was je nog mee bezig.', 'You were still working on this.')
-      : isSheet ? both(`Een tekening kost ${each} Miebux, en twee dezelfde armen of benen zijn er samen één. In een leeg vak blijft je avatar zoals hij is. Je betaalt pas als je klaar bent. Alleen jij en je vrienden zien het.`, `A drawing costs ${each} Miebux, and two arms or legs that are the same count as one. In an empty box your avatar stays as it is. You only pay when you are done. Only you and your friends see it.`)
+      : isSheet ? both(`Een tekening kost ${each} Miebux, en twee dezelfde armen of benen zijn er samen één. Wat je al getekend hebt, zie je licht in de andere vakken: zo sluit alles aan. ${isNew ? 'Dit wordt een nieuwe avatar, je andere blijven zoals ze zijn.' : 'In een leeg vak blijft je avatar zoals hij is.'} Je betaalt pas als je klaar bent. Alleen jij en je vrienden zien het.`, `A drawing costs ${each} Miebux, and two arms or legs that are the same count as one. What you drew shows faintly in the other boxes, so everything joins up. ${isNew ? 'This becomes a new avatar, your others stay as they are.' : 'In an empty box your avatar stays as it is.'} You only pay when you are done. Only you and your friends see it.`)
         : both('Je betaalt pas als je klaar bent. Alleen jij en je vrienden zien je tekening: anderen zien een gewoon onderdeel.', 'You only pay when you are done. Only you and your friends see your drawing: others see an ordinary part.'));
     mark();
     await look();
@@ -757,7 +781,7 @@ window.Tekenen = (function () {
     box.setAttribute('aria-labelledby', 'tekenen-half-title');
     box.innerHTML = `
       <h2 id="tekenen-half-title">${both('Je avatar is nog niet af', 'Your avatar is not finished')}</h2>
-      <p>${both(`Nog niet getekend: ${names(0)}. Koop je alleen wat er al is, dan blijft de rest zoals je avatar nu is.`, `Not drawn yet: ${names(1)}. If you only buy what is there, the rest stays the way your avatar is now.`)}</p>
+      <p>${both(`Nog niet getekend: ${names(0)}. Koop je alleen wat er al is, dan ${now.isNew ? 'wordt de rest een gewoon poppetje' : 'blijft de rest zoals je avatar nu is'}.`, `Not drawn yet: ${names(1)}. If you only buy what is there, the rest ${now.isNew ? 'is an ordinary figure' : 'stays the way your avatar is now'}.`)}</p>
       <button type="button" class="pixel-button" value="">${both('Avatar afmaken', 'Finish the avatar')}</button>
       <button type="button" class="pixel-button gold" value="parts"><span>${both('Alleen deze onderdelen', 'Only these parts')} ${coins(price)}</span></button>`;
     box.addEventListener('click', (event) => {
@@ -774,7 +798,7 @@ window.Tekenen = (function () {
     const { boxes, body, isSheet, done, moves } = now;
     for (const box of boxes) box.isEmpty = amount(box) < 150;
     const drawn = boxes.filter((box) => !box.isEmpty);
-    const isOnlyMoves = Object.keys(moves).length > 0 && boxes.every((box) => !box.one && !amount(box));
+    const isOnlyMoves = !now.isNew && Object.keys(moves).length > 0 && boxes.every((box) => !box.one && !amount(box));
     if (!drawn.length && !isOnlyMoves) return tell(both('Er staat nog bijna niks. Teken eerst iets.', 'There is almost nothing yet. Draw something first.'), true);
     const thin = drawn.find((box) => (!isSheet || !box.one || box.isChanged) && !Avatar.drawings.isEnough(box.art, box.kind));
     if (thin) return tell(both(`${nameOf(thin)[0]}: hier zie je bijna niks van, en een onzichtbare avatar mag niet. Teken wat meer, of maak je lijn dikker.`, `${nameOf(thin)[1]}: you can hardly see this, and an invisible avatar is not allowed. Draw some more, or make your line thicker.`), true);

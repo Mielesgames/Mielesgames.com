@@ -3,7 +3,8 @@
 // In the console: mieles.vlogger('ploeg', 'interview') or mieles.vlogger('mobiel').
 //
 // To add something: a scene in EXTRAS, and its name in the list of ploeg or mobiel (KINDS).
-window.Vlogger = function ({ walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage }) {
+// A thief who runs by with something (js/boef.js) goes before everything: scoop().
+window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage }) {
   const CHANCE = 0.05;
   const PAUSE = 100000; // one video at a time, and then a while nothing
   let last = -Infinity;
@@ -35,6 +36,24 @@ window.Vlogger = function ({ walkers, add, say, begin, during, put, pick, size, 
     [['Beschrijf uzelf in één woord!', 'Describe yourself in one word!'], [['Eén woord is te weinig.', 'One word is not enough.'], ['Lopend.', 'Walking.'], ['Eh.', 'Er.']]],
     [['Wat vindt u van mijn filmpjes?', 'What do you think of my videos?'], [['Wie bent u?', 'Who are you?'], ['Vooral het einde is mooi.', 'The end is the best bit.'], ['Mijn oma kijkt. Zij kan de knop niet vinden.', 'My grandma watches. She cannot find the button.']]],
   ];
+  // A thief. {it}: what he has
+  const SCOOP = {
+    ploeg: {
+      see: [['EEN DIEF! MET {it}! DRAAIEN! DRAAIEN!', 'A THIEF! WITH {it}! KEEP ROLLING!'], ['STOP HET FILMPJE! Nee! NIET STOPPEN! HEM FILMEN!', 'STOP THE VIDEO! No! DO NOT STOP! FILM HIM!']],
+      behind: [['Niet MIJ filmen! HEM! Achter jullie!', 'Do not film ME! HIM! Behind you!']],
+      live: [['We zijn er live bij! Hij heeft {it}!', 'We are here live! He has {it}!'], ['Meneer de dief! Eén vraag voor de kijkers!', 'Mister thief! One question for the viewers!']],
+      crew: [['Ik heb hem! Een beetje scheef, maar ik heb hem!', 'I got him! A bit crooked, but I got him!'], ['Dit is beter dan "vierentwintig uur op een stoep".', 'This beats "twenty-four hours on a pavement".']],
+    },
+    mobiel: {
+      see: [['CHAT! CHAT! EEN DIEF! MET {it}!', 'CHAT! CHAT! A THIEF! WITH {it}!']],
+      live: [['Chat zegt: "Is dit nep?" NEE CHAT!', 'Chat says: "Is this fake?" NO CHAT!'], ['Chat zegt: "Doe iets!" Ik DOE iets! Ik film!', 'Chat says: "Do something!" I AM! I am filming!']],
+    },
+  };
+  const ENDINGS = {
+    gepakt: [['GEPAKT! Voor de camera! Duimpje omhoog!', 'CAUGHT! On camera! Thumbs up!'], ['Hij ligt! Dit wordt mijn beste filmpje!', 'He is down! This will be my best video!']],
+    weg: [['Weg is hij. Maar wij hebben de beelden!', 'He is gone. But we have the footage!'], ['Ontsnapt! Wordt vervolgd! Hoop ik!', 'He got away! To be continued! I hope!']],
+    kwijt: [['Waar is hij gebleven? Net was hij er nog.', 'Where did he go? He was here a moment ago.']],
+  };
   const isFree = (w) => !w.act && !w.isPlayer && !w.away && !w.isShy && !w.isCop && !w.sprite && !w.plot && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0);
 
   // Something in his hands. It is a part of him, so it goes where he goes
@@ -77,7 +96,7 @@ window.Vlogger = function ({ walkers, add, say, begin, during, put, pick, size, 
           one.x += Math.sign(far) * Math.min(Math.abs(far), pace * dt);
           one.step += dt * Math.max(3, pace * 0.085);
         }
-        one.dir = show.way;
+        one.dir = (show.aim && Math.sign(show.aim() - one.x)) || show.way;
         one.pose = { ...Avatar.move(one.person.avatar, isWalking ? 'walk' : 'idle', isWalking ? one.step / (Math.PI * 2) : time / 2.6), ...arms, ...show.poses[what]?.(time) };
         const swing = isWalking ? Math.sin(one.step * 2) * 2 : 0;
         held.at(0, swing + (show.turns[what] || 0), swing);
@@ -119,9 +138,9 @@ window.Vlogger = function ({ walkers, add, say, begin, during, put, pick, size, 
     const arms = (time) => (isCrew ? { rightArm: -62 + Math.sin(time * 5) * 26, leftArm: 24 + Math.sin(time * 4) * 14 } : { rightArm: -104, leftArm: 14 + Math.sin(time * 3) * 10, head: -6 });
     let time = 0;
     // One frame further. to: 1 walks on, 0 stands still, -1 walks back. isBack: he looks at the camera behind him
-    function step(dt, { to = 1, isBack = false, pose = {} } = {}) {
+    function step(dt, { to = 1, isBack = false, dir = isBack ? -way : way, pose = {} } = {}) {
       time += dt;
-      w.dir = isBack ? -way : way;
+      w.dir = dir;
       w.x += way * to * speed * (size() / 0.75) * dt;
       w.step += dt * speed * 0.085 * (isBack ? -to : to);
       w.pose = { ...Avatar.move(w.person.avatar, to ? 'walk' : 'idle', to ? w.step / (Math.PI * 2) : time / 2.6), ...arms(time), ...pose };
@@ -152,7 +171,7 @@ window.Vlogger = function ({ walkers, add, say, begin, during, put, pick, size, 
         const guest = others().filter((one) => one.x > left + 60 && one.x < right - 60 && (one.x - w.x) * way > 0).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x))[0];
         if (!guest) return yield* EXTRAS[isCrew ? 'bonk' : 'chat']();
         met.add(guest);
-        const talk = { isOver: false, wave: false };
+        const talk = show.talk = { isOver: false, wave: false };
         begin(guest, (function* () {
           for (let at = 0; !talk.isOver && at < 25; at += yield) {
             guest.dir = Math.sign(w.x - guest.x) || -way;
@@ -239,6 +258,53 @@ window.Vlogger = function ({ walkers, add, say, begin, during, put, pick, size, 
       },
     };
 
+    // Close enough to see, and not seen yet
+    const news = () => { const j = robbery(); return j && j !== show.saw && Math.abs(j.thief.x - w.x) < 620 * (size() / 0.75) ? j : null; };
+    // What he was doing, until there is a thief
+    function* unless(act) {
+      try {
+        for (let dt = 0; !news() && !act.next(dt).done;) dt = yield;
+      } finally { act.return(); }
+    }
+    // Everything stops: the camera turns to the thief, for as long as he is there
+    function* scoop(j) {
+      const { see, behind, live, crew } = SCOOP[kind];
+      const { thief } = j;
+      show.saw = j;
+      if (show.talk) show.talk.isOver = true;
+      for (const one of walkers) if (one.scene === w.scene) one.talk = 0;
+      Object.assign(show, { isOn: true, turns: {}, aim: () => thief.x });
+      const tells = (line, seconds = 2.2) => say(w, line.map((text, i) => text.replace('{it}', text === text.toUpperCase().replace('{IT}', '{it}') ? j.loot.name[i].toUpperCase() : j.loot.name[i])), seconds);
+      function* look(seconds, pose = {}) {
+        for (let past = 0; past < seconds;) {
+          const dt = yield;
+          past += dt;
+          step(dt, { to: 0, dir: Math.sign(thief.x - w.x) || way, pose: { rightArm: -98 + Math.sin(past * 15) * 7, leftArm: isCrew ? 30 : 14, body: 6, ...pose, y: past < 0.3 && pose.y !== 0 ? -Math.sin((past / 0.3) * Math.PI) * 26 : 0 } });
+        }
+      }
+      const isGoing = () => robbery() === j;
+      watch(47);
+      const isBehind = isCrew && show.crew.camera && (thief.x - w.x) * way < 0;
+      tells(fresh(isBehind && behind ? [...see, ...behind] : see, `dief ${kind}`));
+      yield* look(2.3);
+      if (isGoing()) {
+        watch(312);
+        tells(fresh(live, `live ${kind}`), 2.4);
+        yield* look(2.5, { y: 0 });
+      }
+      if (isGoing() && crew && show.crew.camera) {
+        w.talk = 0;
+        crewSays('camera', fresh(crew, 'camera'), 2.2);
+        yield* look(2.3, { y: 0 });
+      }
+      for (let past = 0; isGoing() && past < 12; past += 0.25) yield* look(0.25, { y: 0 });
+      watch(911);
+      const end = j.isTripped || j.state === 'down' || j.isSolved ? 'gepakt' : j.state === 'gone' ? 'weg' : 'kwijt';
+      yield* look(0.5, { y: 0, rightArm: -40 });
+      show.aim = null;
+      yield* speak(fresh(ENDINGS[end], `einde ${end}`), 2.6, { to: 0 });
+    }
+
     const isOut = () => { const { left, right } = view(); const edge = isCrew ? 420 * size() : 90; return way > 0 ? w.x > right + edge : w.x < left - edge; };
     const { left, right } = view();
     const part = (much) => (way > 0 ? left + (right - left) * much : right - (right - left) * much);
@@ -249,14 +315,17 @@ window.Vlogger = function ({ walkers, add, say, begin, during, put, pick, size, 
     let stage = 0;
     try {
       while (!isOut()) {
-        if (stage === 0 && passed(helloAt)) { stage = 1; yield* speak(fresh(hello, `hoi ${kind}`), 2.5); }
-        if (stage === 1 && passed(eventAt)) { stage = 2; yield* EXTRAS[asked || fresh(extras, `wat ${kind}`)](); }
+        const thief = news();
+        if (thief) { yield* scoop(thief); stage = Math.max(stage, 2); }
+        if (stage === 0 && passed(helloAt)) { stage = 1; yield* unless(speak(fresh(hello, `hoi ${kind}`), 2.5)); }
+        if (stage === 1 && passed(eventAt)) { stage = 2; yield* unless(EXTRAS[asked || fresh(extras, `wat ${kind}`)]()); }
         if (stage === 2 && passed(byeAt)) { stage = 3; yield* speak(fresh(bye, `doei ${kind}`), 2.4); }
         waves();
         step(yield);
       }
     } finally {
       show.isOver = true;
+      if (show.talk) show.talk.isOver = true;
       last = performance.now();
       phone?.remove();
       count?.remove();

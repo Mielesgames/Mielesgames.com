@@ -1,5 +1,6 @@
 // The sea: player 1 goes on board of the ship of js/wereld.js, turns the wheel and sails past three islands. These are rooms
-// for js/binnen.js (see there what a thing can do), so another island is a line in ORDER and in ISLANDS.
+// for js/binnen.js (see there what a thing can do), so another island is a line in ORDER and in ISLANDS. The wheel goes to the next
+// one, unless you choose another course on the sea chart. From the harbour that can also be a round trip: right back home.
 //
 // There is a treasure. The letter on the palm island says where, the spade is on the ice island, and the mushroom island is
 // in the fog until you have the letter. What you have is kept in this browser (key 'zee').
@@ -28,12 +29,14 @@
   }
 
   // Where the ship is, and where it is going
-  const trip = { at: 'haven', to: null, time: 0 };
-  function next() {
-    let i = ORDER.indexOf(trip.at);
-    do i = (i + 1) % ORDER.length; while (ORDER[i] === 'paddo' && !has('brief'));
-    return ORDER[i];
+  const trip = { at: 'haven', to: null, time: 0, course: null }; // course: chosen on the sea chart
+  // Where he can go, the next island first
+  function courses() {
+    const i = ORDER.indexOf(trip.at);
+    return [...ORDER.slice(i + 1), ...ORDER.slice(0, i + 1)].filter((id) => (id !== 'paddo' || has('brief')) && (id !== trip.at || id === 'haven'));
   }
+  const next = () => (courses().includes(trip.course) ? trip.course : courses()[0]);
+  const isRound = () => trip.at === 'haven' && next() === 'haven';
 
   // ---------- the lighthouse is off ----------
   // on: what it lies on. side and beside: which land, and how far from the middle of that thing (in pixels of the PNG). sunk: how far
@@ -94,8 +97,12 @@
   }
   // Home in the dark: where are we?
   function strand(api) {
-    const kinds = Object.keys(ENDS).filter((kind) => kind !== lastEnd);
-    const isLost = !asked && !wasLost && Math.random() < 0.35;
+    // First the ends that he has not seen yet
+    const others = Object.keys(ENDS).filter((kind) => kind !== lastEnd);
+    const seen = read('zee-gestrand', []);
+    const fresh = others.filter((kind) => !seen.includes?.(kind));
+    const kinds = fresh.length ? fresh : others;
+    const isLost = !asked && !wasLost && trip.at !== 'haven' && Math.random() < 0.35;
     wasLost = isLost;
     Object.assign(trip, { at: isLost ? trip.at : 'haven', to: null, time: 0, isBlind: false });
     if (isLost) {
@@ -105,6 +112,7 @@
     }
     lastEnd = asked || kinds[Math.floor(Math.random() * kinds.length)];
     asked = null;
+    if (!seen.includes?.(lastEnd)) write('zee-gestrand', [...(Array.isArray(seen) ? seen : []), lastEnd]);
     moor(lastEnd);
     out = ENDS[lastEnd].out || 'ship';
     trip.isFresh = isStunned = true; // the plank ends somewhere special, once
@@ -151,6 +159,7 @@
     loopplank: svg('110 110', '<path fill="#a9683a" d="M4 96L96 60v16L12 108z"/><path fill="none" d="M34 86l4 12M62 74l4 12"/><path fill="none" stroke-width="6" d="M16 98V44M92 62V10"/><path fill="none" stroke="#e2b84a" stroke-width="5" d="M16 48Q60 56 92 14"/>'),
     boot: '<img src="/assets/Home/ship.png" alt="" draggable="false">',
     stuur: svg('120 150', '<path fill="#7a4a22" d="M46 90h28l8 56H38z"/><g class="zee-wiel"><path fill="none" stroke="#1d1336" stroke-width="12" d="M60 6v112M4 62h112M20 22l80 80M100 22l-80 80"/><path fill="none" stroke="#a9683a" stroke-width="5" d="M60 6v112M4 62h112M20 22l80 80M100 22l-80 80"/><circle cx="60" cy="62" r="34" fill="none" stroke-width="16"/><circle cx="60" cy="62" r="34" fill="none" stroke="#c98a4b" stroke-width="8"/><circle cx="60" cy="62" r="10" fill="#f4c95d"/></g>'),
+    zeekaart: svg('110 130', '<path fill="#7a4a22" d="M49 76h12v50H49z"/><path fill="none" stroke-width="6" d="M34 126h42"/><path fill="#fff3d6" d="M6 12l32-6 34 8 32-8v68l-32 8-34-8-32 6z"/><path fill="none" stroke="#d9c79a" d="M38 8v64M72 16v62"/><g stroke-width="3"><path fill="#3f9b52" d="M16 26q10-8 16 2-2 10-12 8z"/><path fill="#cfe8fb" d="M48 30l8-12 8 14z"/><path fill="#d9484a" d="M78 40q8-14 18 0z"/></g><path fill="none" stroke="#5b7fe0" stroke-dasharray="5 7" d="M24 64q2-20 32-22t32 20"/><path fill="none" stroke="#d9484a" d="M82 58l10 10M92 58L82 68"/>'),
     mast: svg('300 420', '<path fill="#7a4a22" d="M142 20h16v396h-16z"/><path fill="#fff3d6" d="M30 60h240q22 90 0 180H30q22-90 0-180z"/><path fill="#d9484a" stroke="none" d="M71 62h38q14 88 0 176H71q14-88 0-176zM151 62h38q14 88 0 176h-38q14-88 0-176zM231 62h36q12 88 0 176h-36q14-88 0-176z"/><path fill="none" d="M30 60h240q22 90 0 180H30q22-90 0-180z"/><path fill="#7a4a22" d="M18 50h264v12H18zM18 238h264v12H18z"/>'),
     kanon: svg('150 90', '<path fill="#7a4a22" d="M16 56h78l12 20H8z"/><path fill="#3a3148" d="M22 24q-16 16 2 32l108 2V16z"/><path fill="#5c607a" d="M124 10h16v54h-16z"/><circle cx="34" cy="74" r="13" fill="#a9683a"/><circle cx="86" cy="74" r="13" fill="#a9683a"/>'),
     kapitein: svg('100 150', '<path fill="#a9683a" d="M14 56h72q12 44 0 90H14q-12-46 0-90z"/><path fill="none" stroke="#5c607a" stroke-width="7" d="M10 78h80M10 124h80"/><path fill="#1d1336" d="M8 52Q50 0 92 52q-42-12-84 0z"/><path fill="#f4c95d" stroke="none" d="M44 26h12v12H44z"/>'),
@@ -232,12 +241,13 @@
     things: [
       { art: 'mast', at: 0.48, wide: 270, isBehind: true },
       { art: 'kapitein', at: 0.24, wide: 90, name: ['De kapitein', 'The captain'], does: 'shake', lines: [['Zzz... links... nee, het andere links...', 'Zzz... left... no, the other left...'], ['Zzz... wie at mijn vlees op...', 'Zzz... who ate my meat...'], ['De kapitein slaapt in een ton. Ik stuur wel.', 'The captain is asleep in a barrel. I will steer.']] },
-      { art: 'kanon', at: 0.66, wide: 140, name: ['Kanon', 'Cannon'], does: 'schiet', lines: [['BOEM! Confetti. Gelukkig.', 'BOOM! Confetti. Luckily.'], ['BOEM! Sorry, meeuw.', 'BOOM! Sorry, seagull.'], ['BOEM! De kapitein slaapt nog steeds.', 'BOOM! The captain is still asleep.']] },
-      { art: 'stuur', at: 0.87, wide: 110, isFirst: true, name: () => (trip.to ? ['We varen al', 'We are sailing'] : ['Vaar naar ' + PLACES[next()].name[0], 'Sail to ' + PLACES[next()].name[1]]), does: 'vaar' },
+      { art: 'kanon', at: 0.57, wide: 140, name: ['Kanon', 'Cannon'], does: 'schiet', lines: [['BOEM! Confetti. Gelukkig.', 'BOOM! Confetti. Luckily.'], ['BOEM! Sorry, meeuw.', 'BOOM! Sorry, seagull.'], ['BOEM! De kapitein slaapt nog steeds.', 'BOOM! The captain is still asleep.']] },
+      { art: 'zeekaart', at: 0.74, wide: 92, isFirst: true, name: () => (trip.to ? ['Zeekaart', 'Sea chart'] : ['Koers kiezen', 'Choose a course']), does: 'koers' },
+      { art: 'stuur', at: 0.87, wide: 110, isFirst: true, name: () => (trip.to ? ['We varen al', 'We are sailing'] : isRound() ? ['Rondje varen', 'Round trip'] : ['Vaar naar ' + PLACES[next()].name[0], 'Sail to ' + PLACES[next()].name[1]]), does: 'vaar' },
     ],
     start(api, isFromStreet) {
       if (isFromStreet) {
-        Object.assign(trip, { at: 'haven', to: null, time: 0, isBlind: false, isFresh: false });
+        Object.assign(trip, { at: 'haven', to: null, time: 0, course: null, isBlind: false, isFresh: false });
         out = 'ship';
       }
       swimming.length = 0;
@@ -268,17 +278,27 @@
   };
 
   const DOES = {
+    koers(one, api) {
+      if (trip.to) { api.say(api.me, ['We zijn hier. Of hier. Ergens in het blauw.', 'We are here. Or here. Somewhere in the blue.']); return true; }
+      const all = courses();
+      trip.course = all[(all.indexOf(next()) + 1) % all.length];
+      const [nl, en] = PLACES[trip.course].name;
+      api.say(api.me, isRound() ? ['Koers: een rondje, en dan terug naar de haven.', 'Course: around the bay, and back to the harbour.'] : [`Koers: ${nl}. Nu nog aan het stuur.`, `Course: ${en}. Now the wheel.`], 3);
+      return true;
+    },
     vaar(one, api) {
       if (trip.to) { api.say(api.me, ['Rechtdoor. Denk ik.', 'Straight on. I think.']); return true; }
       const isFog = trip.at === 'ijs' && !has('brief');
+      const isFar = isFog && next() !== 'haven'; // he chose something else
       const wasDry = trip.at === 'haven' && wreck;
-      Object.assign(trip, { to: next(), time: 0, said: 0, isFresh: false });
+      const goesRound = isRound();
+      Object.assign(trip, { to: next(), course: null, time: 0, said: 0, isFresh: false });
       trip.isBlind = trip.to === 'haven' && isLightOff();
       letFish = 1;
       head(api);
       api.el.style.setProperty('--vaart', 0);
       if (trip.isBlind) api.lines.length = 0;
-      api.say(api.me, trip.isBlind ? ['Naar huis! Wat is het donker. Ik zie geen land.', 'Going home! It is so dark. I cannot see any land.'] : wasDry ? ['Anker omhoog! Hoe we wegkomen? Niet over nadenken.', 'Anchor up! How do we get out of here? Do not think about it.'] : isFog ? ['Daar in de mist ligt nog iets. Zonder kaart vind ik het niet.', 'There is something in the fog. I cannot find it without a map.'] : ['Anker omhoog! Koers: ' + PLACES[trip.to].name[0] + '.', 'Anchor up! Course: ' + PLACES[trip.to].name[1] + '.'], 3);
+      api.say(api.me, trip.isBlind && goesRound ? ['Een rondje in het donker. Wat kan er misgaan?', 'A little trip in the dark. What could go wrong?'] : trip.isBlind ? ['Naar huis! Wat is het donker. Ik zie geen land.', 'Going home! It is so dark. I cannot see any land.'] : wasDry ? ['Anker omhoog! Hoe we wegkomen? Niet over nadenken.', 'Anchor up! How do we get out of here? Do not think about it.'] : goesRound ? ['Anker omhoog! Een rondje, en dan naar huis.', 'Anchor up! Around the bay, and then home.'] : isFog && !isFar ? ['Daar in de mist ligt nog iets. Zonder kaart vind ik het niet.', 'There is something in the fog. I cannot find it without a map.'] : ['Anker omhoog! Koers: ' + PLACES[trip.to].name[0] + '.', 'Anchor up! Course: ' + PLACES[trip.to].name[1] + '.'], 3);
       return true;
     },
     schiet(one, api) {

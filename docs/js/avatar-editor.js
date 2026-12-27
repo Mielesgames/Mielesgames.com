@@ -215,6 +215,7 @@
 
   function showName() {
     $('name-plate').innerHTML = avatar.name ? escape(avatar.name) : both('Naamloos', 'Nameless');
+    $('draw-edit').lastElementChild.innerHTML = avatar.name ? both(`${escape(avatar.name)} aanpassen`, `Edit ${escape(avatar.name)}`) : both('Deze avatar aanpassen', 'Edit this avatar');
     if (document.activeElement !== $('avatar-name')) $('avatar-name').value = avatar.name;
   }
 
@@ -496,15 +497,35 @@
       },
     });
   }
-  $('draw-whole').addEventListener('click', () => openDrawing(null, true));
+  // A new avatar, on an empty sheet. The one you are wearing stays as it is. With a sketch: goes on with that
+  const empty = () => Avatar.clean(null);
+  function openNew(sketch = null) {
+    if (isFull() && !isUntouched()) return say(both(`Je hebt al ${Avatar.MAX} avatars. Gooi er eerst een weg.`, `You already have ${Avatar.MAX} avatars. Throw one away first.`), true);
+    if (!sketch && !Tekenen.sketches.shelve()) return say(both('Er is geen plek meer voor een schets, en je vorige tekening is nog niet af. Maak eerst een schets af, of gooi er een weg.', 'There is no room for another sketch, and your last drawing is not finished. Finish a sketch first, or throw one away.'), true);
+    const fresh = empty();
+    Tekenen.open({
+      avatar: fresh, isNew: true, sketch,
+      done(drawn, moves) {
+        for (const { id, parts } of drawn) draw(fresh, parts, id);
+        Object.assign(fresh.moves, moves);
+        if (isUntouched()) all.list = [];
+        wear(all.list.length, fresh);
+        say(both('Je nieuwe avatar staat bij Mijn avatars. Geef hem nog een naam!', 'Your new avatar is in My avatars. Now give it a name!'));
+        Eggs.unlock('zelfgetekend');
+      },
+    });
+  }
+  $('draw-whole').addEventListener('click', () => openNew());
+  $('draw-edit').addEventListener('click', () => openDrawing(null, true));
 
-  // What is not finished. You see it on the avatar you are wearing now, and that is the one that gets it
+  // What is not finished. A whole avatar becomes a new one. A part you see on the avatar you are wearing now, and that is the one that gets it
   const SKETCH_NAMES = Avatar.drawings.NAMES;
   let showingSketches = 0;
+  const wearerOf = (one) => (Tekenen.sketches.isNew(one) ? empty() : avatar);
   async function showSketches() {
     const ticket = ++showingSketches;
     const list = Tekenen.sketches.list();
-    const pictures = await Promise.all(list.map((one) => Tekenen.sketches.picture(one, avatar)));
+    const pictures = await Promise.all(list.map((one) => Tekenen.sketches.picture(one, wearerOf(one))));
     if (ticket !== showingSketches) return;
     $('sketches').hidden = !list.length;
     $('my-sketches').replaceChildren(...list.map((one, i) => {
@@ -514,12 +535,12 @@
       const label = document.createElement('span');
       label.innerHTML = one.boxes ? both('Hele avatar', 'Whole avatar') : both(...SKETCH_NAMES[Avatar.drawings.KINDS[one.part]]);
       go.append(pictures[i], label);
-      go.addEventListener('click', () => openDrawing(null, false, one));
+      go.addEventListener('click', () => (Tekenen.sketches.isNew(one) ? openNew(one) : openDrawing(null, false, one)));
       const take = document.createElement('button');
       take.type = 'button';
       take.innerHTML = both('Downloaden', 'Download');
       take.addEventListener('click', async () => AvatarGif.open({
-        ...await Tekenen.sketches.look(one, avatar),
+        ...await Tekenen.sketches.look(one, wearerOf(one)),
         name: 'schets',
         file: {
           label: both('Schets downloaden', 'Download the sketch'),
@@ -544,6 +565,7 @@
     }));
   }
   addEventListener('schets', showSketches);
+  Tekenen.sketches.shelve();
   showSketches();
   let isNaming = false;
   function showDrawing(one) {

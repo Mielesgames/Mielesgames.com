@@ -243,6 +243,12 @@
     background: none;
 }
 
+.draw-edit {
+    width: 100%;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
 .draw-whole:hover {
     background: #5b4790;
 }

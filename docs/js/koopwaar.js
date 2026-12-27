@@ -5,6 +5,7 @@
 //   Koopwaar.GOODS                       [{id, kind, item, name, price, text}], kind: 'hat' or a kind of Avatar.MOVES
 //   Koopwaar.isLocked('hat', 'kroon')    for sale, and not bought yet
 //   Koopwaar.find('hat', 'kroon'), .buy(good), .picture('kroon')
+//   Koopwaar.lend(avatar)                the same avatar, perhaps with something you bought: for the people on the street
 window.Koopwaar = (() => {
   // [kind, item, price, [Dutch, English]]
   const LIST = [
@@ -49,6 +50,21 @@ window.Koopwaar = (() => {
   }
   const buy = (good) => Boolean(window.Miebux?.buy(good.id, good.price));
 
+  // The people on the street use what the visitor bought too, not all of them and not everything
+  const LEND = 0.35; // the chance of a hat, and of every kind of move
+  function lend(avatar) {
+    const mine = GOODS.filter(has);
+    const out = { ...avatar, moves: { ...avatar.moves } };
+    for (const kind of new Set(mine.map((good) => good.kind))) {
+      if (Math.random() > LEND || (kind === 'hat' && out.hat)) continue;
+      const some = mine.filter((good) => good.kind === kind);
+      const { item } = some[Math.floor(Math.random() * some.length)];
+      if (kind === 'hat') out.hat = item;
+      else out.moves[kind] = item;
+    }
+    return out;
+  }
+
   // A hat in a square of 96, whatever its size
   function picture(hat) {
     const big = document.createElement('canvas');
@@ -74,5 +90,5 @@ window.Koopwaar = (() => {
     return small;
   }
 
-  return { GOODS, find, has, isLocked, buy, picture };
+  return { GOODS, find, has, isLocked, buy, lend, picture };
 })();

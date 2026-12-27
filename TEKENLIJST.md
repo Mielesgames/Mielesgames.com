@@ -105,7 +105,7 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Wc-hokje van binnen, en de rij | wc, deur met hartje, lamp, papier, tijdschriftje aan de muur, voeten onder de deur, tent, vlaggetjes | `hokje.js` | Als speler in het wc-hokje |
 | [ ] | Wat er echt gebeurd is in de wc-rij | dienblad met broodjes, taart, ambtsketen, muzieknoten, hart, vraagteken, kampvuur, briefje, klok, brievenbus, kaas, krant, tuintje, hark, bouwhek, bordjes, baard; en de buit in het hokje: hooivork, poster, taart, radio, band, hamer, ei, koekje, donut | `hokje-echt.js` | Als je uit het wc-hokje komt |
 | [ ] | Stankwolk en bord "Onbewoonbaar verklaard" | groene slierten met vliegjes | `hokje.js` | Wc-hokje, soms |
-| [ ] | Aan boord van het schip | loopplank, stuurwiel, mast met zeil, kanon, kapitein in een ton, vliegende vis, en de vier eilanden in de verte | `zee.js` | Als speler op het schip |
+| [ ] | Aan boord van het schip | loopplank, stuurwiel, zeekaart op een standaard, mast met zeil, kanon, kapitein in een ton, vliegende vis, en de vier eilanden in de verte | `zee.js` | Als speler op het schip |
 | [ ] | Kokoseiland | palmboom, krab, fles met brief, zandkasteel | `zee.js` | Als speler op zee |
 | [ ] | Glijeiland | pinguïn, iglo, sneeuwpop, schep | `zee.js` | Als speler op zee |
 | [ ] | Springeiland | rode en blauwe paddenstoel, slak, rood kruis, schatkist | `zee.js` | Als speler op zee |
