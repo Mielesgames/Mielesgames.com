@@ -88,6 +88,15 @@ window.Samen = (function () {
       one.w.el.classList.add('is-friend');
     }
 
+    // What a friend drew himself. Until it is here you see the ordinary part
+    function redraw(one) {
+      if (!one.worn || !one.w) return;
+      const { w } = one;
+      const avatar = Avatar.drawings.wear(w.person.avatar, one.worn);
+      one.worn = null;
+      Avatar.layers(avatar).then((parts) => { if (others.get(one.id) === one) { w.person.avatar = avatar; Object.assign(w, { parts, tall: 0 }); } }).catch(() => {});
+    }
+
     async function enter({ id, avatar, ...goal }) {
       if (others.has(id)) return;
       const one = { id, goal, w: null, heard: performance.now() };
@@ -105,6 +114,7 @@ window.Samen = (function () {
         w.isPlayer = true;
         w.el.classList.add('is-other');
         label(one);
+        redraw(one);
         begin(w, following(one));
       } catch {
         others.delete(id);
@@ -136,6 +146,8 @@ window.Samen = (function () {
       else if (message.t === 'naam' && one) {
         one.name = String(message.naam).slice(0, 20);
         label(one);
+        one.worn = message.tekeningen;
+        redraw(one);
       } else if (message.t === 'weg') others.delete(message.id);
     });
     socket.addEventListener('close', () => {

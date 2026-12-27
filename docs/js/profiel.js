@@ -31,7 +31,7 @@ window.Profiel = (function () {
   // What you see of an avatar, to compare two of them
   const look = (avatar) => {
     const { skin, parts, hat } = Avatar.clean(avatar);
-    return JSON.stringify([skin, hat, Object.keys(Avatar.PARTS).map((part) => [parts[part].item, parts[part].color])]);
+    return JSON.stringify([skin, hat, Object.keys(Avatar.PARTS).map((part) => [parts[part].item, parts[part].color, parts[part].drawing])]);
   };
   // The avatar you have now. Are you one of the figures on the homepage, then your avatar with that name goes first: you can
   // dress up as somebody else without everybody seeing it
@@ -164,12 +164,18 @@ window.Profiel = (function () {
     toast('🎁', both([`Een game van ${plain(one.from)}`, `A game from ${plain(one.from)}`]), more.length ? both([`En nog ${more.length} andere. Klik om te spelen.`, `And ${more.length} more. Click to play.`]) : `${plain(one.name)} ${both(['Klik om te spelen.', 'Click to play.'])}`, '/spel');
   }
 
+  // Drawings used to be for your own eyes only. Who made one before that changed hears it once
+  function tellDrawings() {
+    if (!token || !window.Eggs || window.Eggs.preview || !Avatar.drawings?.list().length || window.Eggs.read('tekening-vrienden', false)) return;
+    window.Eggs.write('tekening-vrienden', true);
+    window.Eggs.toast('🖍️', both(['Je tekeningen', 'Your drawings']), both(['Je vrienden zien voortaan ook wat je zelf aan je avatar tekende. Liever niet? Klik hier.', 'From now on your friends also see what you drew on your avatar. Rather not? Click here.']), '/vrienden');
+  }
   const both = (line) => window.Eggs.both(line);
   let meeting = null;
   let metAt = 0;
   function sync() { // never fails: next time better
     metAt = Date.now();
-    meeting ||= Promise.all([meetDrawings().catch(() => {}), meet().catch(() => {}), meetPrizes().catch(() => {}), meetPost().catch(() => {})]).finally(() => { meeting = null; });
+    meeting ||= Promise.all([meetDrawings().catch(() => {}), meet().catch(() => {}), meetPrizes().catch(() => {}), meetPost().catch(() => {})]).finally(() => { meeting = null; tellDrawings(); });
     return meeting;
   }
   addEventListener('load', sync);

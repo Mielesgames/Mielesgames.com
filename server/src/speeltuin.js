@@ -78,7 +78,7 @@ export class Speeltuin extends DurableObject {
   }
 
   async enter(socket, me, { pas, avatar }) {
-    const clean = cleanAvatar(avatar);
+    const clean = cleanAvatar(avatar, true); // only friends get it
     socket.serializeAttachment({ ...me, isBusy: true }); // only once
     let member;
     try {

@@ -473,7 +473,7 @@
     if (one.name) el.textContent = one.name;
     else el.innerHTML = one.isBought ? both('Van een ander', 'From somebody') : both('Mijn tekening', 'My drawing');
   }
-  // Others do not have the drawing: they see the item
+  // Who is not a friend does not get the drawing: he sees the item
   function draw(target, parts, id) {
     for (const p of parts) {
       Avatar.wear(target, p, 'Template');

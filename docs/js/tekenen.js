@@ -10,7 +10,7 @@
 //
 // Drawings are in Avatar.drawings (js/avatar.js). A new one costs Miebux when you are done, changing it is free. What you did
 // not finish stays in this browser: by itself (one for every kind of part), or as a sketch, when the visitor chooses that. The
-// event 'schets' says that the sketches changed. Only you see your drawings: others see an ordinary part.
+// event 'schets' says that the sketches changed. Only you and your friends of /vrienden see your drawings: others see an ordinary part (js/tekeningen.js).
 window.Tekenen = (function () {
   const { SIZE, KINDS, BODIES, MAX_SIZE } = Avatar.drawings;
   const DRAFT = 'tekenconcept-'; // and the kind of part, or heel for a whole avatar
@@ -731,8 +731,8 @@ window.Tekenen = (function () {
     $('undo').disabled = $('redo').disabled = true;
     const each = window.Miebux?.PRICES.draw ?? '';
     tell(sketch ? both('Je schets. Hij bewaart zichzelf terwijl je tekent.', 'Your sketch. It saves itself while you draw.') : isKept ? both('Hier was je nog mee bezig.', 'You were still working on this.')
-      : isSheet ? both(`Een tekening kost ${each} Miebux, en twee dezelfde armen of benen zijn er samen één. In een leeg vak blijft je avatar zoals hij is. Je betaalt pas als je klaar bent, en alleen jij ziet het.`, `A drawing costs ${each} Miebux, and two arms or legs that are the same count as one. In an empty box your avatar stays as it is. You only pay when you are done, and only you see it.`)
-        : both('Je betaalt pas als je klaar bent. Alleen jij ziet je tekening: anderen zien een gewoon onderdeel.', 'You only pay when you are done. Only you see your drawing: others see an ordinary part.'));
+      : isSheet ? both(`Een tekening kost ${each} Miebux, en twee dezelfde armen of benen zijn er samen één. In een leeg vak blijft je avatar zoals hij is. Je betaalt pas als je klaar bent. Alleen jij en je vrienden zien het.`, `A drawing costs ${each} Miebux, and two arms or legs that are the same count as one. In an empty box your avatar stays as it is. You only pay when you are done. Only you and your friends see it.`)
+        : both('Je betaalt pas als je klaar bent. Alleen jij en je vrienden zien je tekening: anderen zien een gewoon onderdeel.', 'You only pay when you are done. Only you and your friends see your drawing: others see an ordinary part.'));
     mark();
     await look();
     if (dialog.open || now !== mine) return;

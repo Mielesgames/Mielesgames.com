@@ -28,7 +28,7 @@
 //    "moves": {"walk": "ninja", "jump": "salto", "death": "pannenkoek"}, "hat": "politie", "nature": "gekkie"}      the last two are optional, see HATS and NATURES
 //
 // A visitor can draw a part too, with js/tekenen.js. Then the part also has {"drawing": "0123456789abcdef"}, see drawings below.
-// Who does not have that drawing sees the item.
+// Who does not have that drawing sees the item. A friend gets it from the server: js/tekeningen.js.
 //
 // Add a part: draw a PNG in the same frame as the Template part of that body part (heads are
 // 200 x 200, the rest 300 x 300, with the arm or leg hanging down from the middle at the top),
@@ -310,6 +310,15 @@
       img.src = entry.one.png;
     });
     return entry.picture;
+  }
+  // A drawing of a friend that is not in this browser: js/tekeningen.js asks the server. Once per page
+  const asked = new Map();
+  function fetchDrawn(avatar) {
+    if (!drawings.ask) return null;
+    return Promise.all(Object.keys(PARTS).map((part) => avatar.parts[part].drawing).filter((id) => id && !drawn(id).one).map((id) => {
+      if (!asked.has(id)) asked.set(id, Promise.resolve().then(() => drawings.ask(id)).then((one) => { if (one) drawings.show(one); }).catch(() => { asked.delete(id); }));
+      return asked.get(id);
+    }));
   }
   const tellDrawing = (isSynced) => dispatchEvent(new CustomEvent('tekening', { detail: { isSynced } }));
   const drawings = {
@@ -808,6 +817,7 @@
   // draft: a drawing that is not finished, for js/tekenen.js: {pictures: {rightArm: a canvas}, body}
   async function layers(avatar, draft = null) {
     avatar = clean(avatar);
+    if (!draft) await fetchDrawn(avatar);
     const drawnOn = {};
     const pics = await Promise.all(ORDER.map(async (part) => {
       if (draft?.pictures[part]) {

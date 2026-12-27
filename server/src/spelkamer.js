@@ -21,9 +21,11 @@
 //   room.all(data, except)       everybody
 //   room.end(data)               the game is over. data goes to everybody
 //
-// From a player: {t: 'hoi', key, name, avatar, isNew}  {t: 'start', bots: [{name, avatar}]}  {t: 'spel', d}  {t: 'lobby'}
+// Friends of /vrienden who are both logged in (pas) also hear which parts the other one drew himself: {t: 'tekeningen', id, tekeningen}
+//
+// From a player: {t: 'hoi', key, name, avatar, isNew, pas}  {t: 'start', bots: [{name, avatar}]}  {t: 'spel', d}  {t: 'lobby'}
 // To a player:   {t: 'welkom', id}  {t: 'spelers', players, host, phase}  {t: 'start', isBack}  {t: 'spel', d}  {t: 'einde', d}  {t: 'fout', why}
-import { cleanAvatar } from './avatar.js';
+import { cleanAvatar, drawingsOf } from './avatar.js';
 
 const PER_SECOND = 20; // messages
 const GRACE = 25; // seconds the room waits when everybody is gone, for somebody who reloads the page
@@ -45,8 +47,12 @@ export class Spelkamer {
   #heard = Date.now();
   #isClosed = false;
   #onClose;
+  #whoIs;
+  #members = new Map(); // player: { id, friends, tekeningen }. Not in player: that one goes to everybody
 
-  constructor(rules, onClose = () => {}) {
+  // whoIs(token): the member and his friends, or null
+  constructor(rules, onClose = () => {}, whoIs = null) {
+    this.#whoIs = whoIs;
     this.#rules = rules;
     this.#onClose = onClose;
     this.#timers.idle = setInterval(() => {
@@ -175,7 +181,24 @@ export class Spelkamer {
     this.#toAll({ t: 'spelers', players: this.players, host: this.#host()?.id, phase: this.phase });
   }
 
-  #enter(socket, link, { key, name, avatar, isNew }) {
+  async #introduce(player, pas, avatar) {
+    if (!this.#whoIs || typeof pas !== 'string') return;
+    let member;
+    try {
+      member = await this.#whoIs(pas.slice(0, 100));
+    } catch {
+      return; // then they see the ordinary parts
+    }
+    if (!member || !this.players.includes(player)) return;
+    this.#members.set(player, { id: member.id, friends: member.friends, tekeningen: drawingsOf(avatar) });
+    for (const [other, one] of this.#members) {
+      if (other === player || !Object.hasOwn(member.friends, one.id) || !this.players.includes(other)) continue;
+      this.#to(player, { t: 'tekeningen', id: other.id, tekeningen: one.tekeningen });
+      this.#to(other, { t: 'tekeningen', id: player.id, tekeningen: this.#members.get(player).tekeningen });
+    }
+  }
+
+  #enter(socket, link, { key, name, avatar, isNew, pas }) {
     if (typeof key !== 'string' || !/^[\w-]{8,60}$/.test(key)) return;
     const known = this.#keys.get(key);
     if (known && this.players.includes(known)) { // the same browser: a reload, or the connection was lost
@@ -192,6 +215,7 @@ export class Spelkamer {
         this.#to(known, { t: 'start', isBack: true });
         this.#try(() => this.#rules.back?.(this, known));
       }
+      this.#introduce(known, pas, avatar);
       return;
     }
     const isEmpty = !this.players.length;
@@ -211,6 +235,7 @@ export class Spelkamer {
     link.player = player;
     this.#to(player, { t: 'welkom', id: player.id });
     this.#tellPlayers();
+    this.#introduce(player, pas, avatar);
   }
 
   #begin(player, bots) {

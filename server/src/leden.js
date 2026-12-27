@@ -9,7 +9,7 @@
 // friend has to say yes: from then on everybody sees that avatar, never the name. The owner is the member whose friend code is
 // in EIGENAAR, a secret at Cloudflare. Knowing that code gives you nothing: it only counts when you are logged in as that member.
 import { DurableObject } from 'cloudflare:workers';
-import { cleanAvatar, cleanDrawing, cleanWardrobe } from './avatar.js';
+import { cleanAvatar, cleanDrawing, cleanWardrobe, drawingsOf, withoutDrawings } from './avatar.js';
 import { mergePrizes } from './prijzen.js';
 import { cleanGarden } from './tuin.js';
 import { cleanPurse, mergePurses } from './miebux.js';
@@ -62,6 +62,8 @@ export class Leden extends DurableObject {
       CREATE TABLE IF NOT EXISTS gifts (id TEXT PRIMARY KEY, sender TEXT NOT NULL, receiver TEXT NOT NULL, name TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS gifts_receiver ON gifts (receiver);
       CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, kind TEXT NOT NULL, reporter TEXT, about TEXT NOT NULL, item TEXT NOT NULL, name TEXT NOT NULL, why INTEGER NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, UNIQUE (reporter, about, item));
+      CREATE TABLE IF NOT EXISTS evidence (report TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (report, id));
+      CREATE TABLE IF NOT EXISTS hidden (member TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS blocked (member TEXT PRIMARY KEY, at INTEGER NOT NULL);
     `);
     // Later than the rest: the profile picture
@@ -108,7 +110,7 @@ export class Leden extends DurableObject {
   // ---------- the figures on the homepage ----------
   figures() {
     const rows = this.sql.exec('SELECT r.role, m.avatar FROM roles r JOIN members m ON m.id = r.member WHERE r.isYes = 1 AND m.avatar IS NOT NULL').toArray();
-    return Object.fromEntries(rows.map((row) => [row.role, JSON.parse(row.avatar)]));
+    return Object.fromEntries(rows.map((row) => [row.role, withoutDrawings(JSON.parse(row.avatar))]));
   }
   isOwner(id) {
     const code = plain(this.env.EIGENAAR);
@@ -130,6 +132,23 @@ export class Leden extends DurableObject {
 
   areFriends(a, b) {
     return Boolean(this.one('SELECT 1 AS yes FROM friends WHERE isFriend = 1 AND ((asker = ?1 AND other = ?2) OR (asker = ?2 AND other = ?1))', a, b));
+  }
+
+  // ---------- what somebody drew himself, for his friends: docs/js/tekeningen.js ----------
+  // Never for others. Not when he is blocked, or does not want it (table hidden). The name of a drawing stays with him
+  drawingFor(id, drawing) {
+    for (const { member, data } of this.sql.exec('SELECT member, data FROM drawings WHERE id = ? AND isGone = 0 LIMIT 50', drawing).toArray()) {
+      if (member !== id && (!this.areFriends(id, member) || this.isBlocked(member) || this.one('SELECT 1 AS yes FROM hidden WHERE member = ?', member))) continue;
+      const { kind, body, png, changed, fingers } = JSON.parse(data);
+      return { id: drawing, kind, body, png, changed, fingers };
+    }
+    return null;
+  }
+  friendDrawing(id, input) {
+    if (this.isTooMuch(`vriendtekening ${id}`, 900)) return wrong('slow', 429);
+    const drawing = String(input.id);
+    const kept = this.isOwner(id) && this.one('SELECT data FROM evidence WHERE id = ?', drawing); // it was reported
+    return answer({ drawing: kept ? JSON.parse(kept.data) : this.drawingFor(id, drawing) });
   }
 
   // ---------- games you send to a friend: docs/js/spel-post.js ----------
@@ -162,8 +181,10 @@ export class Leden extends DurableObject {
     if (why === null) return wrong('input');
     if (this.isTooMuch(`melden ${id}`, 20)) return wrong('slow', 429);
     this.sql.exec('DELETE FROM reports WHERE at < ?', Date.now() - REPORT);
+    this.forget();
     if (this.one('SELECT COUNT(*) AS n FROM reports').n >= MOST_REPORTS) return wrong('full');
-    const save = (about, item, name, data) => this.sql.exec('INSERT OR REPLACE INTO reports VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', crypto.randomUUID(), input.kind, id, about, item, name, why, Date.now(), data);
+    const key = crypto.randomUUID();
+    const save = (about, item, name, data) => this.sql.exec('INSERT OR REPLACE INTO reports VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', key, input.kind, id, about, item, name, why, Date.now(), data);
     const what = String(input.id);
     if (input.kind === 'game') {
       const gift = this.one('SELECT sender, name, data FROM gifts WHERE id = ? AND receiver = ?', what, id);
@@ -174,8 +195,16 @@ export class Leden extends DurableObject {
     }
     if (input.kind !== 'persoon' || !(this.areFriends(id, what) || this.one('SELECT 1 AS yes FROM friends WHERE asker = ? AND other = ?', what, id))) return wrong('what', 404);
     const { name, avatar } = this.one('SELECT name, avatar FROM members WHERE id = ?', what);
-    save(what, '', name, avatar || '');
+    // How it looks now, also when he changes it afterwards. Somebody who is not a friend yet did not see the drawings
+    const look = avatar && JSON.parse(avatar);
+    const seen = this.areFriends(id, what) ? Object.values(drawingsOf(look)).map((one) => this.drawingFor(id, one)).filter(Boolean) : [];
+    save(what, '', name, look ? JSON.stringify(seen.length ? look : withoutDrawings(look)) : '');
+    for (const one of seen) this.sql.exec('INSERT OR REPLACE INTO evidence VALUES (?, ?, ?)', key, one.id, JSON.stringify(one));
+    this.forget();
     return answer({});
+  }
+  forget() { // the drawings of reports that are gone
+    this.sql.exec('DELETE FROM evidence WHERE report NOT IN (SELECT id FROM reports)');
   }
   reports() {
     return {
@@ -194,6 +223,7 @@ export class Leden extends DurableObject {
       this.sql.exec('DELETE FROM roles WHERE member = ?', about);
     }
     this.sql.exec('DELETE FROM reports WHERE id = ?', String(id));
+    this.forget();
   }
 
   // ---------- members ----------
@@ -227,9 +257,10 @@ export class Leden extends DurableObject {
       isOwner,
       ...(isOwner && { reports: this.reports() }),
       ...(this.isBlocked(id) && { isBlocked: true }),
+      isHidden: Boolean(this.one('SELECT 1 AS yes FROM hidden WHERE member = ?', id)),
       role: roleOf(id) || (isOwner ? { role: 'mieles', isYes: false } : null),
       friends: friends.map((one) => ({ ...picture(one), isOnline: Date.now() - (this.seen.get(one.id) || 0) < 150000, ...(isOwner && { role: roleOf(one.id) }) })),
-      asked: this.sql.exec('SELECT m.id, m.name, m.avatar FROM friends f JOIN members m ON m.id = f.asker WHERE f.other = ? AND f.isFriend = 0', id).toArray().map(picture),
+      asked: this.sql.exec('SELECT m.id, m.name, m.avatar FROM friends f JOIN members m ON m.id = f.asker WHERE f.other = ? AND f.isFriend = 0', id).toArray().map(picture).map((one) => ({ ...one, avatar: one.avatar && withoutDrawings(one.avatar) })),
       // waiting: not the name, you only see that when the other says yes
       gifts: this.gifts(id),
       waiting: this.sql.exec('SELECT m.id, m.code FROM friends f JOIN members m ON m.id = f.other WHERE f.asker = ? AND f.isFriend = 0', id).toArray().map((one) => ({ id: one.id, code: groups(one.code) })),
@@ -348,6 +379,8 @@ export class Leden extends DurableObject {
       this.sql.exec('DELETE FROM drawings WHERE member = ?', me);
       this.sql.exec('DELETE FROM gifts WHERE sender = ?1 OR receiver = ?1', me);
       this.sql.exec('DELETE FROM reports WHERE about = ?', me);
+      this.forget();
+      this.sql.exec('DELETE FROM hidden WHERE member = ?', me);
       this.sql.exec('UPDATE reports SET reporter = NULL WHERE reporter = ?', me);
       this.sql.exec('DELETE FROM blocked WHERE member = ?', me);
       this.sql.exec('DELETE FROM sessions WHERE member = ?', me);
@@ -360,6 +393,7 @@ export class Leden extends DurableObject {
     if (what === 'tuin') return this.garden(me, input);
     if (what === 'miebux') return this.purse(me, input);
     if (what === 'tekening') return this.drawing(me, input);
+    if (what === 'vriendtekening') return this.friendDrawing(me, input);
     if (what === 'stuur') return this.sendGift(me, input);
     if (what === 'post') return answer(input.id ? { data: this.one('SELECT data FROM gifts WHERE id = ? AND receiver = ?', String(input.id), me)?.data || null } : { list: this.gifts(me) });
     if (what === 'postweg') {
@@ -375,7 +409,7 @@ export class Leden extends DurableObject {
       if (this.isTooMuch(`naam ${me}`, 10)) return wrong('slow', 429);
       this.sql.exec('UPDATE members SET name = ? WHERE id = ?', name, me);
     } else if (what === 'avatar') {
-      const avatar = cleanAvatar(input.avatar);
+      const avatar = cleanAvatar(input.avatar, true);
       if (!avatar) return wrong('avatar');
       if (this.isTooMuch(`avatar ${me}`, 60)) return wrong('slow', 429);
       this.sql.exec('UPDATE members SET avatar = ? WHERE id = ?', JSON.stringify(avatar), me);
@@ -391,6 +425,8 @@ export class Leden extends DurableObject {
         if (this.count(me) >= MOST_FRIENDS || this.count(other) >= MOST_FRIENDS) return wrong('full');
         this.sql.exec('INSERT OR IGNORE INTO friends VALUES (?, ?, 0)', me, other);
       }
+    } else if (what === 'verberg') { // may friends see what I drew myself?
+      this.sql.exec(input.yes === true ? 'INSERT OR IGNORE INTO hidden VALUES (?)' : 'DELETE FROM hidden WHERE member = ?', me);
     } else if (what === 'ja') {
       this.sql.exec('UPDATE friends SET isFriend = 1 WHERE asker = ? AND other = ?', String(input.id), me);
     } else if (what === 'nee') { // no, not any more, or never mind

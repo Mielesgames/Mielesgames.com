@@ -10,7 +10,7 @@ export class Kamer extends DurableObject {
 
   async fetch(request) {
     const [, , game] = new URL(request.url).pathname.split('/');
-    this.room ||= new Spelkamer(SPELLEN[game], () => { this.room = null; });
+    this.room ||= new Spelkamer(SPELLEN[game], () => { this.room = null; }, (token) => this.env.LEDEN.get(this.env.LEDEN.idFromName('leden')).withFriends(token));
     const { room } = this;
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();

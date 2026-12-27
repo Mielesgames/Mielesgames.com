@@ -199,7 +199,7 @@ A visitor can have 12 avatars (`localStorage`, key `avatars`). The one they are 
 - While you draw you can choose the moves too. They go along with the drawing.
 - A drawing has to be seen: `LEAST` in `docs/js/avatar.js` says how many dots it needs, so nobody gets an invisible avatar. A file with an empty drawing gives the ordinary part.
 - With an account they are the same on every device (`/api/tekening`, table `drawings`).
-- **Nobody else sees a drawing**: others get the ordinary part. That stays so until visitors can report something.
+- **Only you and your friends see a drawing** (`docs/js/tekeningen.js`, `drawingFor()` in `server/src/leden.js`): everybody else gets the ordinary part, also when a friend is a figure on the homepage. Somebody can turn it off on `/vrienden`. Whoever is reported: the drawings go along to the owner.
 - A `.mgavatar` file has the drawings in it. Whoever imports it pays for each drawing, or takes the avatar without them. Your own drawings are free, and a bought one cannot be changed.
 - A part or hat that is still locked is replaced when you import it: an achievement cannot be bought or skipped.
 

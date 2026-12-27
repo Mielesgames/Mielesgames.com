@@ -49,6 +49,7 @@ window.Kamer = (function () {
     document.body.append(box);
     const kamer = { me: null, players: [], phase: 'uit', code: '' };
     const layers = new Map(); // of the avatars, by id
+    const worn = new Map(); // what a friend drew himself, by id
     let socket;
     let host;
     let isWelcome = false;
@@ -75,13 +76,21 @@ window.Kamer = (function () {
     kamer.paint = (ctx, id, pose = {}) => { if (layers.get(id)?.parts) Avatar.paint(ctx, layers.get(id).parts, pose); };
     function dress(players) {
       for (const player of players) {
-        player.avatar = Avatar.clean(player.avatar);
+        player.avatar = worn.has(player.id) ? Avatar.drawings.wear(player.avatar, worn.get(player.id)) : Avatar.clean(player.avatar);
         player.name ||= `${say(['Speler', 'Player'])} ${player.id}`;
         if (layers.has(player.id)) continue;
         const one = { parts: null };
         layers.set(player.id, one);
         Avatar.layers(player.avatar).then((parts) => { one.parts = parts; }).catch(() => {});
       }
+    }
+
+    function redraw(id, tekeningen) {
+      worn.set(id, tekeningen);
+      const player = kamer.player(id);
+      if (!player) return;
+      dress([player]);
+      Avatar.layers(player.avatar).then((parts) => { if (layers.has(id)) layers.get(id).parts = parts; }).catch(() => {});
     }
 
     // ---------- the screens ----------
@@ -175,7 +184,9 @@ window.Kamer = (function () {
       socket = mine;
       mine.addEventListener('open', () => {
         const { skin, parts, moves, odd, hat } = Avatar.clean(own);
-        post({ t: 'hoi', key: secret(), name: own.name || '', avatar: { skin, parts, moves, odd, hat }, isNew });
+        let pas;
+        try { pas = localStorage.getItem('mieles-account') || undefined; } catch { /* no storage */ }
+        post({ t: 'hoi', key: secret(), name: own.name || '', avatar: { skin, parts, moves, odd, hat }, isNew, pas }); // pas: so friends see what you drew
       });
       mine.addEventListener('message', ({ data }) => {
         if (socket !== mine) return;
@@ -185,7 +196,10 @@ window.Kamer = (function () {
           tries = 0;
           kamer.id = message.id;
           address(code);
-        } else if (message.t === 'spelers') {
+          worn.clear();
+          worn.set(message.id, Object.fromEntries(Object.entries(own.parts).map(([part, { drawing }]) => [part, drawing]))); // the server does not give them back to you
+        } else if (message.t === 'tekeningen') redraw(message.id, message.tekeningen);
+        else if (message.t === 'spelers') {
           dress(message.players);
           Object.assign(kamer, { players: message.players, me: message.players.find((one) => one.id === kamer.id), phase: message.phase });
           host = message.host;

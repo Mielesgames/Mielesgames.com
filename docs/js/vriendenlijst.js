@@ -216,6 +216,13 @@
   }
   const reportButton = ({ id, name }) => button(['Melden', 'Report'], () => window.Melden.open({ kind: 'persoon', id, name }), 'friends-small');
 
+  // Before 27-12-2026 nobody else could see a drawing, so whoever has one is told once
+  function drawingChoice({ isHidden }) {
+    const out = el('p', 'friends-drawings', isHidden ? ['Je vrienden zien je eigen tekeningen niet.', 'Your friends do not see your own drawings.'] : ['Je vrienden zien wat je zelf aan je avatar hebt getekend. Anderen niet.', 'Your friends see what you drew on your avatar yourself. Others do not.']);
+    out.append(' ', button(isHidden ? ['Laat ze zien', 'Show them'] : ['Verberg ze', 'Hide them'], change('verberg', { yes: !isHidden }), 'friends-small'));
+    return out;
+  }
+
   let shown = '';
   function showMe(me) {
     shown = JSON.stringify(me);
@@ -228,6 +235,7 @@
     body.replaceChildren(
       el('section', 'friends-box', '',
         el('div', 'friends-me', '', face(me.avatar), el('div', '', '', el('h2', '', me.name), el('a', '', ['Andere avatar kiezen', 'Choose another avatar']))),
+        ...(me.isHidden || (me.isHidden === false && Avatar.drawings.list().length) ? [drawingChoice(me)] : []),
         el('p', '', ['Jouw vriendcode. Geef hem aan iemand die je kent:', 'Your friend code. Give it to somebody you know:']),
         el('p', 'friends-code', me.code),
         el('div', 'friends-buttons', '', copy(me.code)),

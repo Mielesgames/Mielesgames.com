@@ -28,7 +28,7 @@ window.Melden = (() => {
         ${WHY.map((line, i) => `<label><input type="radio" name="why" value="${i}" required> ${both(line)}</label>`).join('')}</fieldset>
       <p>${both(kind === 'game'
     ? ['Mielesgames kijkt er dan naar, en ziet de game en de bijnaam van wie hem stuurde. Jouw naam staat er niet bij. De game gaat bij jou weg.', 'Mielesgames will look at it, and sees the game and the nickname of who sent it. Your name is not with it. The game goes away for you.']
-    : ['Mielesgames kijkt er dan naar, en ziet de bijnaam en de avatar. Jouw naam staat er niet bij. Wil je geen vrienden meer zijn? Kies dan ook Verwijderen.', 'Mielesgames will look at it, and sees the nickname and the avatar. Your name is not with it. Do you not want to be friends any more? Then choose Remove as well.'])}</p>
+    : ['Mielesgames kijkt er dan naar, en ziet de bijnaam en de avatar, ook wat er zelf aan getekend is. Jouw naam staat er niet bij. Wil je geen vrienden meer zijn? Kies dan ook Verwijderen.', 'Mielesgames will look at it, and sees the nickname and the avatar, also what was drawn on it. Your name is not with it. Do you not want to be friends any more? Then choose Remove as well.'])}</p>
       <p class="report-says" role="status"></p>
       <footer><button type="submit" class="report-go">${both(['Melden', 'Report'])}</button><button type="button" class="report-close">${both(['Annuleren', 'Cancel'])}</button></footer>
     </form>`;

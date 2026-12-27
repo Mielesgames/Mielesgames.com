@@ -2,7 +2,8 @@
 //
 // Everybody who is player 1 at the moment is in a Straat (a Durable Object), 12 at a time. A Straat keeps nothing: no
 // names, no addresses. There is no chat either, only the number of one of the lines in docs/js/samen.js.
-// Somebody who is logged in can send his token (pas). Then his friends, and only they, get his name: {t: 'naam', id, naam}
+// Somebody who is logged in can send his token (pas). Then his friends, and only they, get his name: {t: 'naam', id, naam, tekeningen}
+// tekeningen: which parts he drew himself, {part: id}. Friends ask /api/vriendtekening for the picture
 //
 // From a visitor:  {t: 'hoi', avatar, pas}  {t: 'ga', p, h, d, w}  {t: 'zin', n}
 // From the server: {t: 'welkom', id, wie: [...]}  {t: 'erbij', wie}  {t: 'ga', id, p, h, d, w}  {t: 'zin', id, n}  {t: 'weg', id}  {t: 'naam', id, naam}
@@ -11,7 +12,7 @@
 //   h: how high above the street, in avatar units. d: direction, 1 or -1. w: walking, 1 or 0
 import { DurableObject } from 'cloudflare:workers';
 
-import { cleanAvatar } from './avatar.js';
+import { cleanAvatar, drawingsOf } from './avatar.js';
 import { SPELLEN } from './spellen/index.js';
 
 export { Kamer } from './kamer.js';
@@ -169,6 +170,7 @@ export class Straat extends DurableObject {
     if (message?.t === 'hoi' && !me.avatar) {
       me.avatar = cleanAvatar(message.avatar);
       if (!me.avatar) return socket.close(1008, 'No avatar');
+      me.tekeningen = drawingsOf(message.avatar);
       const others = this.ctx.getWebSockets().filter((one) => one !== socket).map((one) => one.deserializeAttachment()).filter((one) => one?.avatar);
       socket.serializeAttachment(me);
       socket.send(JSON.stringify({ t: 'welkom', id: me.id, wie: others.map(open) }));
@@ -200,8 +202,8 @@ export class Straat extends DurableObject {
       const one = other === socket ? null : other.deserializeAttachment();
       if (!one?.member || !Object.hasOwn(member.friends, one.member)) continue;
       try {
-        socket.send(JSON.stringify({ t: 'naam', id: one.id, naam: member.friends[one.member] }));
-        other.send(JSON.stringify({ t: 'naam', id: me.id, naam: member.name }));
+        socket.send(JSON.stringify({ t: 'naam', id: one.id, naam: member.friends[one.member], tekeningen: one.tekeningen }));
+        other.send(JSON.stringify({ t: 'naam', id: me.id, naam: member.name, tekeningen: me.tekeningen }));
       } catch {
         // Just gone
       }
