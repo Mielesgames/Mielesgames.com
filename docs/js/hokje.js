@@ -1,0 +1,619 @@
+// The toilet cubicle next to the farm on the homepage. Now and then somebody who walks past goes in, and comes out as soon as
+// somebody knocks. Player 1 (js/speler.js) can go in too, and stay as long as he likes: more and more people knock, and the queue
+// outside grows. When he comes out you see that queue. js/voorbijgangers.js loads this and lends its tools.
+// In the console: mieles.wc().
+//
+// To add something: what they shout at player 1 is in SHOUTS (after so many seconds), what comes in from outside is in POST,
+// and what the people in the queue say when he comes out is in WAITED.
+window.Hokje = function ({ walkers, road, add, say, begin, during, idle, walkTo, put, pick, size, clamp, mix, pose, dressed, isCalm, isStage }) {
+  const { both, unlock } = window.Eggs;
+  const el = document.querySelector('.thing[data-art="wc"]');
+  if (!el || !window.Wereld) return null;
+  const CHANCE = 0.4; // that somebody who walks past has to go
+  const PAUSE = 40000; // milliseconds between two of them
+  const MANY = 10; // people in the queue for the achievement
+  const most = () => (innerWidth > 700 ? 20 : 12); // everybody in the queue is a real walker
+  const picture = el.querySelector('img');
+  const LOOKS = { vrij: 'wc', bezet: 'wc-bezet', open: 'wc-open' };
+  for (const name of Object.values(LOOKS)) new Image().src = `/assets/Home/${name}.png`;
+  const look = (kind) => { picture.src = `/assets/Home/${LOOKS[kind]}.png`; };
+  const doorX = () => { const box = el.getBoundingClientRect(); return (box.left + box.right) / 2 - road.getBoundingClientRect().left; };
+  const lasts = ([nl, en]) => clamp((document.documentElement.lang === 'en' ? en : nl).length * 0.065, 1.5, 3.6);
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const fresh = (lines, group) => lines[window.Afwisseling?.choose(lines.map((_, i) => i), { group: `wc ${group}`, must: true }) ?? 0];
+
+  // ---------- what they say: [Dutch, English] ----------
+  const NEED = [['Eindelijk. Een wc-hokje.', 'Finally. A toilet cubicle.'], ['Heel even. Echt waar.', 'Just a moment. Really.'], ['Ik had die derde limonade niet moeten nemen.', 'I should not have had that third lemonade.'], ['Zit er een hartje in de deur? Dan is het goed.', 'Is there a heart in the door? Then it is good.']];
+  const KNOCKS = [['Klop klop. Is daar iemand?', 'Knock knock. Is anybody in there?'], ['Duurt het nog lang?', 'Will you be long?'], ['Ik wil niet zeuren. Maar ik ga nu zeuren.', 'I do not want to complain. But here I go.'], ['Hallo? Ik kan niet eeuwig wiebelen!', 'Hello? I cannot wobble forever!'], ['Ik tel tot tien. Heel snel.', 'I am counting to ten. Very fast.']];
+  const COMING = [['Ja ja! Ik kom al!', 'Yes, yes! I am coming!'], ['Bijna klaar! Handen wassen!', 'Nearly done! Washing my hands!'], ['Sorry! Ik las de achterkant van de shampoo!', 'Sorry! I was reading the back of the shampoo!'], ['Bezet! Maar niet lang meer!', 'Occupied! But not for long!']];
+  const BYES = [['Alsjeblieft. Hij is nog warm.', 'There you go. It is still warm.'], ['Het papier is bijna op. Succes.', 'There is hardly any paper left. Good luck.'], ['Zo. Ik ben een nieuw mens.', 'There. I am a new person.'], ['Twee minuten. Netjes, toch?', 'Two minutes. Quite decent, right?']];
+  const NEVER = [['Laat maar. Ik moet al niet meer.', 'Never mind. I do not have to go any more.'], ['Ik was hier alleen voor de gezelligheid.', 'I was only here for the company.'], ['Ik ga wel thuis. In België.', 'I will go at home. In Belgium.'], ['Dit was mijn hele dinsdag.', 'That was my whole Tuesday.']];
+  const FIRST = [['Hé! Achteraan aansluiten!', 'Hey! Back of the queue!'], ['Jij? Nog een keer? Nee.', 'You? Again? No.'], ['Eerst wij. Daarna misschien.', 'Us first. After that, perhaps.']];
+  const MINE = [['Klop klop! Ik moet ook!', 'Knock knock! I have to go too!'], ['Hallo? Er staat hier een speler!', 'Hello? There is a player out here!']];
+  // At player 1: [from how many seconds, the lines]. {n} is how many people there are in the queue
+  const SHOUTS = [
+    [0, [['Klop klop.', 'Knock knock.'], ['Is daar iemand?', 'Is anybody in there?'], ['O, bezet. Ik wacht wel even.', 'Oh, occupied. I will wait a moment.'], ['Neem rustig de tijd hoor.', 'Take your time.']]],
+    [14, [['Duurt het nog lang?', 'Will you be long?'], ['Ik zei "rustig de tijd". Dat was beleefdheid.', 'I said "take your time". I was being polite.'], ['We staan hier al met {n}!', 'There are {n} of us now!'], ['Ik hoor geen papier. Ik hoor lezen.', 'I hear no paper. I hear reading.'], ['Leef je nog?', 'Are you still alive?']]],
+    [32, [['MENSEN MOETEN HIER OOK!', 'OTHER PEOPLE HAVE TO GO TOO!'], ['Ik doe het wiebeldansje al!', 'I am doing the wobble dance already!'], ['Er staat iemand op één been. Al vijf minuten!', 'Somebody is standing on one leg. For five minutes now!'], ['{n} mensen! Eén wc! Reken maar uit!', '{n} people! One toilet! Do the maths!'], ['Wat DOE je daar? Een verbouwing?', 'What are you DOING in there? Building work?'], ['Achteraan is het al bijna de volgende provincie!', 'The end of the queue is nearly in the next province!']]],
+    [58, [['Er worden hier nummertjes uitgedeeld!', 'They are handing out numbers here!'], ['Iemand verkoopt broodjes aan de rij!', 'Somebody is selling sandwiches to the queue!'], ['Twee mensen in de rij zijn vrienden geworden!', 'Two people in the queue became friends!'], ['Achteraan zetten ze een tent op!', 'They are putting up a tent at the back!'], ['Ik ben vergeten waarom ik hier sta!', 'I forgot why I am standing here!'], ['Mijn baard is gegroeid! Ik had geen baard!', 'My beard has grown! I did not have a beard!']]],
+    [95, [['Wij vieren nu een verjaardag! In de rij!', 'We are having a birthday now! In the queue!'], ['De rij heeft een burgemeester gekozen!', 'The queue has elected a mayor!'], ['Er is een lied over jou! Het heeft {n} coupletten!', 'There is a song about you! It has {n} verses!'], ['Mijn kleinkinderen nemen straks mijn plek over!', 'My grandchildren will take my place soon!'], ['Kom er NOOIT meer uit! Het is hier zo gezellig!', 'NEVER come out! It is so cosy here!']]],
+  ];
+  const ANSWERS = [['Dat WETEN we!', 'We KNOW!'], ['Dat zei je net ook al!', 'You said that before!'], ['Ja, dat is precies het probleem!', 'Yes, that is exactly the problem!'], ['Het hele dorp weet dat inmiddels!', 'The whole village knows by now!'], ['Zet het dan op een T-shirt!', 'Put it on a T-shirt, then!']];
+  // What he reads there
+  const READS = [['Een tijdschrift uit 1998. "Komt het internet eraan?"', 'A magazine from 1998. "Is the internet coming?"'], ['Een kruiswoordpuzzel. Alles is al ingevuld met "wc".', 'A crossword. Somebody filled in "loo" everywhere.'], ['Op de muur staat: "Tomsom was hier. De deur ook."', 'On the wall it says: "Tomsom was here. So was the door."'], ['De achterkant van de shampoo. Spannend einde.', 'The back of the shampoo. Exciting ending.'], ['"Deze wc is voor klanten." Klanten van wat?', '"This toilet is for customers." Customers of what?'], ['Hoofdstuk 12. Nu kan ik echt niet weg.', 'Chapter 12. I really cannot leave now.']];
+  const POST = [
+    [26, ['✉️ Onder de deur door: "Bent u klaar? ☐ ja ☐ bijna ☐ ik woon hier"', '✉️ Under the door: "Are you done? ☐ yes ☐ nearly ☐ I live here"']],
+    [50, ['🥪 Iemand duwt een boterham door het hartje. Voor het geval dat.', '🥪 Somebody pushes a sandwich through the heart. Just in case.']],
+    [78, ['🎟️ Onder de deur door: nummertje 412. Je bent zelf ook aan de beurt. Ooit.', '🎟️ Under the door: number 412. It will be your turn too. Some day.']],
+    [115, ['🏠 Post van de gemeente: dit hokje is nu officieel jouw adres.', '🏠 A letter from the council: this cubicle is officially your address now.']],
+  ];
+  // The queue, when he comes out. The first ones are for a short queue
+  const WAITED = [['Was dat nou zo moeilijk?', 'Was that so difficult?'], ['Ik ben hier jarig geweest.', 'I had my birthday here.'], ['Ik wiebel niet. Ik dans.', 'I am not wobbling. I am dancing.'], ['Beweegt er iets? BEWEEGT ER IETS?', 'Is something moving? IS SOMETHING MOVING?'], ['Ik houd deze plek voor mijn moeder.', 'I am keeping this spot for my mum.'], ['Wie heeft er nog een broodje?', 'Who has another sandwich?'], ['Ik ken nu iedereen hier bij naam.', 'I know everybody here by name now.'], ['Ik dacht dat dit de bushalte was.', 'I thought this was the bus stop.']];
+  const LAST = [['Waar is deze rij eigenlijk voor?', 'What is this queue for, anyway?'], ['Is dit de rij voor de koekjes?', 'Is this the queue for the biscuits?'], ['Ik zag een rij. Dan ga ik staan.', 'I saw a queue. So I joined it.']];
+  const SORRY = [
+    [0, [['Zo. Hij is vrij, hoor.', 'There. It is all yours.'], ['O. Hallo.', 'Oh. Hello.']]],
+    [4, [['Eh... stonden jullie hier al lang?', 'Er... have you been here long?'], ['Hoofdstuk drie was heel spannend.', 'Chapter three was very exciting.']]],
+    [9, [['Wauw. Zijn die allemaal voor mij?', 'Wow. Are they all here for me?'], ['Ik zou nog even wachten met naar binnen gaan.', 'I would give it a minute before you go in.'], ['Goed nieuws: het papier is nog niet op. Bijna.', 'Good news: there is still some paper. Hardly.']]],
+  ];
+
+  // ---------- what you hear. Only after a click or a key: a browser does not allow it before that ----------
+  let audio;
+  function hear(play) {
+    if (!navigator.userActivation?.hasBeenActive || document.hidden) return;
+    try {
+      audio = audio || new AudioContext();
+      audio.resume?.();
+      play(audio.currentTime);
+    } catch { /* then you only see it */ }
+  }
+  const knockSound = (times = 2) => hear((now) => {
+    for (let i = 0; i < times; i++) {
+      const [tone, out] = [audio.createOscillator(), audio.createGain()];
+      const at = now + i * 0.16;
+      tone.type = 'triangle';
+      tone.frequency.setValueAtTime(190, at);
+      tone.frequency.exponentialRampToValueAtTime(70, at + 0.08);
+      out.gain.setValueAtTime(0.14, at);
+      out.gain.exponentialRampToValueAtTime(0.001, at + 0.1);
+      tone.connect(out).connect(audio.destination);
+      tone.start(at);
+      tone.stop(at + 0.12);
+    }
+  });
+  const flushSound = () => hear((now) => {
+    const noise = audio.createBuffer(1, audio.sampleRate * 1.6, audio.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const [source, soft, out] = [audio.createBufferSource(), audio.createBiquadFilter(), audio.createGain()];
+    source.buffer = noise;
+    soft.type = 'bandpass';
+    soft.frequency.setValueAtTime(900, now);
+    soft.frequency.exponentialRampToValueAtTime(260, now + 1.5);
+    out.gain.setValueAtTime(0.001, now);
+    out.gain.linearRampToValueAtTime(0.09, now + 0.2);
+    out.gain.linearRampToValueAtTime(0, now + 1.55);
+    source.connect(soft).connect(out).connect(audio.destination);
+    source.start(now);
+  });
+  function knock(times) {
+    el.classList.remove('does-shake');
+    void el.offsetWidth; // so it starts again
+    el.classList.add('does-shake');
+    knockSound(times);
+  }
+
+  // ---------- who is in there ----------
+  let user = null; // { w, isPlayer, isCalled }
+  let waiter = null; // somebody who knocks for an ordinary visitor
+  let last = -Infinity;
+  const isBusy = () => {
+    if (user && !(walkers.includes(user.w) && user.w.act && (!user.isPlayer || user.w.isPlayer))) free(); // he is gone, by whatever happened
+    return Boolean(user);
+  };
+  function free() {
+    if (user) user.w.el.style.visibility = '';
+    user = null;
+    look('vrij');
+  }
+  function take(w, isPlayer = false) { user = { w, isPlayer, isCalled: false }; }
+  const speak = function* (w, line, seconds = lasts(line)) {
+    w.talk = 0;
+    say(w, line, seconds);
+    yield* idle(w, seconds + 0.1);
+  };
+  // In at the door, and out again
+  function* enters(w) {
+    look('open');
+    yield* during(0.55, (t, time) => { w.deep = t; w.pose = Avatar.move(w.person.avatar, 'walk', time * 1.6); });
+    w.el.style.visibility = 'hidden';
+    look('bezet');
+  }
+  function* leaves(w) {
+    flushSound();
+    look('open');
+    w.el.style.visibility = '';
+    yield* during(0.55, (t, time) => { w.deep = 1 - t; w.pose = Avatar.move(w.person.avatar, 'walk', time * 1.6); });
+    w.deep = 0;
+  }
+
+  // Somebody who walks past. He does not stay long, and he comes out as soon as somebody complains
+  function* visit(w) {
+    const { dir } = w;
+    take(w);
+    const mine = user;
+    last = performance.now();
+    try {
+      yield* walkTo(w, doorX());
+      yield* speak(w, fresh(NEED, 'nood'));
+      yield* enters(w);
+      let isAsked = false;
+      for (let time = 0; time < 13 && !mine.isCalled; time += yield) {
+        if (isAsked || time < 2.5) continue;
+        isAsked = true;
+        next();
+      }
+      if (mine.isCalled) yield* during(0.5, () => {});
+      window.Wereld.words(el, fresh(COMING, 'kom'));
+      yield* during(1.9, () => {});
+      yield* leaves(w);
+      free();
+      w.dir = dir;
+      yield* speak(w, fresh(BYES, 'doei'));
+    } finally {
+      w.deep = 0;
+      w.el.style.visibility = '';
+      w.dir = dir;
+      if (user === mine) free();
+      last = performance.now();
+    }
+  }
+  // The next one: somebody who is near, or somebody new
+  function next() {
+    if (waiter || isStage()) return;
+    const x = doorX();
+    const near = walkers.find((one) => isAble(one) && Math.abs(one.x - x) < 600);
+    if (near) return void begin(near, knocks(near));
+    add({ avatar: Avatar.random(), lines: [['Niet nu. Ik moet.', 'Not now. I have to go.']], isPlain: true }, pick(['left', 'right'])).then((one) => begin(one, knocks(one))).catch(() => {});
+  }
+  function* knocks(w) {
+    waiter = w;
+    const { dir } = w;
+    try {
+      yield* walkTo(w, doorX() + 78 * (size() / 0.75), w.speed * 1.9);
+      w.dir = -1;
+      for (let i = 0; i < 3 && user && !user.isPlayer; i++) {
+        yield* during(1.1, (t, time) => { w.pose = HABITS.wiebel(w, time); });
+        if (!user || user.isPlayer) break;
+        knock(2 + i);
+        const line = fresh(KNOCKS, 'klop');
+        say(w, line, lasts(line));
+        if (i) user.isCalled = true; // he hears it
+        yield* during(lasts(line) + 0.2, (t, time) => { w.pose = { ...HABITS.wiebel(w, time), rightArm: time < 0.7 ? -95 + Math.sin(time * 28) * 14 : 4 }; });
+      }
+      for (let time = 0; isBusy() && !user.isPlayer && time < 8; time += yield) w.pose = HABITS.wiebel(w, time);
+      if (isBusy()) return;
+      if (Math.random() < 0.4) return void (yield* speak(w, fresh(NEVER, 'nooit')));
+      yield* quick(w);
+    } finally {
+      if (waiter === w) waiter = null;
+      w.dir = dir;
+    }
+  }
+  // In and out, without a word
+  function* quick(w) {
+    take(w);
+    const mine = user;
+    try {
+      yield* walkTo(w, doorX(), w.speed * 2.2);
+      yield* enters(w);
+      yield* during(1.3 + Math.random() * 1.4, () => {});
+      yield* leaves(w);
+    } finally {
+      w.deep = 0;
+      w.el.style.visibility = '';
+      if (user === mine) free();
+      last = performance.now();
+    }
+  }
+
+  // ---------- the queue for player 1 ----------
+  let line = []; // from the door on
+  let isOver = true; // he came out
+  let isCovered = false; // player 1 is in there, so nobody sees the street
+  let helped = 0;
+  let props = [];
+  let coming = 0;
+  const gap = () => 74 * (size() / 0.75);
+  const spot = (i) => Math.min(doorX() + 100 * (size() / 0.75) + i * gap(), window.Wereld.edges().right - 60);
+  const HABITS = {
+    wiebel: (w, time) => ({ rightLeg: 13 + Math.sin(time * 9) * 5, leftLeg: -13 - Math.sin(time * 9) * 5, rightArm: 14, leftArm: -14, y: -Math.abs(Math.sin(time * 9)) * 6, body: Math.sin(time * 4.5) * 4 }),
+    ongeduldig: (w, time) => pose('idle', 'ongeduldig', time / 1.6),
+    horloge: (w, time) => ({ rightArm: -112 + Math.sin(time * 7) * 4, leftArm: 4, head: 14, rightLeg: Math.max(0, Math.sin(time * 9)) * -12 }),
+    kijkt: (w, time) => ({ body: 9 + Math.sin(time * 1.3) * 7, head: -8, rightArm: 8, leftArm: -12 }),
+    bellen: (w, time) => ({ ...pose('idle', 'telefoon', time / 2.6), rightArm: -150, head: 6 + Math.sin(time * 3) * 4 }),
+    slaapt: (w, time) => ({ head: 24 + Math.sin(time * 1.6) * 3, body: 5 + Math.sin(time * 1.6) * 3, rightArm: 3, leftArm: -3 }),
+    feest: (w, time) => pose('win', 'floss', time * 1.5),
+  };
+  function stranger(i) {
+    if (i === 5 || i === 13) return { avatar: dressed(i === 5 ? 'Kip' : 'Doos'), line: i === 5 ? ['Tok tok TOK.', 'Bawk bawk BAWK.'] : ['Ik ben een doos. Ik moet nooit. Maar toch.', 'I am a box. I never have to go. But still.'] };
+    return { avatar: Avatar.random() };
+  }
+  function join() {
+    if (coming || line.length >= most() || isStage()) return;
+    coming = 1;
+    const i = line.length;
+    const { avatar, line: own } = stranger(i);
+    add({ avatar, lines: [['Ik sta hier voor de wc. Denk ik.', 'I am queueing for the toilet. I think.']], isPlain: true }, spot(i)).then((w) => {
+      if (isOver) return; // he left just now, so this one walks on
+      Object.assign(w, { habit: pick(['wiebel', 'wiebel', 'ongeduldig', 'horloge', 'kijkt', 'bellen']), own, patience: 5 + Math.random() * 20 });
+      line.push(w);
+      begin(w, queues(w));
+    }).catch(() => {}).finally(() => { coming = 0; });
+  }
+  function* queues(w) {
+    try {
+      for (let time = Math.random() * 5; ; ) {
+        const dt = yield;
+        time += dt;
+        const place = line.indexOf(w);
+        if (place < 0) return;
+        const to = spot(place);
+        if (Math.abs(to - w.x) > 5) { // everybody moves up
+          w.dir = Math.sign(to - w.x);
+          w.x += w.dir * Math.min(Math.abs(to - w.x), 150 * dt);
+          w.step += dt * 15;
+          w.pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
+          continue;
+        }
+        w.dir = -1;
+        w.pose = (HABITS[w.cheer ? 'feest' : w.habit])(w, time);
+        if (w.jumps > 0) { // EINDELIJK!
+          w.jumps -= dt;
+          w.lift = Math.abs(Math.sin(w.jumps * 9)) * 34 * size();
+          w.pose = { rightArm: 150 + Math.sin(time * 18) * 14, leftArm: -150 - Math.sin(time * 18) * 14 };
+        } else w.lift = 0;
+        if (!isOver) continue;
+        w.patience -= dt;
+        if (!place && helped < 3 && !isBusy()) {
+          helped += 1;
+          line.shift();
+          yield* quick(w);
+          w.dir = -1;
+          return;
+        }
+        if (w.patience < 0) {
+          line.splice(line.indexOf(w), 1);
+          w.lift = 0;
+          w.dir = 1;
+          if (Math.random() < 0.4) yield* speak(w, fresh(NEVER, 'nooit'));
+          return;
+        }
+      }
+    } finally {
+      w.lift = 0;
+      const place = line.indexOf(w);
+      if (place >= 0) line.splice(place, 1);
+      if (!line.length) clear();
+    }
+  }
+  function clear() {
+    for (const one of props) one.remove();
+    props = [];
+  }
+  // What they built while they were waiting. The drawings are Claude's: TEKENLIJST.md
+  const TENT = '<svg viewBox="0 0 220 130" aria-hidden="true"><g stroke="#120b24" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path fill="#e8823a" d="M14 122L92 14l114 108z"/><path fill="#c4602a" d="M92 14l34 108h80z"/><path fill="#3a2450" d="M58 122l34-74 22 74z"/><path fill="#ffd966" d="M92 48l-14 74H58z"/><path fill="none" d="M92 14V4M14 122l-10 4M206 122l10 4"/></g></svg>';
+  const flags = (n) => `<svg viewBox="0 0 ${n * 40} 60" aria-hidden="true"><path fill="none" stroke="#120b24" stroke-width="4" d="M0 6${Array.from({ length: n }, () => 'q20 26 40 0').join('')}"/>${Array.from({ length: n * 2 }, (_, i) => `<path stroke="#120b24" stroke-width="3" stroke-linejoin="round" fill="${['#e0312b', '#ffd966', '#4fc36b', '#6fb1ff'][i % 4]}" d="M${i * 20 + 3} ${i % 2 ? 17 : 15}h14l-7 20z"/>`).join('')}</svg>`;
+  function build(seconds) {
+    clear();
+    if (!line.length) return;
+    const unit = size() / 0.75;
+    if (seconds > 58) {
+      const tent = put(TENT, 'hokje-ding');
+      tent.style.cssText = `width:${220 * unit}px;transform:translate(${spot(line.length) + 40 * unit}px, -34px)`;
+      props.push(tent);
+    }
+    if (seconds > 95) {
+      const from = spot(0) - 40 * unit;
+      const wide = Math.min(line.length, 8) * gap();
+      const party = put(flags(Math.max(4, Math.round(wide / 40))), 'hokje-ding');
+      party.style.cssText = `width:${wide}px;transform:translate(${from}px, ${-250 * unit}px)`;
+      props.push(party);
+      for (const w of line) if (Math.random() < 0.6) w.cheer = true;
+    }
+  }
+
+  // ---------- player 1 inside ----------
+  // The drawings are Claude's: TEKENLIJST.md. The room is 480 by 480
+  const HEART = 'M360 196c-34-24-42-40-34-54 8-13 26-11 34 4 8-15 26-17 34-4 8 14 0 30-34 54z';
+  const ROOM = `<svg viewBox="0 0 480 480" aria-hidden="true">
+    <path fill="#8a5a33" d="M0 0h480v440H0z"/>
+    <path stroke="#6f4527" stroke-width="4" d="M60 0v440M120 0v440M180 0v440M240 0v440M470 0v440"/>
+    <path fill="#5f6480" d="M0 440h480v40H0z"/><path stroke="#4a4f68" stroke-width="4" d="M0 460h480M70 440v20M170 440v20M270 440v20M370 440v20M120 460v20M220 460v20M320 460v20M420 460v20"/>
+    <g stroke="#120b24" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="none" d="M120 0v26"/><path fill="#ffd966" d="M102 26h36l10 22H92z"/>
+      <path fill="#fff3d6" d="M196 96h52v66h-52z"/><path fill="none" stroke-width="3" d="M205 112h34M205 124h28M205 136h34M205 148h18"/>
+      <path fill="#dfe6f2" d="M34 236h52v96H34z"/><path fill="#ffffff" d="M28 222h64v18H28z"/><path fill="none" d="M50 254h16"/>
+      <path fill="#ffffff" d="M70 330h128c0 40-20 58-44 62l8 48H92l6-52C80 380 70 360 70 330z"/><path fill="#c3cde0" d="M66 320h138v14H66z"/>
+      <path fill="#fffdf5" class="hokje-rol" d="M212 262h30v32h-30z"/><path fill="none" d="M204 262h46"/>
+    </g>
+    <path class="hokje-buiten" d="M279 92h162v348H279z"/>
+    <g class="hokje-voeten"></g>
+    <g class="hokje-deur">
+      <path fill="#c08a4e" fill-rule="evenodd" stroke="#120b24" stroke-width="6" d="M276 88h168v322H276z ${HEART}"/>
+      <path stroke="#9c6a3d" stroke-width="4" d="M318 92v314M402 92v314M360 200v206M360 92v44"/>
+      <path fill="#9c6a3d" stroke="#120b24" stroke-width="4" d="M282 230h156v18H282zM282 366h156v18H282z"/>
+      <path fill="none" stroke="#120b24" stroke-width="6" d="${HEART}"/>
+      <path fill="#e0312b" stroke="#120b24" stroke-width="5" d="M288 290h46v22h-46z"/><path fill="#fff3d6" d="M308 294h22v14h-22z"/>
+    </g>
+    <g class="hokje-oog" stroke="#120b24" stroke-width="4"><circle cx="346" cy="156" r="11" fill="#fff"/><circle cx="374" cy="156" r="11" fill="#fff"/><circle cx="343" cy="158" r="3"/><circle cx="371" cy="158" r="3"/></g>
+  </svg>`;
+  const BAR = 74; // pixels for the buttons below
+
+  // Is he allowed to go in? Somebody in there hears that he knocks
+  function canEnter(w) {
+    if (isStage()) return false;
+    const one = line[0] || (waiter && walkers.includes(waiter) ? waiter : null);
+    if (isBusy() && !user.isPlayer) {
+      knock(3);
+      say(w, pick(MINE), 1.8);
+      user.isCalled = true;
+      return false;
+    }
+    if (one) {
+      one.talk = 0;
+      say(one, pick(FIRST), 2);
+      return false;
+    }
+    take(w, true);
+    look('open');
+    return true;
+  }
+
+  function enter({ w, frame, keys, visit: found }) {
+    if (!user) take(w, true);
+    look('bezet');
+    found?.('wc');
+    isOver = false;
+    isCovered = true;
+    helped = 0;
+    let phase = 'in';
+    let time = 0;
+    let nextOne = 3.2;
+    let nextKnock = 5.5;
+    let shouted = 0;
+    let quiet = 0; // seconds that you can read what they shout
+    let mine = 0;
+    let post = 0;
+    let stays = 0;
+    let sheets = 214;
+    let film = null;
+    let bars = null;
+    const said = new Set();
+    const was = {};
+
+    const box = document.createElement('div');
+    box.className = 'hokje';
+    const button = (does, key, name) => `<button type="button" tabindex="-1" data-does="${does}"><kbd>${key}</kbd> ${both(name)}</button>`;
+    box.innerHTML = `<div class="hokje-stage">${ROOM}<canvas></canvas>
+        <p class="hokje-klok"></p><p class="hokje-roept" hidden></p><p class="hokje-ik" hidden></p><p class="hokje-post" hidden></p></div>
+      <div class="hokje-knoppen">${button('lees', '←', ['Lezen', 'Read'])}${button('papier', '→', ['Papier', 'Paper'])}${button('bezet', both(['Spatie', 'Space']), ['"Bezet!"', '"Occupied!"'])}${button('uit', 'E', ['Naar buiten', 'Go outside'])}</div>`;
+    frame.append(box);
+    const stage = box.querySelector('.hokje-stage');
+    const canvas = box.querySelector('canvas');
+    const [clock, outside, me, card] = ['klok', 'roept', 'ik', 'post'].map((name) => box.querySelector(`.hokje-${name}`));
+    const feet = box.querySelector('.hokje-voeten');
+    const door = box.querySelector('.hokje-deur');
+    const eyes = box.querySelector('.hokje-oog');
+    box.addEventListener('pointerdown', (event) => {
+      const does = event.target.closest('[data-does]')?.dataset.does;
+      event.preventDefault();
+      if (does) DOES[does]();
+    });
+    let side = 0;
+    function fit() {
+      const now = Math.max(200, Math.min(frame.clientWidth, frame.clientHeight - BAR));
+      if (now === side) return;
+      side = now;
+      stage.style.width = stage.style.height = `${side}px`;
+      stage.style.setProperty('--u', `${side / 480}px`);
+      canvas.width = canvas.height = Math.round(side * Math.min(2, devicePixelRatio || 1));
+    }
+    const write = (p, text) => { p.innerHTML = both(text); p.hidden = false; };
+    function think(text, seconds = lasts(text)) { write(me, text); mine = seconds; }
+    const DOES = {
+      lees() { think(fresh(READS, 'lees')); },
+      papier() {
+        sheets = Math.max(0, sheets - 1 - Math.floor(Math.random() * 9));
+        think(sheets > 150 ? [`Ik tel de velletjes. Nog ${sheets}.`, `I am counting the sheets. ${sheets} left.`] : sheets ? [`Nog ${sheets}. Tellen kost ook papier.`, `${sheets} left. Counting costs paper too.`] : ['Het papier is op. Nu moet ik hier blijven.', 'No more paper. Now I have to stay here.']);
+        box.querySelector('.hokje-rol').style.transform = `scaleX(${0.3 + 0.7 * (sheets / 214)})`;
+      },
+      bezet() {
+        think(['BEZET!', 'OCCUPIED!'], 1.5);
+        if (!line.length) return void (nextKnock = Math.max(nextKnock, time + 2));
+        stays += 1;
+        nextKnock = time + 3.2; // now they are silent. For a moment
+        write(outside, ANSWERS[(stays - 1) % ANSWERS.length]);
+        quiet = 2.4;
+      },
+      uit: () => leave(),
+    };
+
+    function bang() {
+      const times = time > 40 ? 3 + Math.floor(Math.random() * 3) : 2;
+      knockSound(times);
+      door.animate([{ transform: 'none' }, { transform: 'translate(3px, 0)' }, { transform: 'translate(-3px, 1px)' }, { transform: 'translate(2px, 0)' }, { transform: 'none' }], { duration: 90, iterations: times });
+      const word = document.createElement('b');
+      word.className = 'hokje-klop';
+      word.innerHTML = both(times > 2 ? ['KLOP KLOP KLOP', 'KNOCK KNOCK KNOCK'] : ['klop klop', 'knock knock']);
+      word.style.setProperty('--x', 345 + Math.random() * 35);
+      word.style.setProperty('--y', 215 + Math.random() * 130);
+      word.style.setProperty('--turn', `${Math.random() * 24 - 12}deg`);
+      stage.append(word);
+      setTimeout(() => word.remove(), 900);
+      if (quiet > 0) return;
+      shouted += 1;
+      const list = SHOUTS.filter(([from]) => time >= from).at(-1)[1];
+      const text = list.find((one) => !said.has(one)) || pick(list);
+      said.add(text);
+      const filled = text.map((one) => one.replace('{n}', line.length));
+      write(outside, filled);
+      quiet = lasts(filled);
+    }
+    function sit(dt) {
+      fit();
+      time += dt;
+      if (time > nextOne) { nextOne = time + 3.4 + Math.random() * 2; join(); }
+      if (time > nextKnock && line.length) {
+        bang();
+        nextKnock = time + (0.7 + 5.6 * Math.exp(-time / 30)) * (0.75 + Math.random() * 0.5);
+      }
+      if ((quiet -= dt) <= 0) outside.hidden = true;
+      if ((mine -= dt) <= 0) me.hidden = true;
+      if (POST[post] && time > POST[post][0]) { write(card, POST[post][1]); post += 1; card.until = time + 6; }
+      if (time > card.until) card.hidden = true;
+      const seconds = Math.floor(time);
+      if (clock.seconds !== seconds) {
+        clock.seconds = seconds;
+        const shown = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+        write(clock, [`Bezet: ${shown}`, `Occupied: ${shown}`]);
+        // Their feet, under the door
+        const n = Math.min(4, line.length);
+        feet.innerHTML = Array.from({ length: n }, (_, i) => { const x = 296 + i * 38 + (seconds + i) % 2 * 3; return `<path fill="${['#3a3148', '#5b3a24', '#1d3a6b', '#6b1d2e'][i]}" stroke="#120b24" stroke-width="3" d="M${x} 438v-12h9v5h7v7zM${x + 15} 438v-12h9v5h7v7z"/>`; }).join('');
+        eyes.classList.toggle('is-on', time > 40 && seconds % 13 < 3);
+      }
+      for (const [key, does] of [['left', 'lees'], ['right', 'papier'], ['jump', 'bezet']]) {
+        if (keys[key] && !was[key]) DOES[does]();
+        was[key] = keys[key];
+      }
+      const ctx = canvas.getContext('2d');
+      const unit = canvas.width / 480;
+      ctx.setTransform(unit, 0, 0, unit, 0, 0);
+      ctx.clearRect(0, 0, 480, 480);
+      ctx.translate(134 - 65 * 1.02, 326 - 160 * 1.02);
+      ctx.scale(1.02, 1.02);
+      const reads = mine > 0 && !me.textContent.includes('!');
+      Avatar.paint(ctx, w.parts, { rightLeg: -80 + Math.sin(time * 3) * 4, leftLeg: -72 - Math.sin(time * 3) * 4, rightArm: reads ? -74 : -26, leftArm: reads ? -66 : -20, head: reads ? 12 : quiet > 0 ? -5 : Math.sin(time * 1.4) * 3, body: 2 });
+    }
+
+    // ---------- the cutscene ----------
+    function leave() {
+      if (phase !== 'in') return void (phase = 'klaar');
+      phase = 'film';
+      isCovered = false;
+      flushSound();
+      box.classList.add('is-gone');
+      setTimeout(() => box.remove(), 250);
+      build(time);
+      film = scene();
+      film.next();
+    }
+    function* scene() {
+      const view = window.Wereld;
+      const people = [...line];
+      const count = people.length;
+      const from = doorX();
+      w.x = from;
+      w.dir = 1;
+      view.look(from);
+      look('open');
+      yield* during(0.6, (t, at) => { w.deep = 1 - t; w.pose = Avatar.move(w.person.avatar, 'walk', at * 1.6); });
+      w.deep = 0;
+      look('vrij');
+      if (!count) return;
+      bars = document.createElement('div');
+      bars.className = 'hokje-film';
+      bars.innerHTML = `<p><b>${both(['Ondertussen, buiten...', 'Meanwhile, outside...'])}</b> ${both([`Tijd: ${clock.querySelector('[lang="nl"]').textContent.replace('Bezet: ', '')}. Wachtenden: ${count}.`, `Time: ${clock.querySelector('[lang="en"]').textContent.replace('Occupied: ', '')}. People waiting: ${count}.`])}</p>`;
+      frame.append(bars);
+      const stare = (at) => { w.pose = { ...Avatar.move(w.person.avatar, 'idle', at / 2.6), head: -4 }; };
+      yield* during(0.7, (t, at) => stare(at));
+      const talks = [...WAITED].sort(() => Math.random() - 0.5);
+      const to = spot(count - 1);
+      let passed = 0;
+      yield* during(clamp(0.9 + count * 0.3, 1.3, 6.4), (t, at) => {
+        stare(at);
+        const x = mix(from, to, smooth(t));
+        view.look(x);
+        for (; passed < count - 2 && people[passed].x < x + 60; passed++) {
+          if (passed % 4 !== 1 && !people[passed].own) continue;
+          if (people[passed].own || !people.slice(Math.max(0, passed - 3), passed).some((one) => one.own)) say(people[passed], people[passed].own || talks.pop(), 1.9);
+        }
+      });
+      for (const one of people) one.talk = 0;
+      if (count > 2) say(people.at(-1), fresh(LAST, 'laatste'), 1.9);
+      yield* during(count > 2 ? 2 : 0.5, (t, at) => stare(at));
+      yield* during(clamp(count * 0.08, 0.4, 0.9), (t) => view.look(mix(to, from, smooth(t))));
+      const sorry = pick(SORRY.filter(([least]) => count >= least).at(-1)[1]);
+      say(w, sorry, lasts(sorry));
+      yield* during(lasts(sorry) + 0.1, (t, at) => { w.pose = { ...Avatar.move(w.person.avatar, 'idle', at / 2.6), rightArm: -150 + Math.sin(at * 9) * 8, head: 8 }; });
+      for (const one of people) one.jumps = 1.6;
+      people[0].talk = 0;
+      say(people[0], ['EINDELIJK!', 'FINALLY!'], 1.6);
+      yield* during(1.5, (t, at) => stare(at));
+    }
+    let isDone = false;
+    function finish() {
+      if (isDone) return;
+      isDone = true;
+      isCovered = false;
+      const isLong = line.length >= MANY && phase !== 'weg';
+      isOver = true;
+      box.remove();
+      bars?.remove();
+      Object.assign(w, { deep: 0, lift: 0 });
+      if (user?.w === w) free();
+      last = performance.now();
+      if (isLong) unlock('bezet');
+    }
+    return {
+      isOut: true, // js/speler.js: he stands outside already when it is done
+      step(dt) {
+        if (phase === 'in') return void sit(dt);
+        if (phase === 'film' && keys.jump && !was.jump) phase = 'klaar';
+        was.jump = keys.jump;
+        if (phase === 'film' && !film.next(dt).done) return;
+        window.Wereld.look(doorX());
+        finish();
+      },
+      use(isLow) { if (!isLow) leave(); },
+      steal() { if (phase === 'in') think(['De bril zit vastgeschroefd. Aan mij, bijna.', 'The seat is bolted down. Nearly to me.']); },
+      leave,
+      remove() { phase = 'weg'; finish(); },
+      get isDone() { return isDone; },
+    };
+  }
+
+  const isAble = (w) => !w.act && !w.away && !w.isPlayer && !w.isShy && !w.isSure && !w.isCop && !w.sprite && !w.plot && !w.person.role && !w.person.isAsked && !w.person.isKlok && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0);
+  // Somebody in there hears a click on the door
+  el.addEventListener('click', (event) => {
+    if (!isBusy() || user.isPlayer || user.w.el.style.visibility !== 'hidden') return;
+    event.stopPropagation();
+    knock(2);
+    user.isCalled = true;
+  }, true);
+
+  window.mieles.wc = () => {
+    unlock('console');
+    if (isCalm) return '🧘';
+    if (isBusy() || line.length || waiter || isStage()) return '⏳';
+    window.Wereld.look(doorX(), true);
+    add({ avatar: Avatar.random(), lines: [['Niet nu. Ik moet.', 'Not now. I have to go.']], isPlain: true }, doorX() + 260).then((w) => begin(w, visit(w))).catch(() => {});
+    return '🚽';
+  };
+
+  return window.Hokje.now = {
+    canEnter,
+    enter,
+    get isCovered() { return isCovered; }, // js/home.js does not have to draw them then
+    // Every frame, for somebody who walks and does nothing special. True: he goes in
+    move(w) {
+      if (isCalm || w.x > 0) return false; // it is in the land on the left
+      const x = doorX();
+      const before = w.wcAt;
+      w.wcAt = w.x;
+      if (before === undefined || (before - x) * (w.x - x) > 0 || before === w.x) return false;
+      if (performance.now() - last < PAUSE || isStage() || !isAble(w) || line.length || waiter || isBusy() || Math.random() > CHANCE) return false;
+      begin(w, visit(w));
+      return true;
+    },
+  };
+};

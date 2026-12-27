@@ -23,6 +23,8 @@ window.Wereld = (function () {
       { art: 'barn', at: 48, name: ['Schuur van Boer Harm', 'Farmer Harm\'s barn'], does: 'kip', lines: [['Tok.', 'Bawk.'], ['Tok tok TOK.', 'Bawk bawk BAWK.'], ['Er is hier geen kip. Tok.', 'There is no chicken in here. Bawk.'], ['Dicht. Wij broeden.', 'Closed. We are hatching.']] },
       { art: 'tractor', at: 146, name: ['Trekker', 'Tractor'], does: 'shake', lines: [['Prrt. Prrt prrt.', 'Prrt. Prrt prrt.'], ['Dubbel geparkeerd, maar met liefde.', 'Double-parked, but with love.'], ['Handen af. Groetjes, Harm.', 'Hands off. Regards, Harm.']] },
       { art: 'fence', at: 200, wide: 72 },
+      // js/hokje.js
+      { art: 'wc', at: 200, name: ['Wc-hokje', 'Toilet cubicle'], does: 'shake', lines: [['Eerst kloppen, alstublieft.', 'Please knock first.'], ['Het hartje is het raam.', 'The heart is the window.'], ['Vrij! Er is zelfs papier.', 'Free! There is even paper.']] },
       { art: 'tree', at: 236, tree: 'Eikelien', name: ['Boom', 'Tree'], does: 'shake' },
       { art: 'lighthouse', at: 282, name: ['Vuurtoren', 'Lighthouse'], does: 'light', lines: [['Klik.', 'Click.']] },
       { art: 'ship', at: 316, up: -2, name: ['Schip', 'Ship'], does: 'rock', lines: [['Land in zicht! O nee. Een website.', 'Land ahoy! Oh no. A website.'], ['Wie heeft al het vlees opgegeten?', 'Who ate all the meat?'], ['De kapitein slaapt op de boeg. Alweer.', 'The captain is asleep at the bow. Again.'], ['We zijn verdwaald. De navigator is boos.', 'We are lost. The navigator is angry.'], ['Speler 1 mag aan boord. De rest zwemt.', 'Player 1 can come aboard. Everybody else swims.']] },

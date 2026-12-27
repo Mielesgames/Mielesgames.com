@@ -11,6 +11,7 @@ window.Kaart = function ({ travel, letGo }) {
     { id: 'bakery', icon: '🍪', name: ['Koekjeswinkel', 'Biscuit shop'] },
     { id: 'garage', icon: '🔧', name: ['Garage', 'Garage'] },
     { id: 'barn', icon: '🐔', name: ['Schuur', 'Barn'] },
+    { id: 'wc', icon: '🚽', isSecret: true, name: ['Wc-hokje', 'Toilet cubicle'] },
     { id: 'bureau', icon: '👮', isSecret: true, name: ['Politiebureau', 'Police station'] },
     { id: 'cel', icon: '🔒', isSecret: true, name: ['De cel', 'The cell'] },
     { id: 'dek', icon: '⛵', name: ['Het schip', 'The ship'] },

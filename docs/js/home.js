@@ -400,7 +400,7 @@ sans.addEventListener('click', () => {
       w.away = 0;
       move(w, dt);
       if (!w.act && w.going === 'in' && w.deep >= 1) leave(i);
-      else show(w, now / 1000);
+      else if (!window.Hokje?.now?.isCovered) show(w, now / 1000);
     }
     for (const w of talkers) if (!w.el.isConnected) hush(w);
     next -= dt;

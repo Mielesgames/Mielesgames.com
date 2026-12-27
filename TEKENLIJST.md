@@ -17,6 +17,9 @@ Claude werkt deze lijst bij als er een tekening bij komt of vervangen is.
 | [ ] | <img src="docs/assets/Home/barn.png" height="64" alt=""> | Boerderij | `Home/barn.png` | 96×84 | Homepage, links |
 | [ ] | <img src="docs/assets/Home/tractor.png" height="64" alt=""> | Trekker | `Home/tractor.png` | 50×38 | Homepage, links |
 | [ ] | <img src="docs/assets/Home/fence.png" height="64" alt=""> | Hek (herhaalt zich) | `Home/fence.png` | 24×14 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/wc.png" height="64" alt=""> | Wc-hokje, vrij | `Home/wc.png` | 36×64 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/wc-bezet.png" height="64" alt=""> | Wc-hokje, bezet | `Home/wc-bezet.png` | 36×64 | Homepage, links |
+| [ ] | <img src="docs/assets/Home/wc-open.png" height="64" alt=""> | Wc-hokje, deur open | `Home/wc-open.png` | 36×64 | Homepage, links |
 | [ ] | <img src="docs/assets/Home/lighthouse.png" height="64" alt=""> | Vuurtoren | `Home/lighthouse.png` | 34×100 | Homepage, links |
 | [ ] | <img src="docs/assets/Home/ship.png" height="64" alt=""> | Schip | `Home/ship.png` | 104×100 | Homepage, links |
 | [ ] | <img src="docs/assets/Home/sea.png" height="64" alt=""> | Zee (herhaalt zich) | `Home/sea.png` | 48×22 | Homepage, links |
@@ -94,6 +97,7 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Bakkerij, garage en schuur van binnen | deur, oven, toonbank, kruimels, schap, banden, radio, gereedschap, hooi, nest, knop, hooivork, ladder, naald in de hooiberg | `binnen.js` | Als speler naar binnen |
 | [ ] | Aan de muur in de bakkerij, garage en schuur | raam, gordijn, slinger, planken met potten, krijtbord, klok, lijst met koekje, hanglamp, kachelpijp, tl-lamp, roldeur, neonbord, blikken, affiche, buis, bakstenen, lantaarn, spinnenweb, hooizolder, hoefijzer, touw | `inrichting.js` en `straat.css` | Als speler naar binnen |
 | [ ] | Gevecht om de beurt | stokbrood, koekje, blik verf, sok, golf van schaduw, schaduw op de grond, straat en schuur als achtergrond | `gevecht.js` | Als speler: E bij de inbreker |
+| [ ] | Wc-hokje van binnen, en de rij | wc, deur met hartje, lamp, papier, tijdschriftje aan de muur, voeten onder de deur, tent, vlaggetjes | `hokje.js` | Als speler in het wc-hokje |
 | [ ] | Aan boord van het schip | loopplank, stuurwiel, mast met zeil, kanon, kapitein in een ton, vliegende vis, en de vier eilanden in de verte | `zee.js` | Als speler op het schip |
 | [ ] | Kokoseiland | palmboom, krab, fles met brief, zandkasteel | `zee.js` | Als speler op zee |
 | [ ] | Glijeiland | pinguïn, iglo, sneeuwpop, schep | `zee.js` | Als speler op zee |

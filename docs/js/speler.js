@@ -108,7 +108,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   let trip = null; // through a door: { to, time }
   const lines = []; // what he says after this, one by one
   // The buildings with a room behind the door. How far the door is in the picture, as in js/home.js
-  const DOORS = { bakery: 0.77, garage: 0.88, barn: 0.5, ship: 0.5 };
+  const DOORS = { bakery: 0.77, garage: 0.88, barn: 0.5, ship: 0.5, wc: 0.5 };
+  const toilet = () => window.Hokje?.now; // js/hokje.js: no room of js/binnen.js, and somebody can be in there
   const ROOM = { ship: 'dek' }; // the room of js/zee.js. The others have the name of the building
   let room = null; // where he is inside: { art, deep, inside }
   const invited = new Set();
@@ -118,13 +119,14 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   const entrance = () => Object.keys(DOORS).find((art) => {
     if (isShut(art)) return false;
     const box = document.querySelector(`.thing[data-art="${art}"]`)?.getBoundingClientRect();
-    return box && window.Binnen?.isRoom(ROOM[art] || art) && Math.abs(box.left + box.width * DOORS[art] - road.getBoundingClientRect().left - player.x) < 60;
+    return box && (art === 'wc' ? toilet() : window.Binnen?.isRoom(ROOM[art] || art)) && Math.abs(box.left + box.width * DOORS[art] - road.getBoundingClientRect().left - player.x) < 60;
   });
   function goIn(art) {
     letGo();
+    if (art === 'wc' && !toilet().canEnter(player)) return;
     room = { art, deep: 0, inside: null, leave() { this.inside?.leave(); } };
   }
-  const roomOf = (art, kind) => window.Binnen.enter(kind, { w: player, frame, keys, lines, buy: () => quest(art), visit: map?.found, fingers });
+  const roomOf = (art, kind) => (kind === 'wc' ? toilet() : window.Binnen).enter(kind === 'wc' ? { w: player, frame, keys, visit: map?.found } : kind, { w: player, frame, keys, lines, buy: () => quest(art), visit: map?.found, fingers });
   // Right away to a place on the map of js/kaart.js. The door is where he comes out again
   async function travel(place) {
     if (isStarting || isCalm) return;
@@ -152,6 +154,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     if (isJail) return void lockUp(place);
     player.x = doorOf();
     if (isShut(art)) return void say(player, ['Gesloten. Om zeven uur gaat hij weer open.', 'Closed. It opens again at seven.'], 2.8);
+    if (art === 'wc' && !toilet().canEnter(player)) return;
     room = { art, deep: 1, inside: roomOf(art, place), leave() { this.inside?.leave(); } };
   }
   // ---------- the police: js/vingers.js ----------
@@ -184,6 +187,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   // Every frame when he is not on the street. The others see him go through the door
   function inside(w, dt) {
     if (room.inside && !room.inside.isDone) return room.inside.step(dt);
+    if (room.inside?.isOut) room.deep = 0;
     room.deep += (room.inside ? -1 : 1) * dt * 2.2;
     w.deep = clamp(room.deep, 0, 1);
     w.pose = Avatar.move(w.person.avatar, 'walk', room.deep * 2);
@@ -380,6 +384,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       const { left, right } = window.Wereld?.edges() || { left: 0, right: home.clientWidth };
       if (room) {
         w.lift = speed = 0;
+        camera = w.x;
         inside(w, dt);
         lostProperty()?.carry(w, true);
         street?.move(false);
@@ -399,7 +404,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       const art = w.lift === 0 && w.talk <= 0 && entrance();
       if (art && !invited.has(art)) {
         invited.add(art);
-        say(w, art === 'ship' ? ['Aan boord? Druk op E.', 'Go on board? Press E.'] : ['Naar binnen? Druk op E.', 'Go inside? Press E.'], 2.4);
+        say(w, art === 'ship' ? ['Aan boord? Druk op E.', 'Go on board? Press E.'] : art === 'wc' ? ['Een wc-hokje. Moet ik? Druk op E.', 'A toilet cubicle. Do I have to go? Press E.'] : ['Naar binnen? Druk op E.', 'Go inside? Press E.'], 2.4);
       }
       if (trip) { // smaller, somewhere else, and big again
         const before = trip.time;

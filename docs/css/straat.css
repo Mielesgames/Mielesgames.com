@@ -617,6 +617,237 @@
     }
 }
 
+/* The toilet cubicle: js/hokje.js. --u: one of the 480 units of the room */
+.hokje {
+    position: absolute;
+    inset: 0;
+    z-index: 6; /* over the buttons of the player too: it has its own */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #1d1336;
+    font-family: var(--pixel-font);
+    animation: binnen 0.25s;
+    transition: opacity 0.25s;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.hokje.is-gone {
+    opacity: 0;
+}
+
+.hokje-stage {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+}
+
+.hokje-stage > svg,
+.hokje-stage > canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.hokje-buiten {
+    fill: #2a2350;
+}
+
+html:is([data-deel="dag"], [data-deel="ochtend"]) .hokje-buiten {
+    fill: #a9dcf5;
+}
+
+.hokje-rol {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+}
+
+.hokje-oog {
+    opacity: 0;
+}
+
+.hokje-oog.is-on {
+    opacity: 1;
+}
+
+.hokje-stage p {
+    position: absolute;
+    z-index: 2;
+    width: max-content;
+    margin: 0;
+    padding: calc(7 * var(--u)) calc(11 * var(--u)) calc(9 * var(--u));
+    border: 4px solid #1d1336;
+    background: white;
+    color: black;
+    font-size: max(15px, calc(18 * var(--u)));
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.hokje-stage p[hidden] {
+    display: none;
+}
+
+/* From outside, at the door */
+.hokje-stage .hokje-roept {
+    right: calc(14 * var(--u));
+    top: calc(14 * var(--u));
+    max-width: calc(280 * var(--u));
+    background: #ffe9a8;
+}
+
+.hokje-stage .hokje-ik {
+    left: calc(14 * var(--u));
+    bottom: calc(322 * var(--u));
+    max-width: calc(230 * var(--u));
+}
+
+.hokje-stage .hokje-klok {
+    bottom: calc(8 * var(--u));
+    left: calc(10 * var(--u));
+    padding: 3px 10px 5px;
+    border: 0;
+    background: rgb(18 11 36 / 80%);
+    color: white;
+}
+
+.hokje-stage .hokje-post {
+    right: calc(12 * var(--u));
+    bottom: calc(50 * var(--u));
+    max-width: calc(280 * var(--u));
+    background: #fffdf5;
+    rotate: -2deg;
+}
+
+.hokje-klop {
+    position: absolute;
+    top: calc(var(--y) * var(--u));
+    left: calc(var(--x) * var(--u));
+    z-index: 1;
+    color: #ffd966;
+    font-size: calc(24 * var(--u));
+    line-height: 1;
+    white-space: nowrap;
+    text-shadow: 2px 2px 0 #120b24, -2px 2px 0 #120b24, 2px -2px 0 #120b24, -2px -2px 0 #120b24;
+    translate: -50% 0;
+    rotate: var(--turn);
+    animation: hokje-klop 0.9s forwards;
+}
+
+@keyframes hokje-klop {
+    from { scale: 0.5; }
+    15% { scale: 1.15; }
+    70% { opacity: 1; }
+    to { opacity: 0; }
+}
+
+.hokje-knoppen {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    padding: 10px 8px 12px;
+}
+
+.hokje-knoppen button {
+    min-height: 48px;
+    padding: 4px 12px 7px;
+    border: 4px solid #120b24;
+    background: #5b4790;
+    color: white;
+    font: 600 18px/1.1 var(--pixel-font);
+    cursor: pointer;
+    touch-action: none;
+}
+
+.hokje-knoppen [data-does="uit"] {
+    background: var(--yellow);
+    color: black;
+}
+
+.hokje-knoppen kbd {
+    margin-right: 4px;
+    padding: 0 6px 2px;
+    background: rgb(0 0 0 / 30%);
+    font: inherit;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+    .hokje-knoppen button {
+        padding: 4px 8px 7px;
+        font-size: 16px;
+    }
+
+    .hokje-knoppen kbd {
+        display: none;
+    }
+}
+
+/* What they built while they were waiting */
+.hokje-ding {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    pointer-events: none;
+}
+
+.hokje-ding svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+/* The scene with the queue */
+.hokje-film {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+}
+
+.hokje-film::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 14px;
+    background: #0b0618;
+}
+
+.hokje-film p {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 20px;
+    margin: 0;
+    padding: 12px 16px 14px;
+    background: #0b0618;
+    color: white;
+    font: 600 22px/1.1 var(--pixel-font);
+    text-align: center;
+    animation: hokje-balk 0.3s;
+}
+
+.world-frame:has(.hokje-film) :is(.player-panel, .world-arrow, .map-button) {
+    visibility: hidden;
+}
+
+.hokje-film b {
+    color: #ffd966;
+}
+
+@keyframes hokje-balk {
+    from { opacity: 0; }
+}
+
 /* Pejoe programs too much: js/pejoe.js */
 .friend-hole,
 .friend-rocket,

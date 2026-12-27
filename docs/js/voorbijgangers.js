@@ -349,6 +349,8 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   const film = window.Vlogger?.({ walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage });
   // Somebody who is tired
   const sleep = window.Slaap?.({ walkers, add, say, begin, during, idle, tell, put, pick, size, clamp, width, isCalm, isStage, canStop });
+  // Somebody who has to go
+  const toilet = window.Hokje?.({ walkers, road, add, say, begin, during, idle, walkTo, put, pick, size, clamp, mix, pose, dressed: (head) => dressed(head), isCalm, isStage });
   // Somebody ate beans
   const wind = window.Scheet?.({ building, road, walkers, add, say, begin, during, idle, tell, put, pick, size, shake, clamp, width, isCalm, canStop, isFree: (w) => !w.act && !w.away && !w.isPlayer && !w.isShy && !w.sprite && w.going === 'walk' && !(w.lift > 0) });
   const isNow = (kind) => !stage || stage.isNow(kind); // some are only for the night, or for your tenth visit
@@ -486,7 +488,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
       if (wheels?.move(w) || film?.move(w)) return;
       if (crime?.move(w)) return;
       const isIdle = !w.act && !w.away && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0) && isSeen(w);
-      if (isIdle && isOrdinary(w) && ((w.sneezed && hay.move(w)) || trees?.move(w))) return; // the trees are next to the homepage
+      if (isIdle && isOrdinary(w) && ((w.sneezed && hay.move(w)) || trees?.move(w) || toilet?.move(w))) return; // the trees are next to the homepage
       if (!isReady(w)) return;
       if (sleep?.move(w)) return;
       if (!wanted && isOrdinary(w) && !w.isShy && !w.isSure && !w.plot && !w.person.isAsked && !w.person.role && wind?.move(w)) return;

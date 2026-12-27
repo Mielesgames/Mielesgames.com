@@ -1,7 +1,7 @@
 // Lost property. Somebody on the street of the homepage drops something and does not notice. Who finds it takes it to the box,
 // and after a while the owner comes back for it: a few minutes later, or at your next visit (localStorage).
 // You can find something too, and earn Miebux (js/miebux.js): click it, or pick it up as player 1 (js/speler.js) and carry it to
-// the box. Now and then something hangs in one of the two bushes, next to the fence and next to the car.
+// the box. Now and then something hangs in one of the two bushes, in front of the tree at the fence and next to the car.
 // js/voorbijgangers.js loads this and lends its tools. In the console: mieles.verloren('kwijt'), 'terug' and 'bosje'.
 window.Verloren = function ({ building, road, walkers, add, say, size, begin, during, idle, walkTo, snap, put, clamp, mix, pick, width, isCalm, isStage, isOrdinary, canStop }) {
   const { read, write, unlock, both } = window.Eggs;
@@ -84,7 +84,7 @@ window.Verloren = function ({ building, road, walkers, add, say, size, begin, du
 
   const BUSH = '<svg viewBox="0 0 130 84"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#3f8f45" d="M18 80C-4 72 2 44 22 46 14 20 44 8 58 22c10-18 42-14 40 10 26-4 40 26 14 48z"/><path fill="none" stroke="#7cc46a" d="M34 52l8-8M66 34l6-8M88 56l8-7M54 68l7-6"/></g></svg>';
   const EMPTY = [['Ritsel. Alleen blaadjes.', 'Rustle. Only leaves.'], ['Hier woont een egel. Zijn post ligt er ook.', 'A hedgehog lives here. So does his mail.'], ['Een half broodje. Dat laat ik liggen.', 'Half a sandwich. I am leaving that.'], ['Prik. Au. Niks.', 'Prickle. Ow. Nothing.']];
-  const bushes = !window.Wereld ? [] : [-220, 245].map((at) => {
+  const bushes = !window.Wereld ? [] : [-258, 245].map((at) => {
     const el = put(`<button type="button" tabindex="-1"><span></span>${BUSH}</button>`, 'kwijt-bosje');
     const bush = { el, at, x: 0, lost: null };
     el.firstChild.addEventListener('click', (event) => {
