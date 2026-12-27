@@ -22,6 +22,10 @@ The website [mielesgames.nl](https://mielesgames.nl). Plain HTML, CSS and a litt
 | `docs/destekker.html` | `/destekker`, the game De Stekker Ben Jij (You Are the Plug), multiplayer |
 | `docs/lichtkomtlater.html` | `/lichtkomtlater`, the game Het Licht Komt Later (The Light Comes Later), multiplayer |
 | `docs/nogeenwormpje.html` | `/nogeenwormpje`, the game Nog Een Wormpje (One More Worm). What you can buy is at the top of `docs/js/nogeenwormpje.js` |
+| `docs/liftliedje.html` | `/liftliedje`, the game Einde van het Liedje (Hold That Tune). Passengers are at the top of `docs/js/liftliedje.js` |
+| `docs/vouwdezee.html` | `/vouwdezee`, the game Vouw de Zee Op (Fold Up the Sea). Wash programmes are at the top of `docs/js/vouwdezee.js` |
+| `docs/vijfuur.html` | `/vijfuur`, the game Is het al vijf uur? (Is It Five Yet?). People, presents and events are at the top of `docs/js/vijfuur.js` |
+| `docs/wrokduif.html` | `/wrokduif`, the game Wrokduif (Grudge Pigeon). What she has a grudge against and the letters are at the top of `docs/js/wrokduif.js` |
 | `docs/about.html` | `/about` |
 | `docs/avatar.html` | `/avatar`, the fitting room where you build your avatar |
 | `docs/winkel.html` | `/winkel`, the shop with hats and moves for your avatar. Not in the menu: the coins in the header and the fitting room link to it |
@@ -254,6 +258,7 @@ Every game uses the avatar in its own way:
 | Tante Aan Een Touwtje | Your avatar sleeps in a heavy armchair on wheels while the others drag it around, and stomps home in its own way when a bump wakes it up. |
 | De Stekker Ben Jij | Your avatar is the cord of a kitchen appliance: it hangs from the socket on the screen of a friend, with arms that stretch when the grip gets worse. |
 | Het Licht Komt Later | Your avatar is twice in the game: as a giant lighthouse with a lamp in its hand, and as the little captain who has to wait for the light of the others. |
+| Is het al vijf uur? | Your avatar is a colleague in the office who keeps looking at the clock. |
 | Nog Een Wormpje | The gardener with the watering can, who jumps when you buy something. |
 | The chicken on the 404 page | The one who holds up the chicken |
 

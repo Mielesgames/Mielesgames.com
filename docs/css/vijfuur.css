@@ -1,0 +1,466 @@
+/* Is het al vijf uur? (Is It Five Yet?), see js/vijfuur.js */
+:root {
+    /* In the pixel font a 2 looks like an 8, so the time has its own font */
+    --clock-font: "Trebuchet MS", Verdana, Helvetica, Arial, sans-serif;
+    --night: #14242e;
+    --paper: #fff3d6;
+    --alarm: #ff8a3c;
+}
+
+body {
+    background: var(--night);
+    overflow: hidden;
+}
+
+.game {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #2b4c5e;
+    font-family: var(--pixel-font);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+}
+
+#scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.hud {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px 22px;
+    padding: 6px 8px 6px 18px;
+    background: var(--night);
+    font-size: 20px;
+}
+
+.hud b {
+    font-family: var(--clock-font);
+}
+
+.time {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 142px;
+}
+
+.time b {
+    color: var(--alarm);
+    font-size: 32px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.time i {
+    color: var(--paper);
+    font: 700 17px/1 var(--clock-font);
+}
+
+.time .is-fast {
+    color: #8fe0c0;
+}
+
+.time .is-still {
+    color: #ff6b57;
+}
+
+.sighs {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+}
+
+.meter {
+    position: relative;
+    flex: 1;
+    max-width: 420px;
+    height: 16px;
+    border-radius: 8px;
+    background: #35505e;
+    overflow: hidden;
+}
+
+.meter i {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: #8fc1d8;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+}
+
+.meter i.is-high {
+    background: #ff6b57;
+}
+
+.tools {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.tools button {
+    width: 46px;
+    height: 46px;
+    padding: 11px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    cursor: pointer;
+}
+
+.tools button:hover {
+    background: #24404f;
+}
+
+.tools button:focus-visible {
+    outline: 3px solid var(--alarm);
+    outline-offset: -3px;
+}
+
+.tools svg {
+    display: block;
+    fill: var(--paper);
+}
+
+.tools :is(.waves, .cross) {
+    fill: none;
+    stroke: var(--paper);
+    stroke-width: 2.4;
+}
+
+#sound[aria-pressed="false"] .waves,
+#sound[aria-pressed="true"] .cross {
+    display: none;
+}
+
+/* What is going on, on the front of the desk */
+.news {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    place-items: center;
+    height: 46px;
+    margin: 0;
+    padding: 0 14px;
+    color: var(--paper);
+    font-size: 19px;
+    line-height: 1.1;
+    text-align: center;
+    pointer-events: none;
+}
+
+.game:not([data-screen="play"], [data-screen="paused"]) :is(.hud, .news) {
+    visibility: hidden;
+}
+
+/* ---------- the screens ---------- */
+.screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    gap: 16px;
+    padding: 20px;
+    background: rgb(20 36 46 / 86%);
+    text-align: center;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+
+[data-screen="title"] #title,
+[data-screen="paused"] #paused,
+[data-screen="weekend"] #weekend,
+[data-screen="over"] #over {
+    display: flex;
+}
+
+.screen h1,
+.screen h2,
+.screen p {
+    margin: 0;
+    text-wrap: balance;
+}
+
+.screen h1 {
+    color: var(--paper);
+    font: 600 clamp(50px, 8.4vw, 104px)/.92 var(--pixel-font);
+    text-shadow: 0 5px 0 var(--night);
+}
+
+.screen h2 {
+    color: var(--alarm);
+    font: 600 clamp(30px, 5vw, 50px)/1.05 var(--pixel-font);
+}
+
+.screen p {
+    max-width: 620px;
+    font-size: 20px;
+    line-height: 1.35;
+}
+
+.screen b {
+    color: var(--alarm);
+    font-weight: 600;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.screen .pixel-button {
+    min-width: 170px;
+    min-height: 62px;
+    padding: 6px 22px 16px;
+    font-size: 25px;
+}
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 18px;
+}
+
+/* The title leaves room for the clock that shows how it is done: on the right, and below it on a phone */
+#title {
+    right: 44%;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 20px 120px 5vw;
+    background: linear-gradient(90deg, rgb(20 36 46 / 88%) 65%, transparent);
+    text-align: left;
+}
+
+#title p {
+    max-width: 440px;
+    font-size: 22px;
+}
+
+#title .keys {
+    color: #b9d3df;
+    font-size: 18px;
+}
+
+.record:empty {
+    display: none;
+}
+
+#over {
+    background: rgb(20 36 46 / 66%);
+}
+
+.score {
+    font-size: 28px !important;
+}
+
+.score b,
+#stats dd,
+#record b {
+    font-family: var(--clock-font);
+    font-weight: 700;
+}
+
+#stats {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 5px 24px;
+    margin: 0;
+    font-size: 19px;
+    text-align: left;
+}
+
+#stats dd {
+    margin: 0;
+    color: var(--alarm);
+    text-align: right;
+}
+
+#weekend .ask {
+    color: #b9d3df;
+}
+
+.gifts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    width: min(100%, 780px);
+}
+
+.gifts button {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    justify-items: center;
+    gap: 4px;
+    padding: 14px 14px 18px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow: inset 0 -7px #dcc58f;
+    color: var(--night);
+    font: 500 18px/1.2 var(--pixel-font);
+    cursor: pointer;
+}
+
+.gifts button:hover {
+    background: #fffbf0;
+}
+
+.gifts button:focus-visible {
+    outline: 5px solid var(--alarm);
+    outline-offset: 2px;
+}
+
+.gifts canvas {
+    width: 84px;
+    height: 84px;
+}
+
+.gifts strong {
+    font-size: 23px;
+    line-height: 1;
+}
+
+/* A phone upright */
+@media (max-aspect-ratio: 1/1) {
+    .hud {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 2px 14px;
+        padding: 4px 6px 10px 14px;
+    }
+
+    .day {
+        font-size: 18px;
+    }
+
+    .sighs {
+        order: 1;
+        grid-column: 1 / -1;
+        padding-right: 8px;
+        font-size: 17px;
+    }
+
+    .time {
+        min-width: 0;
+    }
+
+    .meter {
+        max-width: none;
+    }
+
+    .news {
+        font-size: 17px;
+    }
+
+    #title {
+        right: 0;
+        bottom: 44%;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 20px 10px;
+        background: linear-gradient(rgb(20 36 46 / 88%) 80%, transparent);
+        text-align: center;
+    }
+
+    #title .back {
+        min-height: 44px;
+    }
+
+    .screen h1 {
+        font-size: min(17vw, 9dvh);
+    }
+
+    #title p {
+        font-size: 20px;
+    }
+
+    .gifts {
+        grid-template-columns: 1fr;
+    }
+
+    .gifts button {
+        grid-template: auto 1fr / 84px 1fr;
+        justify-items: start;
+        gap: 2px 14px;
+        text-align: left;
+    }
+
+    .gifts canvas {
+        grid-row: span 2;
+    }
+
+    .gifts strong {
+        align-self: end;
+    }
+}
+
+/* A phone on its side */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    .screen {
+        gap: 8px;
+        padding: 10px 20px;
+    }
+
+    .screen p {
+        font-size: 17px;
+    }
+
+    .news {
+        font-size: 16px;
+        height: 36px;
+    }
+
+    #title {
+        gap: 6px;
+        padding: 10px 10px 10px 5vw;
+    }
+
+    #title p {
+        max-width: 360px;
+        font-size: 18px;
+    }
+
+    .screen h1 {
+        font-size: 52px;
+    }
+
+    .screen h2 {
+        font-size: 30px;
+    }
+
+    .screen .pixel-button {
+        min-height: 52px;
+        font-size: 22px;
+    }
+
+    .gifts button {
+        padding: 8px 12px 14px;
+        font-size: 16px;
+    }
+
+    .gifts canvas {
+        width: 60px;
+        height: 60px;
+    }
+
+    #stats {
+        grid-template-columns: repeat(4, auto);
+        font-size: 16px;
+    }
+}

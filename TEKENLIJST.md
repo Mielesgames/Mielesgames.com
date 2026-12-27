@@ -118,6 +118,10 @@ Een hele game overtekenen is veel werk. Begin met één figuur, zoals het grote 
 
 | Klaar | Game | Wat | Bestand |
 | --- | --- | --- | --- |
+| [ ] | Einde van het Liedje | alles | `liftliedje.js` |
+| [ ] | Vouw de Zee Op | alles | `vouwdezee.js` |
+| [ ] | Is het al vijf uur? | alles behalve jouw avatar | `vijfuur.js` |
+| [ ] | Wrokduif | alles | `wrokduif.js` |
 | [ ] | Nog Een Wormpje | wormpjes, wolk, compostbak, appelboom, spaghettifabriek, metro, disco, wormgat, zusje, merel, gieter | `nogeenwormpje.js` |
 | [ ] | Het Wormpjesjournaal | alles | `wormpjesjournaal.html` |
 | [ ] | Tante Aan Een Touwtje | alles behalve de avatars | `tantetouw.js` |

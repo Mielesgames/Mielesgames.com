@@ -18,6 +18,10 @@
     ['/wormpjesjournaal', 'Het Wormpjesjournaal', 'The Little Worm News'],
     ['/puntkomma', 'Puntkomma!', 'Semicolon!'],
     ['/nogeenwormpje', 'Nog Een Wormpje', 'One More Worm'],
+    ['/liftliedje', 'Einde van het Liedje', 'Hold That Tune'],
+    ['/vouwdezee', 'Vouw de Zee Op', 'Fold Up the Sea'],
+    ['/vijfuur', 'Is het al vijf uur?', 'Is It Five Yet?'],
+    ['/wrokduif', 'Wrokduif', 'Grudge Pigeon'],
   ];
   const row = (state, name, text) => `<li class="status-${state}"><span>${name}</span><b>${text}</b></li>`;
   const link = ([url, nl, en]) => `<a href="${url}">${both([nl, en])}</a>`;

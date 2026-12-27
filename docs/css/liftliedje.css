@@ -1,0 +1,506 @@
+/* Einde van het Liedje (Hold That Tune). The building is on the canvas, words and buttons are HTML.
+   js/liftliedje.js measures the screen and gives --side (room left of the lift), --under (below the sheet music) and .is-tall */
+body {
+    overflow: hidden;
+    background: #171b33;
+}
+
+.lift {
+    --ink: #2a1a1f;
+    --paper: #fbefd2;
+    --brass: #f0b94a;
+    --plain-font: system-ui, "Segoe UI", Roboto, sans-serif; /* the numbers of the pixel font are hard to read when small */
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-family: var(--plain-font);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
+:where(.lift) :is(p, ul, dl) {
+    margin: 0;
+    padding: 0;
+}
+
+/* ---------- while you play ---------- */
+.lift:not([data-screen="play"], [data-screen="paused"]) :is(.hud, .hint, .talk, #pause) {
+    display: none;
+}
+
+.hud {
+    position: absolute;
+    top: var(--under);
+    left: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.hud > * {
+    padding: 4px 10px 5px;
+    border-radius: 8px;
+    background: #2a1a1fd9;
+    color: var(--paper);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.hud #bars {
+    color: var(--brass);
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+}
+
+.hint {
+    position: absolute;
+    bottom: 84px;
+    left: 12px;
+    box-sizing: border-box;
+    width: calc(var(--side) - 24px);
+    max-width: 330px;
+    padding: 10px 14px;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    background: var(--paper);
+    font-size: clamp(15px, 1.5vw, 19px);
+    font-weight: 600;
+    line-height: 1.3;
+    pointer-events: none;
+}
+
+.hint:empty,
+.is-finale .talk {
+    display: none;
+}
+
+.talk {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-sizing: border-box;
+    min-height: 56px;
+    padding: 6px 16px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow: 0 4px 0 var(--ink);
+    color: var(--ink);
+    font: 700 17px/1.1 var(--plain-font);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.talk:active {
+    box-shadow: 0 1px 0 var(--ink);
+    translate: 0 3px;
+}
+
+.talk:disabled {
+    opacity: 0.55;
+}
+
+.talk i {
+    display: flex;
+    gap: 4px;
+}
+
+.talk i b {
+    width: 14px;
+    height: 12px;
+    border: 2px solid var(--ink);
+    border-radius: 6px 6px 6px 1px;
+}
+
+.talk i b.is-full {
+    background: #e2574c;
+}
+
+.talk kbd {
+    margin-left: 4px;
+    padding: 1px 6px;
+    border: 1px solid #2a1a1f88;
+    border-radius: 4px;
+    font: 600 12px var(--plain-font);
+}
+
+@media (hover: none) {
+    .talk kbd {
+        display: none;
+    }
+}
+
+.corner {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 6px;
+}
+
+.corner button {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.lift svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.4;
+}
+
+#sound .off,
+#sound[aria-pressed="true"] .on {
+    display: none;
+}
+
+#sound[aria-pressed="true"] .off {
+    display: inline;
+}
+
+.lift :is(button, a):focus-visible {
+    outline: 3px solid white;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--ink);
+}
+
+/* On a phone upright: the day at the top, the words and the button below the building */
+.is-tall .hud {
+    top: 8px;
+    flex-direction: row;
+    align-items: center;
+    height: 46px;
+}
+
+.is-tall .hint {
+    z-index: 1;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: none;
+    min-height: 68px;
+    padding: 6px 12px;
+    font-size: 16px;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.is-tall .hint.is-up {
+    bottom: 82px;
+}
+
+.is-tall .hint:empty {
+    display: none;
+}
+
+.is-tall .talk {
+    right: 8px;
+    bottom: 14px;
+    left: 8px;
+    min-height: 58px;
+}
+
+/* ---------- the screens ---------- */
+.screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+}
+
+.screen :is(button, a) {
+    pointer-events: auto;
+}
+
+[data-screen="title"] #title,
+[data-screen="paused"] #paused,
+[data-screen="over"] #over {
+    display: flex;
+}
+
+.lift h1,
+.lift h2 {
+    margin: 0;
+    font-family: var(--pixel-font);
+    font-weight: 700;
+    line-height: 0.95;
+}
+
+/* The title is next to the lift, that rides on: it shows the game better than words */
+#title {
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    width: calc(var(--side) - 8px);
+    padding: clamp(12px, 4vh, 36px) 16px clamp(8px, 3vh, 28px);
+    background: #7a2636;
+    box-shadow: 6px 0 0 var(--ink), 10px 0 0 var(--brass), 14px 0 0 var(--ink);
+    color: var(--paper);
+}
+
+#title h1 {
+    color: var(--brass);
+    font-size: clamp(34px, 4.8vw, 74px);
+    text-shadow: 0 3px 0 var(--ink);
+}
+
+#title .motto {
+    font-size: clamp(15px, 1.5vw, 20px);
+    font-style: italic;
+    line-height: 1.3;
+}
+
+.rules {
+    display: grid;
+    gap: clamp(6px, 2vh, 18px);
+    margin-block: auto;
+    list-style: none;
+    font-size: clamp(15px, 1.5vw, 20px);
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.rules li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.rules svg {
+    flex: none;
+    color: var(--brass);
+}
+
+.bottom {
+    display: grid;
+    gap: 4px;
+}
+
+.lift .pixel-button {
+    min-height: 60px;
+    padding: 6px 22px 16px;
+    background: var(--brass);
+    box-shadow: inset 0 -9px #a86c14;
+    color: var(--ink);
+    font-size: 26px;
+}
+
+/* The corners are cut off, so the line has to be on the inside */
+.lift .pixel-button:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: -8px;
+    box-shadow: inset 0 -9px #a86c14;
+}
+
+.lift .pixel-button.gold {
+    background: #d9c9a0;
+    box-shadow: inset 0 -9px #9c8a5e;
+}
+
+#record {
+    min-height: 1.3em;
+    font-size: 15px;
+    text-align: center;
+}
+
+.back {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.is-tall #title {
+    width: auto;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.is-tall #title h1 {
+    padding: 14px 70px 0 16px;
+    font-size: clamp(34px, 11vw, 60px);
+}
+
+.is-tall .rules {
+    margin: 0;
+    gap: 6px;
+    padding: 12px 14px 0;
+    border-top: 5px solid var(--brass);
+    background: #7a2636;
+    font-size: 15.5px;
+}
+
+.is-tall #title h1 {
+    padding-bottom: 8px;
+    background: #7a2636;
+}
+
+.is-tall #title {
+    gap: 0;
+}
+
+.is-tall #title .motto {
+    margin-bottom: auto;
+    padding: 0 16px 12px;
+    border-bottom: 5px solid var(--brass);
+    background: #7a2636;
+}
+
+.is-tall .bottom {
+    padding: 10px 14px 6px;
+    background: #7a2636;
+}
+
+/* Paused and the end: a sheet of paper on top */
+.notice {
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: #171b33b8;
+    isolation: isolate; /* so the paper is on top of the dark */
+}
+
+.notice::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 50%;
+    width: min(560px, calc(100% - 16px));
+    height: min(470px, calc(100% - 16px));
+    border: 5px solid var(--ink);
+    border-radius: 18px;
+    outline: 5px solid var(--brass);
+    outline-offset: -10px;
+    background: var(--paper);
+    translate: -50% -50%;
+}
+
+#paused::before {
+    height: 320px;
+}
+
+.notice > * {
+    max-width: min(490px, calc(100% - 40px));
+    text-align: center;
+}
+
+.notice h2 {
+    color: #7a2636;
+    font-size: clamp(27px, 4.5vw, 42px);
+}
+
+.notice p {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.score b {
+    color: #1f6b60;
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+#stats {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 3px 22px;
+    margin: 0;
+    font-size: 16px;
+}
+
+#stats dt {
+    text-align: left;
+}
+
+#stats dd {
+    margin: 0;
+    font-weight: 800;
+    text-align: right;
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 14px;
+}
+
+@media (max-height: 480px) {
+    #title .motto {
+        display: none;
+    }
+
+    .notice {
+        gap: 5px;
+    }
+
+    .notice h2 {
+        font-size: 26px;
+    }
+
+    .notice p {
+        font-size: 15px;
+    }
+
+    .score b {
+        font-size: 36px;
+    }
+
+    #stats {
+        grid-template-columns: repeat(4, auto);
+        font-size: 14px;
+    }
+
+    .lift .pixel-button {
+        min-height: 52px;
+        font-size: 22px;
+    }
+
+    .hint {
+        bottom: 74px;
+        padding: 7px 10px;
+        font-size: 14px;
+        line-height: 1.2;
+    }
+}

@@ -27,6 +27,10 @@ window.Adres = (() => {
     destekker: 'youaretheplug',
     lichtkomtlater: 'lightcomeslater',
     nogeenwormpje: 'onemoreworm',
+    liftliedje: 'holdthattune',
+    vouwdezee: 'foldupthesea',
+    vijfuur: 'isitfiveyet',
+    wrokduif: 'grudgepigeon',
   };
   function path() {
     const name = location.pathname.slice(1).replace(/\.html$/, '');

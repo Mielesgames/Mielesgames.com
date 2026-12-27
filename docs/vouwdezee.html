@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Fold Up the Sea - Mielesgames" data-nl="Vouw de Zee Op - Mielesgames">Fold Up the Sea - Mielesgames</title>
+  <!-- What you see when somebody sends the link in Discord or WhatsApp. The picture: maak-kaart.ps1 of the skill nieuwe-game -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mielesgames">
+  <meta property="og:title" content="Vouw de Zee Op">
+  <meta property="og:description" content="Een piraat met watervrees gaat de zee niet meer op. Hij vouwt haar op. Vouw sok op sok en houd Barend droog.">
+  <meta property="og:url" content="https://mielesgames.nl/vouwdezee">
+  <meta property="og:image" content="https://mielesgames.nl/assets/Kaartjes/vouwdezee.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="nl_NL">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://mielesgames.nl/vouwdezee">
+  <meta name="theme-color" content="#1f7f92">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Vouw de Zee Op","alternateName":"Fold Up the Sea","description":"Een piraat met watervrees gaat de zee niet meer op. Hij vouwt haar op. Vouw sok op sok en houd Barend droog.","url":"https://mielesgames.nl/vouwdezee","image":"https://mielesgames.nl/assets/Kaartjes/vouwdezee.jpg","inLanguage":["nl","en"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","author":{"@type":"Organization","name":"Mielesgames","url":"https://mielesgames.nl/"},"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="A pirate who is afraid of water folds up the sea like a bed sheet. Fold sock onto sock and keep Barend dry.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/adres.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/miebux.js" data-game defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/vouwdezee.css">
+  <script src="js/eggs.js" defer></script>
+  <script src="js/vouwdezee.js" defer></script>
+</head>
+<body>
+  <main id="game" data-screen="title">
+    <canvas id="sea" role="img" aria-label="Een laken met de zee erop, sokken, zeep en een piraat / A bed sheet with the sea on it, socks, soap and a pirate"></canvas>
+
+    <div class="hud">
+      <span class="score"><b id="score">0</b></span>
+      <span class="lives" id="lives" role="img" aria-label="Droge broeken / Dry trousers">
+        <svg viewBox="0 0 24 26" aria-hidden="true"><path d="M4 2h16l2 22h-8l-2-13-2 13H2Z"/></svg>
+        <svg viewBox="0 0 24 26" aria-hidden="true"><path d="M4 2h16l2 22h-8l-2-13-2 13H2Z"/></svg>
+        <svg viewBox="0 0 24 26" aria-hidden="true"><path d="M4 2h16l2 22h-8l-2-13-2 13H2Z"/></svg>
+      </span>
+      <span class="wash"><span id="wash"></span><i><i id="progress"></i></i></span>
+      <button type="button" id="mute" aria-pressed="false" aria-label="Geluid uit / Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path class="on" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+      <button type="button" id="pause" aria-label="Pauze / Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+
+    <section class="screen" id="title">
+      <div class="name">
+        <h1><span lang="nl">Vouw de Zee Op</span><span lang="en">Fold Up the Sea</span></h1>
+        <p><span lang="nl">Kapitein Barend durft de zee niet meer op. Dus vouwt hij haar op.</span><span lang="en">Captain Barend is too scared to go to sea. So he folds it up.</span></p>
+      </div>
+      <div class="start">
+        <ul class="how">
+          <li><canvas data-how="sock" width="264" height="136"></canvas><span lang="nl">Sok op sok</span><span lang="en">Sock onto sock</span></li>
+          <li><canvas data-how="soap" width="264" height="136"></canvas><span lang="nl">Zeep naar Barend</span><span lang="en">Soap to Barend</span></li>
+          <li><canvas data-how="drop" width="264" height="136"></canvas><span lang="nl">Spetter op strijkijzer</span><span lang="en">Splash onto iron</span></li>
+        </ul>
+        <button type="button" class="pixel-button" id="play"><span lang="nl">Vouwen maar!</span><span lang="en">Start folding!</span></button>
+        <p class="record" id="record"></p>
+        <p class="keys"><span lang="nl">Kan ook met de pijltjes en de spatiebalk.</span><span lang="en">The arrow keys and the space bar work too.</span></p>
+        <a class="back" href="/games"><span lang="nl">Terug naar de arcade</span><span lang="en">Back to the arcade</span></a>
+      </div>
+    </section>
+
+    <section class="screen" id="paused">
+      <div class="card">
+        <h2><span lang="nl">Pauze</span><span lang="en">Paused</span></h2>
+        <p><span lang="nl">Barend staat doodstil op zijn zeepje. Niet spetteren.</span><span lang="en">Barend stands perfectly still on his soap. No splashing.</span></p>
+        <div class="buttons">
+          <button type="button" class="pixel-button" id="continue"><span lang="nl">Verder</span><span lang="en">Continue</span></button>
+          <a class="pixel-button gold" href="/games#vouwdezee"><span lang="nl">Stoppen</span><span lang="en">Quit</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="over">
+      <div class="card wide">
+        <div class="result">
+          <canvas id="hanging" width="360" height="230" aria-hidden="true"></canvas>
+          <h2><span lang="nl">Barend is nat.</span><span lang="en">Barend is wet.</span></h2>
+          <p id="verdict"></p>
+          <p class="total"><b id="total">0</b> <span id="is-record"></span></p>
+          <dl id="stats"></dl>
+        </div>
+        <div class="found">
+          <h3 id="found-title"></h3>
+          <canvas id="finds" width="576" height="288" role="img" aria-label="Wat je onder de zee vond / What you found under the sea"></canvas>
+          <p id="found-line"></p>
+        </div>
+        <div class="buttons">
+          <button type="button" class="pixel-button" id="again"><span lang="nl">Droge broek, nog een keer</span><span lang="en">Dry trousers, go again</span></button>
+          <a class="back" href="/games"><span lang="nl">Terug naar de arcade</span><span lang="en">Back to the arcade</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

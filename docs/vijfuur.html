@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title data-en="Is It Five Yet? - Mielesgames" data-nl="Is het al vijf uur? - Mielesgames">Is It Five Yet? - Mielesgames</title>
+  <!-- What you see when somebody sends the link in Discord or WhatsApp. The picture: maak-kaart.ps1 of the skill nieuwe-game -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mielesgames">
+  <meta property="og:title" content="Is het al vijf uur?">
+  <meta property="og:description" content="Je bent de klok op maandag. Je tikt alleen door als niemand naar je kijkt.">
+  <meta property="og:url" content="https://mielesgames.nl/vijfuur">
+  <meta property="og:image" content="https://mielesgames.nl/assets/Kaartjes/vijfuur.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="nl_NL">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://mielesgames.nl/vijfuur">
+  <meta name="theme-color" content="#2b4c5e">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Is het al vijf uur?","alternateName":"Is It Five Yet?","description":"Je bent de klok op maandag. Je tikt alleen door als niemand naar je kijkt.","url":"https://mielesgames.nl/vijfuur","image":"https://mielesgames.nl/assets/Kaartjes/vijfuur.jpg","inLanguage":["nl","en"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","author":{"@type":"Organization","name":"Mielesgames","url":"https://mielesgames.nl/"},"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page is dark already, so the Dark Reader extension does not have to change the colours -->
+  <meta name="darkreader-lock">
+  <meta name="description" content="You are the office clock on a Monday, and you only tick when nobody is looking at you.">
+  <link rel="icon" href="favicon.ico">
+  <script src="js/adres.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/miebux.js" data-game defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/vijfuur.css">
+  <script src="js/eggs.js" defer></script>
+  <script src="js/vijfuur.js" defer></script>
+</head>
+<body>
+  <main class="game" id="game" data-screen="title">
+    <canvas id="scene" role="img" aria-label="Een kantoor met een klok die niet gezien wil worden / An office with a clock that does not want to be seen"></canvas>
+
+    <div class="hud" id="hud">
+      <span class="day"><span lang="en">Monday</span><span lang="nl">Maandag</span> <b id="day">1</b></span>
+      <span class="time"><b id="time">09:00</b> <i id="speed"></i></span>
+      <span class="sighs"><span><span lang="en">Sighs</span><span lang="nl">Gezucht</span></span><span class="meter"><i id="sighs"></i></span></span>
+      <span class="tools">
+        <button id="sound" aria-pressed="true" aria-label="Geluid / Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5l6-5v16l-6-5H3z"/><path class="waves" d="M17 8v8M20.5 5v14"/><path class="cross" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+        <button id="pause" aria-label="Pauze / Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      </span>
+    </div>
+    <p class="news" id="news" aria-live="polite"></p>
+
+    <section class="screen" id="title">
+      <h1><span lang="en">Is It Five Yet?</span><span lang="nl">Is het al vijf uur?</span></h1>
+      <p><span lang="en">You are Monday. You only tick when <b>nobody is looking at you</b>.</span><span lang="nl">Je bent maandag. Je tikt alleen door als <b>niemand naar je kijkt</b>.</span></p>
+      <div class="buttons">
+        <button class="pixel-button" id="start"><span lang="en">Clock in</span><span lang="nl">Inklokken</span></button>
+      </div>
+      <p class="keys"><span lang="en">Drag, mouse or arrow keys</span><span lang="nl">Slepen, muis of pijltjes</span></p>
+      <p class="record" id="record"></p>
+      <a class="back" href="/games"><span lang="en">Back to the arcade</span><span lang="nl">Terug naar de arcade</span></a>
+    </section>
+
+    <section class="screen" id="paused">
+      <h2><span lang="en">Coffee break</span><span lang="nl">Koffiepauze</span></h2>
+      <p><span lang="en">Even Monday stands still for a moment. The coffee is almost ready. It has been for a while.</span><span lang="nl">Ook maandag staat even stil. De koffie is bijna klaar. Al een tijdje.</span></p>
+      <div class="buttons">
+        <button class="pixel-button" id="continue"><span lang="en">Continue</span><span lang="nl">Verder</span></button>
+        <a class="pixel-button gold" href="/games#vijfuur"><span lang="en">Call in sick</span><span lang="nl">Je ziek melden</span></a>
+      </div>
+    </section>
+
+    <section class="screen" id="weekend">
+      <h2><span lang="en">Five o'clock!</span><span lang="nl">Vijf uur!</span></h2>
+      <p id="joke"></p>
+      <p class="ask"><span lang="en">What will you bring next week, so they like you?</span><span lang="nl">Wat neem je volgende week mee, zodat ze je aardig vinden?</span></p>
+      <div class="gifts" id="gifts"></div>
+    </section>
+
+    <section class="screen" id="over">
+      <h2><span lang="en">Everybody has gone home sick.</span><span lang="nl">Iedereen is ziek naar huis.</span></h2>
+      <p class="score" id="score"></p>
+      <p id="verdict"></p>
+      <dl id="stats"></dl>
+      <div class="buttons">
+        <button class="pixel-button" id="again"><span lang="en">Snooze (again)</span><span lang="nl">Snooze (nog een keer)</span></button>
+      </div>
+      <a class="back" href="/games"><span lang="en">Back to the arcade</span><span lang="nl">Terug naar de arcade</span></a>
+    </section>
+  </main>
+</body>
+</html>
