@@ -8,7 +8,7 @@
 //                                  and as long as he keeps it he is wanted: every officer who sees him runs after him
 //   Q at a wanted poster outside   he tears it off. His own? Then nobody knows his face any more. But an officer can see it
 //   caught                         the police station ('bureau'): hand in everything, and you can go
-//   caught with a lot              the cell ('cel'): wait, or look behind the poster
+//   caught with a lot              the cell ('cel'): wait, look behind the poster, or go to sleep: then it is over sooner
 //
 // Both places are secret on the map of js/kaart.js until he was there. To add loot: a line in LOOT, with the room and the thing.
 // What is in his pockets is kept in this browser (key 'zakken').
@@ -302,6 +302,17 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
       api.lines.push(['Sorry. Mijn vingers deden het.', 'Sorry. My fingers did it.'], ['Ik mag gaan! Ik ga eerlijk leven. Vanaf nu. Of straks.', 'I can go! I will be honest. From now on. Or later.']);
       return true;
     },
+    slaap(one, api) {
+      if (asleep) return wake(api);
+      const zzz = api.add('Zzz', 'cel-zzz');
+      zzz.style.left = `${one.x - 150 * api.zoom}px`;
+      zzz.style.bottom = `${api.floor + 128 * api.zoom}px`;
+      asleep = { bed: one, zzz, time: 0, next: 3.2, dream: 0 };
+      Object.assign(api.me, { isHeld: true, dir: -1 });
+      api.el.classList.add('is-slapen');
+      api.say(api.me, isIn() ? ['Goed dan. Ik aanvaard mijn lot.', 'Fine. I accept my fate.'] : ['Ik mag weg. Maar het ligt net zo lekker.', 'I can go. But I just got comfortable.'], 2.6);
+      return true;
+    },
     schuif(one, api) { // the spoon
       hasSpoon = true;
       one.hide();
@@ -331,6 +342,26 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
       return true;
     },
   };
+  // Sleeping in the cell. The time goes four times as fast then
+  const DREAMS = [['Zzz... tien koekjes... allemaal eerlijk betaald...', 'Zzz... ten biscuits... all of them paid for...'], ['Zzz... nee agent... dat is mijn eigen hooivork...', 'Zzz... no officer... that is my own pitchfork...'], ['Zzz... de lepel... nee... laat maar...', 'Zzz... the spoon... no... never mind...'], ['Zzz... kom maar, kip... we zijn vrij...', 'Zzz... come on, chicken... we are free...']];
+  let asleep = null; // { bed, zzz, time, next, dream }
+  function wake(api, line = hasSpoon ? ['Ik lag net lekker.', 'I was so comfortable.'] : ['Au. Er prikt iets. Er glimt iets onder het bed.', 'Ow. Something is poking me. Something shiny, under the bed.']) {
+    asleep.zzz.remove();
+    asleep = null;
+    Object.assign(api.me, { isHeld: false, lift: 0 });
+    api.el.classList.remove('is-slapen');
+    api.say(api.me, line, 3);
+    return true;
+  }
+  function sleep(dt, api) {
+    asleep.time += dt;
+    if (asleep.time > 0.6 && (keys.left || keys.right || keys.jump || keys.down)) return void wake(api);
+    if (asleep.time > asleep.next) {
+      api.say(api.me, DREAMS[asleep.dream++ % DREAMS.length], 2.8);
+      asleep.next = asleep.time + 3.4;
+    }
+    Object.assign(api.me, { x: asleep.bed.x, lift: 9 * api.zoom, pose: { spin: 90, rightArm: 6, leftArm: -4, rightLeg: 2, leftLeg: -3, head: Math.sin(asleep.time * 1.6) * 3, y: 0 } });
+  }
   const ROOMS = {
     bureau: {
       name: ['Politiebureau', 'Police station'],
@@ -365,15 +396,21 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
       exit: { art: 'celdeur', wide: 106, name: () => (isIn() ? [`Op slot. Nog ${Math.ceil(left)} tellen`, `Locked. ${Math.ceil(left)} seconds to go`] : ['De deur is open', 'The door is open']), to: () => (isIn() ? false : null), no: () => [`Op slot. Nog ${Math.ceil(left)} tellen. Ik tel ze allemaal.`, `Locked. ${Math.ceil(left)} seconds to go. I count them all.`] },
       things: [
         { art: 'emmer', at: 0.2, wide: 74, name: ['Emmer', 'Bucket'], does: 'shake', lines: [['Ik ga er niet naar vragen.', 'I am not going to ask.'], ['Dit is een hoed. Dat heb ik besloten.', 'This is a hat. I have decided.']] },
-        { art: 'bed', at: 0.48, wide: 230, name: ['Bed', 'Bed'], does: 'shake', lines: [['Hard. Net als het leven.', 'Hard. Like life.'], ['Er ligt iets onder dat glimt.', 'Something shiny is lying under it.']] },
+        { art: 'bed', at: 0.48, wide: 230, name: () => (asleep ? ['Opstaan', 'Get up'] : isIn() ? ['Slapen, en je lot aanvaarden', 'Sleep, and accept your fate'] : ['Nog even slapen', 'Sleep a bit more']), does: 'slaap', isFirst: true, lines: [['Hard. Net als het leven.', 'Hard. Like life.'], ['Er ligt iets onder dat glimt.', 'Something shiny is lying under it.']] },
         { art: 'lepel', at: 0.63, wide: 60, name: ['Iets dat glimt', 'Something shiny'], does: 'schuif', when: () => !hasSpoon, lines: [['...', '...']] },
         { art: 'affiche', at: 0.86, wide: 122, up: 24, name: ['Poster van een strand', 'Poster of a beach'], does: 'graafje', when: () => dug < 4, lines: [['...', '...']] },
         { art: 'gat', at: 0.86, wide: 122, up: 24, name: ['Tunnel', 'Tunnel'], does: 'kruip', when: () => dug >= 4, lines: [['...', '...']] },
       ],
+      start() { asleep = null; },
       step(dt, api) {
+        if (asleep) sleep(dt, api);
         if (!isIn()) return;
-        left = Math.max(0, left - dt);
+        left = Math.max(0, left - dt * (asleep ? 4 : 1));
         if (left) return;
+        if (asleep) {
+          unlock('lot');
+          return void wake(api, ['*klik* "Wakker worden! U mag gaan. ...Wilt u ontbijt?"', '*click* "Wake up! You can go. ...Would you like breakfast?"']);
+        }
         api.say(api.me, ['*klik* "Je mag gaan. En niet meer pikken!"', '*click* "You can go. And no more stealing!"'], 3.4);
       },
     },
@@ -397,6 +434,7 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   return {
     LOOT, tear, posterAt, enter, canTake, take, putBack, outside,
     count: () => bag.length,
+    loot: () => bag.map((id) => [id, nameOf(id)]), // js/hokje.js: it is on the floor there
     isHunted: () => isHunted,
     lose() { isHunted = false; escaped(true); }, // the officer in the room gave up
     catch: () => arrest(true),

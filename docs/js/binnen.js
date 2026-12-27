@@ -9,7 +9,7 @@
 // Who else is in there, and the officer: js/bezoek.js.
 //
 // Another file can bring more rooms with Binnen.add(rooms, art, does), as js/zee.js does. There a room can also have
-//   exit         { art, wide, name, to() }: the way out on the left. to() gives another room, null for the street, false for no
+//   exit         { art, wide, name, to(api) }: the way out on the left. to() gives another room, null for the street, false for no
 //   isOutside    no wall, but the sky and the sea (data-lucht in css/straat.css)
 //   isSlippery   you slide
 //   loft         { at, wide, up }: a floor higher up. With a thing with isLadder you get there, and a thing with isHigh lies on it
@@ -83,7 +83,7 @@ window.Binnen = (function () {
     let now;
     const go = (to) => { const before = now; now = open(to, given, go); before.fade(); };
     now = open(kind, given, go, true);
-    return { step: (dt) => now.step(dt), use: () => now.use(), steal: () => now.steal(), leave: () => now.quit(), remove: () => now.remove(), get isDone() { return now.isDone; } };
+    return { step: (dt) => now.step(dt), use: () => now.use(), steal: () => now.steal(), leave: () => now.quit(), remove: () => now.remove(), get isDone() { return now.isDone; }, get kind() { return now.kind; } };
   }
   const value = (one) => (typeof one === 'function' ? one() : one);
 
@@ -243,7 +243,7 @@ window.Binnen = (function () {
     }
     function leave() {
       if (isDone) return;
-      const to = exit.to();
+      const to = exit.to(api);
       if (to === false) { // not now
         me.x = Math.max(me.x, 30);
         if (!bubble) say(me, value(exit.no));
@@ -387,7 +387,7 @@ window.Binnen = (function () {
     room.start?.(api, isFromStreet);
     say(me, value(room.hello));
     step(0);
-    return { step, use, steal, fade, quit, remove: () => { isDone = true; frame.classList.remove('has-buit'); el.remove(); }, get isDone() { return isDone; } };
+    return { kind, step, use, steal, fade, quit, remove: () => { isDone = true; frame.classList.remove('has-buit'); el.remove(); }, get isDone() { return isDone; } };
   }
 
   function add(rooms, art, does) {
@@ -396,5 +396,8 @@ window.Binnen = (function () {
     Object.assign(MORE, does);
   }
 
-  return { isRoom, enter, add };
+  // One more thing in a room that is there already. With when() it is not always there
+  const extra = (kind, thing) => ROOMS[kind].things.push(thing);
+
+  return { isRoom, enter, add, extra };
 })();

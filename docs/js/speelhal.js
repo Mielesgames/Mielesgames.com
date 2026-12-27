@@ -7,7 +7,9 @@
   const room = document.querySelector('.arcade-room');
   const row = room.querySelector('.machines');
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isNarrow = matchMedia('(max-width: 1150px)');
+  const isSmall = matchMedia('(max-width: 1150px)');
+  const isHall = () => Boolean(room.closest('.is-hal')); // player 1 walks around: js/speelhalspeler.js
+  const isNarrow = { get matches() { return isSmall.matches && !isHall(); } };
   const between = (a, b) => a + Math.random() * (b - a);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -87,10 +89,10 @@
   const left = () => row.scrollLeft;
   const right = () => row.scrollLeft + floor.clientWidth;
   // Where they stop: in front of the machines there is no room, except on a small screen where they have their own carpet
-  const lounge = () => (isNarrow.matches ? [left() + 60, right() - 60] : [left() + 70, left() + Math.max(200, row.offsetLeft - floor.offsetLeft - 20)]);
+  const lounge = () => (isNarrow.matches || isHall() ? [left() + 60, right() - 60] : [left() + 70, left() + Math.max(200, row.offsetLeft - floor.offsetLeft - 20)]);
   const isInLounge = (w) => w.x > lounge()[0] && w.x < lounge()[1];
 
-  const SCALE = isNarrow.matches ? 0.9 : 1.15; // next to a machine they have to look like people who can play it
+  const SCALE = isHall() ? window.Arcade.hallTall() / Avatar.HEIGHT : isNarrow.matches ? 0.9 : 1.15; // next to a machine they have to look like people who can play it
   const SIDE = 120;
   const TOP = 80;
   const BOTTOM = 30;
@@ -285,6 +287,7 @@
     // Somebody is there already
     await add(nextPerson(), lounge()[0] + (lounge()[1] - lounge()[0]) * between(0.2, 0.7));
   } catch {
+    window.Arcade.hall(false);
     return; // no images, no visitors
   }
   row.addEventListener('scroll', () => visitors.forEach(place), { passive: true });
@@ -313,7 +316,7 @@
     if (w && Math.random() < 0.35) w.act = ACTS.kijken(w);
   }).observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
 
-  player = window.SpeelhalSpeler?.({ room, row, floor, visitors, add, say, left });
+  player = window.SpeelhalSpeler?.({ room, row, floor, visitors, add, say, left, tall: Avatar.HEIGHT * SCALE });
 
   let isVisible = true;
   let isAdding = false;

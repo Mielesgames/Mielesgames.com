@@ -1,32 +1,37 @@
-// Player 1 in the arcade: whoever walks through the door of the homepage (js/speler.js) walks on here, past the machines. The
-// row of machines moves along. Walk out on the left, and you are back on the street. js/speelhal.js loads this and lends its
-// tools. In the console: mieles.speelhal('speler').
-window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }) {
+// Player 1 in the arcade: whoever walks through the door of the homepage (js/speler.js) walks on here. The page
+// is a hall then, with machines as big as he is (Arcade.hall in js/games.js, .is-hal in css/speelhal.css), and the board on the
+// wall says what he stands in front of. Click on a machine and he walks there. Out of the door on the left, and you are back on the
+// street. js/speelhal.js loads this and lends its tools. In the console: mieles.speelhal('speler').
+window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left, tall }) {
   const { both, unlock } = window.Eggs;
   const FLAG = 'mieles-loopt'; // 'binnen' or 'buiten': where he comes walking in on the next page
   const SPEED = 330; // pixels per second
-  const JUMP = 1020; // high enough to hit a button with his head
-  const FALL = 2300;
-  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'down', s: 'down', e: 'use', Enter: 'use', Escape: 'stop' };
+  const JUMP = 760;
+  const FALL = 1900;
+  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'down', s: 'down', e: 'use', Enter: 'use', q: 'info', Escape: 'stop' };
   const HELLO = [
     ['Zoek je een kast? Ze staan overal.', 'Looking for a machine? They are everywhere.'],
     ['Jij loopt ook tegen je zin hè?', 'You are not walking by choice either, are you?'],
     ['Druk op E. Dat zeggen ze altijd.', 'Press E. That is what they always say.'],
     ['Ik sta niet in de weg. Ik sta in de rij.', 'I am not in the way. I am in the queue.'],
   ];
-  const HEAD = Avatar.HEIGHT / (Avatar.HEIGHT + 110); // his part of the canvas, the rest is room for his arms and legs
   const keys = { left: false, right: false, jump: false, down: false };
   const { machines } = window.Arcade; // only those of the category that is chosen
   let player = null;
   let panel;
+  let board; // on the wall: which machine this is
+  let exit;
+  let target = null; // where he walks to by himself, after a click
 
   // On the carpet: where you see the middle of the row when it is not scrolled, and so where machine 0 is
   const center = () => row.offsetLeft - floor.offsetLeft + row.clientWidth / 2;
   const step = () => machines[0].getBoundingClientRect().width;
   const machineAt = (x) => {
     const number = Math.round((x - center()) / step());
-    return Math.abs(x - center() - number * step()) < 170 ? machines[number] : null;
+    return Math.abs(x - center() - number * step()) < step() * 0.42 ? machines[number] : null;
   };
+  const DOOR = matchMedia('(max-width: 700px)').matches ? 54 : 96; // the middle of the door, on the carpet
+  const isAtDoor = () => player.x < DOOR + 50;
   const isBusy = () => Boolean(document.querySelector(':popover-open'));
 
   function press(event) {
@@ -38,17 +43,16 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     const isDown = event.type === 'keydown';
     event.preventDefault();
     event.stopPropagation(); // js/games.js goes to the next machine with the arrows
-    if (key === 'stop') { if (isDown) stop(); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else keys[key] = isDown;
+    if (key === 'stop') { if (isDown) stop(); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else if (key === 'info') { if (isDown && !event.repeat) info(); } else keys[key] = isDown;
   }
+  const info = () => player && machineAt(player.x)?.querySelector('.machine-controls button')?.click();
   const letGo = () => Object.assign(keys, { left: false, right: false, jump: false, down: false });
 
   function use() {
     if (!player) return;
-    const machine = machineAt(player.x);
-    if (machine) {
-      machine.querySelector('.machine-controls a').click();
-      return;
-    }
+    if (isAtDoor()) return go('buiten', '/');
+    const play = machineAt(player.x)?.querySelector('.machine-controls a');
+    if (play) return play.click();
     const other = visitors.find((one) => one !== player && !one.act && Math.abs(one.x - player.x) < 150);
     if (other) {
       other.dir = Math.sign(player.x - other.x) || 1;
@@ -58,22 +62,28 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     }
   }
 
-  // Like a block in an old game: with his head against a button of a machine is a click on it. rise: how much he went up just now
-  function bump(w, rise) {
-    const feet = w.el.getBoundingClientRect();
-    const head = feet.bottom - w.el.querySelector('canvas').offsetHeight * HEAD - rise; // where it is now, js/speelhal.js draws it after this
-    const button = [...room.querySelectorAll('.machine:not([hidden]) .machine-controls .pixel-button')].find((one) => {
-      const box = one.getBoundingClientRect();
-      return feet.left > box.left - 12 && feet.left < box.right + 12 && head <= box.bottom && head + rise > box.bottom - 1;
-    });
-    if (!button || button.classList.contains('is-bumped')) return false;
-    button.classList.add('is-bumped');
-    letGo();
-    setTimeout(() => {
-      button.classList.remove('is-bumped');
-      if (player === w && !isBusy()) button.click();
-    }, 380);
-    return true;
+  // The board on the wall
+  function showBoard() {
+    const machine = isAtDoor() ? 'deur' : machineAt(player.x);
+    if (board.shown === machine) return;
+    board.shown = machine;
+    const button = (does, key, text, isGold) => `<button type="button" class="pixel-button${isGold ? ' gold' : ''}" data-does="${does}" tabindex="-1"><kbd>${key}</kbd> ${text}</button>`;
+    if (machine === 'deur') board.innerHTML = `<h2>${both(['Naar buiten', 'Outside'])}</h2><p>${both(['Terug naar de straat.', 'Back to the street.'])}</p><div>${button('use', 'E', both(['Naar buiten', 'Go outside']))}</div>`;
+    else if (!machine) board.innerHTML = `<h2>${both(['Arcade', 'Arcade'])}</h2><p>${both(['Loop naar een kast, of klik erop.', 'Walk to a machine, or click on it.'])}</p>`;
+    else {
+      const [play, what] = [machine.querySelector('.machine-controls a'), machine.querySelector('.machine-controls button')];
+      board.innerHTML = `<h2>${machine.querySelector('h2').innerHTML}</h2><p>${machine.querySelector('.machine-text p')?.innerHTML || ''}</p><div>${play ? button('use', 'E', play.innerHTML) : ''}${what ? button('info', 'Q', what.innerHTML, true) : ''}</div>`;
+    }
+    for (const one of machines) one.classList.toggle('is-near', one === machine);
+  }
+  // A click on a machine: he walks there. It never starts a game by itself
+  function point(event) {
+    if (!player || !event.isTrusted) return; // use() and info() click on the buttons of the machine too
+    const number = machines.indexOf(event.target.closest('.machine'));
+    if (number < 0 && !event.target.closest('.hal-deur')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    target = number < 0 ? DOOR : center() + number * step();
   }
 
   function go(where, to) {
@@ -89,13 +99,19 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     let push = 0; // how long he has been walking against the wall on the left
     while (player === w) {
       const dt = yield;
+      if (player !== w) break; // Stop, meanwhile
       time += dt;
-      const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      let way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (way || isBusy()) target = null;
+      else if (target !== null) {
+        if (Math.abs(target - w.x) < 8) target = null;
+        else way = Math.sign(target - w.x);
+      }
       const pace = low.step(dt, { down: keys.down, way, can: w.lift === 0 && !keys.jump });
       if (way && !low.isSliding) w.dir = way;
       const most = center() + (machines.length - 1) * step() + row.clientWidth / 2 - 60;
       w.x = Math.min(most, Math.max(50, w.x + pace * SPEED * dt));
-      push = way < 0 && w.x <= 50 ? push + dt : 0;
+      push = keys.left && w.x <= 50 ? push + dt : 0;
       if (push > 0.35) {
         push = -99;
         go('buiten', '/');
@@ -107,9 +123,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
       if (speed || w.lift > 0) {
         speed -= FALL * dt;
         jump += dt;
-        const before = w.lift;
         w.lift = Math.max(0, w.lift + speed * dt);
-        if (speed > 0 && bump(w, w.lift - before)) speed = -160;
         if (w.lift === 0) speed = 0;
         w.pose = Avatar.move(w.person.avatar, 'jump', Math.min(1, jump / ((2 * JUMP) / FALL)));
       } else if (low.amount) {
@@ -121,6 +135,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
         w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
       }
       // The row follows him. When he stands still you can look around
+      showBoard();
       if (pace) row.scrollLeft += (Math.max(0, w.x - center()) - left()) * Math.min(1, dt * 9);
     }
     w.lift = 0;
@@ -131,7 +146,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     panel = document.createElement('div');
     panel.className = 'player-panel';
     panel.innerHTML = `
-      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen, ook tegen een knop. Omlaag: bukken. E: spelen. Naar buiten: helemaal links.', 'Arrows: walk. Space: jump, also against a button. Down: duck. E: play. Outside: all the way to the left.'])}</p>
+      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen. Omlaag: bukken. E: spelen. Q: wat is dit?', 'Arrows: walk. Space: jump. Down: duck. E: play. Q: what is this?'])}</p>
       <button type="button" class="player-stop">Stop</button>
       <div class="player-pad">
         <button type="button" data-key="left" aria-label="←"></button><button type="button" data-key="right" aria-label="→"></button>
@@ -150,6 +165,20 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
       el.addEventListener('contextmenu', (event) => event.preventDefault());
     }
     room.append(panel);
+    board = document.createElement('div');
+    board.className = 'hal-bord';
+    board.addEventListener('click', (event) => {
+      const does = event.target.closest('[data-does]')?.dataset.does;
+      if (does) (does === 'use' ? use : info)();
+    });
+    exit = document.createElement('button'); // the drawing is Claude's: TEKENLIJST.md
+    exit.type = 'button';
+    exit.tabIndex = -1;
+    exit.className = 'hal-deur';
+    exit.style.left = `${DOOR}px`;
+    exit.innerHTML = `<span>${both(['Uitgang', 'Exit'])}</span><svg viewBox="0 0 120 200" preserveAspectRatio="none" aria-hidden="true"><g stroke="#120b24" stroke-width="6" stroke-linejoin="round"><path fill="#7a4a22" d="M4 4h112v196H4z"/><path fill="#6fb1ff" d="M18 18h84v182H18z"/><path fill="#8a83a8" d="M18 160h84v40H18z"/><path fill="#fff" stroke="none" d="M28 52h34v10H28zM36 44h18v10H36zM62 88h30v9H62zM70 81h16v9H70z"/><path fill="#a9683a" d="M102 18v182l-30-16V34z"/><circle cx="81" cy="112" r="4" fill="#f4c95d"/></g></svg>`;
+    row.append(exit);
+    room.append(board);
   }
 
   let isStarting = false;
@@ -159,13 +188,19 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     try {
       const nl = document.documentElement.lang !== 'en';
       const avatar = Avatar.saved() ? Avatar.load() : Avatar.random();
-      const w = await add({ avatar, name: nl ? 'Jij' : 'You', lines: [['Hé, ik loop weer zelf.', 'Hey, I can walk by myself again.']] }, left() + 90);
+      const w = await add({ avatar, name: nl ? 'Jij' : 'You', lines: [['Hé, ik loop weer zelf.', 'Hey, I can walk by myself again.']] }, left() + 200);
       player = w;
       w.isPlayer = true;
       w.el.classList.add('is-player');
       w.act = playing(w);
       window.Arcade.walk(true);
+      if (!room.closest('.is-hal')) {
+        window.Arcade.hall(true, tall);
+        w.x = left() + 200;
+      }
       showPanel();
+      target = null;
+      row.addEventListener('click', point, true);
       letGo();
       for (const kind of ['keydown', 'keyup']) window.addEventListener(kind, press, true);
       window.addEventListener('blur', letGo);
@@ -173,6 +208,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
       unlock('speler');
     } catch {
       player = null;
+      window.Arcade.hall(false);
     } finally {
       isStarting = false;
     }
@@ -184,7 +220,10 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     player = null;
     for (const kind of ['keydown', 'keyup']) window.removeEventListener(kind, press, true);
     window.removeEventListener('blur', letGo);
-    panel.remove();
+    row.removeEventListener('click', point, true);
+    for (const el of [panel, board, exit]) el.remove();
+    for (const one of machines) one.classList.remove('is-near');
+    window.Arcade.hall(false);
     window.Arcade.walk(false);
   }
 

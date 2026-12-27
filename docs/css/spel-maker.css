@@ -101,6 +101,14 @@
     hyphens: auto;
 }
 
+.maker-open i {
+    font: 28px/40px sans-serif;
+}
+
+.maker .maker-keep {
+    grid-column: 1 / -1;
+}
+
 .maker-block canvas {
     width: 40px;
     height: 40px;
@@ -536,6 +544,28 @@
     gap: 0 20px;
 }
 
+.maker .pic-dialog.is-wide {
+    width: min(1320px, calc(100vw - 24px));
+}
+
+.pic-dialog.is-wide .pic-screen {
+    max-width: 100%;
+}
+
+.pic-dialog.is-wide .pic-thumb canvas,
+.maker-pic.is-wide canvas {
+    width: 78px;
+    height: 44px;
+}
+
+.pic-dialog.is-wide .pic-preview {
+    width: 152px;
+}
+
+.pic-dialog.is-wide .maker-icons {
+    max-height: 120px;
+}
+
 .pic-dialog > h2,
 .pic-foot {
     grid-column: 1 / -1;
@@ -679,7 +709,7 @@
         font-size: 22px;
     }
 
-    .pic-screen {
+    .pic-dialog:not(.is-wide) .pic-screen {
         max-width: min(100%, 46dvh);
     }
 }

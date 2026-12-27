@@ -2,6 +2,8 @@
 //
 //   AvatarGif.open({avatar, parts, name, file})   parts: from Avatar.layers(). file: also a button for this, {label, save}
 //   const blob = await AvatarGif.make({avatar, parts, kinds: ['walk']}, (part) => …)      part: how far it is, 0 to 1
+//   AvatarGif.small({size, high, colours: [[r, g, b], …], frames: [dots, …], delay})   a square gif of a drawing, see js/spel-plaatjes.js.
+//     dots: a Uint8Array with a number for every dot: 0 is see-through, and 1 the first colour. delay: hundredths of a second
 //
 // The background is see-through. A gif has 256 colours at most: one is see-through, the others are the ones used most.
 window.AvatarGif = (() => {
@@ -66,6 +68,26 @@ window.AvatarGif = (() => {
     out.push(0);
   }
 
+  const two = (number) => [number & 255, number >> 8];
+  function begin(size, colours, high = size) {
+    const letters = (text) => [...text].map((letter) => letter.charCodeAt(0));
+    const palette = new Uint8Array(768);
+    colours.forEach((colour, i) => palette.set(colour, (i + 1) * 3));
+    return [
+      new Uint8Array([...letters('GIF89a'), ...two(size), ...two(high), 0xf7, 0, 0, ...palette]),
+      new Uint8Array([0x21, 0xff, 11, ...letters('NETSCAPE2.0'), 3, 1, 0, 0, 0]), // again and again
+    ];
+  }
+  function small({ size, high = size, colours, frames, delay }) {
+    const pieces = begin(size, colours, high);
+    for (const dots of frames) {
+      const out = [0x21, 0xf9, 4, 9, ...two(delay), 0, 0, 0x2c, 0, 0, 0, 0, ...two(size), ...two(high), 0, 8];
+      pack(dots, out);
+      pieces.push(Uint8Array.from(out));
+    }
+    return new Blob([...pieces, new Uint8Array([0x3b])], { type: 'image/gif' });
+  }
+
   async function make({ avatar, parts, kinds }, progress = () => {}) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SIZE;
@@ -113,14 +135,7 @@ window.AvatarGif = (() => {
       return numbers[b];
     };
 
-    const two = (number) => [number & 255, number >> 8];
-    const letters = (text) => [...text].map((letter) => letter.charCodeAt(0));
-    const palette = new Uint8Array(768);
-    colours.forEach((colour, i) => palette.set(colour, (i + 1) * 3));
-    const pieces = [
-      new Uint8Array([...letters('GIF89a'), ...two(SIZE), ...two(SIZE), 0xf7, 0, 0, ...palette]),
-      new Uint8Array([0x21, 0xff, 11, ...letters('NETSCAPE2.0'), 3, 1, 0, 0, 0]), // again and again
-    ];
+    const pieces = begin(SIZE, colours);
     for (let i = 0; i < total; i += 1) {
       const data = dotsOf(i);
       let [left, top, right, bottom] = [SIZE, SIZE, -1, -1]; // only the piece with something in it
@@ -221,5 +236,5 @@ window.AvatarGif = (() => {
     })();
   }
 
-  return { open, make, save };
+  return { open, make, small, save };
 })();

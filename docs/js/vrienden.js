@@ -707,7 +707,9 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     });
     paths[0].style.fill = fill;
     if (kind === 'amogus') paths[2].style.fill = '#bfe8f5';
+    const real = window.Krijt?.add({ kind, el, x, high: tall * scale }); // player 1 can use it
     return { el, x, at, high: tall * scale, remove() {
+      if (real) window.Krijt.drop(real);
       el.classList.add('is-gone');
       setTimeout(() => el.remove(), 900);
     } };

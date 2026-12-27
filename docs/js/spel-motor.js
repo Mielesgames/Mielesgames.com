@@ -102,7 +102,7 @@ window.Motor = (() => {
       if (input !== 'vast' || from === to || !canHold(a.type, b.type)) continue;
       const base = middle(a);
       if (a.type === 'start' && isSide(g)) base.y += 0.5 - size[1] / 2;
-      if (a.type === 'enemy' && isSide(g) && a.act !== 'path') base.y = a.y + a.h - 0.38;
+      if (a.type === 'enemy' && isSide(g) && a.act !== 'path') base.y = a.y + a.h - 0.38 * a.size;
       g.holds.push({ from, to, dx: middle(b).x - base.x, dy: middle(b).y - base.y });
     }
     return g;
@@ -242,6 +242,33 @@ window.Motor = (() => {
     for (const i of g.fixed.loose) if (i !== skip && isOut(g.things[i]) && Botsen.isIn(box, g.things[i].body)) return i;
     return -1;
   }
+  // The deepest of all the loose things that this box is in, see Botsen.wayOut()
+  function deepest(g, box) {
+    let best = null;
+    for (const i of g.fixed.loose) {
+      const way = isOut(g.things[i]) && Botsen.wayOut(box, g.things[i].body);
+      if (way && (!best || way.deep > best.deep)) best = way;
+    }
+    return best;
+  }
+  // Something loose moved into somebody: he goes out again, the shortest way that has no wall. In a tight spot he stays, and the
+  // thing itself is pushed away in Botsen.step()
+  function squeeze(g, one) {
+    for (let tries = 0; tries < 4; tries += 1) {
+      const way = deepest(g, one);
+      if (!way) return;
+      const old = { x: one.x, y: one.y };
+      const isFree = [[way.x, way.y], [0, way.y], [way.x, 0]].some(([dx, dy]) => {
+        if (Math.abs(dx) + Math.abs(dy) < 1e-4) return false;
+        Object.assign(one, { x: old.x + dx, y: old.y + dy });
+        if (!solidFor(g, one, -1) && (deepest(g, one)?.deep || 0) < way.deep - 1e-4) return true;
+        Object.assign(one, old);
+        return false;
+      });
+      if (!isFree) return;
+      if (isSide(g) && one.y < old.y && one.vy > 0) one.vy = 0; // he stands on it
+    }
+  }
   const wallFor = (g, box, skip) => {
     const wall = solidFor(g, box, skip);
     const i = wall ? -1 : looseAt(g, box, skip);
@@ -290,7 +317,14 @@ window.Motor = (() => {
     if (i < 0) return null;
     const goal = box[axis];
     box[axis] = from;
-    if (looseAt(g, box) >= 0) { box[axis] = goal; return null; } // it was in it already: then he can get out
+    const was = deepest(g, box);
+    if (was) { // it was in it already: he can get out, but not further in
+      box[axis] = goal;
+      if ((deepest(g, box)?.deep || 0) <= was.deep + 1e-4) return null;
+      box[axis] = from;
+      const { x, y, w, h, makes } = g.things[i];
+      return { x, y, w, h, thing: i, isIce: makes === 'ice' };
+    }
     let [low, high] = [0, 1];
     for (let n = 0; n < 6; n += 1) {
       const half = (low + high) / 2;
@@ -709,11 +743,15 @@ window.Motor = (() => {
     const hits = [];
     Botsen.step(bodies, fixed, { gravity: isSide(g) ? GRAVITY * g.game.gravity : 0, drag: isSide(g) ? 0 : TOP_DRAG, memory: g.fixed.memory, onHit: (a, b, speed, x, y) => hits.push([who.get(a), who.get(b), speed, x, y, a.im, b.im]) });
     let fastest = 0;
+    const isMoved = []; // who walks, and can be pushed
+    if (!isStill(g) && g.game.control !== 'step') isMoved.push(g.player);
+    if (isSide(g)) isMoved.push(...walkers.filter((one) => one !== g.player && !one.type && !['path', 'fly'].includes(one.act)));
     for (const body of bodies) {
       const one = who.get(body);
       if (one.type) sync(one); else { one.x = body.cx - one.w / 2; one.y = body.cy - one.h / 2; one.isDown = true; }
       fastest = Math.max(fastest, Math.hypot(body.vx, body.vy), Math.abs(body.va) * 0.6);
     }
+    for (const one of isMoved) squeeze(g, one);
     g.quiet = fastest < 0.25 ? g.quiet + 1 : 0;
     if (g.quiet > 40) for (const body of bodies) Object.assign(body, { vx: 0, vy: 0, va: 0 });
     for (const [one, other, speed, x, y, im, om] of hits) {
@@ -902,6 +940,7 @@ window.Motor = (() => {
         if (!b.gone && g.keys[b.color] && meets(p, { x: b.x - 0.12, y: b.y - 0.12, w: b.w + 0.24, h: b.h + 0.24 })) { g.keys[b.color] -= 1; take('unlock'); }
         break;
       case 'empty': b.on = !g.enemies.some(isFoe); break;
+      case 'fight': b.on = g.tick < b.until; break; // see endFight
       case 'purse': b.on = b.many ? g.money >= b.many : g.fixed.coins > 0 && !g.things.some((one) => one.type === 'coin' && (!one.gone || one.isWaiting)); break;
       case 'counter':
         b.count = rises(b, 'reset') ? 0 : b.count + rises(b, 'plus');
@@ -1095,11 +1134,11 @@ window.Motor = (() => {
 
   // ---------- enemies ----------
   function makeEnemy(g, b) {
-    const size = 0.76;
+    const size = 0.76 * b.size;
     const id = (g.lastEnemy = (g.lastEnemy || 0) + 1);
     const at = middle(b);
     const y = isSide(g) && b.act !== 'path' ? b.y + b.h - size : at.y - size / 2;
-    g.enemies.push({ id, from: b.id, x: at.x - size / 2, y, w: size, h: size, act: b.act, speed: b.speed, health: b.health, most: b.health, reward: b.reward, sfx: b.sfx, route: b.route, color: b.color, look: b.look, hits: b.hits, pic: b.pic, dir: -1, vy: 0, point: 0, cold: 0, gone_: 0, to: null, homeX: at.x, isDown: false });
+    g.enemies.push({ id, from: b.id, x: at.x - size / 2, y, w: size, h: size, act: b.act, speed: b.speed, health: b.health, most: b.health, reward: b.reward, sfx: b.sfx, route: b.route, color: b.color, look: b.look, hits: b.hits, flee: b.flee, lose: b.lose, arena: b.arena, pic: b.pic, dir: -1, vy: 0, point: 0, cold: 0, gone_: 0, to: null, homeX: at.x, isDown: false });
   }
   // An enemy you can only beat in a fight (js/gevecht.js). Not in a game where nobody walks
   const isFighter = (g, one) => one.hits === 'fight' && !isStill(g);
@@ -1109,7 +1148,12 @@ window.Motor = (() => {
     const one = g.enemies.find((other) => other.id === id);
     g.fight = null;
     p.safe = 0;
-    if (how === 'lost') return hurt(g);
+    g.things.forEach((b, i) => { // the block 'After a fight'. A wire going in says of which enemy
+      if (b.type !== 'fight' || b.how !== how) return;
+      const from = g.fixed.wires.filter(([, to, name]) => to === i && name === 'van').map(([at]) => g.things[at].id);
+      if (!from.length || from.includes(one?.from)) b.until = g.tick + 3;
+    });
+    if ((how === 'lost' && one?.lose !== 'none') || (how === 'fled' && one?.flee === 'hurt')) return hurt(g);
     p.safe = how === 'won' ? 0.6 : 2;
     if (how === 'won' && one) beat(g, one);
   }
@@ -1198,7 +1242,7 @@ window.Motor = (() => {
       one.isDown = Boolean(floor && one.vy > 0);
       if (floor) one.vy = 0;
       const away = middle(p).x - middle(one).x;
-      const isNear = one.act === 'chase' && Math.abs(away) < 8 && Math.abs(p.y - one.y) < 4;
+      const isNear = one.act === 'chase' && Math.abs(away) < 8 && Math.abs(p.y - one.y - one.h + 0.76) < 4;
       if (isNear && Math.abs(away) > 0.3) one.dir = Math.sign(away);
       one.isAngry = isNear;
       if (one.act !== 'still' && one.isDown) {

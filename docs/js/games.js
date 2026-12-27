@@ -142,7 +142,7 @@ for (const end of ['touchend', 'touchcancel']) {
 let drag;
 row.addEventListener('pointerdown', (event) => {
   drag = undefined;
-  if (event.pointerType !== 'mouse' || event.button !== 0) return;
+  if (event.pointerType !== 'mouse' || event.button !== 0 || isWalking) return;
   drag = { x: event.clientX, scroll: row.scrollLeft, time: event.timeStamp, speed: 0, moved: false };
 });
 row.addEventListener('pointermove', (event) => {
@@ -245,8 +245,20 @@ function choose(kind) {
 }
 for (const button of kinds) button.addEventListener('click', () => choose(button.dataset.kind));
 
+// Player 1 walks around: then it is a real hall, with machines as big as the people (.is-hal in css/speelhal.css). tall: how high
+// the people are, in pixels
+function hall(on, tall) {
+  const number = goal ?? current;
+  arcade.classList.toggle('is-hal', on);
+  if (on) arcade.style.setProperty('--mens', `${Math.round(tall)}px`);
+  if (number !== undefined) arrive(number);
+}
+const hallTall = () => Math.max(150, Math.min(480, (innerHeight - 76) * (matchMedia('(pointer: coarse), (max-width: 700px)').matches ? 0.34 : 0.4)));
+
 window.Arcade = {
   machines,
+  hall,
+  hallTall,
   walk(on) {
     isWalking = on;
     if (on) stop();
@@ -261,6 +273,12 @@ function fromAddress() {
 }
 window.addEventListener('hashchange', () => walkTo(fromAddress()));
 
+// He comes in through the door of the homepage (js/speelhalspeler.js): the hall is there right away
+try {
+  if (sessionStorage.getItem('mieles-loopt') === 'binnen' && !isCalm.matches) hall(true, hallTall());
+} catch {
+  // No storage
+}
 arrive(fromAddress());
 // The images of the machines further away load when the page is ready, so they are there when you get to them
 window.addEventListener('load', () => {

@@ -6,12 +6,18 @@
 //   Gevecht.start({ kind: 'dief' | 'toaf', hero: { parts, avatar, name }, partner, foe, place: 'straat' | 'schuur', isFirst })
 //     gives a promise of 'won', 'lost' or 'fled'. partner: somebody who helps. foe: { parts, avatar } when the thief is not the
 //     burglar himself. isFirst: he jumped on him, so the other one starts with less
-//   kind 'eigen': foe: { hp, attacks, color, high, draw(ctx, high, time), view, ground, isMuted, hasMusic }. draw: his feet are at 0,0 and he looks to
-//     the left. view: a picture for the background. This gives no level, no Miebux and no achievement
+//   kind 'arena': waves of enemies, js/arena.js. WAVES says who comes, and PRESENTS what you can choose after a wave
+//   kind 'eigen': foe: { hp, attacks, color, high, draw(ctx, high, time), view, ground, arena, isMuted, hasMusic, flee }. flee: 'no' when
+//     he cannot run away, 'hurt' when it costs a life. draw: his feet are at 0,0 and he looks to
+//     the left. view: a picture for the background. arena(time): a drawing of 16 by 9 over it, with the ground at two thirds.
+//     This gives no level, no Miebux and no achievement
 //
 // To add something: a line in FOES, with its attacks in ATTACKS. An attack is a generator: dt = yield is one frame. hurt(hero, much)
 // when it hits, and isOver(hero) and isUnder(hero) tell if he is out of the way. What he can do himself is in MOVES.
-// Your level is kept in this browser (key 'gevecht').
+// Whoever has a high level meets stronger ones: more hearts, harder hits, more attacks (extra: from which rank), and a burglar who
+// calls somebody (calls). Your level is kept in this browser (key 'gevecht').
+//
+// There can be more enemies at once: foes. him is the one that it is about now: you hit him, or he attacks.
 window.Gevecht = (function () {
   // There is no js/eggs.js on /spel
   const { both, unlock, read, write } = window.Eggs || { both: ([nl, en]) => `<span lang="nl">${nl}</span><span lang="en">${en}</span>`, unlock() {}, read: (key, other) => other, write() {} };
@@ -24,28 +30,52 @@ window.Gevecht = (function () {
   const clamp = (n, low, top) => Math.min(top, Math.max(low, n));
   const isDutch = () => document.documentElement.lang !== 'en';
   const t2 = (pair) => pair[isDutch() ? 0 : 1];
-  const XP = [0, 4, 12, 24, 40, 60, 85, 115, 150, 190]; // so much for every level
+  const XP = [0, 4, 12, 24, 40, 60, 85, 115, 150, 190, 235, 285, 340, 400, 465, 535, 610, 690, 775, 865]; // so much for every level
 
   const FOES = {
     dief: {
       name: ['De inbreker', 'The burglar'], hp: 22, xp: 4, pay: 5, image: '/assets/Home/inbreker.png', high: 170, looks: -1,
-      attacks: ['ren', 'gooi', 'pik'],
+      attacks: ['ren', 'gooi', 'pik'], extra: [[3, 'boemerang']], calls: 'hulpje',
       hello: [['Ha! Jij krijgt mij nooit. Ik heb een ZAK.', 'Ha! You will never get me. I have a BAG.'], ['Kunnen we dit niet uitpraten? Nee? Oké.', 'Can we not talk about this? No? Okay.']],
       lose: [['Au! Oké! Ik geef het op! Mijn zak ook!', 'Ouch! Okay! I give up! My bag too!']],
       win: [['HA! En nu ren ik weg. Heel langzaam. Zodat je het ziet.', 'HA! And now I run away. Very slowly. So you can see it.']],
     },
     toaf: {
       name: ['Shadow Toaf', 'Shadow Toaf'], hp: 38, xp: 10, pay: 12, image: '/assets/Home/shadow-toaf.png', high: 205, looks: -1,
-      attacks: ['golf', 'schaduw', 'cape'],
+      attacks: ['golf', 'schaduw', 'cape'], extra: [[4, 'kloon'], [7, 'boemerang']],
       hello: [['Eindelijk. Iemand die niet Toaf is.', 'At last. Somebody who is not Toaf.'], ['Mijn cape en ik hebben de hele dag geoefend.', 'My cape and I have been practising all day.']],
       half: ['GENOEG! Nu ga ik SNELLER! Even mijn cape rechttrekken.', 'ENOUGH! Now I go FASTER! Let me fix my cape first.'],
       lose: [['Nee! Mijn cape! ...Donderdag weer?', 'No! My cape! ...Same time on Thursday?']],
       win: [['MWAHAHA! O. Gaat het? Wil je water?', 'MWAHAHA! Oh. Are you all right? Do you want some water?']],
     },
+    hulpje: {
+      name: ['Het hulpje', 'The helper'], hp: 11, xp: 2, pay: 2, image: '/assets/Home/inbreker.png', high: 118, looks: -1, attacks: ['ren', 'gooi'], extra: [[6, 'pik']],
+      hello: [['Ik loop stage!', 'I am an intern!']], lose: [['Ik ga dit aan mijn stagebegeleider vertellen!', 'I will tell my supervisor about this!']], win: [['Krijg ik nu een voldoende?', 'Do I pass now?']],
+    },
+    kip: {
+      name: ['Boze kip', 'Angry chicken'], hp: 12, xp: 2, pay: 2, look: { set: 'Kip' }, high: HIGH, looks: -1, attacks: ['ren', 'gooi'], throws: 'ei', extra: [[6, 'cape']],
+      hello: [['TOK.', 'BAWK.']], lose: [['tok...', 'bawk...']], win: [['TOK TOK TOK!', 'BAWK BAWK BAWK!']],
+    },
+    flimflam: {
+      name: ['MrFlimFlam', 'MrFlimFlam'], hp: 26, xp: 6, pay: 5, look: { set: 'Boer Harm', head: 'Template', hat: 'cowboy' }, high: HIGH, looks: -1, attacks: ['golf', 'ren', 'gooi'], color: '#e8622b', extra: [[5, 'boemerang']],
+      hello: [['Ik heb een KNOP voor jou.', 'I have a BUTTON for you.']], lose: [['Wie drukte er op verliezen?!', 'Who pressed the losing button?!']], win: [['En dat was nog niet eens de goede knop!', 'And that was not even the right button!']],
+    },
     eigen: {
       name: ['Vijand', 'Enemy'], hp: 10, high: 165, looks: -1, attacks: ['ren', 'golf'],
       hello: [['Een gevecht!', 'A fight!']], lose: [['Verslagen!', 'Beaten!']], win: [['Verloren!', 'You lost!']],
     },
+  };
+
+  // Who comes in the arena. After the last line it goes on with two of ANY, and every fifth wave Shadow Toaf
+  const WAVES = [['dief'], ['kip', 'kip'], ['dief', 'hulpje'], ['flimflam'], ['toaf'], ['kip', 'hulpje'], ['flimflam', 'kip'], ['dief', 'kip'], ['flimflam', 'hulpje'], ['toaf', 'hulpje']];
+  const ANY = ['dief', 'kip', 'hulpje', 'flimflam'];
+  const PRESENTS = {
+    hart: { icon: '❤️', name: ['+6 ❤ erbij, voor altijd', '+6 ❤ on top'] },
+    bliksem: { icon: '⚡', name: ['+4 ⚡ erbij', '+4 ⚡ on top'] },
+    kracht: { icon: '💪', name: ['Hardere klappen', 'Harder hits'] },
+    eten: { icon: '🎒', name: ['Een koek en limonade', 'A biscuit and lemonade'] },
+    kussen: { icon: '🛏️', name: ['Kussen: de eerste klap per golf telt niet', 'Pillow: the first hit of a wave does not count'], isOnce: true },
+    pleister: { icon: '🩹', name: ['Helemaal beter', 'All better'] },
   };
 
   let isOn = false;
@@ -187,13 +217,14 @@ window.Gevecht = (function () {
 `;
 
   function start({ kind, hero, partner = null, foe = null, place = 'straat', isFirst = false }) {
-    if (isOn || !FOES[kind]) return Promise.resolve('fled');
+    if (isOn || (!FOES[kind] && kind !== 'arena')) return Promise.resolve('fled');
     isOn = true;
     if (!document.getElementById('gevecht-style')) document.head.append(Object.assign(document.createElement('style'), { id: 'gevecht-style', textContent: STYLE }));
     const isOwn = kind === 'eigen';
-    const type = isOwn ? { ...FOES.eigen, hp: foe.hp, high: foe.high || FOES.eigen.high, attacks: foe.attacks } : FOES[kind];
+    const isArena = kind === 'arena';
+    const type = isOwn ? { ...FOES.eigen, hp: foe.hp, high: foe.high || FOES.eigen.high, attacks: foe.attacks } : FOES[isArena ? WAVES[0][0] : kind];
     if (isOwn) isQuiet = foe.isMuted;
-    const tune = isOwn && foe.hasMusic ? null : band(TUNES[kind] || TUNES.dief); // a game can have its own music
+    let tune = isOwn && foe.hasMusic ? null : band(TUNES[kind] || TUNES.dief); // a game can have its own music
     const kept = isOwn ? null : read(KEY, {});
     const saved = { xp: Number(kept?.xp) || 0, won: Number(kept?.won) || 0 };
     const levelOf = (xp) => XP.filter((much) => xp >= much).length;
@@ -283,16 +314,45 @@ window.Gevecht = (function () {
     fit();
     window.addEventListener('resize', fit);
     const picture = (src) => { const image = new Image(); image.src = src; return image; };
-    const image = type.image && !foe ? picture(type.image) : null;
     const home = (i) => (heroes.length > 1 ? [width * 0.3, width * 0.15][i] : width * 0.24);
     const person = ({ parts, avatar, name }, i) => ({ parts, avatar, name, i, hp: 18 + level * 2, most: 18 + level * 2, x: 0, up: 0, fall: 0, dir: 1, pose: null, flash: 0, high: HIGH, isHero: true, isDown: false });
     const heroes = [];
     heroes.push(person(hero, 0));
     if (partner) heroes.push(person(partner, 1));
-    const top = Math.round(type.hp * (1 + (level - 1) * 0.12) * (partner ? 1.4 : 1));
-    const him = { ...(foe || {}), hp: top, most: top, x: 0, up: 0, dir: -1, pose: null, flash: 0, high: foe?.parts ? HIGH : type.high, wide: 1, tall: 1, turn: 0, alpha: 1, isHim: true };
+    // Somebody of the fitting room: { parts, avatar } when the pictures are there
+    const people = {};
+    function dress(id) {
+      const { look } = FOES[id];
+      if (!look || people[id]) return;
+      people[id] = {};
+      const parts = Object.fromEntries(Object.keys(Avatar.PARTS).map((part) => [part, { item: part === 'head' && look.head ? look.head : look.set }]));
+      const avatar = Avatar.clean({ hat: look.hat, parts });
+      Avatar.layers(avatar).then((layers) => { people[id] = { parts: layers, avatar }; }).catch(() => {});
+    }
+    if (isArena) for (const id of ANY) dress(id);
+    let wave = 1; // in the arena
+    const rank = () => level + (isArena ? Math.floor((wave - 1) / 2) : 0);
+    const bite = () => (isOwn ? 1 : (1 + (level - 1) * 0.07) * (isArena ? 0.95 + wave * 0.05 : 1)); // how hard they hit
+    // One enemy. strong: so many times as strong. seat: 0 in front, 1 at the back
+    function make(id, strong = 1, seat = 0) {
+      const it = id === kind || !FOES[id] ? type : FOES[id];
+      const mine = id === kind && foe ? foe : people[id]?.parts ? people[id] : null;
+      const most = Math.round(it.hp * (1 + (level - 1) * 0.12) * (partner ? 1.4 : 1) * strong);
+      return {
+        ...(mine || {}), id, type: it, seat, hp: most, most, x: 0, up: 0, dir: -1, pose: null, flash: 0, high: mine?.parts ? HIGH : it.high, looks: it.looks, wide: 1, tall: 1, turn: 0, alpha: 1, isHim: true,
+        image: it.image && !mine ? picture(it.image) : null, name: id === 'dief' && mine ? ['De dief', 'The thief'] : it.name,
+        attacks: isOwn ? it.attacks : [...it.attacks, ...(it.extra || []).filter(([from]) => rank() >= from).map(([, what]) => what)],
+        last: null, isHalf: false, willCall: Boolean(it.calls) && !isOwn && rank() >= 3 && Math.random() < (rank() >= 6 ? 0.8 : 0.5),
+      };
+    }
+    let foes = [make(isArena ? WAVES[0][0] : kind, isArena ? 0.8 : 1)];
+    let him = foes[0];
+    const seatX = (one) => width * (foes.length > 1 ? [0.68, 0.9][one.seat] : 0.76);
+    let boost = 1; // presents of the arena
+    let hasPillow = false;
+    let isSoft = false; // the pillow is still there in this wave
     let energy = 8 + level;
-    const energyMost = energy;
+    let energyMost = energy;
     const bag = { koek: 2, limonade: 1 };
     let time = 0;
     let shaking = 0;
@@ -305,7 +365,7 @@ window.Gevecht = (function () {
       while (y > 40 && pops.some((one) => one.time < 0.7 && Math.abs(one.x - x) < 170 && Math.abs(one.y - y) < (one.size + size) / 2)) y -= 8;
       pops.push({ text, x, y, color, size, time: 0 });
     }
-    const place2 = () => { for (const one of heroes) one.x = home(one.i); him.x = width * 0.76; };
+    const place2 = () => { for (const one of heroes) one.x = home(one.i); for (const one of foes) one.x = seatX(one); };
     place2();
 
     const box = (x, y, w, h, fill, line = 4) => { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); if (line) { ctx.lineWidth = line; ctx.strokeStyle = '#1d1336'; ctx.strokeRect(x, y, w, h); } };
@@ -335,6 +395,43 @@ window.Gevecht = (function () {
       for (const [dx, dy] of [[-0.4, -0.3], [0.35, -0.4], [0.1, 0.35], [-0.35, 0.4], [0.5, 0.2]]) ctx.fillRect(dx * r - r * 0.12, dy * r - r * 0.12, r * 0.26, r * 0.26);
       ctx.restore();
     };
+    // A dark hall with people on the stands who jump
+    function arenaBack() {
+      ctx.fillStyle = '#241640';
+      ctx.fillRect(-20, -20, width + 40, floor + 20);
+      const colors = ['#8a4f6b', '#4f7a5c', '#4a6396', '#94804a', '#6f4a8a', '#94604a'];
+      for (let row = 0; row < 3; row += 1) {
+        const y = floor - 170 + row * 52;
+        for (let i = 0; i * 46 < width + 40; i += 1) {
+          const jump = Math.max(0, Math.sin(time * (3 + ((i * 7 + row) % 4)) + i * 2.1)) * (shaking > 0 ? 16 : 5);
+          ctx.fillStyle = colors[(i * 5 + row * 2) % colors.length];
+          ctx.beginPath();
+          ctx.arc(i * 46 + (row % 2) * 23, y - jump, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(i * 46 + (row % 2) * 23 - 16, y + 15 - jump, 32, 34);
+        }
+        ctx.fillStyle = ['#33205a', '#3c276a', '#462f7a'][row];
+        ctx.fillRect(-20, y + 32, width + 40, 24);
+      }
+      for (const x of [0.25, 0.75]) { // two lamps
+        const light = ctx.createLinearGradient(0, 0, 0, floor);
+        light.addColorStop(0, '#fff3b055');
+        light.addColorStop(1, '#fff3b000');
+        ctx.fillStyle = light;
+        ctx.beginPath();
+        ctx.moveTo(width * x - 20, -20);
+        ctx.lineTo(width * x + 20, -20);
+        ctx.lineTo(width * x + 170, floor);
+        ctx.lineTo(width * x - 170, floor);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#c1964e';
+      ctx.fillRect(-20, floor, width + 40, height);
+      ctx.fillStyle = '#1d1336';
+      ctx.fillRect(-20, floor - 3, width + 40, 6);
+      ctx.fillStyle = '#1d133622';
+      for (let i = 0; i < 40; i += 1) ctx.fillRect((i * 173) % width, floor + 14 + ((i * 67) % 200), 14, 4);
+    }
     function backdrop() {
       if (isOwn) { // the game itself, very vague
         const { view } = foe;
@@ -346,8 +443,16 @@ window.Gevecht = (function () {
         ctx.fillRect(-20, floor, width + 40, height);
         ctx.fillStyle = '#1d1336';
         ctx.fillRect(-20, floor - 3, width + 40, 6);
+        if (foe.arena) { // so big that it fills the screen, with its ground under their feet
+          const high = Math.max(((width + 40) * 9) / 16, ((floor + 20) * 3) / 2, (height - floor + 20) * 3);
+          const wide = (high * 16) / 9;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(foe.arena(time), (width - wide) / 2, floor - (high * 2) / 3, wide, high);
+          ctx.imageSmoothingEnabled = true;
+        }
         return;
       }
+      if (isArena || place === 'arena') return arenaBack();
       const isBarn = place === 'schuur';
       const deel = document.documentElement.dataset.deel;
       const colors = isBarn ? ['#4a201b', '#7c342c'] : { dag: ['#4aa3e8', '#c4e6fa'], ochtend: ['#7fb0e6', '#fbd9b4'], schemer: ['#45306f', '#f2935f'], nacht: ['#0c0820', '#40306c'] }[deel] || ['#1a1140', '#6b4a90'];
@@ -404,8 +509,9 @@ window.Gevecht = (function () {
       Avatar.paint(ctx, one.parts, one.pose || Avatar.move(one.avatar, 'idle', time / 2.6));
       ctx.restore();
     }
-    function drawHim() {
+    function drawHim(him) {
       if (him.parts) return drawPerson(him);
+      const { image } = him;
       const wide = image?.naturalWidth ? (image.naturalWidth / image.naturalHeight) * him.high : him.high;
       ctx.save();
       ctx.fillStyle = '#1d133655';
@@ -416,7 +522,7 @@ window.Gevecht = (function () {
       if (him.flash > 0 && Math.floor(him.flash * 20) % 2) ctx.globalAlpha = 0.35;
       ctx.globalAlpha *= him.alpha;
       const breath = Math.sin(time * 3.4) * 0.018;
-      ctx.scale(him.dir * type.looks * him.wide, him.tall + breath);
+      ctx.scale(him.dir * him.looks * him.wide, him.tall + breath);
       ctx.rotate((him.turn * Math.PI) / 180);
       if (isOwn) foe.draw(ctx, him.high, time);
       else if (image.complete && image.naturalWidth) ctx.drawImage(image, -wide / 2, -him.high, wide, him.high);
@@ -430,7 +536,7 @@ window.Gevecht = (function () {
       ctx.save();
       if (shaking > 0) ctx.translate(Math.sin(time * 90) * shaking * 14, Math.cos(time * 77) * shaking * 10);
       backdrop();
-      drawHim();
+      for (const one of [...foes].reverse()) drawHim(one);
       for (const one of [...heroes].reverse()) drawPerson(one);
       for (const extra of extras) extra();
       for (const one of pops) {
@@ -448,10 +554,14 @@ window.Gevecht = (function () {
         letters(`❤ ${one.hp}`, x, under + 30, 20, '#fff');
         if (!one.i) letters(isOwn ? `⚡ ${energy}` : `⚡ ${energy}   Lv ${level}`, x, under + 54, 17, '#ffe27a');
       });
-      const x = width * 0.76;
-      const wide = Math.min(190, width * 0.26);
-      bar(x - wide / 2, under, wide, him.hp / him.most, '#e0604a');
-      letters(isOwn ? `❤ ${him.hp}` : foe ? t2(['De dief', 'The thief']) : t2(type.name), x, under + 30, 20, '#fff');
+      for (const one of foes) {
+        if (one.hp <= 0 && foes.length > 1) continue;
+        const x = seatX(one);
+        const wide = Math.min(190, width * (foes.length > 1 ? 0.18 : 0.26));
+        bar(x - wide / 2, under, wide, one.hp / one.most, '#e0604a');
+        letters(isOwn ? `❤ ${one.hp}` : t2(one.name), x, under + 30, foes.length > 1 ? 17 : 20, '#fff');
+      }
+      if (isArena) letters(t2([`Golf ${wave}`, `Wave ${wave}`]), 16, 34, 26, '#ffe27a', 'left');
     }
 
     // ---------- for the acts ----------
@@ -489,7 +599,7 @@ window.Gevecht = (function () {
       pop(`-${much}`, him.x + 20, feet() - him.up - him.high - 10, '#ffe27a', 30 + Math.min(20, much * 2));
       SOUND.hit();
     }
-    const power = (much) => Math.max(1, Math.round(much * (1 + (level - 1) * 0.1)));
+    const power = (much) => Math.max(1, Math.round(much * (1 + (level - 1) * 0.1) * boost));
     // The ring that closes: press when it is as big as the other one
     function ring(x, y, part, isGood) {
       ctx.lineWidth = 6;
@@ -715,8 +825,14 @@ window.Gevecht = (function () {
     const isOver = (me, high) => me.up > high; // he jumps over it
     const isUnder = (me) => me.isDucked && !me.up;
     let isBitten = false; // he was hit in this turn
-    function hurt(me, much, words2 = null) {
+    function hurt(me, base, words2 = null) {
       isBitten = true;
+      if (isSoft) {
+        isSoft = false;
+        pop(['*POF* Kussen!', '*POOF* Pillow!'], me.x, feet() - HIGH - 50, '#7fd36a', 30);
+        return;
+      }
+      const much = Math.round(base * bite());
       me.hp = Math.max(0, me.hp - much);
       me.flash = 0.6;
       shaking = 0.5;
@@ -775,7 +891,7 @@ window.Gevecht = (function () {
       },
       // Low or high, you see it on his arms
       * gooi(me) {
-        const things = [
+        const things = him.type.throws === 'ei' ? [['een ei', '#fff3d6', (x, y) => { ctx.beginPath(); ctx.ellipse(x, y - 4, 14, 19, time * 7, 0, Math.PI * 2); ctx.fillStyle = '#fff3d6'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#1d1336'; ctx.stroke(); }]] : [
           ['een blik verf', '#e0532b', (x, y) => { box(x - 15, y - 18, 30, 34, '#e0532b'); box(x - 10, y - 8, 20, 12, '#fff', 0); }],
           ['een koek', '#d9a05b', (x, y) => biscuit(x, y - 4, 19, time * 9)],
           ['een sok', '#8fd6b4', (x, y) => { box(x - 9, y - 20, 18, 26, '#8fd6b4'); box(x - 22, y - 2, 31, 14, '#8fd6b4'); }],
@@ -830,19 +946,20 @@ window.Gevecht = (function () {
           ctx.quadraticCurveTo(x + 34, y - 30, x - 26, y - 26);
           ctx.quadraticCurveTo(x - 4, y - 8, x - 22, y + 24);
           ctx.closePath();
-          ctx.fillStyle = isOwn ? foe.color : '#3a1d6b';
+          ctx.fillStyle = isOwn ? foe.color : him.type.color || '#3a1d6b';
           ctx.fill();
           ctx.lineWidth = 4;
-          ctx.strokeStyle = isOwn ? '#fff' : '#b98cff';
+          ctx.strokeStyle = isOwn ? '#fff' : him.type.color ? '#ffe27a' : '#b98cff';
           ctx.stroke();
         };
         for (const i of waves) {
-          yield* arc(him, him.x, 0, 90, 0.42);
+          const jump = arc(him, him.x, 0, 90, 0.42);
+          for (let isUp = !jump.next().done; isUp;) { const dt = yield; isUp = !jump.next(dt).done; run(dt); } // the waves that are there go on meanwhile
           shaking = 0.3;
           tone(110, 50, 0.25, 0.1, 'sawtooth');
           list.push(shoot(me, { isHigh: false, speed: (470 + (i % 2) * 90) * fast(), much: 4, show: wave }));
           list.at(-1).next();
-          const wait = pick([0.35, 0.55, 0.8]);
+          const wait = pick([0.5, 0.7, 0.95]); // less, and you cannot land in between
           for (let past = 0; past < wait;) { const dt = yield; past += dt; run(dt); }
         }
         function run(dt) { for (const one of [...list]) if (one.next(dt).done) list.splice(list.indexOf(one), 1); }
@@ -897,6 +1014,74 @@ window.Gevecht = (function () {
         Object.assign(him, { x: from, alpha: 1 });
         yield* during(0.3, (t) => { him.tall = mix(0.04, 1, t); him.wide = mix(1.4, 1, t); });
       },
+      // Once past you, and then back again at the other height
+      * boemerang(me) {
+        const show = (x, y) => {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(time * 16);
+          ctx.beginPath();
+          ctx.moveTo(-22, -16);
+          ctx.quadraticCurveTo(24, -22, 18, 24);
+          ctx.lineTo(6, 22);
+          ctx.quadraticCurveTo(8, -6, -22, -4);
+          ctx.closePath();
+          ctx.fillStyle = '#f4c95d';
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#1d1336';
+          ctx.stroke();
+          ctx.restore();
+        };
+        const isHigh = Math.random() < 0.5;
+        tell((isHigh ? TOP : LOW).hint);
+        yield* during(0.7 / fast(), () => { him.turn = isHigh ? 8 : -12; });
+        him.turn = 0;
+        yield* shoot(me, { isHigh, speed: 540 * fast(), much: 4, show });
+        if (me.hp <= 0) return;
+        const isHighBack = !isHigh;
+        tell(isHighBack ? ['Hij komt TERUG! Hoog! Buk!', 'It comes BACK! High! Duck!'] : ['Hij komt TERUG! Laag! Spring!', 'It comes BACK! Low! Jump!']);
+        const thing = { x: -30, y: feet() - (isHighBack ? HIGH * 0.88 : 22) };
+        const paint = () => show(thing.x, thing.y);
+        yield* during(0.7 / fast());
+        extras.add(paint);
+        let isDone = false;
+        while (thing.x < him.x - 20) {
+          thing.x += 480 * fast() * (yield);
+          if (!isDone && Math.abs(thing.x - me.x) < 30 && (isHighBack ? !isUnder(me) : !isOver(me, 34))) { isDone = true; hurt(me, 4, ['Van achteren!', 'From behind!']); }
+          if (!isDone && thing.x > me.x + 40) { isDone = true; missed(me); }
+        }
+        extras.delete(paint);
+      },
+      // Three shadows of himself, one by one: over the ground or through the air
+      * kloon(me) {
+        tell(['Hij is met z\'n DRIEËN?! Kijk goed: laag of hoog?', 'There are THREE of him?! Look closely: low or high?']);
+        const { image } = him;
+        yield* during(0.8, (t) => { him.alpha = 1 - t * 0.6; him.wide = 1 + Math.sin(t * 40) * 0.1; });
+        him.wide = 1;
+        const list = [];
+        const run = (dt) => { for (const one of [...list]) if (one.next(dt).done) list.splice(list.indexOf(one), 1); };
+        for (let n = 0; n < (him.hp < him.most / 2 ? 4 : 3); n += 1) {
+          const isHigh = Math.random() < 0.5;
+          const show = (x, y) => {
+            ctx.save();
+            ctx.globalAlpha = 0.85;
+            ctx.translate(x, isHigh ? y : feet());
+            if (isHigh) ctx.rotate(-1.1); else ctx.scale(1.15, 0.42);
+            const wide = image?.naturalWidth ? (image.naturalWidth / image.naturalHeight) * 130 : 90;
+            if (image?.naturalWidth) ctx.drawImage(image, -wide / 2, isHigh ? -65 : -130, wide, 130);
+            else { ctx.fillStyle = '#1b0b33'; ctx.fillRect(-45, isHigh ? -30 : -100, 90, isHigh ? 60 : 100); }
+            ctx.restore();
+          };
+          tell((isHigh ? TOP : LOW).hint);
+          list.push(shoot(me, { isHigh, speed: 440 * fast(), much: 4, show }));
+          list.at(-1).next();
+          for (let past = 0; past < 0.95;) { const dt = yield; past += dt; run(dt); }
+        }
+        while (list.length) run(yield);
+        yield* during(0.3, (t) => { him.alpha = 0.4 + t * 0.6; });
+        him.alpha = 1;
+      },
       // Over the ground with his cape wide, at the height of your head
       * cape(me) {
         tell(TOP.hint);
@@ -928,8 +1113,118 @@ window.Gevecht = (function () {
     // ---------- the fight ----------
     const alive = () => heroes.filter((one) => one.hp > 0);
     function lieDown(one) { one.isDown = true; one.turn = -88; one.up = 6; }
+    function* slide(seconds = 0.5) { // everybody to his place
+      const from = foes.map((one) => one.x);
+      yield* during(seconds, (t) => { foes.forEach((one, i) => { one.x = mix(from[i], seatX(one), t); one.up = Math.abs(Math.sin(time * 11)) * 8; }); });
+      for (const one of foes) one.up = 0;
+    }
+    // Who is beaten falls over and is gone. The last one stays, for the end. True: nobody left
+    function* bury() {
+      for (const one of [...foes]) {
+        if (one.hp > 0 || foes.length < 2) continue;
+        him = one;
+        tell(pick(one.type.lose));
+        yield* during(0.9, (t) => { one.turn = 84 * Math.min(1, t * 1.6) * (one.parts ? -1 : 1); one.up = Math.sin(Math.min(1, t * 1.6) * Math.PI) * 60; one.alpha = Math.min(1, (1 - t) * 3); });
+        foes.splice(foes.indexOf(one), 1);
+        gained += one.type.xp;
+        yield* slide(0.4);
+      }
+      if (!foes.includes(him)) him = foes[0];
+      return foes.every((one) => one.hp <= 0);
+    }
+    let gained = 0; // points of the ones who fell before the last one
+    // You, and then they, until it is over
+    function* rounds() {
+      while (true) {
+        for (const me of heroes) {
+          if (me.hp <= 0) continue;
+          let isTurn = true;
+          while (isTurn) {
+            tell(heroes.length > 1 ? [`${me.name}: wat doe je?`, `${me.name}: what will you do?`] : ['Wat doe je?', 'What will you do?']);
+            const list = Object.entries(MOVES).filter(([id]) => !(id === 'weg' && isOwn && foe.flee === 'no')).map(([id, { icon, name, cost }]) => ({ id, icon, name: id === 'weg' && isArena ? ['Stoppen', 'Stop'] : name, small: cost ? `⚡ ${cost}` : id === 'weg' && isOwn && foe.flee === 'hurt' ? '−1 ❤' : '', isOff: cost > energy || (id === 'eten' && !bag.koek && !bag.limonade) }));
+            const id = yield* ask(list);
+            if (id === 'weg') {
+              tell(['Dag! Ik moet ineens ergens heen!', 'Bye! I suddenly have to be somewhere!']);
+              yield* walkTo(me, -120, 0.8);
+              return 'fled';
+            }
+            if (id !== 'eten' && foes.length > 1) {
+              tell(['Wie?', 'Who?']);
+              const chosen = marked;
+              marked = 0;
+              const show = () => { const one = foes[marked]; if (one) letters('▼', one.x, feet() - one.high - 24 + Math.sin(time * 7) * 5, 30, '#ffe27a'); };
+              extras.add(show);
+              const who = yield* ask([...foes.map((one, i) => ({ id: i, icon: i ? '2️⃣' : '1️⃣', name: one.name, small: `❤ ${one.hp}` })), { id: null, icon: '↩️', name: ['Terug', 'Back'] }]);
+              extras.delete(show);
+              marked = chosen;
+              if (who === null) continue;
+              him = foes[who];
+            }
+            const turn = MOVES[id].go(me);
+            isTurn = (yield* turn) === false;
+          }
+          tell();
+          if (yield* bury()) return 'won';
+          yield* during(0.35);
+        }
+        const boss = foes.find((one) => one.willCall && one.hp <= one.most / 2);
+        if (boss && foes.length < 2) { // help!
+          boss.willCall = false;
+          him = boss;
+          tell(['HULPJE! KOM! Ik betaal je in koekjes!', 'HELPER! COME! I pay in biscuits!']);
+          yield* during(1.5, () => { boss.turn = Math.sin(time * 18) * 4; });
+          boss.turn = 0;
+          const other = make(boss.type.calls, isArena ? boss.most / (boss.type.hp * (1 + (level - 1) * 0.12)) : 1, 1);
+          other.x = width + 120;
+          foes.push(other);
+          yield* slide(0.7);
+          tell(pick(other.type.hello));
+          yield* during(1.3);
+        }
+        for (const one of [...foes]) {
+          if (one.hp <= 0) continue;
+          him = one;
+          if (one.type.half && !one.isHalf && one.hp <= one.most / 2) {
+            one.isHalf = true;
+            tune?.faster();
+            tell(one.type.half);
+            yield* during(2.4, () => { one.turn = Math.sin(time * 18) * 4; });
+            one.turn = 0;
+          }
+          const me = pick(alive());
+          const what = pick(one.attacks.filter((other) => other !== one.last || one.attacks.length === 1));
+          one.last = what;
+          isDodging = me;
+          isBitten = false;
+          offer(['Springen', 'Jump'], true);
+          const arrow = () => letters('▼', me.x, feet() - me.up - HIGH - 22 + Math.sin(time * 7) * 5, 26, '#ffe27a');
+          if (heroes.length > 1) extras.add(arrow);
+          yield* during(0.45);
+          yield* ATTACKS[what](me);
+          while (me.up > 0) yield;
+          extras.delete(arrow);
+          isDodging = null;
+          me.pose = null;
+          me.isDucked = false;
+          if (!isBitten) energy = Math.min(energyMost, energy + 1);
+          offer(null);
+          for (const hero of heroes) if (hero.hp <= 0 && !hero.isDown) lieDown(hero);
+          tell();
+          if (!alive().length) return 'lost';
+          yield* during(0.4);
+        }
+        if (yield* bury()) return 'won';
+      }
+    }
+    // A new move that you did not see yet: he is proud of it
+    function greeting() {
+      const many = foes[0].attacks.length - type.attacks.length;
+      if (kind !== 'toaf' || many <= read('toaf-zetten', 0)) return pick(type.hello);
+      write('toaf-zetten', many);
+      return ['Ik heb GEOEFEND. Ik ken een nieuwe zet. Kijk maar uit.', 'I have been PRACTISING. I know a new move. You had better watch out.'];
+    }
     function* fight() {
-      tell(pick(type.hello));
+      tell(greeting());
       yield* during(0.4);
       if (isFirst) {
         yield* during(0.6);
@@ -937,65 +1232,78 @@ window.Gevecht = (function () {
         pop(['Van boven! Dat telt ook!', 'From above! That counts too!'], him.x, feet() - him.high - 80, '#7fd36a', 26);
       }
       yield* during(1.7);
-      let isHalf = false;
-      let last = null;
+      return yield* rounds();
+    }
+    // ---------- the arena ----------
+    let xp = saved.xp;
+    let pay = 0;
+    let reached = 0; // waves that he won
+    function* arena() {
       while (true) {
-        for (const me of heroes) {
-          if (me.hp <= 0) continue;
-          let isTurn = true;
-          while (isTurn) {
-            tell(heroes.length > 1 ? [`${me.name}: wat doe je?`, `${me.name}: what will you do?`] : ['Wat doe je?', 'What will you do?']);
-            const list = Object.entries(MOVES).map(([id, { icon, name, cost }]) => ({ id, icon, name, small: cost ? `⚡ ${cost}` : '', isOff: cost > energy || (id === 'eten' && !bag.koek && !bag.limonade) }));
-            const id = yield* ask(list);
-            if (id === 'weg') {
-              tell(['Dag! Ik moet ineens ergens heen!', 'Bye! I suddenly have to be somewhere!']);
-              yield* walkTo(me, -120, 0.8);
-              return 'fled';
-            }
-            const turn = MOVES[id].go(me);
-            isTurn = (yield* turn) === false;
-          }
-          tell();
-          if (him.hp <= 0) return 'won';
-          yield* during(0.35);
-        }
-        if (type.half && !isHalf && him.hp <= him.most / 2) {
-          isHalf = true;
-          tune?.faster();
-          tell(type.half);
-          yield* during(2.4, () => { him.turn = Math.sin(time * 18) * 4; });
-          him.turn = 0;
-        }
-        const me = pick(alive());
-        const what = pick(type.attacks.filter((one) => one !== last || type.attacks.length === 1));
-        last = what;
-        isDodging = me;
-        isBitten = false;
-        offer(['Springen', 'Jump'], true);
-        const arrow = () => letters('▼', me.x, feet() - me.up - HIGH - 22 + Math.sin(time * 7) * 5, 26, '#ffe27a');
-        if (heroes.length > 1) extras.add(arrow);
-        yield* during(0.45);
-        yield* ATTACKS[what](me);
-        while (me.up > 0) yield;
-        extras.delete(arrow);
-        isDodging = null;
-        me.pose = null;
-        me.isDucked = false;
-        if (!isBitten) energy = Math.min(energyMost, energy + 1);
-        offer(null);
-        for (const one of heroes) if (one.hp <= 0 && !one.isDown) lieDown(one);
-        tell();
-        if (him.hp <= 0) return 'won';
-        if (!alive().length) return 'lost';
-        yield* during(0.4);
+        const ids = WAVES[wave - 1] || (wave % 5 ? [pick(ANY), pick(ANY)] : ['toaf', pick(ANY)]);
+        const isBoss = ids[0] === 'toaf';
+        foes = ids.map((id, i) => make(id, 0.72 + wave * 0.08, i));
+        if (foes.length > 1 && ids[0] === ids[1]) foes.forEach((one, i) => { one.name = one.name.map((text) => `${text} ${i + 1}`); });
+        him = foes[0];
+        for (const one of foes) one.x = width + 140 + one.seat * 120;
+        isSoft = hasPillow;
+        gained = 0;
+        tune?.stop();
+        tune = band(TUNES[isBoss ? 'toaf' : 'dief']);
+        tell(isBoss ? [`Golf ${wave}: DE BAAS!`, `Wave ${wave}: THE BOSS!`] : [`Golf ${wave}!`, `Wave ${wave}!`]);
+        yield* slide(0.8);
+        yield* during(0.7);
+        tell(pick(him.type.hello));
+        yield* during(1.5);
+        const end = yield* rounds();
+        if (end !== 'won') return end;
+        tune?.stop();
+        tell(pick(him.type.lose));
+        yield* during(0.7, (t) => { him.turn = 84 * t * (him.parts ? -1 : 1); him.up = Math.sin(t * Math.PI) * 60; });
+        SOUND.win();
+        reached = wave;
+        pay += isBoss ? 6 : 2;
+        xp += gained + him.type.xp;
+        write(KEY, { xp, won: ++saved.won });
+        const best = Number(read('arena', {})?.best) || 0;
+        if (reached > best) write('arena', { best: reached });
+        if (reached >= 5) unlock('arena');
+        if (reached >= 10) unlock('arena10');
+        yield* during(1.2, () => { for (const one of alive()) { one.pose = { rightArm: 150 + Math.sin(time * 12) * 16, leftArm: -150 - Math.sin(time * 12) * 16 }; one.up = Math.abs(Math.sin(time * 8)) * 16; } });
+        for (const one of alive()) { one.up = 0; one.pose = null; one.hp = Math.min(one.most, one.hp + Math.round(one.most * 0.3)); }
+        energy = Math.min(energyMost, energy + 3);
+        tell([`Golf ${wave} gehaald! Kies een cadeautje.`, `Wave ${wave} done! Choose a present.`]);
+        const can = Object.keys(PRESENTS).filter((id) => !(PRESENTS[id].isOnce && hasPillow) && (id !== 'pleister' || heroes[0].hp < heroes[0].most * 0.7));
+        while (can.length > 3) can.splice(Math.floor(Math.random() * can.length), 1);
+        marked = 0;
+        const got = yield* ask(can.map((id) => ({ id, icon: PRESENTS[id].icon, name: PRESENTS[id].name })));
+        if (got === 'hart') for (const one of heroes) { one.most += 6; one.hp += 6; }
+        if (got === 'bliksem') { energyMost += 4; energy += 4; }
+        if (got === 'kracht') boost += 0.2;
+        if (got === 'eten') { bag.koek += 1; bag.limonade += 1; }
+        if (got === 'kussen') hasPillow = true;
+        if (got === 'pleister') for (const one of heroes) one.hp = one.most;
+        SOUND.good();
+        marked = 0;
+        wave += 1;
       }
     }
     let isDecided = false;
     function* flow() {
-      const end = yield* fight();
+      const end = yield* (isArena ? arena() : fight());
       isDecided = true;
       tune?.stop();
       offer(null);
+      if (isArena) {
+        SOUND.lose();
+        const best = Number(read('arena', {})?.best) || 0;
+        const now = levelOf(xp);
+        const more = now > level ? [` Je bent nu level ${now}!`, ` You are level ${now} now!`] : ['', ''];
+        tell(reached ? [`Je haalde golf ${reached}. Je record is ${best}.${more[0]}`, `You beat wave ${reached}. Your record is ${best}.${more[1]}`] : ['Nog geen golf gehaald. Zelfs de zee begon klein.', 'No wave beaten yet. Even the sea started small.']);
+        yield* during(0.6);
+        yield* ask([{ id: 'ok', icon: '👏', name: ['Klaar', 'Done'] }]);
+        return end;
+      }
       if (end === 'fled') return end;
       if (end === 'won') {
         tell(pick(type.lose));
@@ -1003,7 +1311,7 @@ window.Gevecht = (function () {
         him.up = 0;
         SOUND.win();
         if (isOwn) { yield* during(1.1); return end; }
-        const xp = saved.xp + type.xp;
+        xp = saved.xp + gained + him.type.xp;
         write(KEY, { xp, won: saved.won + 1 });
         yield* during(1.8, () => { for (const one of alive()) { one.pose = { rightArm: 150 + Math.sin(time * 12) * 16, leftArm: -150 - Math.sin(time * 12) * 16 }; one.up = Math.abs(Math.sin(time * 8)) * 16; } });
         for (const one of heroes) one.up = one.isDown ? one.up : 0;
@@ -1033,6 +1341,7 @@ window.Gevecht = (function () {
         el.remove();
         isOn = false;
         if (isOwn) isQuiet = read('gevecht-stil', false) === true;
+        else if (isArena) { if (pay) window.Miebux?.earn('straat', pay, document.querySelector('.player-panel') || undefined); }
         else if (end === 'won') {
           unlock(kind === 'toaf' ? 'schaduwbaas' : 'vechtersbaas');
           window.Miebux?.earn('straat', type.pay, document.querySelector('.player-panel') || undefined);
@@ -1047,8 +1356,7 @@ window.Gevecht = (function () {
         time += dt;
         if (!isDecided) tune?.play();
         shaking = Math.max(0, shaking - dt * 1.6);
-        him.flash = Math.max(0, him.flash - dt);
-        for (const one of heroes) one.flash = Math.max(0, one.flash - dt);
+        for (const one of [...foes, ...heroes]) one.flash = Math.max(0, one.flash - dt);
         for (const one of [...pops]) { one.time += dt; if (one.time > 1.1) pops.splice(pops.indexOf(one), 1); }
         dodge(dt);
         const { done: isDone, value } = run.next(dt);
@@ -1058,9 +1366,9 @@ window.Gevecht = (function () {
       }
       requestAnimationFrame(frame);
       // For a test: what goes on now
-      window.Gevecht.now = { heroes, him, bag, pressed, held, push, tune, get energy() { return energy; }, get isMenu() { return Boolean(choose); } };
+      window.Gevecht.now = { heroes, bag, pressed, held, push, get him() { return him; }, get foes() { return foes; }, get wave() { return wave; }, get tune() { return tune; }, get energy() { return energy; }, get isMenu() { return Boolean(choose); } };
     });
   }
 
-  return { start, FOES, get isOn() { return isOn; } };
+  return { start, FOES, get level() { const xp = Number(read(KEY, {})?.xp) || 0; return XP.filter((much) => xp >= much).length; }, get isOn() { return isOn; } };
 })();

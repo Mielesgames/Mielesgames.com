@@ -91,14 +91,20 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Scheet | vogeltje, groen wolkje | `scheet.js, straat.css` | Homepage |
 | [ ] | Slaap | deken | `slaap.js` | Homepage, 's nachts |
 | [ ] | Politiebureau en cel | balie, bak, donuts, krukje, celdeur, bed, poster van een strand, gat, lepel, emmer, streepjes op de muur | `vingers.js` | Als speler, na het pikken |
+| [ ] | In de krijttekening | krijtdeur, poppetje, huis, boom, zon, bordenwisser, krijtje | `krijt.js` | Als speler door de getekende deur van Bart |
+| [ ] | Op het dak | ladder, toren met de slapende baas, verrekijker, antenne, kist, duif op nest | `krijt.js` | Als speler over de krijtladder van Bart |
 | [ ] | Achter deur 100 | kledingkast, plant, speelkist, doos, bordje "nog een keer", streepjes op de muur | `honderd.js` | Als speler, na deur 99 drie keer aankloppen |
+| [ ] | Arcade van binnen, als je rondloopt | deur naar buiten, bord met lampjes, kleine arcadekast | `speelhalspeler.js, speelhal.css` | Als speler door de deur van de arcade |
 | [ ] | Kat van Pejoe | kat in vier kleuren, telefoon, foto | `pejoe.js` | Homepage |
 | [ ] | Vlogger | camera, microfoon aan een hengel, mobiel | `vlogger.js` | Homepage |
 | [ ] | Op wielen | fiets, skeeler, skateboard, eenwieler, skippybal, winkelwagen | `wielen.js` | Homepage |
 | [ ] | Bakkerij, garage en schuur van binnen | deur, oven, toonbank, kruimels, schap, banden, radio, gereedschap, hooi, nest, knop, hooivork, ladder, naald in de hooiberg | `binnen.js` | Als speler naar binnen |
 | [ ] | Aan de muur in de bakkerij, garage en schuur | raam, gordijn, slinger, planken met potten, krijtbord, klok, lijst met koekje, hanglamp, kachelpijp, tl-lamp, roldeur, neonbord, blikken, affiche, buis, bakstenen, lantaarn, spinnenweb, hooizolder, hoefijzer, touw | `inrichting.js` en `straat.css` | Als speler naar binnen |
+| [ ] | De Arena | gat achter een poster, gong, uitdaagbord, scorebord, tribune met publiek, boemerang, ei, zaal als achtergrond | `arena.js`, `gevecht.js` | Garage, de poster naast de auto. Of `mieles.arena()` |
 | [ ] | Gevecht om de beurt | stokbrood, koekje, blik verf, sok, golf van schaduw, schaduw op de grond, straat en schuur als achtergrond | `gevecht.js` | Als speler: E bij de inbreker |
 | [ ] | Wc-hokje van binnen, en de rij | wc, deur met hartje, lamp, papier, tijdschriftje aan de muur, voeten onder de deur, tent, vlaggetjes | `hokje.js` | Als speler in het wc-hokje |
+| [ ] | Wat er echt gebeurd is in de wc-rij | dienblad met broodjes, taart, ambtsketen, muzieknoten, hart, vraagteken, kampvuur, briefje, klok, brievenbus, kaas, krant, tuintje, hark, bouwhek, bordjes, baard; en de buit in het hokje: hooivork, poster, taart, radio, band, hamer, ei, koekje, donut | `hokje-echt.js` | Als je uit het wc-hokje komt |
+| [ ] | Stankwolk en bord "Onbewoonbaar verklaard" | groene slierten met vliegjes | `hokje.js` | Wc-hokje, soms |
 | [ ] | Aan boord van het schip | loopplank, stuurwiel, mast met zeil, kanon, kapitein in een ton, vliegende vis, en de vier eilanden in de verte | `zee.js` | Als speler op het schip |
 | [ ] | Kokoseiland | palmboom, krab, fles met brief, zandkasteel | `zee.js` | Als speler op zee |
 | [ ] | Glijeiland | pinguïn, iglo, sneeuwpop, schep | `zee.js` | Als speler op zee |

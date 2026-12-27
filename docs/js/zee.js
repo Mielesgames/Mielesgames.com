@@ -3,6 +3,10 @@
 //
 // There is a treasure. The letter on the palm island says where, the spade is on the ice island, and the mushroom island is
 // in the fog until you have the letter. What you have is kept in this browser (key 'zee').
+//
+// Who switched off the lighthouse and comes home in the dark never ends up in the right place: ENDS. Sometimes he is back at the
+// island that he came from, and otherwise the ship lies somewhere on land, until the light is on again or somebody sails it home.
+// In the console: mieles.schip('dak') puts it there, and the next time in the dark it ends there too.
 (function () {
   if (!window.Binnen) return;
   const { both, unlock, read, write } = window.Eggs;
@@ -30,6 +34,114 @@
     do i = (i + 1) % ORDER.length; while (ORDER[i] === 'paddo' && !has('brief'));
     return ORDER[i];
   }
+
+  // ---------- the lighthouse is off ----------
+  // on: what it lies on. side and beside: which land, and how far from the middle of that thing (in pixels of the PNG). sunk: how far
+  // it sank in. isBack: behind what stands there. room: where the plank ends. out: the door where he comes back on the street
+  const ENDS = {
+    dak: {
+      on: 'bakery', side: 'right', sunk: 9, tilt: -7, room: 'dak',
+      lines: [['Er was water. Ik weet het zeker. Er was WATER.', 'There was water. I am sure of it. There was WATER.'], ['Hoe parkeer je een schip op een dak? Zo dus.', 'How do you park a ship on a roof? Like this.']],
+    },
+    barn: {
+      on: 'barn', side: 'left', beside: 40, sunk: 999, tilt: 9, isBack: true, room: 'barn', out: 'barn',
+      lines: [['Er zit een schip in de schuur. De kippen doen alsof het normaal is.', 'There is a ship in the barn. The chickens act as if this is normal.'], ['Sorry, Harm. Je wilde toch een raam?', 'Sorry, Harm. You did want a window, right?']],
+    },
+    wc: {
+      on: 'wc', side: 'left', beside: 26, sunk: 6, tilt: 12, out: 'wc',
+      lines: [['Ik stapte van een schip en kwam uit een WC.', 'I stepped off a ship and came out of a TOILET.'], ['Dit is niet de haven. Het ruikt er wel een beetje naar.', 'This is not the harbour. It does smell a bit like it.']],
+    },
+    wei: {
+      on: 'tractor', side: 'left', beside: 34, sunk: 999, tilt: -10, isBack: true,
+      lines: [['Gras. Een hek. Een trekker. Dit is geen haven.', 'Grass. A fence. A tractor. This is not a harbour.'], ['We zijn gewoon doorgevaren. Over het LAND.', 'We just kept sailing. Over LAND.']],
+    },
+  };
+  const GAWK = [['Is dat een SCHIP?', 'Is that a SHIP?'], ['Dat mag daar niet liggen, hoor.', 'You cannot leave that there, you know.'], ['Heb jij je rijbewijs bij de kruimels gekocht?', 'Did you buy your licence with the crumbs?'], ['Iemand heeft de vuurtoren uitgezet. Ik noem geen namen.', 'Somebody switched off the lighthouse. I am not naming names.'], ['Is het vloed? Heb ik iets gemist?', 'Is it high tide? Did I miss something?']];
+  let wreck = null; // a name in ENDS: that is where the ship lies now
+  let asked = null; // the end that somebody asked for in the console
+  let lastEnd = null;
+  let wasLost = false; // back at the same island, never twice in a row
+  let out = 'ship'; // the door where he comes out
+  let isStunned = false; // people have not seen it yet
+  const isLightOff = () => ['avond', 'nacht'].includes(window.Dagdeel?.part()) && !document.querySelector('.thing-lighthouse.is-on');
+  const isBlind = () => trip.to === 'haven' && trip.isBlind;
+  const ship = () => document.querySelector('.thing[data-art="ship"]');
+  let berth = null; // its own place
+  // Puts the ship somewhere. null: in the water, where it belongs
+  function moor(kind) {
+    const el = ship();
+    if (!el) return;
+    berth ??= { land: el.parentNode, before: el.nextSibling, at: el.style.getPropertyValue('--at'), up: el.style.getPropertyValue('--up') };
+    wreck = kind;
+    el.classList.toggle('is-gestrand', Boolean(kind));
+    el.querySelector('.ship-bon')?.remove();
+    if (!kind) {
+      berth.land.insertBefore(el, berth.before);
+      el.style.setProperty('--at', berth.at);
+      el.style.setProperty('--up', berth.up);
+      return;
+    }
+    const end = ENDS[kind];
+    const under = document.querySelector(`.thing[data-art="${end.on}"]`);
+    const land = document.querySelector(`.land-${end.side}`);
+    const pixel = innerWidth > 700 ? 4 : 3;
+    land.insertBefore(el, end.isBack ? land.firstChild : null);
+    const at = Number(under.style.getPropertyValue('--at')) + (under.offsetWidth - el.offsetWidth) / 2 / pixel + (end.beside || 0);
+    el.style.setProperty('--at', at.toFixed(1));
+    el.style.setProperty('--up', Math.max(-3, Math.round(under.offsetHeight / pixel - end.sunk)));
+    el.style.setProperty('--scheef', `${end.tilt}deg`);
+    el.querySelector('button').insertAdjacentHTML('beforeend', `<span class="ship-bon" aria-hidden="true">${both(['Fout geparkeerd', 'Badly parked'])}</span>`);
+  }
+  // Home in the dark: where are we?
+  function strand(api) {
+    const kinds = Object.keys(ENDS).filter((kind) => kind !== lastEnd);
+    const isLost = !asked && !wasLost && Math.random() < 0.35;
+    wasLost = isLost;
+    Object.assign(trip, { at: isLost ? trip.at : 'haven', to: null, time: 0, isBlind: false });
+    if (isLost) {
+      head(api);
+      const [nl, en] = PLACES[trip.at].name;
+      return api.say(api.me, [`LAND! Eindelijk thuis! ...Wacht. Dit is ${nl}. Daar kwamen we vandaan.`, `LAND! Home at last! ...Wait. This is ${en}. That is where we came from.`], 4.5);
+    }
+    lastEnd = asked || kinds[Math.floor(Math.random() * kinds.length)];
+    asked = null;
+    moor(lastEnd);
+    out = ENDS[lastEnd].out || 'ship';
+    trip.isFresh = isStunned = true; // the plank ends somewhere special, once
+    head(api);
+    api.el.classList.add('is-krak');
+    setTimeout(() => api.el.classList.remove('is-krak'), 700);
+    unlock('vuurtoren');
+    api.say(api.me, ['KRRRAAAK! ...Dat klonk niet als een haven.', 'CRRRAAACK! ...That did not sound like a harbour.'], 3.4);
+    api.lines.push(['Het is zo stil. Waar is het water?', 'It is so quiet. Where is the water?']);
+  }
+  const MUTTER = [
+    [0.12, ['Waar is de vuurtoren? ...O ja. Die is uit.', 'Where is the lighthouse? ...Oh right. It is off.']],
+    [0.42, ['Zzz... gewoon rechtdoor... of was het links...', 'Zzz... just straight on... or was it left...'], 'kapitein'],
+    [0.7, ['Ik zie iets! Nee. Dat was mijn eigen hand.', 'I see something! No. That was my own hand.']],
+  ];
+  addEventListener('vuurtoren', ({ detail }) => {
+    if (!detail || !wreck) return;
+    setTimeout(() => {
+      if (!wreck) return;
+      moor(null);
+      window.Wereld?.words(ship(), ['O, DAAR is de zee!', 'Oh, THERE is the sea!']);
+    }, 1200);
+  });
+  // For js/speler.js: he walks off the ship. The door where he comes out, and what people say, once
+  window.Zee = {
+    get out() { return out; },
+    gawk() { const lines = isStunned && wreck ? GAWK : null; isStunned = false; return lines; },
+  };
+  addEventListener('DOMContentLoaded', () => {
+    if (window.mieles) window.mieles.schip = (kind) => {
+      unlock('console');
+      if (kind && !ENDS[kind]) return Object.keys(ENDS).join(', ');
+      asked = kind || null;
+      moor(asked);
+      return kind ? '⛵🏠' : '⛵🌊';
+    };
+  });
 
   // ---------- drawings ----------
   const svg = (box, inside) => `<svg viewBox="0 0 ${box}" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${inside}</g></svg>`;
@@ -74,9 +186,21 @@
     const where = trip.to || trip.at;
     api.el.dataset.lucht = where;
     api.el.classList.toggle('is-varend', Boolean(trip.to));
-    api.el.querySelector('.zee-ver').innerHTML = FAR[where];
+    const isDry = !trip.to && trip.at === 'haven' && Boolean(wreck);
+    api.el.classList.toggle('is-blind', Boolean(isBlind()) || isDry);
+    api.el.classList.toggle('is-droog', isDry); // no water
+    api.el.querySelector('.zee-ver').innerHTML = isBlind() || isDry ? '' : FAR[where];
   }
-  const plank = { art: 'loopplank', wide: 110, name: () => (trip.to ? ['Water', 'Water'] : ['Naar ' + PLACES[trip.at].name[0], 'To ' + PLACES[trip.at].name[1]]), to: () => (trip.to ? false : trip.at === 'haven' ? null : trip.at), no: ['Man overboord? Nee, dank je.', 'Man overboard? No, thank you.'] };
+  const plank = { art: 'loopplank', wide: 110, name: () => (trip.to ? ['Water', 'Water'] : trip.at === 'haven' && wreck ? ['Uitstappen. Waar dan ook', 'Get off. Wherever this is'] : ['Naar ' + PLACES[trip.at].name[0], 'To ' + PLACES[trip.at].name[1]]), to: (api) => {
+    if (trip.to) return false;
+    if (trip.at !== 'haven') return trip.at;
+    if (!trip.isFresh) return null;
+    if (!api) return ENDS[wreck].room || null; // js/bezoek.js only wants to know if the door is open
+    trip.isFresh = false;
+    api.lines.length = 0;
+    api.lines.push(...ENDS[wreck].lines);
+    return ENDS[wreck].room || null;
+  }, no: ['Man overboord? Nee, dank je.', 'Man overboard? No, thank you.'] };
   function fly(dt, api) {
     for (const fish of [...swimming]) {
       fish.time += dt;
@@ -101,7 +225,7 @@
   }
   const deck = {
     name: ['Aan boord', 'On board'],
-    hello: () => (trip.at === 'haven' ? ['Een schip! Waar zit het stuur?', 'A ship! Where is the wheel?'] : ['Weer aan boord.', 'Back on board.']),
+    hello: () => (wreck && trip.at === 'haven' ? ['Weer aan boord. Ik mis alleen de zee.', 'Back on board. The only thing missing is the sea.'] : trip.at === 'haven' ? ['Een schip! Waar zit het stuur?', 'A ship! Where is the wheel?'] : ['Weer aan boord.', 'Back on board.']),
     isOutside: true,
     chickens: 1,
     exit: plank,
@@ -109,10 +233,13 @@
       { art: 'mast', at: 0.48, wide: 270, isBehind: true },
       { art: 'kapitein', at: 0.24, wide: 90, name: ['De kapitein', 'The captain'], does: 'shake', lines: [['Zzz... links... nee, het andere links...', 'Zzz... left... no, the other left...'], ['Zzz... wie at mijn vlees op...', 'Zzz... who ate my meat...'], ['De kapitein slaapt in een ton. Ik stuur wel.', 'The captain is asleep in a barrel. I will steer.']] },
       { art: 'kanon', at: 0.66, wide: 140, name: ['Kanon', 'Cannon'], does: 'schiet', lines: [['BOEM! Confetti. Gelukkig.', 'BOOM! Confetti. Luckily.'], ['BOEM! Sorry, meeuw.', 'BOOM! Sorry, seagull.'], ['BOEM! De kapitein slaapt nog steeds.', 'BOOM! The captain is still asleep.']] },
-      { art: 'stuur', at: 0.87, wide: 110, name: () => (trip.to ? ['We varen al', 'We are sailing'] : ['Vaar naar ' + PLACES[next()].name[0], 'Sail to ' + PLACES[next()].name[1]]), does: 'vaar' },
+      { art: 'stuur', at: 0.87, wide: 110, isFirst: true, name: () => (trip.to ? ['We varen al', 'We are sailing'] : ['Vaar naar ' + PLACES[next()].name[0], 'Sail to ' + PLACES[next()].name[1]]), does: 'vaar' },
     ],
     start(api, isFromStreet) {
-      if (isFromStreet) Object.assign(trip, { at: 'haven', to: null, time: 0 });
+      if (isFromStreet) {
+        Object.assign(trip, { at: 'haven', to: null, time: 0, isBlind: false, isFresh: false });
+        out = 'ship';
+      }
       swimming.length = 0;
       head(api);
     },
@@ -120,7 +247,11 @@
       fly(dt, api); // also when the ship lies still: a fish in the air has to come down
       if (!trip.to) return;
       trip.time += dt;
-      const part = Math.min(1, trip.time / SAIL);
+      const part = Math.min(1, trip.time / (isBlind() ? SAIL * 1.4 : SAIL));
+      if (isBlind() && MUTTER[trip.said] && part > MUTTER[trip.said][0]) {
+        const [, line, art] = MUTTER[trip.said++];
+        api.say(art ? { x: api.things.find((one) => one.art === art).x, lift: 0 } : api.me, line, 2.6);
+      }
       api.el.style.setProperty('--vaart', part.toFixed(3));
       letFish -= dt;
       if (letFish <= 0 && part < 0.8) { // flying fish: jump to catch one
@@ -128,6 +259,8 @@
         swimming.push({ el: api.add(VIS, 'zee-vis'), x: api.width + 40, time: 0, high: 190 + Math.random() * 130 });
       }
       if (part < 1) return;
+      if (isBlind()) return strand(api);
+      if (trip.to === 'haven' && wreck) moor(null); // somebody sailed it home
       Object.assign(trip, { at: trip.to, to: null, time: 0 });
       api.el.classList.remove('is-varend');
       api.say(api.me, PLACES[trip.at].land);
@@ -138,11 +271,14 @@
     vaar(one, api) {
       if (trip.to) { api.say(api.me, ['Rechtdoor. Denk ik.', 'Straight on. I think.']); return true; }
       const isFog = trip.at === 'ijs' && !has('brief');
-      Object.assign(trip, { to: next(), time: 0 });
+      const wasDry = trip.at === 'haven' && wreck;
+      Object.assign(trip, { to: next(), time: 0, said: 0, isFresh: false });
+      trip.isBlind = trip.to === 'haven' && isLightOff();
       letFish = 1;
       head(api);
       api.el.style.setProperty('--vaart', 0);
-      api.say(api.me, isFog ? ['Daar in de mist ligt nog iets. Zonder kaart vind ik het niet.', 'There is something in the fog. I cannot find it without a map.'] : ['Anker omhoog! Koers: ' + PLACES[trip.to].name[0] + '.', 'Anchor up! Course: ' + PLACES[trip.to].name[1] + '.'], 3);
+      if (trip.isBlind) api.lines.length = 0;
+      api.say(api.me, trip.isBlind ? ['Naar huis! Wat is het donker. Ik zie geen land.', 'Going home! It is so dark. I cannot see any land.'] : wasDry ? ['Anker omhoog! Hoe we wegkomen? Niet over nadenken.', 'Anchor up! How do we get out of here? Do not think about it.'] : isFog ? ['Daar in de mist ligt nog iets. Zonder kaart vind ik het niet.', 'There is something in the fog. I cannot find it without a map.'] : ['Anker omhoog! Koers: ' + PLACES[trip.to].name[0] + '.', 'Anchor up! Course: ' + PLACES[trip.to].name[1] + '.'], 3);
       return true;
     },
     schiet(one, api) {
@@ -252,4 +388,6 @@
     rooms[id] = { name: [nl, en], isOutside: true, exit: back, start(api) { api.el.dataset.lucht = id; Object.assign(trip, { at: id, to: null, time: 0 }); }, ...island, things: [boat, ...rare(id, island.things)] };
   }
   window.Binnen.add(rooms, ART, DOES);
+  window.Binnen.extra('barn', { art: 'boot', at: 0.46, wide: 480, up: 20, isBehind: true, when: () => wreck === 'barn' });
+  window.Zee.isOn = (kind) => wreck === kind;
 })();

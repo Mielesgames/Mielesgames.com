@@ -7,6 +7,7 @@
 //   Down or S              duck, and slide when he is walking: js/bukken.js
 //   E                      use what you stand in front of, go inside (js/binnen.js), talk to somebody, or pick up lost property
 //   E next to a thief      a fight in turns: js/gevecht.js. So does landing on his head
+//   E at a drawing in chalk on the wall: through the door, or up the ladder to the roof: js/krijt.js. That has the lava too
 //   Q                      take something that is not yours: js/vingers.js
 //   Escape                 stop
 //
@@ -48,6 +49,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     } catch { /* it did not load: then nobody fights */ }
     window.Vecht.isOn = false;
     letGo();
+    map?.found('arena'); // js/arena.js: for more
     foe.end?.(end);
     return end;
   };
@@ -106,6 +108,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   try { hasKey = localStorage.getItem(KEY) === '1'; } catch { /* no storage: then he has to buy it again */ }
   let isRich = false; // all ten coins in his pocket
   let trip = null; // through a door: { to, time }
+  let climb = null; // up a ladder of chalk: { art, time, from, high }
+  const bumped = new WeakSet(); // doors of chalk that he walked into
   const lines = []; // what he says after this, one by one
   // The buildings with a room behind the door. How far the door is in the picture, as in js/home.js
   const DOORS = { bakery: 0.77, garage: 0.88, barn: 0.5, ship: 0.5, wc: 0.5, 'door-100': 0.5 };
@@ -116,11 +120,13 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   const greeted = new WeakSet();
   const dared = new WeakSet(); // he said that he wants to fight with him
   const isShut = (art) => Boolean(window.Dagdeel?.isShut(art)); // js/dagdeel.js: not at night
-  const entrance = () => Object.keys(DOORS).find((art) => {
-    if (isShut(art) || (art === 'door-100' && !isFound)) return false;
+  function doorAt(art) {
     const box = document.querySelector(`.thing[data-art="${art}"]`)?.getBoundingClientRect();
-    return box && (art === 'wc' ? toilet() : window.Binnen?.isRoom(ROOM[art] || art)) && Math.abs(box.left + box.width * DOORS[art] - road.getBoundingClientRect().left - player.x) < 60;
-  });
+    return box ? box.left + box.width * DOORS[art] - road.getBoundingClientRect().left : Infinity;
+  }
+  const farTo = (art) => Math.abs(doorAt(art) - player.x);
+  // The nearest one: the ship can lie on top of another building, js/zee.js
+  const entrance = () => Object.keys(DOORS).filter((art) => !isShut(art) && (art !== 'door-100' || isFound) && (art === 'wc' ? toilet() : window.Binnen?.isRoom(ROOM[art] || art)) && farTo(art) < 60).sort((a, b) => farTo(a) - farTo(b))[0];
   function goIn(art) {
     letGo();
     if (art === 'wc' && !toilet().canEnter(player)) return;
@@ -132,12 +138,9 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     if (isStarting || isCalm) return;
     if (!player && document.querySelector('.world.is-locked')) return window.Wereld.notice();
     const isStreet = place === 'straat';
-    const isJail = place === 'bureau' || place === 'cel'; // no building on the street
+    const isJail = ['bureau', 'cel', 'krijt', 'dak', 'arena'].includes(place); // no building on the street
     const art = isStreet || isJail ? null : place in DOORS ? place : place === 'honderd' ? 'door-100' : 'ship';
-    const doorOf = () => {
-      const box = document.querySelector(`.thing[data-art="${art}"]`).getBoundingClientRect();
-      return box.left + box.width * DOORS[art] - road.getBoundingClientRect().left;
-    };
+    const doorOf = () => doorAt(art);
     if (!player) {
       egg?.end();
       const { left, right } = window.Wereld.view();
@@ -145,7 +148,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       if (!player) return;
     }
     letGo();
-    trip = null;
+    trip = climb = null;
     lines.length = 0;
     room?.inside?.remove();
     room = null;
@@ -189,6 +192,26 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   function inside(w, dt) {
     if (room.inside && !room.inside.isDone) return room.inside.step(dt);
     if (room.inside?.isOut) room.deep = 0;
+    if (room.art === 'ship' && room.inside && window.Zee && !room.isPlaced) { // the ship is not always where it was
+      room.isPlaced = true;
+      w.x = doorAt(window.Zee.out);
+      const gawk = window.Zee.gawk();
+      if (gawk) {
+        shake();
+        const near = walkers.filter((one) => one !== w && !one.act && !one.isPlayer && Math.abs(one.x - w.x) < 700).slice(0, 2);
+        near.forEach((one, i) => {
+          Object.assign(one, { dir: Math.sign(w.x - one.x) || 1, wait: 3 + i });
+          setTimeout(() => { if (walkers.includes(one) && !one.act) say(one, gawk[(i + Math.floor(Math.random() * 2) * 2) % gawk.length], 3); }, 500 + i * 1500);
+        });
+      }
+    }
+    if (room.inside?.kind === 'dak') { // the ladder is gone: down he comes
+      const isByShip = room.art === 'ship';
+      room = null;
+      Object.assign(w, { deep: 0, lift: 330 * size() });
+      lines.push(isByShip ? ['Een loopplank had geholpen.', 'A gangplank would have helped.'] : ['De ladder was weg. De zwaartekracht niet.', 'The ladder was gone. Gravity was not.']);
+      return void fingers?.outside();
+    }
     room.deep += (room.inside ? -1 : 1) * dt * 2.2;
     w.deep = clamp(room.deep, 0, 1);
     w.pose = Avatar.move(w.person.avatar, 'walk', room.deep * 2);
@@ -295,12 +318,44 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   }
 
   const lostProperty = () => window.Verloren?.now; // js/verloren.js: he can take it to the box
+  // The door of the arcade is another page, so not by accident: the first time he only asks
+  let gateAt = -Infinity;
+  function enterArcade() {
+    if (performance.now() - gateAt > 5000) {
+      gateAt = performance.now();
+      player.talk = 0;
+      return void say(player, isTouch ? ['De arcade in? Nog een keer E.', 'Into the arcade? E once more.'] : ['De arcade in? Druk nog een keer op E.', 'Into the arcade? Press E once more.'], 3);
+    }
+    try { sessionStorage.setItem('mieles-loopt', 'binnen'); } catch { /* no storage: then he stays outside */ }
+    location.href = door.href; // js/speelhalspeler.js
+  }
+  door.addEventListener('click', (event) => {
+    if (!player || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (!room) enterArcade();
+  });
+  // A drawing in chalk: js/krijt.js
+  const drawn = () => (player.lift === 0 ? window.Krijt?.near(player.x) : null);
+  function useChalk(art) {
+    player.talk = 0;
+    if (art.kind === 'ladder') {
+      letGo();
+      climb = { art, time: 0, from: player.x, high: 74 + art.high - player.lane - 150 * size() };
+    } else if (art.kind === 'deur' && !bumped.has(art)) {
+      bumped.add(art);
+      shake();
+      say(player, ['BONK. Au. Het is een muur. ...Of klemt hij? Nog een keer!', 'BONK. Ow. It is a wall. ...Or is it stuck? Once more!'], 3);
+    } else if (art.kind === 'deur') goIn('krijt');
+    else say(player, window.Krijt.line(art), 2.6);
+  }
   function use() {
-    if (!player) return;
+    if (!player || climb || lava?.isOut) return; // on the ladder, or flat on the ground
     if (room) return void room.inside?.use();
     const enemy = player.lift === 0 && foeNear();
     if (enemy) return void window.Vecht(enemy);
     if (lostProperty()?.use(player)) return;
+    const chalk = drawn();
+    if (chalk) return useChalk(chalk);
     const numbered = atNumber();
     if (numbered && quest(numbered)) return; // before anybody who happens to walk past
     const gate = door.getBoundingClientRect();
@@ -317,13 +372,12 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       window.Miebux?.touch(other.el.querySelector('i'), 'straat');
       return;
     }
-    if (isAtGate) {
-      try { sessionStorage.setItem('mieles-loopt', 'binnen'); } catch { /* no storage: then he stays outside */ }
-      location.href = door.href; // js/speelhalspeler.js
-      return;
-    }
+    if (isAtGate) return enterArcade();
     if (art) return goIn(art);
+    if (toilet()?.talk(player.x)) return; // somebody in the queue has a story
     const thing = window.Wereld?.near(player.x);
+    const trace = !thing && window.Sporen?.list.find((one) => !one.isWall && Math.abs(one.x - player.x) < 60);
+    if (trace) return void say(player, [`Hé, ${trace.name[0]}. Die laat ik maar staan.`, `Hey, ${trace.name[1]}. I had better leave that there.`], 2.2);
     if (thing) window.Miebux?.touch(thing, 'straat');
     if (thing && quest(thing.closest('.thing').dataset.art)) return;
     if (thing) thing.click();
@@ -441,6 +495,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   }
   // A door with a number that he can do something with now
   const atNumber = () => (hasKey ? ['door-99', 'door-101', ...(!isFound && has('deur99') ? ['door-100'] : [])] : []).find((art) => Math.abs(middleOf(art) - player.x) < 50);
+  let hop = false; // the lava throws him up
+  const lava = window.Lava?.({ say, unlock, pick, jump: () => { hop = true; } });
   function* playing(w) {
     const low = window.Bukken();
     let speed = 0; // up
@@ -472,13 +528,48 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
         dared.add(enemy);
         say(w, enemy.kind === 'toaf' ? ['Shadow Toaf! Vechten? Druk op E!', 'Shadow Toaf! A fight? Press E!'] : ['Een dief! Ik houd hem tegen! Druk op E!', 'A thief! I will stop him! Press E!'], 2.4);
       }
+      if (climb) {
+        if (climb.art.isGone) { // wiped away, with him on it
+          climb = null;
+          lines.push(['HÉ! Daar stond ik op!', 'HEY! I was standing on that!']);
+        } else {
+          climb.time += dt;
+          const t = Math.min(1, climb.time / 2);
+          w.x += (climb.art.x - w.x) * Math.min(1, dt * 12);
+          w.lift = climb.high * t;
+          speed = 0;
+          low.stop();
+          w.pose = { rightArm: 160 + Math.sin(climb.time * 12) * 18, leftArm: -160 + Math.sin(climb.time * 12) * 18, rightLeg: Math.sin(climb.time * 12) * 20, leftLeg: -Math.sin(climb.time * 12) * 20 };
+          if (t === 1) {
+            climb = null;
+            letGo();
+            room = { art: 'dak', deep: 1, inside: roomOf('dak', 'dak'), leave() { this.inside?.leave(); } };
+          }
+          camera += (w.x - camera) * Math.min(1, dt * 7);
+          window.Wereld?.look(camera);
+          street?.move(false);
+          continue;
+        }
+      }
+      if (lava?.step(w, dt)) {
+        speed = 0;
+        low.stop();
+        street?.move(false);
+        continue;
+      }
+      if (hop) { speed = JUMP * 0.75; jump = 0; hop = false; }
+      const chalk = w.talk <= 0 && !trip && drawn();
+      if (chalk && !dared.has(chalk)) {
+        dared.add(chalk);
+        say(w, chalk.kind === 'ladder' ? ['Een ladder! Naar het dak? Druk op E.', 'A ladder! To the roof? Press E.'] : chalk.kind === 'deur' ? ['Een deur. Van krijt. Druk op E.', 'A door. Made of chalk. Press E.'] : ['Krijt! Druk op E.', 'Chalk! Press E.'], 2.4);
+      }
       const numbered = w.lift === 0 && w.talk <= 0 && !trip && atNumber();
       if (numbered && !invited.has(numbered)) {
         invited.add(numbered);
         say(w, numbered === 'door-100' ? ['Ik hoor gegiechel. Aankloppen? Druk op E.', 'I hear giggling. Shall I knock? Press E.'] : ['Mijn sleutel past hier! Druk op E.', 'My key fits here! Press E.'], 2.6);
       }
       const art = w.lift === 0 && w.talk <= 0 && entrance();
-      if (art && !invited.has(art)) {
+      if (art && !invited.has(art) && !(art === 'wc' && toilet()?.isFull)) {
         invited.add(art);
         say(w, art === 'ship' ? ['Aan boord? Druk op E.', 'Go on board? Press E.'] : art === 'wc' ? ['Een wc-hokje. Moet ik? Druk op E.', 'A toilet cubicle. Do I have to go? Press E.'] : ['Naar binnen? Druk op E.', 'Go inside? Press E.'], 2.4);
       }
@@ -562,6 +653,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       begin(w, act = playing(w));
       guard = setInterval(watch, 400);
       showPanel();
+      window.Wereld?.follow(true);
       layCoins();
       letGo();
       street = window.Samen?.join({ me: w, home, walkers, add, say, size, begin }) || null;
@@ -595,6 +687,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       }, 1000);
     }
     player = null;
+    window.Wereld?.follow(false);
     for (const kind of ['keydown', 'keyup']) window.removeEventListener(kind, press, true);
     window.removeEventListener('blur', lost);
     window.removeEventListener('resize', resized);
@@ -603,7 +696,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     for (const { el } of coins) el.remove();
     coins = [];
     isRich = false;
-    trip = null;
+    trip = climb = null;
+    lava?.clear();
     fingers?.stop();
     room?.inside?.remove();
     room = null;

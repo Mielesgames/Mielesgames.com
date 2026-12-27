@@ -117,3 +117,315 @@
         bottom: 86px;
     }
 }
+
+/* Player 1 walks around: a hall with machines as big as the people. js/games.js sets --mens, how high the people are */
+.is-hal {
+    --carpet-height: 122px;
+    --stand: 92px; /* the machines stand here, from the bottom */
+}
+
+.is-hal .arcade-room {
+    display: block;
+    height: calc(100dvh - 76px);
+    min-height: 330px;
+    padding: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(60% 70% at 50% 0, #6a4bb055, transparent),
+        linear-gradient(transparent calc(100% - 24px), #1d1336 0 calc(100% - 18px), #4d3a78 0) top / 100% calc(100% - var(--carpet-height)) no-repeat,
+        repeating-linear-gradient(90deg, #2a2140 0 46px, #251c39 46px 92px) top / 100% calc(100% - var(--carpet-height)) no-repeat,
+        var(--carpet);
+}
+
+.is-hal :is(h1, .game-kinds, .game-list) {
+    display: none;
+}
+
+.is-hal .machines {
+    --view: 100cqw;
+    --width: calc(var(--mens) * 0.84);
+    --small: 1;
+    --gap: calc(var(--mens) * 0.3);
+    --back: 0px;
+    --push: 0px;
+    position: absolute;
+    inset: 0;
+    grid-template-rows: 1fr;
+    padding: 0;
+    background: none;
+    mask-image: none;
+    scroll-snap-type: none !important;
+    cursor: default;
+}
+
+.is-hal .machine {
+    --side: 4%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: var(--stand);
+}
+
+.is-hal .machine[hidden] {
+    display: none;
+}
+
+.is-hal .cabinet {
+    display: flex;
+    flex-direction: column;
+    width: var(--width);
+    height: calc(var(--mens) * 1.12);
+    transform: none;
+    filter: brightness(0.72) drop-shadow(0 6px 0 rgb(18 11 36 / 45%));
+    transition: filter 0.2s;
+    cursor: pointer;
+}
+
+.is-hal .machine.is-near .cabinet,
+.is-hal .cabinet:hover {
+    translate: none;
+    filter: drop-shadow(0 6px 0 rgb(18 11 36 / 45%));
+}
+
+.is-hal .machine h2 {
+    flex: none;
+    height: calc(var(--mens) * 0.2);
+    min-height: 0;
+    padding: 2px 6px;
+    border-width: calc(var(--mens) * 0.018);
+    font-size: calc(var(--mens) * 0.068);
+    line-height: 0.95;
+}
+
+.is-hal .machine-screen {
+    flex: none;
+    padding: calc(var(--mens) * 0.03) calc(var(--mens) * 0.07);
+    box-shadow: inset calc(var(--mens) * 0.03) 0 #4d3a78, inset calc(var(--mens) * -0.03) 0 #4d3a78;
+}
+
+.is-hal .machine-screen::before {
+    width: 40%;
+    height: calc(var(--mens) * 0.02);
+    margin-bottom: calc(var(--mens) * 0.02);
+}
+
+.is-hal .machine-screen img {
+    display: block;
+    border-width: calc(var(--mens) * 0.022);
+}
+
+.is-hal .building-screen {
+    border-width: calc(var(--mens) * 0.022);
+    font-size: calc(var(--mens) * 0.18);
+}
+
+.is-hal .machine-controls {
+    flex: none;
+    gap: calc(var(--mens) * 0.05);
+    height: calc(var(--mens) * 0.15);
+    padding: 0 calc(var(--mens) * 0.1) calc(var(--mens) * 0.02);
+    box-shadow: inset 0 calc(var(--mens) * 0.018) #7a64b5, inset 0 calc(var(--mens) * -0.018) #3d2d66;
+}
+
+.is-hal .machine-controls img {
+    width: auto;
+    height: calc(var(--mens) * 0.17);
+    margin-top: calc(var(--mens) * -0.08);
+}
+
+.is-hal .machine-controls :is(a, button, p) {
+    display: none;
+}
+
+/* Its two buttons */
+.is-hal .machine-controls::after {
+    content: "";
+    width: calc(var(--mens) * 0.17);
+    height: calc(var(--mens) * 0.055);
+    margin-left: auto;
+    background:
+        linear-gradient(#e0312b, #e0312b) 0 0 / 40% 100% no-repeat,
+        linear-gradient(var(--yellow), var(--yellow)) 100% 0 / 40% 100% no-repeat;
+    box-shadow: 0 calc(var(--mens) * 0.012) 0 #120b24;
+}
+
+/* Below that only the coin slot. The text is on the board */
+.is-hal .machine-text {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    border-bottom-width: calc(var(--mens) * 0.04);
+    background: linear-gradient(#ffd966, #ffd966) 50% 45% / calc(var(--mens) * 0.018) calc(var(--mens) * 0.075) no-repeat, linear-gradient(#120b24, #120b24) 50% 45% / calc(var(--mens) * 0.11) calc(var(--mens) * 0.13) no-repeat, var(--purple);
+    box-shadow: inset calc(var(--mens) * 0.03) 0 #4d3a78, inset calc(var(--mens) * -0.03) 0 #4d3a78;
+}
+
+.is-hal .machine-text p {
+    display: none;
+}
+
+.is-hal .covered {
+    --pixel: calc(var(--mens) * 1.05 / 90);
+    height: calc(var(--mens) * 1.05);
+    margin-bottom: var(--stand);
+    background-size: calc(var(--pixel) * 52) 100%;
+}
+
+.is-hal .arcade-floor,
+.is-hal .arcade-floor.arcade-words {
+    position: absolute;
+    display: block;
+    height: auto;
+    inset: 0;
+    margin: 0;
+    background: none;
+}
+
+.is-hal .arcade-floor {
+    z-index: 1;
+}
+
+.is-hal .arcade-floor.arcade-words {
+    z-index: 3;
+}
+
+.is-hal .visitor {
+    bottom: 44px;
+}
+
+/* The board on the wall, with little lamps around it */
+.hal-bord {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: min(620px, 100% - 24px);
+    min-height: min(calc(100% - var(--mens) * 1.12 - var(--stand) - 60px), 230px);
+    padding: 16px 22px;
+    border: 8px dotted #ffd966;
+    outline: 6px solid #120b24;
+    background: #1d1336;
+    color: white;
+    font-family: var(--pixel-font);
+    text-align: center;
+    translate: -50% 0;
+}
+
+.hal-bord h2 {
+    margin: 0;
+    color: var(--yellow);
+    font: 600 clamp(24px, 4.6cqw, 38px)/1 var(--pixel-font);
+}
+
+.hal-bord p {
+    margin: 0;
+    font: 17px/1.3 sans-serif;
+}
+
+.hal-bord div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.hal-bord .pixel-button {
+    min-height: 48px;
+    padding: 2px 16px 8px;
+    font-size: 21px;
+}
+
+.hal-bord kbd {
+    padding: 0 7px 2px;
+    background: rgb(0 0 0 / 22%);
+    font: inherit;
+}
+
+.hal-deur {
+    position: absolute;
+    bottom: var(--stand);
+    width: calc(var(--mens) * 0.6);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 calc(var(--mens) * 0.075)/1 var(--pixel-font);
+    cursor: pointer;
+    translate: -50% 0;
+}
+
+.hal-deur svg {
+    display: block;
+    width: 100%;
+}
+
+.hal-deur > span {
+    display: block;
+    width: max-content;
+    margin: 0 auto 8px;
+    padding: 4px 10px 7px;
+    border: 4px solid #120b24;
+    background: #4fc36b;
+    color: #120b24;
+}
+
+@media (pointer: coarse) {
+    .is-hal {
+        --carpet-height: 168px;
+        --stand: 140px;
+    }
+
+    .is-hal .visitor {
+        bottom: 96px;
+    }
+
+    .hal-bord kbd {
+        display: none;
+    }
+}
+
+@media (max-width: 700px) {
+    /* A narrower door: the first machine is close to it */
+    .hal-deur {
+        width: calc(var(--mens) * 0.42);
+    }
+
+    .hal-deur svg {
+        height: calc(var(--mens) * 0.94);
+    }
+
+    .hal-bord {
+        top: 10px;
+        padding: 8px 12px;
+        border-width: 6px;
+    }
+
+    .hal-bord p {
+        font-size: 15px;
+    }
+}
+
+/* A phone on its side: only the name and the buttons */
+@media (max-height: 520px) {
+    .hal-bord {
+        top: 6px;
+        min-height: 0;
+        padding: 4px 12px;
+    }
+
+    .hal-bord p {
+        display: none;
+    }
+
+    .hal-bord h2 {
+        font-size: 20px;
+    }
+
+    .hal-bord .pixel-button {
+        min-height: 40px;
+        font-size: 17px;
+    }
+}

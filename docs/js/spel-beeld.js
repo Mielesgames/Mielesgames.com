@@ -64,6 +64,18 @@ window.SpelBeeld = (() => {
     const picture = Plaatjes.canvas(pic, time);
     for (let row = Math.max(0, Math.floor(view.y) - b.y); row < Math.min(b.h, view.y + view.h - b.y); row += 1) for (let at = Math.max(0, Math.floor(view.x) - b.x); at < Math.min(b.w, view.x + view.w - b.x); at += 1) image(c, picture, x + at * U, y + row * U, U + 0.5, U + 0.5);
   }
+  // A car that somebody drew. b has the settings: turns, and nose is where the front is in the drawing
+  const NOSE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+  function ownCar(c, picture, { turns, nose }, [x, y], angle, size) {
+    c.save();
+    c.translate(x, y);
+    const isFlat = nose === 'left' || nose === 'right';
+    const isBack = isFlat && Math.cos(angle) * Math.cos(NOSE[nose]) < -0.001; // it goes the other way: mirrored, so a car seen from the side is never upside down
+    if (turns) c.rotate(isBack ? angle - NOSE[nose] + Math.PI : angle - NOSE[nose]);
+    if (isBack) c.scale(-1, 1);
+    image(c, picture, -size / 2, -size / 2, size, size);
+    c.restore();
+  }
   const ONE = new Set(['decor', 'base', 'sign', 'portal']); // these have it only once
   function own(c, b, pic, at, g, time) {
     const picture = Plaatjes.canvas(pic, time);
@@ -84,7 +96,7 @@ window.SpelBeeld = (() => {
     if (b.type === 'button' && (b.on || b.isIn)) { y += h * 0.3; h *= 0.7; }
     if (b.type === 'spring') { const press = Math.max(0, 1 - (g.tick - (b.hit ?? -99)) / 18) * 0.45; y += h * press; h *= 1 - press; }
     if ((['spikes', 'light', 'belt'].includes(b.type) && !b.isOn) || (b.type === 'finish' && b.isOpen === false) || (b.type === 'note' && b.on)) c.globalAlpha = old * 0.45;
-    if (b.type === 'racer' && Math.cos(b.angle) > 0) { c.translate(x * 2 + w, 0); c.scale(-1, 1); }
+    if (b.type === 'racer') { ownCar(c, picture, b, [x + w / 2, y + h / 2], b.angle, w); c.restore(); return null; }
     if (b.type === 'decor') moving(c, b, at, time);
     if (ONE.has(b.type)) { const side = Math.min(w, h); image(c, picture, x + (w - side) / 2, y + h - side, side, side); } else tiles(c, picture, { x, y, w, h });
     c.restore();
@@ -846,6 +858,15 @@ window.SpelBeeld = (() => {
     const [x, y, w, h] = [one.x * U, one.y * U, one.w * U, one.h * U];
     const isHit = g.tick - (one.hit ?? -99) < 6;
     const mine = picOf(g, one);
+    const big = one.w / 0.76;
+    if (!mine && Math.abs(big - 1) > 0.01) { // the same drawing, bigger or smaller, on the same feet
+      c.save();
+      c.translate(x + w / 2, y + h);
+      c.scale(big, big);
+      enemy(c, { ...one, x: -0.38, y: -0.76, w: 0.76, h: 0.76, body: null }, g, time);
+      c.restore();
+      return;
+    }
     if (mine) { // drawn looking to the left
       const size = Math.max(w, h) * 1.25;
       const up = one.act === 'still' ? 0 : Math.abs(Math.sin(time * one.speed * 2.6 + one.id)) * 3;
@@ -943,6 +964,9 @@ window.SpelBeeld = (() => {
     };
     const is = (kind, at) => Avatar.move(avatar, kind, at);
     if (g.game.control === 'car') {
+      const start = g.game.blocks.find((b) => b.type === 'start');
+      const mine = start && picOf(g, start);
+      if (mine) return ownCar(c, Plaatjes.canvas(mine, time), start, [x, (p.y + p.h / 2) * U], p.angle, 0.9 * U);
       car(c, [x, (p.y + p.h / 2) * U], p.angle, isMe ? '#c4cd26' : '#6fb7e8', (cx, cy) => {
         const head = parts?.find(({ part }) => part === 'head');
         if (!head) return;
@@ -969,7 +993,7 @@ window.SpelBeeld = (() => {
     const at = (b) => [(b.x + b.w / 2) * U, (b.y + b.h / 2) * U];
     const isWired = new Set(g.fixed.wires.flatMap(([from, to]) => [g.things[from], g.things[to]]));
     for (const b of g.things) {
-      const { hidden, name } = Blokken.BLOCKS[b.type];
+      const { hidden, name } = Blokken.BLOCKS[b.type] || {}; // what somebody drew is not a block
       if (!hidden && !isWired.has(b)) continue;
       if (b.type === 'path') { const [x, y] = at(b); ball(c, x, y, 9, '#fff'); letters(c, String(b.order), x, y, 12); continue; }
       const [x, y] = at(b);
@@ -1062,7 +1086,7 @@ window.SpelBeeld = (() => {
       if (b.type === 'turret' && picked?.has(b.id)) { c.beginPath(); c.arc(...heart(b), b.range * U, 0, TAU); c.fillStyle = '#ffffff30'; c.fill(); }
     }
     for (const b of g.game.blocks) { // on top of the wires
-      const sign = b.type === 'press' ? say(Blokken.BLOCKS.press.set.key.options[b.key]) : SIGNS[b.type];
+      const sign = b.type === 'press' ? say(Blokken.BLOCKS.press.set.key.options[b.key]) : b.type === 'fight' ? { won: '🥊', lost: '😵', fled: '🏃' }[b.how] : SIGNS[b.type];
       if (!sign) continue;
       const [x, y] = heart(b);
       const tint = TINTS[Blokken.BLOCKS[b.type].group];
@@ -1206,6 +1230,7 @@ window.SpelBeeld = (() => {
       c.fillRect(0, 0, w * U, h * U);
     }
     scenery(c, g, seen);
+    ownScene(c, g, isPlan ? { x: 0, y: 0, w, h } : seen, time, isPlan);
     const show = (b, paint) => { // what is not visible: pale in the editor and with the wires on
       if (b.seen !== false && !(isPlan && b.isWaiting)) return paint();
       if (!isPlan && !wires) return null;
@@ -1226,7 +1251,7 @@ window.SpelBeeld = (() => {
     const last = [];
     const FLAT = ['draw', 'button', 'note', 'wind', 'finish', 'check', 'spot', 'portal', 'decor']; // you walk over these
     const order = isFromSide ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
-    const paintThing = (b) => { const pic = b.type !== 'ball' && !(b.type === 'spot' && b.level) && picOf(g, b); return pic ? own(c, b, pic, at(b), g, time) : DRAW[b.type](c, b, at(b), g, time, chosen); };
+    const paintThing = (b) => { const pic = b.type !== 'ball' && b.type !== 'start' && !(b.type === 'spot' && b.level) && picOf(g, b); return pic ? own(c, b, pic, at(b), g, time) : DRAW[b.type](c, b, at(b), g, time, chosen); };
     const inFront = (b) => b.type === 'decor' && b.front;
     for (const b of order) {
       if (inFront(b)) continue;
@@ -1311,6 +1336,28 @@ window.SpelBeeld = (() => {
     });
   }
 
+  // The background that somebody drew. What is empty in it shows the normal one
+  function ownScene(c, g, seen, time, isPlan) {
+    const { scene, sceneFit, w, h, pics } = g.game;
+    const pic = scene && pics.find(({ id, wide }) => id === scene && wide);
+    if (!pic) return;
+    const picture = Plaatjes.canvas(pic, time);
+    c.save();
+    if (!isSide(g)) { c.beginPath(); c.rect(0, 0, w * U, h * U); c.clip(); } // outside the world there is nothing
+    if (sceneFit === 'whole') image(c, picture, 0, 0, w * U, h * U);
+    else if (sceneFit === 'still' && !isPlan) { // in the editor you see the whole world at once, and then this would be far too big
+      const wide = Math.max(seen.w, (seen.h * 16) / 9);
+      const high = (wide * 9) / 16;
+      image(c, picture, (seen.x + (seen.w - wide) / 2) * U, (seen.y + (seen.h - high) / 2) * U, wide * U, high * U);
+    } else {
+      const isFar = sceneFit === 'far' && !isPlan;
+      const high = isFar ? seen.h : h;
+      const wide = (high * 16) / 9;
+      const slow = isFar ? seen.x * 0.7 : 0;
+      for (let i = Math.floor((seen.x - slow) / wide); slow + i * wide < seen.x + seen.w; i += 1) image(c, picture, (slow + i * wide) * U, (isFar ? seen.y : 0) * U, wide * U + 1, high * U);
+    }
+    c.restore();
+  }
   function scenery(c, g, seen) { // something far away, so you see that you move
     const { sky, w, h } = g.game;
     if (!isSide(g)) {

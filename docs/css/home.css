@@ -113,7 +113,7 @@ html.is-tall .header {
 }
 
 /* Player 1 has buttons of his own there: js/speler.js */
-body:has(.player-panel) .world-zoom {
+body:has(.player-panel) :is(.world-zoom, .world-arrow) {
     display: none;
 }
 
@@ -149,7 +149,8 @@ body:has(.player-panel) .world-zoom {
     user-select: none;
 }
 
-.world.is-locked {
+.world.is-locked,
+.world.is-following {
     overflow-x: hidden;
 }
 

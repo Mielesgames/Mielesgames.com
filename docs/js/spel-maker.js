@@ -41,6 +41,9 @@ window.Spelmaker = (() => {
     laps: () => game.control !== 'car',
     place: () => game.control !== 'car',
     angle: () => game.control !== 'car',
+    pic: (b) => b.type === 'start' && game.control !== 'car',
+    turns: (b) => !b.pic || (b.type === 'start' && game.control !== 'car'),
+    nose: (b) => !b.pic || (b.type === 'start' && game.control !== 'car'),
     use: () => isStill(),
     touch: (b) => isStill() || b.does === 'move',
     many: (b) => b.type === 'hero' && !['hurt', 'heal'].includes(b.does),
@@ -59,6 +62,10 @@ window.Spelmaker = (() => {
     far: (b) => b.way === 'move',
     aim: (b) => b.way === 'move',
     hits: () => isStill(),
+    sceneFit: () => !game.scene,
+    arena: (b) => isStill() || (b.type ? b.hits !== 'fight' : !game.blocks.some((one) => one.hits === 'fight')),
+    flee: (b) => isStill() || b.hits !== 'fight',
+    lose: (b) => isStill() || b.hits !== 'fight',
     weight: (b) => b.type === 'draw' && b.makes !== 'loose',
     bounce: (b) => b.type === 'draw' && b.makes !== 'loose',
     high: (b) => b.type === 'draw' && b.makes !== 'bounce',
@@ -67,10 +74,10 @@ window.Spelmaker = (() => {
   };
   // The settings you see first. The others are under "More settings". Not in here: then you see everything
   const FIRST = {
-    game: ['name', 'goal', 'control', 'low', 'sky', 'lives', 'music'],
+    game: ['name', 'goal', 'control', 'low', 'sky', 'scene', 'sceneFit', 'arena', 'lives', 'music'],
     wall: ['color', 'look'], lift: ['dx', 'dy', 'seconds'], portal: ['pair', 'look'], ball: ['way', 'look', 'power', 'tries'], loose: ['shape', 'look', 'strength'], draw: ['makes', 'ink', 'times', 'color', 'high'],
     door: ['touch', 'power', 'look', 'color'], button: ['mode', 'text', 'color'], press: ['key', 'icon', 'text', 'mode'], note: ['text', 'label'], number: ['text', 'begin', 'step', 'when', 'target'],
-    enemy: ['look', 'act', 'hits', 'speed', 'color', 'route'], spawner: ['count', 'every', 'look', 'act', 'hits', 'route'], hero: ['does', 'many', 'pace', 'seconds', 'dx', 'dy', 'ammo'],
+    enemy: ['look', 'act', 'hits', 'flee', 'lose', 'arena', 'size', 'speed', 'color', 'route'], spawner: ['count', 'every', 'look', 'act', 'hits', 'flee', 'lose', 'arena', 'size', 'route'], hero: ['does', 'many', 'pace', 'seconds', 'dx', 'dy', 'ammo'],
     crate: ['look', 'color'], decor: ['icon', 'moves'], coin: ['look', 'worth'], finish: ['laps', 'place'], spring: ['high'], key: ['color'], lock: ['color'], turret: ['at', 'range', 'every'],
   };
   // The blocks to begin with. The others come with "All blocks", or when you look for them
@@ -87,6 +94,7 @@ window.Spelmaker = (() => {
   const ALSO = {
     wall: 'blok steen plank platform grond block brick ground', decor: 'boom huis plaatje emoji tree house picture', lava: 'vuur dood fire', lift: 'platform bewegend moving elevator', spring: 'springen jump bounce', portal: 'teleporteren deur teleport', crate: 'doos kist duwen box push',
     ball: 'katapult schieten slingshot', loose: 'physics vallen fall', draw: 'tekenen potlood brug inkt physics pencil bridge ink', wind: 'turbo boost', button: 'schakelaar hendel switch lever', zone: 'vak gebied onzichtbaar sensor area', press: 'keyboard toetsenbord schieten key', note: 'tekst praten uitleg text talk', counter: 'tellen count', number: 'punten score energie variabele points health variable count',
+    fight: 'vechten winnen verliezen vluchten wegrennen battle win lose flee run away',
     timer: 'tijd klok wachten time clock wait', random: 'geluk dobbelsteen kans dice luck', memory: 'onthouden remember', enemy: 'monster gevecht vechten beurt baas battle fight turn boss spook robot vriend kat ghost friend npc', spawner: 'golf monsters wave', path: 'pad lopen route', turret: 'kanon schieten cannon', spot: 'toren tower', base: 'taart kasteel cake castle',
     spikes: 'punten dood spijkers', finish: 'vlag einde doel flag end goal', check: 'opslaan save', coin: 'geld ster diamant money star gem', heart: 'leven health', show: 'tekst praten text talk', sound: 'muziek music', pay: 'geld winkel money shop', hero: 'speler vliegen groot klein sneller schieten springen teleport player fly big small faster shoot jump', win: 'winnen einde', lose: 'dood game over',
   };
@@ -109,6 +117,7 @@ window.Spelmaker = (() => {
   let lastTime = 0;
   let clip = null;
   let parts = null;
+  let session = 0; // goes up with every game you open, so a copy knows which game it is from
   const recent = {}; // what you chose for a kind of block, for the next one
   const byId = (one) => game.blocks.find((b) => b.id === one);
   const nextId = () => game.blocks.reduce((most, b) => Math.max(most, b.id), 0) + 1;
@@ -195,29 +204,34 @@ window.Spelmaker = (() => {
   const drawings = SpelTekenen({
     el, button, both, say,
     pics: () => game.pics,
-    change: (pics, gone = 0) => change({ ...game, pics, blocks: gone ? game.blocks.map((b) => (b.pic === gone ? { ...b, pic: 0 } : b)) : game.blocks }),
+    change(pics, gone = 0) {
+      const without = (one, settings) => { const keys = gone ? Object.keys(settings).filter((key) => settings[key].kind === 'pic' && one[key] === gone) : []; return keys.length ? { ...one, ...Object.fromEntries(keys.map((key) => [key, 0])) } : one; };
+      change({ ...without(game, GAME), pics, blocks: game.blocks.map((b) => without(b, BLOCKS[b.type].set)) });
+    },
   });
   root.append(drawings.dialog);
   function picField(setting, value, give) {
     const box = el('div', 'maker-field-one', `<span>${both(...setting.name)}</span>`);
     const row = el('div', 'maker-pics');
     const draw = async (which) => {
-      const made = await drawings.open(which);
+      const made = await drawings.open(which, setting.wide, setting.wide && setting !== GAME.scene);
       canvas.focus({ preventScroll: true });
       if (made) give(made);
       $('maker-panel').dataset.for = '';
       showPanel();
     };
-    const isThere = game.pics.some((one) => one.id === value);
-    if (game.pics.length) {
+    const pics = game.pics.filter((one) => Boolean(one.wide) === Boolean(setting.wide));
+    const isThere = pics.some((one) => one.id === value);
+    if (pics.length) {
       const none = button(both('Gewoon', 'Normal'), '', () => { give(0); showPanel(); });
       none.setAttribute('aria-pressed', !isThere);
       row.append(none);
     }
-    for (const one of game.pics) {
-      const choose = button('', 'maker-pic', () => { give(one.id); showPanel(); });
+    for (const one of pics) {
+      const choose = button('', `maker-pic${one.wide ? ' is-wide' : ''}`, () => { give(one.id); showPanel(); });
       const picture = el('canvas');
-      picture.width = picture.height = one.size;
+      picture.width = one.size;
+      picture.height = Plaatjes.high(one);
       picture.getContext('2d').drawImage(Plaatjes.canvas(one), 0, 0);
       choose.append(picture);
       choose.title = one.name;
@@ -225,7 +239,7 @@ window.Spelmaker = (() => {
       choose.setAttribute('aria-pressed', one.id === value);
       row.append(choose);
     }
-    row.append(button(`🎨 ${both('Teken er een', 'Draw one')}`, '', () => draw(0)));
+    if (!setting.wide || pics.length < Plaatjes.MAX.wide) row.append(button(`🎨 ${both('Teken er een', 'Draw one')}`, '', () => draw(0)));
     if (isThere) row.append(button(`✎ ${both('Veranderen', 'Change')}`, '', () => draw(value)));
     box.append(row);
     return box;
@@ -363,6 +377,11 @@ window.Spelmaker = (() => {
       one.title = say(help);
       return one;
     };
+    const kitTile = (key, kit, isEasy) => tile(key, kit.name, kit.help, (picture) => {
+      const size = Math.max(kit.w, kit.h) + 0.6;
+      const one = Blokken.clean({ ...shifted(kit.make(), 6, 6), control: game.control, sky: 'cave', w: Math.max(20, kit.w + 12), h: Math.max(20, kit.h + 12) });
+      SpelBeeld.draw(picture.getContext('2d'), Motor.preview(one), { width: 80, height: 80, time: 1, camera: { scale: 80 / size / U, x: 6 + kit.w / 2 - size / 2, y: 6 + kit.h / 2 - size / 2 }, isPlan: true, hasPlayer: false });
+    }, isEasy);
     const group = (title, tiles) => {
       const part = el('details');
       part.open = true;
@@ -370,19 +389,112 @@ window.Spelmaker = (() => {
       part.lastChild.append(...tiles);
       return part;
     };
+    const openIt = button('<i aria-hidden="true">📂</i>', 'maker-block maker-open', () => thingFile.click());
+    openIt.append(el('span', '', both('Open een .mgasset', 'Open a .mgasset')));
+    Object.assign(openIt.dataset, { easy: '1', words: 'open een .mgasset bestand mijn spullen file my things', name: '.mgasset' });
+    const mine = group(['Mijn spullen', 'My things'], [...[...things.keys()].map((key) => kitTile(`mine:${key}`, kitOf(`mine:${key}`), true)), openIt]);
     box.replaceChildren(
       finder,
+      ...(things.size ? [mine] : []),
       ...Object.entries(GROUPS).map(([key, words]) => group(words, Object.entries(BLOCKS).filter(([, one]) => one.group === key).map(([name, one]) => tile(name, one.name, HELP[name], (picture) => SpelBeeld.icon(picture, name, game.control, parts, avatar), EASY[game.control].includes(name))))),
-      group(['Kant-en-klaar', 'Ready-made'], Object.entries(Lessen.kits).map(([name, kit]) => tile(`kit:${name}`, kit.name, kit.help, (picture) => {
-        const size = Math.max(kit.w, kit.h) + 0.6;
-        const one = Blokken.clean({ control: game.control, sky: 'cave', w: 20, h: 20, ...shifted(kit.make(), 6, 6) });
-        SpelBeeld.draw(picture.getContext('2d'), Motor.preview(one), { width: 80, height: 80, time: 1, camera: { scale: 80 / size / U, x: 6 + kit.w / 2 - size / 2, y: 6 + kit.h / 2 - size / 2 }, isPlan: true, hasPlayer: false });
-      }, ['jump', 'walk', 'step'].includes(game.control) && EASY_KITS.includes(name)))),
+      group(['Kant-en-klaar', 'Ready-made'], Object.entries(Lessen.kits).map(([name, kit]) => kitTile(`kit:${name}`, kit, ['jump', 'walk', 'step'].includes(game.control) && EASY_KITS.includes(name)))),
+      ...(things.size ? [] : [mine]),
     );
     sift();
     box.scrollTop = at;
     markTool();
   }
+  // ---------- your own things, for every game: spel-spullen.js ----------
+  const things = new Map();
+  const thingFile = el('input');
+  Object.assign(thingFile, { type: 'file', accept: SpelBestand.ASSET, hidden: true });
+  root.append(thingFile);
+  thingFile.addEventListener('change', () => { takeThing(thingFile.files[0]); thingFile.value = ''; });
+  addEventListener('drop', (event) => { if (!root.hidden && !document.querySelector('dialog[open]')) takeThing(event.dataTransfer.files[0]); });
+  // Blocks that you put down together: a ready-made piece, or one of your things
+  function kitOf(name) {
+    if (name.startsWith('kit:')) return Lessen.kits[name.slice(4)];
+    const thing = name.startsWith('mine:') && things.get(name.slice(5));
+    if (!thing) return null;
+    const words = safe(nameOf(thing));
+    return { name: [words, words], help: ['Een van je eigen spullen. Je hebt hem in al je games.', 'One of your own things. You have it in all your games.'], ...SpelSpullen.size(thing), make: () => thing, isMine: true };
+  }
+  async function loadThings() {
+    const all = await SpelBewaar.things.all().catch(() => []);
+    things.clear();
+    for (const one of all) if (one.game.blocks.length) things.set(one.id, one.game);
+    iconsFor = null;
+    if (game) showBlocks();
+  }
+  async function keepIt(thing) {
+    const key = SpelSpullen.id(thing);
+    await SpelBewaar.things.put(key, thing);
+    await loadThings();
+    return key;
+  }
+  // A .mgasset. From the menu there is no game yet: then says() tells where it went
+  async function takeThing(one, says = null) {
+    if (!one) return;
+    const inform = (nl, en, isBad = false) => (says ? says(both(nl, en), isBad) : tell(nl, en));
+    try {
+      const thing = await SpelBestand.open(one, SpelBestand.ASSET);
+      if (!thing.blocks.length) throw new Error('broken');
+      const key = await keepIt(thing);
+      if (says) return inform('Hij staat nu bij Mijn spullen. Open of maak een game, dan zie je hem bij de blokken.', 'It is in My things now. Open or make a game, and you will see it with the blocks.');
+      setTool('put', `mine:${key}`);
+      inform('Klik waar het moet komen. Hij staat ook bij Mijn spullen.', 'Click where it should go. It is in My things too.');
+    } catch (problem) {
+      const words = {
+        other: ['Dat is een hele game. Die open je in het menu.', 'That is a whole game. You open it in the menu.'],
+        newer: ['Dit is gemaakt met een nieuwere versie. Ververs de pagina.', 'This was made with a newer version. Refresh the page.'],
+        broken: ['Dit bestand is kapot.', 'This file is broken.'],
+        'too big': ['Dit bestand is te groot.', 'This file is too big.'],
+        'no game': ['Dit is geen .mgasset.', 'This is not a .mgasset.'],
+      }[problem.message] || ['Openen lukt niet.', 'It cannot be opened.'];
+      inform(...words, true);
+    }
+  }
+  // Keeps the blocks you chose
+  async function keepThing() {
+    const ids = new Set(picked);
+    const all = SpelSpullen.around(game, ids);
+    const first = game.blocks.find((b) => ids.has(b.id) && b.type !== 'start');
+    if (!first) return void tell('De start kun je niet bewaren.', 'You cannot keep the start.');
+    const label = el('label', 'maker-field-one', `<span>${both('Naam', 'Name')}</span>`);
+    const input = el('input');
+    Object.assign(input, { maxLength: 40, value: game.pics.find((one) => one.id === first.pic)?.name || say(BLOCKS[first.type].name) });
+    label.append(input);
+    const more = all.size - ids.size;
+    const tied = el('label', 'maker-field-one is-yes', `<span>${both(`Neem ook mee wat er met draadjes aan vastzit (${more})`, `Also take what is tied to it with wires (${more})`)}</span>`);
+    const isTied = el('input');
+    isTied.type = 'checkbox';
+    tied.prepend(isTied);
+    const chosen = await ask(both('Bewaren voor een andere game', 'Keep it for another game'), [el('p', '', both('Met je eigen plaatjes, geluiden en alle instellingen erbij.', 'With your own pictures, sounds and all its settings.')), label, ...(more ? [tied] : [])], [
+      ['mine', `🧰 ${both('Bij Mijn spullen', 'In My things')}`, 'pixel-button'], ['file', `⬇️ ${both('Als bestand (.mgasset)', 'As a file (.mgasset)')}`, 'maker-row'], [null, both('Toch niet', 'Never mind'), 'maker-row']]);
+    if (!chosen) return;
+    const thing = SpelSpullen.make(game, isTied.checked ? all : ids, input.value.trim() || say(BLOCKS[first.type].name));
+    if (chosen === 'file') return void Spellendoos.save(thing, fileName(thing), SpelBestand.ASSET);
+    try {
+      await keepIt(thing);
+      tell('Bewaard. In al je games staat hij nu bovenaan de blokken, bij Mijn spullen.', 'Kept. In all your games it is now at the top of the blocks, in My things.');
+    } catch {
+      tell('Bewaren lukt niet in deze browser. Kies: Als bestand.', 'This browser cannot keep it. Choose: As a file.');
+    }
+  }
+  function aboutThing(key) {
+    const thing = things.get(key);
+    const row = el('div', 'maker-actions');
+    const gone = button(both('Weggooien', 'Throw away'), 'maker-bad', async () => {
+      if (!gone.dataset.sure) { gone.dataset.sure = '1'; gone.innerHTML = both('Zeker weten?', 'Sure?'); setTimeout(() => { delete gone.dataset.sure; gone.innerHTML = both('Weggooien', 'Throw away'); }, 4000); return; }
+      await SpelBewaar.things.remove(key).catch(() => {});
+      setTool('pick');
+      await loadThings();
+      tell('Weg uit Mijn spullen. In je games blijft hij gewoon staan.', 'Gone from My things. In your games it simply stays.');
+    });
+    row.append(button(`⬇️ ${both('Als bestand', 'As a file')}`, '', () => Spellendoos.save(thing, fileName(thing), SpelBestand.ASSET)), gone);
+    return row;
+  }
+
   // Which blocks you see: the easy ones, all of them, or what you are looking for
   const finder = el('div', 'maker-find');
   const search = el('input');
@@ -655,7 +767,9 @@ window.Spelmaker = (() => {
     ball: ['Als de ballen op zijn, dan…', 'When there are no tries left, then…'], loose: ['Als het breekt, dan…', 'When it breaks, then…'], lift: ['Als de lift aan het eind is, dan…', 'When the lift is at the end, then…'], spring: ['Als iemand erop springt, dan…', 'When somebody jumps on it, then…'],
     portal: ['Als iemand erdoorheen gaat, dan…', 'When somebody goes through it, then…'], crate: ['Als iemand hem duwt, dan…', 'When somebody pushes it, then…'], spikes: ['Als iemand de stekels raakt, dan…', 'When somebody touches the spikes, then…'], start: ['Als het spel begint, dan…', 'When the game begins, then…'], spot: ['Als er een toren staat, dan…', 'When there is a tower, then…'],
   };
-  const PUFF = new Set(['timer', 'random', 'spring', 'portal', 'hero']); // only on for a moment: a door needs a memory in between
+  const PUFF = new Set(['timer', 'random', 'spring', 'portal', 'hero', 'fight']); // only on for a moment: a door needs a memory in between
+  // For an enemy that fights in turns, see the block 'fight'
+  const ENDS = { won: ['Als je het gevecht wint, dan…', 'When you win the fight, then…'], lost: ['Als je het gevecht verliest, dan…', 'When you lose the fight, then…'], fled: ['Als je wegrent, dan…', 'When you run away, then…'] };
   const hero = (does, set = {}) => ({ type: 'hero', set: { does, ...set } });
   // pick: click something that is there. put: you place it yourself. add: it is invisible, and comes next to this block
   const THEN = {
@@ -688,8 +802,16 @@ window.Spelmaker = (() => {
     const b = byId(from);
     if (!b) return;
     const list = Object.entries(THEN).filter(([key, { isFor }]) => !(isFor && !isFor(b)) && !(isStill() && NO_WALK.has(key)));
-    const which = await ask(both(...(WHEN[b.type] || ['Als dit aan is, dan…', 'When this is on, then…'])), [], [...list.map(([key, { icon, name }]) => [key, `<i>${icon}</i>${both(...name)}`, 'maker-choice']), [null, both('Sluiten', 'Close'), 'maker-link']]);
-    if (!which) return;
+    const ends = !isStill() && b.hits === 'fight' ? Object.entries(ENDS).filter(([how]) => !(how === 'won' && b.type === 'enemy') && !(how === 'fled' && b.flee === 'no')) : []; // of one enemy, won is what is above it
+    const which = await ask(both(...(ENDS[b.type === 'fight' && b.how] || WHEN[b.type] || ['Als dit aan is, dan…', 'When this is on, then…'])), [], [...list.map(([key, { icon, name }]) => [key, `<i>${icon}</i>${both(...name)}`, 'maker-choice']), ...ends.map(([how, words]) => [`fight ${how}`, both(...words), 'maker-row']), [null, both('Sluiten', 'Close'), 'maker-link']]);
+    if (!which) return 'closed';
+    if (which.startsWith('fight ')) { // a block in between, and then the same question about that
+      const how = which.slice(6);
+      const there = game.wires.find(([one, to]) => one === from && byId(to).type === 'fight' && byId(to).how === how)?.[1];
+      const made = there ?? addNear(b, { type: 'fight', input: 'van', set: { how } });
+      if (made && (await then(made)) === 'closed' && !there) undo();
+      return;
+    }
     const what = THEN[which];
     root.classList.remove('has-panel');
     if (which === 'other') {
@@ -839,16 +961,16 @@ window.Spelmaker = (() => {
       return [el('h2', '', both('Teken de route', 'Draw the route')), el('p', '', both('Klik in de wereld waar hij langs moet. Eerst punt 1, dan 2, en zo verder.', 'Click in the world where it should go. First point 1, then 2, and so on.')),
         el('p', 'maker-hint', both('Ctrl+Z haalt het laatste punt weg.', 'Ctrl+Z takes the last point away.')), button(both('Klaar', 'Done'), 'maker-wide', endRoute)];
     }
-    const kit = type.startsWith('kit:') && Lessen.kits[type.slice(4)];
+    const kit = kitOf(type);
     const { name } = kit || BLOCKS[type];
     const last = [...picked].map(byId);
     const how = kit ? ['Klik waar het moet komen.', 'Click where it should go.'] : WIDE.has(type) ? ['Klik, of sleep om hem groter te maken.', 'Click, or drag to make it bigger.'] : ['Klik, of sleep voor een hele rij.', 'Click, or drag for a whole row.'];
-    return [el('h2', '', both(...name)), el('p', '', both(...(kit ? kit.help : HELP[type]))), el('p', 'maker-hint', both(...how)),
+    return [el('h2', '', both(...name)), el('p', '', both(...(kit ? kit.help : HELP[type]))), el('p', 'maker-hint', both(...how)), ...(kit?.isMine ? [aboutThing(type.slice(5))] : []),
       ...(last.length && !kit ? [el('h3', '', both('Wat je net neerzette', 'What you just placed')), ...(last.length === 1 && BLOCKS[last[0].type].sends ? [thenButton(last[0])] : []), ...(last.length === 1 && hasRoute(last[0]) ? [aboutRoute(last[0])] : []), ...fields(last), actions()] : [])];
   }
   function actions() {
     const row = el('div', 'maker-actions');
-    row.append(button(both('Dubbel', 'Duplicate'), '', duplicate), button(both('Naar voren', 'To front'), '', () => order(true)), button(both('Naar achteren', 'To back'), '', () => order(false)), button(both('Weghalen', 'Remove'), 'maker-bad', remove));
+    row.append(button(both('Dubbel', 'Duplicate'), '', duplicate), button(both('Naar voren', 'To front'), '', () => order(true)), button(both('Naar achteren', 'To back'), '', () => order(false)), button(both('Weghalen', 'Remove'), 'maker-bad', remove), button(`🧰 ${both('Bewaren voor andere games', 'Keep for other games')}`, 'maker-keep', keepThing));
     return row;
   }
 
@@ -861,10 +983,17 @@ window.Spelmaker = (() => {
     const rest = game.blocks.filter((b) => !picked.has(b.id));
     change({ ...game, blocks: isFront ? [...rest, ...mine] : [...mine, ...rest] });
   }
-  const copied = () => { const blocks = game.blocks.filter((b) => picked.has(b.id)); return { blocks, wires: game.wires.filter(([from, to]) => picked.has(from) && picked.has(to)) }; };
-  const shifted = ({ blocks, wires }, dx, dy) => ({ blocks: blocks.map((b) => ({ ...b, x: b.x + dx, y: b.y + dy })), wires });
+  const copied = () => { const blocks = game.blocks.filter((b) => picked.has(b.id)); return { blocks, wires: game.wires.filter(([from, to]) => picked.has(from) && picked.has(to)), pics: game.pics, songs: game.songs, session }; };
+  const shifted = ({ blocks, wires, ...more }, dx, dy) => ({ ...more, blocks: blocks.map((b) => ({ ...b, x: b.x + dx, y: b.y + dy })), wires });
   // Adds blocks with their wires, with new numbers. There is only one start
-  function insert({ blocks, wires }) {
+  // From another game (pasted, or one of your things) it brings its pictures and sounds
+  function insert({ blocks, wires, ...from }) {
+    let more = {};
+    if (from.pics && from.session !== session) {
+      try { ({ blocks, wires, ...more } = SpelSpullen.fit(game, { ...from, blocks, wires })); } catch (problem) {
+        return void (problem.message === 'pic' ? tell('Er passen geen plaatjes meer bij in deze game.', 'There is no room for more pictures in this game.') : tell('Er past geen muziek of geluid meer bij in deze game.', 'There is no room for more music or sounds in this game.'));
+      }
+    }
     if (game.blocks.length + blocks.length > MAX.blocks) return void tell(`Meer dan ${MAX.blocks} blokken kan niet.`, `No more than ${MAX.blocks} blocks.`);
     let number = nextId();
     const names = new Map();
@@ -872,7 +1001,7 @@ window.Spelmaker = (() => {
     const fresh = blocks.filter((b) => b.type !== 'start' || !isStarted).map((b) => inside(b)).filter(Boolean).map((b) => { names.set(b.id, number); return { ...b, id: number++ }; });
     if (!fresh.length) return;
     picked = new Set(fresh.map((b) => b.id));
-    change({ ...game, blocks: [...game.blocks, ...fresh], wires: [...game.wires, ...wires.filter(([from, to]) => names.has(from) && names.has(to)).map(([from, to, input]) => [names.get(from), names.get(to), input])].slice(0, MAX.wires) });
+    change({ ...game, ...more, blocks: [...game.blocks, ...fresh], wires: [...game.wires, ...wires.filter(([from, to]) => names.has(from) && names.has(to)).map(([from, to, input]) => [names.get(from), names.get(to), input])].slice(0, MAX.wires) });
   }
   function duplicate() { if (picked.size) insert(shifted(copied(), 1, 1)); if (tool === 'put') setToolKeep(); }
   function setToolKeep() { const mine = picked; setTool('pick'); picked = mine; showPanel(); }
@@ -1102,8 +1231,9 @@ window.Spelmaker = (() => {
     if (!done) return;
     if (done.kind === 'put') {
       const isClick = done.from.x === done.to.x && done.from.y === done.to.y && done.cells.length === 1;
-      if (type.startsWith('kit:')) {
-        const kit = Lessen.kits[type.slice(4)];
+      const kit = kitOf(type);
+      if (kit && (kit.w > game.w || kit.h > game.h)) tell('Dit is groter dan je wereld. Maak eerst meer ruimte, bij Game-instellingen.', 'This is bigger than your world. Make more room first, in Game settings.');
+      else if (kit) {
         const rect = oneRect(done.to, [kit.w, kit.h]);
         insert(shifted(kit.make(), rect.x, rect.y));
       } else put(WIDE.has(type) ? [isClick ? oneRect(done.from, sizeOf(type)) : rectOf(done.from, done.to)] : (type === 'path' ? [done.to] : done.cells).map((cell) => ({ ...oneRect(cell, sizeOf(type)) })));
@@ -1238,7 +1368,7 @@ window.Spelmaker = (() => {
     const single = picked.size === 1 && tool === 'pick' && shown.game.blocks.find((b) => b.id === one);
     if (single && WIDE.has(single.type)) for (const [x, y] of HANDLES) { c.beginPath(); c.arc(X(single.x + single.w * x), Y(single.y + single.h * y), 6, 0, Math.PI * 2); c.fillStyle = '#ffe14d'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#1c1230'; c.stroke(); }
     if (tool === 'put' && (drag?.kind === 'put' || over)) {
-      const kit = type.startsWith('kit:') && Lessen.kits[type.slice(4)];
+      const kit = kitOf(type);
       const isBig = drag && !kit && WIDE.has(type) && drag.cells.length > 1;
       const rects = isBig ? [rectOf(drag.from, drag.to)] : drag && !kit && !WIDE.has(type) && type !== 'path' ? drag.cells.map((cell) => oneRect(cell, sizeOf(type))) : [oneRect(drag?.to || over, kit ? [kit.w, kit.h] : sizeOf(type))];
       for (const rect of rects) { c.fillStyle = '#ffffff4d'; c.fillRect(X(rect.x), Y(rect.y), rect.w * view.zoom, rect.h * view.zoom); frame(rect, '#ffffff', 2, [6, 5]); }
@@ -1284,6 +1414,8 @@ window.Spelmaker = (() => {
   // ---------- opening, trying and leaving ----------
   function open(one, saved = null, lesson = null) {
     game = Blokken.clean(one);
+    session += 1;
+    for (const set of Object.values(recent)) for (const key of ['pic', 'sfx', 'song']) delete set[key]; // those were of the other game
     id = saved;
     past = [];
     future = [];
@@ -1334,6 +1466,7 @@ window.Spelmaker = (() => {
       ['<b>Zelf tekenen.</b> Bij bijna elk blok kun je een eigen plaatje maken.', '<b>Draw it yourself.</b> Almost every block can have your own picture.'],
       ['<b>Proberen.</b> Dat kan altijd, met de knop rechtsboven. Met Speel vanaf hier begin je op een andere plek.', '<b>Trying.</b> You always can, with the button at the top right. Play from here begins on another spot.'],
       ['<b>Kant-en-klaar.</b> Onderaan de blokken staan stukken waarvan de draadjes al vastzitten. Handig om te zien hoe iets werkt.', '<b>Ready-made.</b> At the end of the blocks are pieces with their wires in place. Handy to see how something works.'],
+      ['<b>Opnieuw gebruiken.</b> Iets moois gemaakt? Klik het aan en kies Bewaren voor andere games.', '<b>Use it again.</b> Made something nice? Click it and choose Keep for other games.'],
       ['<b>Bewaren</b> gaat vanzelf, in deze browser. Iets fout gedaan? Ctrl+Z, of het pijltje bovenin.', '<b>Saving</b> goes by itself, in this browser. A mistake? Ctrl+Z, or the arrow at the top.'],
     ];
     const which = await ask(both('Zo maak je een game', 'How to make a game'), lines.map((words) => el('p', '', both(...words))), [['guided', both('Leer het stap voor stap', 'Learn it step by step'), 'pixel-button'], [null, both('Ik ga zelf aan de slag', 'I will start by myself'), 'maker-row']]);
@@ -1393,8 +1526,9 @@ window.Spelmaker = (() => {
   }
   Spellendoos.ready.then(([layers]) => { parts = layers; soon(); });
   showMine();
+  loadThings();
   const [, asked] = location.hash.match(/^#maken-([\w-]+)$/) || []; // a refresh goes on where you were
   if (asked) SpelBewaar.get(asked).then((one) => { if (one) open(one.game, asked); }).catch(() => {});
 
-  return { open, showMine, now: () => ({ game, picked: [...picked], view, tool, id, coach: coach.now() }) }; // now() is to look at in the console
+  return { open, showMine, takeThing, now: () => ({ game, picked: [...picked], view, tool, id, coach: coach.now() }) }; // now() is to look at in the console
 })();

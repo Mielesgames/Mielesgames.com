@@ -887,6 +887,118 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .hokje-buiten {
     overflow: visible;
 }
 
+/* In front of the people: what they hold, and what is on the pavement. js/hokje-echt.js */
+.hokje-ding.is-voor {
+    z-index: 110;
+}
+
+.hokje-ding b {
+    display: block;
+    box-sizing: border-box;
+    border: 4px solid #120b24;
+    color: #120b24;
+    font: 600 18px/1 var(--pixel-font);
+    text-align: center;
+}
+
+.hokje-nummer {
+    padding: 3px 0 6px;
+    background: #ffd966;
+    rotate: -5deg;
+}
+
+.hokje-ding .hokje-nummer.is-groot {
+    font-size: 26px;
+}
+
+.hokje-ding .hokje-lijst {
+    padding: 8px 0 14px;
+    border: 7px solid #ffd966;
+    outline: 4px solid #120b24;
+    background: #fffdf5;
+    font-size: 30px;
+}
+
+/* It smells: the sign hangs above the cubicle, and the smell comes out of the door */
+.hokje-stank b {
+    position: absolute;
+    bottom: calc(var(--hoog) + 10px);
+    width: 100%;
+    padding: 6px 8px 9px;
+    background: #e0312b;
+    color: white;
+    rotate: -3deg;
+}
+
+.hokje-stank em {
+    display: block;
+    margin-top: 3px;
+    color: #ffd966;
+    font-size: 26px;
+    font-style: normal;
+}
+
+.hokje-stank svg {
+    width: 76%;
+    margin: 0 auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hokje-stank svg {
+        animation: hokje-stank 1.6s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes hokje-stank {
+    from { transform: translateY(8px) skewX(-5deg); }
+    to { transform: translateY(-10px) skewX(5deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hokje-muziek {
+        animation: hokje-muziek 0.7s steps(2) infinite alternate;
+    }
+}
+
+@keyframes hokje-muziek {
+    to { transform: translateY(-6px); }
+}
+
+/* A sign on a pole */
+.hokje-bordje {
+    position: relative;
+    margin-bottom: 64px;
+    padding: 7px 6px 10px;
+    background: var(--bord);
+}
+
+.hokje-bordje::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: calc(50% - 6px);
+    width: 6px;
+    height: 64px;
+    border: solid #120b24;
+    border-width: 4px 4px 0;
+    background: #8b93a8;
+}
+
+.hokje-vlam {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hokje-vlam {
+        animation: hokje-vlam 0.5s steps(3) infinite alternate;
+    }
+}
+
+@keyframes hokje-vlam {
+    to { transform: scale(0.88, 1.12) skewX(4deg); }
+}
+
 /* The scene with the queue */
 .hokje-film {
     position: absolute;
@@ -1762,6 +1874,36 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-schemer {
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath fill='%23757a94' d='M0 0h160v80H0z'/%3E%3Cpath fill='%23808599' d='M82 3h74v36H82z'/%3E%3Cpath fill='none' stroke='%23575b75' stroke-width='4' d='M0 0h160M0 40h160M80 0v40M40 40v40M120 40v40M0 0v40'/%3E%3C/svg%3E") 0 100% / calc(160px * var(--zoom)) calc(80px * var(--zoom));
 }
 
+/* He sleeps, and it gets dark */
+.binnen-cel .binnen-kamer {
+    transition: filter 1s;
+}
+
+.binnen-cel.is-slapen .binnen-kamer {
+    filter: brightness(0.62) saturate(0.8);
+}
+
+.cel-zzz {
+    position: absolute;
+    color: white;
+    font: 600 34px/1 var(--pixel-font);
+    letter-spacing: 6px;
+    text-shadow: 3px 3px 0 #120b24, -2px -2px 0 #120b24, 3px -2px 0 #120b24, -2px 3px 0 #120b24;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cel-zzz {
+        animation: cel-zzz 1.8s ease-in-out infinite;
+    }
+}
+
+@keyframes cel-zzz {
+    from { opacity: 0; transform: translate(0, 14px) rotate(-6deg); }
+    40% { opacity: 1; }
+    to { opacity: 0; transform: translate(-26px, -34px) rotate(8deg); }
+}
+
 .kamer-tralies {
     position: absolute;
     inset: 4% 5% 12%;
@@ -2185,4 +2327,144 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-schemer {
         bottom: auto;
         pointer-events: none;
     }
+}
+
+/* ---------- drawings in chalk: js/krijt.js ---------- */
+.binnen.binnen-krijt .binnen-kamer {
+    background: radial-gradient(60% 46% at 30% 40%, #ffffff0d, transparent), radial-gradient(40% 30% at 74% 62%, #ffffff0f, transparent), #27453a;
+}
+
+.binnen.binnen-krijt .binnen-vloer {
+    border-top: 6px dashed #fdfbf2;
+    background: #203a31;
+}
+
+.binnen-krijt .kamer-schemer {
+    display: none;
+}
+
+/* The roof: the sky, and the wall that you know from the street below it */
+.binnen.binnen-dak {
+    --lucht: #1f1748;
+}
+
+html[data-deel="dag"] .binnen.binnen-dak {
+    --lucht: #55a9e8;
+}
+
+html[data-deel="ochtend"] .binnen.binnen-dak {
+    --lucht: #86b9e6;
+}
+
+html[data-deel="schemer"] .binnen.binnen-dak {
+    --lucht: #a0588f;
+}
+
+.binnen-dak :is(.zee-water, .zee-ver) {
+    display: none;
+}
+
+.binnen.binnen-dak .binnen-vloer {
+    background:
+        repeating-linear-gradient(90deg, #480000 0 34px, #ad7500 34px 68px) 0 0 / 100% 18px no-repeat,
+        linear-gradient(#120b24, #120b24) 0 18px / 100% 5px no-repeat,
+        #6a4fa3;
+}
+
+/* The hearts of player 1, when the floor is lava */
+.player-harten {
+    position: absolute;
+    bottom: 240px;
+    left: 0;
+    display: flex;
+    gap: 4px;
+    translate: -50% 0;
+}
+
+.player-harten i {
+    width: 24px;
+    height: 22px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath fill='%23e0312b' stroke='%23120b24' stroke-width='3' d='M12 20C2 13 1 8 3 5c3-4 7-2 9 1 2-3 6-5 9-1 2 3 1 8-9 15z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+.player-harten .is-leeg {
+    filter: grayscale(1) brightness(0.5);
+}
+
+.walker.is-geraakt canvas {
+    animation: is-geraakt 0.45s;
+}
+
+@keyframes is-geraakt {
+    0%, 60% { filter: brightness(1.4) sepia(1) saturate(7) hue-rotate(-40deg); }
+}
+
+@media (max-width: 700px) {
+    .player-harten {
+        bottom: 196px;
+    }
+}
+
+/* ---------- home in the dark, without the lighthouse: js/zee.js ---------- */
+.binnen.binnen-dek.is-blind {
+    --lucht: #05060f;
+}
+
+.binnen-dek.is-blind .binnen-kamer {
+    background-image: none;
+}
+
+.is-blind.is-varend .zee-water {
+    filter: brightness(0.45);
+}
+
+.is-droog .zee-water {
+    display: none;
+}
+
+.world-frame:has(.is-krak) {
+    overflow: clip;
+}
+
+.binnen.is-krak {
+    animation: zee-krak 0.7s;
+}
+
+@keyframes zee-krak {
+    15%, 55% { transform: translate(-14px, 8px) rotate(-1.5deg); }
+    35%, 75% { transform: translate(14px, -8px) rotate(1.5deg); }
+}
+
+.thing-ship.is-gestrand img {
+    rotate: var(--scheef, 0deg);
+}
+
+.ship-bon {
+    position: absolute;
+    bottom: 22%;
+    left: 24%;
+    padding: 4px 8px;
+    border: 3px solid #1d1336;
+    background: #f4c95d;
+    color: #1d1336;
+    font: 600 15px/1.1 var(--pixel-font);
+    rotate: -8deg;
+}
+
+/* ---------- the arena: js/arena.js ---------- */
+.binnen.binnen-arena {
+    --vloer: #c1964e;
+    --streep: #a87f3c;
+}
+
+.binnen.binnen-arena .binnen-kamer {
+    background: linear-gradient(100deg, transparent 38%, #fff3b01f 46% 54%, transparent 62%), linear-gradient(#1a1030, #3c276a);
+}
+
+.binnen-tribune .publiek {
+    animation: arena-juich 0.7s steps(2) infinite;
+}
+
+@keyframes arena-juich {
+    50% { transform: translateY(-8px); }
 }

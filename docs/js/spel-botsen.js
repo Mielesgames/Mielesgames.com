@@ -163,6 +163,32 @@ window.Botsen = (() => {
     return (at.list || [at]).some((one) => isNear(one, me, 0) && Boolean(meet(me, one, 0)));
   }
 
+  // How deep this box is in this body, and the shortest way out for the box: { x, y, deep }, or null. For a body of parts: the deepest one
+  function wayOut(box, b, less = 0.03) {
+    const at = place(b);
+    if (!isNear(at, box, -less)) return null;
+    const [x, y, w, h] = [box.x + less, box.y + less, box.w - less * 2, box.h - less * 2];
+    const me = { x, y, w, h, pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] };
+    let best = null;
+    for (const one of at.list || [at]) {
+      if (!isNear(one, me, 0)) continue;
+      let deep;
+      let n; // from the body to the box
+      if (one.r) {
+        const hit = meet(me, { ...one, b }, 0);
+        if (!hit) continue;
+        deep = -hit.points[0].gap;
+        n = [-hit.n[0], -hit.n[1]];
+      } else {
+        const [mine, its] = [furthest(me.pts, one.pts), furthest(one.pts, me.pts)];
+        if (mine.gap >= 0 || its.gap >= 0) continue;
+        [deep, n] = mine.gap > its.gap ? [-mine.gap, [-mine.n[0], -mine.n[1]]] : [-its.gap, its.n];
+      }
+      if (!best || deep > best.deep) best = { x: n[0] * deep, y: n[1] * deep, deep };
+    }
+    return best;
+  }
+
   // ---------- one moment ----------
   // drag: how much it slows down by itself, for a game seen from above. onHit(a, b, speed, x, y) is before they bounce
   function step(bodies, fixed, { gravity = 0, drag = 0, memory = new Map(), onHit = null } = {}) {
@@ -260,5 +286,5 @@ window.Botsen = (() => {
     for (const c of contacts) if (c.push > 0) memory.set(c.key, [c.push, c.rub]);
   }
 
-  return { rect, body, place, isIn, step };
+  return { rect, body, place, isIn, wayOut, step };
 })();

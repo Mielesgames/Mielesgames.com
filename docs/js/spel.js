@@ -353,16 +353,20 @@
       c.drawImage(canvas, 0, 0, small.width, small.height);
       const [red, green, blue] = c.getImageData(45, small.height - 3, 1, 1).data;
       await loadFight();
+      const place = [one.arena, now.game.arena].map((which) => now.game.pics.find(({ id: other, wide }) => other === which && wide)).find(Boolean);
       end = await Gevecht.start({
         kind: 'eigen', isFirst, hero: { parts, avatar, name: '' },
         foe: {
-          hp: Math.min(400, 6 + Math.ceil(one.health) * 4), color: one.color, isMuted, hasMusic: Boolean(music), view: small, ground: `rgb(${red * 0.6 + 20} ${green * 0.6 + 14} ${blue * 0.6 + 26})`,
+          flee: one.flee, high: Math.min(290, 110 + (one.w / 0.76) * 55),
+          hp: Math.min(400, 6 + Math.ceil(one.health) * 4), color: one.color, isMuted, hasMusic: Boolean(music), view: small, arena: place ? (time) => Plaatjes.canvas(place, time) : null, ground: `rgb(${red * 0.6 + 20} ${green * 0.6 + 14} ${blue * 0.6 + 26})`,
           attacks: one.act === 'fly' ? ['cape', 'gooi'] : FIGHTS[one.look], draw: (ctx, high, time) => SpelBeeld.foe(ctx, one, now, high, time),
         },
       });
     } catch (problem) { console.warn(problem); }
     if (g !== now) return;
     fought = end;
+    held.clear(); // js/gevecht.js took the keyup, so a key that was down would stay down
+    steer.clear();
     pressed.clear();
     canvas.focus({ preventScroll: true });
   }
@@ -680,11 +684,11 @@
 
   // ---------- the menu ----------
   const say = (html, isBad = false) => { $('status').innerHTML = html; $('status').classList.toggle('bad', isBad); };
-  async function save(one, id) {
-    const file = await SpelBestand.pack(one, true);
+  async function save(one, id, extension = SpelBestand.EXTENSION) {
+    const file = await SpelBestand.pack(one, extension === SpelBestand.EXTENSION, extension);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
-    link.download = `${id}${SpelBestand.EXTENSION}`;
+    link.download = `${id}${extension}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   }
@@ -694,6 +698,7 @@
     try {
       play(await SpelBestand.open(file));
     } catch (problem) {
+      if (problem.message === 'other') return window.Spelmaker.takeThing(file, say);
       const rest = await SpelHerstel.open(file).catch(() => null);
       if (rest) return rest.isWhole ? play(rest.game) : rescued(rest);
       say({

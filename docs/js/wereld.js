@@ -5,6 +5,7 @@
 //   Wereld.view()        what you see now: { left, right }, places on the street
 //   Wereld.edges()       the ends of the world, the same way
 //   Wereld.look(x)       brings a place to the middle of the screen. look(x, true) goes there smoothly
+//   Wereld.follow(true)  the camera follows player 1: no dragging, no wheel, no arrows
 //   Wereld.lock(true)    nobody scrolls now, js/stunts.js needs the middle. It says so too, with Wereld.notice()
 //
 // To add something: a line in LANDS, with a PNG in assets/Home (1 pixel there is 4 on the screen, 3 on a phone).
@@ -51,6 +52,7 @@ window.Wereld = (function () {
 
   // ---------- what stands there ----------
   const said = new Map();
+  let isLightMine = false;
   const SHUT = [['Gesloten. De koekjes slapen.', 'Closed. The biscuits are asleep.'], ['Om zeven uur weer open. Of als Gerit wakker is.', 'Open again at seven. Or when Gerit is awake.'], ['Er ligt een kruimel onder de deur. Die is voor de nacht.', 'There is a crumb under the door. That one is for the night.']];
   function words(el, line) {
     el.querySelector('p')?.remove();
@@ -67,7 +69,11 @@ window.Wereld = (function () {
     words(el, thing.tree ? window.Bomen.line(thing.tree) : lines[number % lines.length]);
     const does = thing.does;
     if (does === 'back') setTimeout(center, 900);
-    if (does === 'light') el.classList.toggle('is-on');
+    if (does === 'light') {
+      isLightMine = true;
+      const isOn = el.classList.toggle('is-on');
+      dispatchEvent(new CustomEvent('vuurtoren', { detail: isOn })); // js/zee.js
+    }
     if (does !== 'light' && does) {
       el.classList.remove(`does-${does}`);
       void el.offsetWidth; // so it starts again
@@ -100,8 +106,9 @@ window.Wereld = (function () {
     else track.append(land);
   }
 
-  // Opening hours: js/dagdeel.js
+  // Opening hours: js/dagdeel.js. The lighthouse goes on by itself when it is dark, until you touched the switch
   function hours() {
+    if (!isLightMine) track.querySelector('.thing-lighthouse').classList.toggle('is-on', ['avond', 'nacht'].includes(window.Dagdeel?.part()));
     for (const el of track.querySelectorAll('.thing')) el.classList.toggle('is-shut', Boolean(window.Dagdeel?.isShut(el.dataset.art)));
   }
   hours();
@@ -109,6 +116,7 @@ window.Wereld = (function () {
 
   // ---------- scrolling ----------
   let isLocked = false;
+  let isFollowing = false; // the camera is with player 1
   const seen = new Set(); // the ends of the world
 
   function center(isDirect) {
@@ -177,7 +185,7 @@ window.Wereld = (function () {
   // The wheel scrolls the page. When there is nothing to scroll there it goes sideways
   world.addEventListener('wheel', (event) => {
     if (isLocked && !event.ctrlKey) notice(); // he wants to look somewhere else
-    if (event.ctrlKey || isLocked) return;
+    if (event.ctrlKey || isLocked || isFollowing) return;
     const page = document.documentElement;
     if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return; // the browser does this one itself
     if (page.scrollHeight > page.clientHeight + 1) return;
@@ -188,7 +196,7 @@ window.Wereld = (function () {
   // Dragging with the mouse. A finger does it by itself
   let drag = null;
   world.addEventListener('pointerdown', (event) => {
-    drag = event.pointerType === 'mouse' && event.button === 0 && !isLocked ? { x: event.clientX, scroll: world.scrollLeft, isMoved: false } : null;
+    drag = event.pointerType === 'mouse' && event.button === 0 && !isLocked && !isFollowing ? { x: event.clientX, scroll: world.scrollLeft, isMoved: false } : null;
   });
   world.addEventListener('pointermove', (event) => {
     if (!drag || event.buttons !== 1) return;
@@ -212,7 +220,7 @@ window.Wereld = (function () {
   document.addEventListener('keydown', (event) => {
     const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (way && isLocked) notice();
-    if (!way || isLocked || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input, textarea, select') || document.querySelector(':popover-open')) return;
+    if (!way || isLocked || isFollowing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input, textarea, select') || document.querySelector(':popover-open')) return;
     event.preventDefault();
     world.scrollBy({ left: way * (event.repeat ? 60 : 160), behavior: isCalm || event.repeat ? 'instant' : 'smooth' });
   });
@@ -225,6 +233,13 @@ window.Wereld = (function () {
     center,
     notice,
     isCentered: () => Math.abs(world.scrollLeft - middle()) < 40,
+    // js/speler.js: nobody drags or scrolls while he walks
+    follow(on) {
+      isFollowing = on;
+      if (on) drag = null;
+      world.classList.remove('is-dragging');
+      world.classList.toggle('is-following', on);
+    },
     lock(on) {
       isLocked = on;
       if (on) notice();
