@@ -6,6 +6,7 @@
 //   somebody in the room who looks your way always sees it
 //   got away                       his own wanted poster on the street, with what he took, and an achievement
 //                                  and as long as he keeps it he is wanted: every officer who sees him runs after him
+//   Q at a wanted poster outside   he tears it off. His own? Then nobody knows his face any more. But an officer can see it
 //   caught                         the police station ('bureau'): hand in everything, and you can go
 //   caught with a lot              the cell ('cel'): wait, or look behind the poster
 //
@@ -23,6 +24,7 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
     'garage banden': ['band', ['een autoband', 'a tyre'], ['Ik loop heel gewoon. Met een band.', 'I am walking very normally. With a tyre.']],
     'barn nest': ['ei', ['een ei', 'an egg'], ['Voorzichtig. Het tikt terug.', 'Careful. It is tapping back.']],
     'barn vork': ['vork', ['de hooivork', 'the pitchfork'], ['In mijn mouw. Ik kan mijn arm niet meer buigen.', 'Up my sleeve. I cannot bend my arm any more.']],
+    'straat poster': ['poster', ['een opsporingsposter', 'a wanted poster'], ['Voor boven mijn bank.', 'For above my sofa.']], // on the street: tear()
     'bureau donuts': ['donut', ['de donut van de agent', 'the donut of the officer'], ['Dit was een slecht idee.', 'This was a bad idea.']],
   };
   const ART = {
@@ -34,6 +36,7 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
     affiche: '<svg viewBox="0 0 130 170" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#fff3d6" d="M4 4h122v162H4z"/><path fill="#6fd0ff" stroke="none" d="M14 14h102v96H14z"/><path fill="#3f9b52" d="M14 110c18-44 40-44 54-10 12-24 32-26 48 10z"/><circle cx="92" cy="36" r="13" fill="#ffd34d"/><path fill="none" d="M24 128h82M24 144h56"/></g></svg>',
     gat: '<svg viewBox="0 0 130 170" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#1d1336" d="M24 60c4-34 34-46 60-34 30 12 34 60 20 92-14 30-60 30-76 4-10-18-8-40-4-62z"/><path fill="none" stroke="#8a8fa6" d="M20 48l-12-10M108 36l12-12M112 124l12 10M22 128l-14 12"/></g></svg>',
     lepel: '<svg viewBox="0 0 80 40" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke-width="12" d="M34 22h40"/><path fill="none" stroke="#cfd6e6" stroke-width="5" d="M34 22h40"/><ellipse cx="20" cy="22" rx="17" ry="11" fill="#cfd6e6"/></g></svg>',
+    kruk: '<svg viewBox="0 0 90 70" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#7a4a22" d="M18 18h12l-6 48H12zM60 18h12l6 48H66z"/><path fill="#9a622f" d="M18 42h54v9H18z"/><path fill="#d9a05b" d="M6 6h78v14H6z"/></g></svg>',
     emmer: '<svg viewBox="0 0 80 90" aria-hidden="true"><g stroke="#1d1336" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="none" d="M10 24C14-4 66-4 70 24"/><path fill="#8a8fa6" d="M8 24h64l-8 62H16z"/><path fill="#5c607a" d="M8 24h64l-2 10H10z"/></g></svg>',
   };
 
@@ -128,11 +131,34 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   }, 1000);
   const KNOWN = [['HÉ! Jij bent van de poster!', 'HEY! You are from the poster!'], ['Dat gezicht ken ik! STAAN BLIJVEN!', 'I know that face! STOP!'], ['Gevonden! Zakken leeg, jij!', 'Found you! Empty your pockets!']];
   let isRunning = false;
+  let hunter = null; // the officer who runs
   function hang() {
     const w = getPlayer();
     if (!w || !bag.length) return;
     const [nl, en] = joined();
     window.Opsporing?.(w.x + 150 * (w.dir || 1), w.person.avatar, [`Pikte ${nl} en was sneller dan de politie`, `Took ${en} and was faster than the police`]);
+  }
+  // A wanted poster comes off the wall, like the thief does it: js/boef.js
+  const EVIDENCE = [['HÉ! DAT IS BEWIJS!', 'HEY! THAT IS EVIDENCE!'], ['Die poster is van de politie! STAAN BLIJVEN!', 'That poster belongs to the police! STOP!']];
+  const posterAt = (w) => window.Opsporing?.near(w.x);
+  function tear() {
+    const w = getPlayer();
+    const poster = w && !(w.lift > 0) && posterAt(w);
+    if (!poster) return false;
+    window.Opsporing.tear(w);
+    if (!bag.includes('poster')) bag.push('poster');
+    keep();
+    w.talk = 0;
+    if (poster.isPlayer) know(false);
+    say(w, poster.isPlayer ? pick([['*RATS* Nu weet niemand meer hoe ik eruitzie.', '*RIP* Now nobody knows what I look like any more.'], ['*RATS* Mijn goede kant. Die gaat mee.', '*RIP* My good side. That one comes with me.']]) : pick([['*RATS* Voor boven mijn bank.', '*RIP* For above my sofa.'], ['*RATS* Hij hing scheef. Ik help.', '*RIP* It was crooked. I am helping.']]), 2.6);
+    if (isRunning) return true;
+    const cop = walkers.find((one) => one.isCop && !one.isPlayer && one.going === 'walk' && (!one.act || one.isPatrol) && Math.abs(one.x - w.x) < 600);
+    if (cop) {
+      cop.act?.return();
+      cop.isPatrol = false;
+      begin(cop, running(cop, ++chase, pick(EVIDENCE)));
+    } else if (Math.random() < 0.4) send(w, pick(EVIDENCE));
+    return true;
   }
   function outside() {
     const w = getPlayer();
@@ -154,6 +180,7 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   }
   function* running(cop, mine, line = ['STAAN BLIJVEN! ZAKKEN LEEG!', 'STOP! EMPTY YOUR POCKETS!']) {
     isRunning = true;
+    hunter = cop;
     try { yield* hunt(cop, mine, line); } finally { if (mine === chase) isRunning = false; }
   }
   function* hunt(cop, mine, line) {
@@ -192,11 +219,46 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   let dug = 0;
   let hasSpoon = false;
   let officer = null;
+  // An officer who is too short for his desk asks for the stool
+  let lifts = 0; // how many pixels he has to go up. 0: he is tall enough
+  let stool = ''; // '': it stands there, 'held': player 1 has it, 'down': he stands on it
+  let held = null; // its picture, above the player
+  let isAsked = false;
+  const ASK = [['Hallo? Ik zie alleen bureau. Pakt u dat krukje even?', 'Hello? All I see is desk. Could you get me that stool?'], ['Ja, lach maar. Mag ik dat krukje? Alstublieft?', 'Yes, very funny. Can I have that stool? Please?'], ['Ik ben de korte arm der wet. Krukje, graag.', 'I am the short arm of the law. The stool, please.']];
+  // How high the top of his cap is, in avatar units: the first row with something on it
+  function highOf(parts) {
+    const [canvas, up] = [document.createElement('canvas'), 80];
+    Object.assign(canvas, { width: Avatar.WIDTH + 120, height: Avatar.HEIGHT + up });
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.translate(60, up);
+    Avatar.paint(ctx, parts, {});
+    try {
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 60) return canvas.height - Math.floor(i / 4 / canvas.width);
+    } catch { /* then he is tall enough */ }
+    return Avatar.HEIGHT;
+  }
+  function measure(api, one) {
+    const seen = highOf(one.parts) * 0.75 - 122; // how much of him is above the desk, on a big screen
+    lifts = seen < 62 ? Math.min(90, 92 - seen) * api.zoom : 0;
+    if (!lifts) return;
+    api.things.find((other) => other.art === 'kruk').show();
+    const ask = () => {
+      if (officer !== one || stool || isAsked || !api.el.isConnected) return;
+      if (!api.isQuiet()) return void setTimeout(ask, 700);
+      isAsked = true;
+      api.say(one, pick(ASK), 3.4);
+    };
+    setTimeout(ask, bag.length ? 5800 : 2800);
+  }
   const isIn = () => left > 0;
   // An officer in the room. He is a person like everybody else, with the cap of js/avatar.js
   const staff = (api, x, dir = -1) => {
-    officer = null;
-    api.guest({ ...Avatar.random(), hat: 'politie', nature: 'vrolijk' }, x, dir).then((one) => { officer = one; }).catch(() => {});
+    officer = held = null;
+    lifts = 0;
+    stool = '';
+    isAsked = false;
+    api.guest({ ...Avatar.random(), hat: 'politie', nature: 'vrolijk' }, x, dir).then((one) => { officer = one; measure(api, one); }).catch(() => {});
   };
   const tellHim = (api, line, seconds) => api.say(officer || api.me, line, seconds);
   // Everything out of his pockets
@@ -210,13 +272,33 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
     return names;
   }
   const DOES = {
+    kruk(one, api) {
+      stool = 'held';
+      one.hide();
+      held = api.add(ART.kruk, 'binnen-ding binnen-achter');
+      held.style.width = `${84 * api.zoom}px`;
+      api.say(api.me, ['Er staat iets op: "Eigendom van de korte arm der wet."', 'It says: "Property of the short arm of the law."'], 2.8);
+      return true;
+    },
     inleveren(one, api) {
+      if (stool === 'held') {
+        stool = 'down';
+        held?.remove();
+        held = null;
+        tellHim(api, pick([['Aha! Er is een kamer! Dank u. Dit blijft tussen ons.', 'Aha! There is a room! Thank you. This stays between us.'], ['Zo. Nu ben ik weer de lange arm der wet.', 'There. Now I am the long arm of the law again.'], ['Wat bent u groot. O nee. Wat ben IK groot.', 'You are so tall. Oh no. I am so tall.']]), 3);
+        return true;
+      }
+      if (lifts && !stool && !isAsked) {
+        isAsked = true;
+        tellHim(api, pick(ASK), 3.4);
+        return true;
+      }
       if (!bag.length) {
         tellHim(api, pick([['Zakken leeg? Goed zo. Koffie?', 'Empty pockets? Good. Coffee?'], ['U wilt iets aangeven? Doe maar: het zout.', 'You want to hand something over? The salt, please.'], ['Ik zoek nog een inbreker. Hij lijkt op iemand die op een inbreker lijkt.', 'I am still looking for a burglar. He looks like somebody who looks like a burglar.']]), 2.6);
         return true;
       }
       const [nl, en] = empty();
-      tellHim(api, [`Eens kijken: ${nl}. Dat gaat allemaal terug.`, `Let me see: ${en}. All of that goes back.`], 3.4);
+      tellHim(api, lifts && !stool ? [`Op de tast dan: ${nl}. Dat gaat allemaal terug.`, `By touch, then: ${en}. All of that goes back.`] : [`Eens kijken: ${nl}. Dat gaat allemaal terug.`, `Let me see: ${en}. All of that goes back.`], 3.4);
       api.lines.push(['Sorry. Mijn vingers deden het.', 'Sorry. My fingers did it.'], ['Ik mag gaan! Ik ga eerlijk leven. Vanaf nu. Of straks.', 'I can go! I will be honest. From now on. Or later.']);
       return true;
     },
@@ -254,16 +336,26 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
       name: ['Politiebureau', 'Police station'],
       isLocked: true,
       hello: () => (bag.length ? ['Oeps.', 'Oops.'] : ['Ik kom vrijwillig. Alleen kijken.', 'I came by myself. Just looking.']),
-      exit: { art: 'deur', wide: 86, name: ['Naar buiten', 'Outside'], to: () => (bag.length ? false : null), no: ['Eerst mijn zakken leegmaken. Bij de balie.', 'First I have to empty my pockets. At the desk.'] },
+      exit: { art: 'deur', wide: 86, name: ['Naar buiten', 'Outside'], to: () => (bag.length || stool === 'held' ? false : null), no: () => (stool === 'held' ? ['Nee. Een krukje van de politie pikken, dat gaat zelfs mij te ver.', 'No. Stealing a stool from the police is too much, even for me.'] : ['Eerst mijn zakken leegmaken. Bij de balie.', 'First I have to empty my pockets. At the desk.']) },
       things: [
         { art: 'bak', at: 0.2, wide: 116, name: ['Gevonden voorwerpen', 'Lost property'], does: 'shake', lines: [['Eén sok, een half gebit en een kaasstengel.', 'One sock, half a set of teeth and a cheese straw.'], ['Hier ligt mijn waardigheid.', 'Here is my dignity.']] },
-        { art: 'balie', at: 0.48, wide: 280, name: () => (bag.length ? ['Alles teruggeven', 'Give everything back'] : ['Balie', 'Desk']), does: 'inleveren', lines: [['...', '...']] },
+        { art: 'balie', at: 0.48, wide: 280, name: () => (stool === 'held' ? ['Krukje neerzetten', 'Put the stool down'] : bag.length ? ['Alles teruggeven', 'Give everything back'] : ['Balie', 'Desk']), does: 'inleveren', lines: [['...', '...']] },
+        { art: 'kruk', at: 0.31, wide: 84, name: ['Krukje', 'Stool'], does: 'kruk', when: () => false, lines: [['...', '...']] }, // only for a short officer: measure()
         { art: 'donuts', at: 0.74, wide: 116, name: ['Donuts van de agent', 'The officer\'s donuts'], does: 'shake', lines: [['Er zit een briefje op: "GETELD."', 'There is a note: "COUNTED."'], ['Ze ruiken naar bewijs.', 'They smell of evidence.']] },
         { art: 'celdeur', at: 0.94, wide: 106, name: ['De cel', 'The cell'], does: 'shake', lines: [['Op slot. Van deze kant is dat fijn.', 'Locked. From this side that is nice.'], ['Bezoekuur is afgeschaft. Niemand kwam.', 'Visiting hours were cancelled. Nobody came.']] },
       ],
       start(api) {
         staff(api, api.width * 0.52);
         if (bag.length) setTimeout(() => { if (officer && bag.length) api.say(officer, ['Zo. Alles op de balie, graag. Ook de kruimels.', 'Right. Everything on the desk, please. The crumbs too.'], 3); }, 2600);
+      },
+      step(dt, api) {
+        const { me } = api;
+        if (held) {
+          held.style.left = `${me.x}px`;
+          held.style.bottom = `${api.floor + me.lift + 190 * api.zoom}px`;
+          me.pose = { ...me.pose, rightArm: 164, leftArm: -164 };
+        }
+        if (officer && stool === 'down') officer.lift += (lifts - officer.lift) * Math.min(1, dt * 6);
       },
     },
     cel: {
@@ -303,11 +395,21 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   ]);
 
   return {
-    LOOT, enter, canTake, take, putBack, outside,
+    LOOT, tear, posterAt, enter, canTake, take, putBack, outside,
     count: () => bag.length,
     isHunted: () => isHunted,
     lose() { isHunted = false; escaped(true); }, // the officer in the room gave up
     catch: () => arrest(true),
+    // For the queue of js/hokje.js. hold: nobody runs after him for now, and who did. wake: they do again. pursue: this officer does
+    hold() {
+      const was = { isHunted: isHunted || isRunning, hunter: isRunning && walkers.includes(hunter) ? hunter : null };
+      chase += 1;
+      isRunning = isHunted = false;
+      again = 90;
+      return was;
+    },
+    wake() { isHunted = true; },
+    pursue: (cop) => running(cop, ++chase),
     // Where he goes when they have him
     sentence(isCaught) {
       chase += 1;

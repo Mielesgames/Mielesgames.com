@@ -5,11 +5,11 @@
 // Somebody who is logged in can send his token (pas). Then his friends, and only they, get his name: {t: 'naam', id, naam, tekeningen}
 // tekeningen: which parts he drew himself, {part: id}. Friends ask /api/vriendtekening for the picture
 //
-// From a visitor:  {t: 'hoi', avatar, pas}  {t: 'ga', p, h, d, w}  {t: 'zin', n}
-// From the server: {t: 'welkom', id, wie: [...]}  {t: 'erbij', wie}  {t: 'ga', id, p, h, d, w}  {t: 'zin', id, n}  {t: 'weg', id}  {t: 'naam', id, naam}
+// From a visitor:  {t: 'hoi', avatar, pas}  {t: 'ga', p, h, d, w, b}  {t: 'zin', n}
+// From the server: {t: 'welkom', id, wie: [...]}  {t: 'erbij', wie}  {t: 'ga', id, p, h, d, w, b}  {t: 'zin', id, n}  {t: 'weg', id}  {t: 'naam', id, naam}
 //
 //   p: place, from -1 (left end of the world) to 2 (right end), 0 to 1 is the homepage itself
-//   h: how high above the street, in avatar units. d: direction, 1 or -1. w: walking, 1 or 0
+//   h: how high above the street, in avatar units. d: direction, 1 or -1. w: walking, 1 or 0. b: 0 stands, 1 ducks, 2 slides
 import { DurableObject } from 'cloudflare:workers';
 
 import { cleanAvatar, drawingsOf } from './avatar.js';
@@ -124,7 +124,7 @@ async function discordBack(env, url) {
 const number = (value, low, high) => (Number.isFinite(value) ? Math.min(high, Math.max(low, Math.round(value * 1000) / 1000)) : null);
 
 // What everybody may know about somebody on the street: not which member it is
-const open = ({ id, avatar, p, h, d, w }) => ({ id, avatar, p, h, d, w });
+const open = ({ id, avatar, p, h, d, w, b }) => ({ id, avatar, p, h, d, w, b });
 
 export class Straat extends DurableObject {
   rates = new Map();
@@ -133,7 +133,7 @@ export class Straat extends DurableObject {
     if (this.ctx.getWebSockets().length >= ROOM) return new Response('Full', { status: 503 });
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server); // it can sleep while nobody moves
-    server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), avatar: null, p: 0.5, h: 0, d: 1, w: 0 });
+    server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), avatar: null, p: 0.5, h: 0, d: 1, w: 0, b: 0 });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -179,9 +179,9 @@ export class Straat extends DurableObject {
     } else if (message?.t === 'ga' && me.avatar) {
       const [p, h] = [number(message.p, -1, 2), number(message.h, 0, 400)];
       if (p === null || h === null) return;
-      Object.assign(me, { p, h, d: message.d < 0 ? -1 : 1, w: message.w ? 1 : 0 });
+      Object.assign(me, { p, h, d: message.d < 0 ? -1 : 1, w: message.w ? 1 : 0, b: [1, 2].includes(message.b) ? message.b : 0 });
       socket.serializeAttachment(me);
-      this.tell({ t: 'ga', id: me.id, p, h, d: me.d, w: me.w }, socket);
+      this.tell({ t: 'ga', id: me.id, p, h, d: me.d, w: me.w, b: me.b }, socket);
     } else if (message?.t === 'zin' && me.avatar && Number.isInteger(message.n) && message.n >= 0 && message.n < LINES) {
       this.tell({ t: 'zin', id: me.id, n: message.n }, socket);
     }

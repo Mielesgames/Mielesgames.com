@@ -171,7 +171,7 @@ window.Verloren = function ({ building, road, walkers, add, say, size, begin, du
       carried.el.style.display = isInside ? 'none' : '';
       if (isInside) return;
       w.pose = { ...w.pose, rightArm: -78 };
-      hold(w, carried.el, w.lift / size());
+      hold(w, carried.el, w.lift / size() - (w.low || 0) * 70); // js/bukken.js
     }
     if (isInside || w.talk > 0) return;
     const now = carried ? near(spot(), w, 100) && carried : lying(w) || bushes.find(({ x, lost }) => lost && near(x, w, 56)) || null;

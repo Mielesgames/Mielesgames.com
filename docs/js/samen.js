@@ -66,9 +66,19 @@ window.Samen = (function () {
         w.x = Math.abs(x - w.x) > 500 ? x : w.x + (x - w.x) * soft;
         w.lift = Math.abs(goal.h * size() - w.lift) < 0.5 ? goal.h * size() : w.lift + (goal.h * size() - w.lift) * Math.min(1, dt * 16);
         w.dir = goal.d;
+        const isMoving = goal.w && performance.now() - one.heard < SILENT;
+        if (goal.b && !one.low) Object.assign(one, { down: 0, crawled: 0 });
+        if (goal.b && goal.b !== one.low) one.slid = 0;
+        one.low = goal.b || 0; // js/bukken.js: 1 ducks, 2 slides
+        if (one.low) one.kind = one.low === 2 ? 'slide' : 'crouch';
+        one.down = Math.min(1, Math.max(0, (one.down || 0) + (one.low ? 1 : -1) * dt * 8));
+        one.slid = (one.slid || 0) + dt;
+        if (isMoving) one.crawled = (one.crawled || 0) + dt * 1.3;
         if (w.lift > 4) {
           w.pose = Avatar.move(w.person.avatar, 'jump', 0.5);
-        } else if (goal.w && performance.now() - one.heard < SILENT) {
+        } else if (one.down) {
+          w.pose = Avatar.move(w.person.avatar, one.kind, one.down, one.kind === 'slide' ? one.slid : one.crawled);
+        } else if (isMoving) {
           w.step += dt * 13;
           w.pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
         } else {
@@ -155,16 +165,16 @@ window.Samen = (function () {
       others.clear();
     });
 
-    const tell = (isWalking) => ({ t: 'ga', p: Math.round(toPlace(me.x, home) * 10000) / 10000, h: Math.round(me.lift / size()), d: me.dir, w: isWalking ? 1 : 0 });
+    const tell = (isWalking, low = 0) => ({ t: 'ga', p: Math.round(toPlace(me.x, home) * 10000) / 10000, h: Math.round(me.lift / size()), d: me.dir, w: isWalking ? 1 : 0, b: low });
 
     return {
       LINES,
       count: () => others.size,
       isOpen: () => isOpen,
-      move(isWalking) {
+      move(isWalking, low = 0) {
         const now = performance.now();
         if (!isOpen || now - before < (others.size ? EVERY : ALONE)) return;
-        const message = tell(isWalking);
+        const message = tell(isWalking, low);
         const data = JSON.stringify(message);
         if (data === sent) return; // stands still: nothing to tell
         sent = data;

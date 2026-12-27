@@ -4,7 +4,8 @@
 //
 //   Arrow keys or A and D  walk        Space, up or W  jump
 //   Up and down             climb a ladder
-//   Down, S or E           use what you stand in front of, go inside (js/binnen.js), talk to somebody, or pick up lost property
+//   Down or S              duck, and slide when he is walking: js/bukken.js
+//   E                      use what you stand in front of, go inside (js/binnen.js), talk to somebody, or pick up lost property
 //   E next to a thief      a fight in turns: js/gevecht.js. So does landing on his head
 //   Q                      take something that is not yours: js/vingers.js
 //   Escape                 stop
@@ -85,20 +86,17 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   }
 
   // ---------- playing ----------
-  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'use', s: 'use', e: 'use', q: 'steal', Escape: 'stop' };
+  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'down', s: 'down', e: 'use', q: 'steal', Escape: 'stop' };
   function press(event) {
     const key = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
     const isDown = event.type === 'keydown';
-    const isLow = ['ArrowDown', 's', 'S'].includes(event.key); // also the key to climb down a ladder
-    if (isLow && !isDown) keys.down = false;
     if (key in keys && !isDown) keys[key] = false; // letting go always counts, or he walks on forever
     // The friends of js/stunts.js open a window too, but that one is not for the visitor
     if (window.Vecht.isOn) return;
     const isWindow = document.querySelector(':popover-open') && !document.querySelector('.stunt-stage');
     if (!key || event.ctrlKey || event.metaKey || event.altKey || isWindow || event.target.closest?.('input, textarea')) return;
     event.preventDefault(); // js/wereld.js does not scroll then
-    if (isLow) keys.down = isDown;
-    if (key === 'stop') { if (isDown) (room ? room.leave() : stop()); } else if (key === 'use') { if (isDown && !event.repeat) use(isLow); } else if (key === 'steal') { if (isDown && !event.repeat) steal(); } else keys[key] = isDown;
+    if (key === 'stop') { if (isDown) (room ? room.leave() : stop()); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else if (key === 'steal') { if (isDown && !event.repeat) steal(); } else keys[key] = isDown;
   }
   // ---------- ten coins, a biscuit, a key and a door ----------
   const KEY = 'mieles-sleutel';
@@ -126,7 +124,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     if (art === 'wc' && !toilet().canEnter(player)) return;
     room = { art, deep: 0, inside: null, leave() { this.inside?.leave(); } };
   }
-  const roomOf = (art, kind) => (kind === 'wc' ? toilet() : window.Binnen).enter(kind === 'wc' ? { w: player, frame, keys, visit: map?.found } : kind, { w: player, frame, keys, lines, buy: () => quest(art), visit: map?.found, fingers });
+  const roomOf = (art, kind) => (kind === 'wc' ? toilet() : window.Binnen).enter(kind === 'wc' ? { w: player, frame, keys, visit: map?.found, fingers } : kind, { w: player, frame, keys, lines, buy: () => quest(art), visit: map?.found, fingers });
   // Right away to a place on the map of js/kaart.js. The door is where he comes out again
   async function travel(place) {
     if (isStarting || isCalm) return;
@@ -181,6 +179,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   function steal() {
     if (!player) return;
     if (room) return void room.inside?.steal();
+    if (fingers?.tear()) return;
     say(player, pick([['Buiten is alles al van iedereen.', 'Outside everything belongs to everybody.'], ['De straat past niet in mijn zak.', 'The street does not fit in my pocket.']]), 1.8);
   }
 
@@ -260,9 +259,9 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   }
 
   const lostProperty = () => window.Verloren?.now; // js/verloren.js: he can take it to the box
-  function use(isLow = false) {
+  function use() {
     if (!player) return;
-    if (room) return void room.inside?.use(isLow);
+    if (room) return void room.inside?.use();
     const enemy = player.lift === 0 && foeNear();
     if (enemy) return void window.Vecht(enemy);
     if (lostProperty()?.use(player)) return;
@@ -301,10 +300,10 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     panel.innerHTML = `
       <p><img src="/assets/Home/coin.png" alt="" width="24" height="24"> <b>0</b> / ${COINS.length}</p>
       <button type="button" class="player-stop">${both(['Stop', 'Stop'])}</button>
-      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen. E: gebruiken.', 'Arrows: walk. Space: jump. E: use.'])}</p>
+      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen. Omlaag: bukken. E: gebruiken.', 'Arrows: walk. Space: jump. Down: duck. E: use.'])}</p>
       <div class="player-pad">
         <button type="button" data-key="left" aria-label="←"></button><button type="button" data-key="right" aria-label="→"></button>
-        <button type="button" data-key="use">E</button><button type="button" data-key="steal" aria-label="${document.documentElement.lang === 'en' ? 'Steal' : 'Pikken'}">✋</button><button type="button" data-key="jump" aria-label="↑"></button>
+        <button type="button" data-key="use">E</button><button type="button" data-key="steal" aria-label="${document.documentElement.lang === 'en' ? 'Steal' : 'Pikken'}">✋</button><button type="button" data-key="down" aria-label="↓"></button><button type="button" data-key="jump" aria-label="↑"></button>
       </div>`;
     panel.querySelector('.player-stop').addEventListener('click', stop);
     for (const el of panel.querySelectorAll('[data-key]')) {
@@ -373,7 +372,29 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     }
   }
 
+  // Somebody slides past
+  const SWOOSH = [['HO! Bijna een strike!', 'WHOA! Nearly a strike!'], ['Is het hier glad?', 'Is it slippery here?'], ['Pas op je broek!', 'Mind your trousers!'], ['De stoep is geen glijbaan!', 'The pavement is not a slide!']];
+  let swooshed = -Infinity;
+  function swoosh(w) {
+    if (performance.now() - swooshed < 5000) return;
+    const other = walkers.find((one) => one !== w && !one.act && !one.away && !one.isPlayer && one.going === 'walk' && one.wait <= 0 && !(one.lift > 0) && Math.abs(one.x - w.x) < 50);
+    if (!other) return;
+    swooshed = performance.now();
+    Object.assign(other, { jump: 0.8, wait: 1.8, dir: Math.sign(w.x - other.x) || 1 });
+    say(other, pick(SWOOSH), 1.8);
+  }
+
+  // A wanted poster that he can tear off: on a phone the hand shows up
+  let isAtPoster = false;
+  function atPoster(poster) {
+    if (Boolean(poster) !== isAtPoster) frame.classList.toggle('has-buit', isAtPoster = Boolean(poster));
+    if (!poster || dared.has(poster) || player.talk > 0) return;
+    dared.add(poster);
+    const key = isTouch ? '✋' : 'Q';
+    say(player, poster.isPlayer ? [`Dat ben IK! Druk op ${key}: eraf ermee.`, `That is ME! Press ${key}: off it comes.`] : [`Een opsporingsposter. Druk op ${key} om hem eraf te scheuren.`, `A wanted poster. Press ${key} to tear it off.`], 2.8);
+  }
   function* playing(w) {
+    const low = window.Bukken();
     let speed = 0; // up
     let jump = 0; // seconds in the air
     let time = 0;
@@ -382,8 +403,10 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       const dt = yield;
       time += dt;
       const { left, right } = window.Wereld?.edges() || { left: 0, right: home.clientWidth };
+      atPoster(!room && w.lift === 0 ? fingers?.posterAt(w) : null);
       if (room) {
         w.lift = speed = 0;
+        low.stop();
         camera = w.x;
         inside(w, dt);
         lostProperty()?.carry(w, true);
@@ -414,6 +437,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
         }
         w.lift = 0;
         speed = 0;
+        low.stop();
         w.scale = Math.max(0.05, Math.abs(1 - trip.time / 0.4));
         w.pose = { rightArm: 150, leftArm: -150, spin: trip.time * 900 };
         if (trip.time >= 0.8) {
@@ -428,8 +452,10 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
         continue;
       }
       const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      if (way) w.dir = way;
-      w.x = clamp(w.x + way * SPEED * dt, left + 40, right - 40);
+      const pace = low.step(dt, { down: keys.down, way, can: w.lift === 0 && !keys.jump });
+      if (way && !low.isSliding) w.dir = way;
+      if (low.isSliding) swoosh(w);
+      w.x = clamp(w.x + pace * SPEED * dt, left + 40, right - 40);
       if (keys.jump && w.lift === 0) {
         speed = JUMP;
         jump = 0;
@@ -440,21 +466,25 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
         w.lift = Math.max(0, w.lift + speed * dt);
         if (w.lift === 0) speed = 0;
         w.pose = Avatar.move(w.person.avatar, 'jump', Math.min(1, jump / ((2 * JUMP) / FALL)));
+      } else if (low.amount) {
+        w.pose = low.pose(w.person.avatar);
       } else if (way) {
         w.step += dt * SPEED * 0.05;
         w.pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
       } else {
         w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
       }
+      w.low = low.amount;
       lostProperty()?.carry(w);
       collect(w);
-      street?.move(way !== 0);
+      street?.move(pace !== 0, low.code);
       const count = String(street?.isOpen() ? street.count() + 1 : '');
       if (panel.dataset.players !== count) showPlayers(count);
       camera += (w.x - camera) * Math.min(1, dt * 7);
       window.Wereld?.look(camera);
     }
     w.lift = 0;
+    w.low = 0;
     w.deep = 0;
     w.scale = 1;
     w.isPlayer = false; // from here he walks on by himself
@@ -522,6 +552,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     fingers?.stop();
     room?.inside?.remove();
     room = null;
+    isAtPoster = false;
+    frame.classList.remove('has-buit');
     invited.clear();
     lines.length = 0;
     panel.remove();

@@ -6,7 +6,7 @@
 //   Gevecht.start({ kind: 'dief' | 'toaf', hero: { parts, avatar, name }, partner, foe, place: 'straat' | 'schuur', isFirst })
 //     gives a promise of 'won', 'lost' or 'fled'. partner: somebody who helps. foe: { parts, avatar } when the thief is not the
 //     burglar himself. isFirst: he jumped on him, so the other one starts with less
-//   kind 'eigen': foe: { hp, attacks, color, high, draw(ctx, high, time), view, ground, isMuted }. draw: his feet are at 0,0 and he looks to
+//   kind 'eigen': foe: { hp, attacks, color, high, draw(ctx, high, time), view, ground, isMuted, hasMusic }. draw: his feet are at 0,0 and he looks to
 //     the left. view: a picture for the background. This gives no level, no Miebux and no achievement
 //
 // To add something: a line in FOES, with its attacks in ATTACKS. An attack is a generator: dt = yield is one frame. hurt(hero, much)
@@ -28,7 +28,7 @@ window.Gevecht = (function () {
 
   const FOES = {
     dief: {
-      name: ['De inbreker', 'The burglar'], hp: 22, xp: 4, pay: 5, image: '/assets/Home/inbreker.png', high: 170, looks: 1,
+      name: ['De inbreker', 'The burglar'], hp: 22, xp: 4, pay: 5, image: '/assets/Home/inbreker.png', high: 170, looks: -1,
       attacks: ['ren', 'gooi', 'pik'],
       hello: [['Ha! Jij krijgt mij nooit. Ik heb een ZAK.', 'Ha! You will never get me. I have a BAG.'], ['Kunnen we dit niet uitpraten? Nee? Oké.', 'Can we not talk about this? No? Okay.']],
       lose: [['Au! Oké! Ik geef het op! Mijn zak ook!', 'Ouch! Okay! I give up! My bag too!']],
@@ -78,6 +78,88 @@ window.Gevecht = (function () {
     lose: () => [392, 330, 262, 196].forEach((note, i) => tone(note, note, 0.24, 0.06, 'triangle', i * 0.2)),
   };
 
+  // The music, made for this site. A bar is 8 notes, as numbers of a piano (69 is the A of 440), and 0 is silence. low: one for every bar
+  const TUNES = {
+    dief: {
+      beat: 152, low: [45, 45, 41, 40, 45, 45, 38, 40],
+      high: [
+        69, 0, 72, 69, 76, 0, 75, 76, 72, 0, 69, 0, 68, 69, 0, 0, 65, 0, 69, 65, 72, 0, 71, 72, 71, 0, 68, 0, 64, 68, 71, 0,
+        81, 0, 76, 0, 72, 74, 76, 0, 74, 72, 71, 72, 69, 0, 0, 0, 77, 76, 74, 72, 74, 0, 69, 0, 68, 71, 74, 77, 76, 0, 0, 0,
+      ],
+    },
+    toaf: {
+      beat: 138, low: [38, 38, 38, 45, 46, 48, 38, 45],
+      high: [
+        74, 0, 0, 69, 77, 0, 76, 74, 73, 0, 0, 69, 76, 0, 0, 0, 74, 0, 77, 0, 81, 0, 80, 81, 82, 81, 79, 76, 73, 0, 0, 0,
+        70, 74, 77, 74, 82, 0, 81, 0, 79, 0, 76, 72, 79, 0, 77, 0, 77, 76, 74, 73, 74, 0, 77, 0, 76, 73, 69, 73, 76, 0, 0, 0,
+      ],
+    },
+  };
+  function band({ beat, low, high }) {
+    let at = 0; // when the next note is, on the clock of the sound
+    let step = 0;
+    let speed = 1;
+    let out = null;
+    let hiss = null;
+    function note(number, seconds, volume, type) {
+      const [osc, gain] = [audio.createOscillator(), audio.createGain()];
+      osc.type = type;
+      osc.frequency.value = 440 * 2 ** ((number - 69) / 12);
+      gain.gain.setValueAtTime(volume, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
+      osc.connect(gain).connect(out);
+      osc.start(at);
+      osc.stop(at + seconds);
+    }
+    function tick(volume) {
+      const [source, gain, thin] = [audio.createBufferSource(), audio.createGain(), audio.createBiquadFilter()];
+      source.buffer = hiss;
+      thin.type = 'highpass';
+      thin.frequency.value = 6000;
+      gain.gain.setValueAtTime(volume, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+      source.connect(thin).connect(gain).connect(out);
+      source.start(at);
+      source.stop(at + 0.06);
+    }
+    function stop() {
+      out?.gain.setTargetAtTime(0, audio.currentTime, 0.04);
+      out = null;
+    }
+    return {
+      stop,
+      faster() { speed = 1.22; },
+      get step() { return step; }, // for a test
+      // Every frame: writes down what comes in the next moment
+      play() {
+        if (isQuiet) return stop();
+        try {
+          audio ??= new AudioContext();
+          if (audio.state !== 'running') return void audio.resume();
+          if (!out) {
+            out = audio.createGain();
+            out.connect(audio.destination);
+            hiss = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.06), audio.sampleRate);
+            const data = hiss.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+            at = 0;
+          }
+          if (at < audio.currentTime) at = audio.currentTime + 0.05; // the start, or the tab was away
+          const eighth = 30 / beat / speed;
+          while (at < audio.currentTime + 0.2) {
+            const root = low[Math.floor(step / 8) % low.length];
+            const melody = high[step % high.length];
+            note(root + (step % 2 ? 12 : 0), eighth * 0.9, 0.055, 'triangle');
+            if (melody) note(melody, eighth * 1.5, 0.02, 'square');
+            tick(step % 4 === 2 ? 0.03 : 0.012);
+            at += eighth;
+            step += 1;
+          }
+        } catch { /* no sound here */ }
+      },
+    };
+  }
+
   const STYLE = `
 .gevecht { position: fixed; inset: 0; z-index: 9000; overflow: hidden; background: #1d1336; touch-action: none; user-select: none; -webkit-user-select: none; animation: gevecht-in 0.45s steps(9); }
 @keyframes gevecht-in { from { clip-path: circle(0); } to { clip-path: circle(100%); } }
@@ -111,6 +193,7 @@ window.Gevecht = (function () {
     const isOwn = kind === 'eigen';
     const type = isOwn ? { ...FOES.eigen, hp: foe.hp, high: foe.high || FOES.eigen.high, attacks: foe.attacks } : FOES[kind];
     if (isOwn) isQuiet = foe.isMuted;
+    const tune = isOwn && foe.hasMusic ? null : band(TUNES[kind] || TUNES.dief); // a game can have its own music
     const kept = isOwn ? null : read(KEY, {});
     const saved = { xp: Number(kept?.xp) || 0, won: Number(kept?.won) || 0 };
     const levelOf = (xp) => XP.filter((much) => xp >= much).length;
@@ -878,6 +961,7 @@ window.Gevecht = (function () {
         }
         if (type.half && !isHalf && him.hp <= him.most / 2) {
           isHalf = true;
+          tune?.faster();
           tell(type.half);
           yield* during(2.4, () => { him.turn = Math.sin(time * 18) * 4; });
           him.turn = 0;
@@ -906,8 +990,11 @@ window.Gevecht = (function () {
         yield* during(0.4);
       }
     }
+    let isDecided = false;
     function* flow() {
       const end = yield* fight();
+      isDecided = true;
+      tune?.stop();
       offer(null);
       if (end === 'fled') return end;
       if (end === 'won') {
@@ -939,6 +1026,7 @@ window.Gevecht = (function () {
       let isOver_ = false;
       function finish(end) {
         isOver_ = true;
+        tune?.stop();
         for (const name of ['keydown', 'keyup']) window.removeEventListener(name, key, true);
         window.removeEventListener('blur', lost);
         window.removeEventListener('resize', fit);
@@ -957,6 +1045,7 @@ window.Gevecht = (function () {
         const dt = Math.min(0.04, Math.max(0, (now - last) / 1000));
         last = now;
         time += dt;
+        if (!isDecided) tune?.play();
         shaking = Math.max(0, shaking - dt * 1.6);
         him.flash = Math.max(0, him.flash - dt);
         for (const one of heroes) one.flash = Math.max(0, one.flash - dt);
@@ -969,7 +1058,7 @@ window.Gevecht = (function () {
       }
       requestAnimationFrame(frame);
       // For a test: what goes on now
-      window.Gevecht.now = { heroes, him, bag, pressed, held, push, get energy() { return energy; }, get isMenu() { return Boolean(choose); } };
+      window.Gevecht.now = { heroes, him, bag, pressed, held, push, tune, get energy() { return energy; }, get isMenu() { return Boolean(choose); } };
     });
   }
 

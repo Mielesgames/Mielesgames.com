@@ -82,7 +82,7 @@ window.Binnen = (function () {
     let now;
     const go = (to) => { const before = now; now = open(to, given, go); before.fade(); };
     now = open(kind, given, go, true);
-    return { step: (dt) => now.step(dt), use: (isDown) => now.use(isDown), steal: () => now.steal(), leave: () => now.quit(), remove: () => now.remove(), get isDone() { return now.isDone; } };
+    return { step: (dt) => now.step(dt), use: () => now.use(), steal: () => now.steal(), leave: () => now.quit(), remove: () => now.remove(), get isDone() { return now.isDone; } };
   }
   const value = (one) => (typeof one === 'function' ? one() : one);
 
@@ -197,6 +197,7 @@ window.Binnen = (function () {
     let camera = 0;
     let eating = 0;
     let digging = 0;
+    const low = window.Bukken(); // he ducks
     let slide = 0; // how fast he goes sideways
     let isClimbing = false;
     let climb = 0; // he goes up (1) or down (-1) by himself, after E
@@ -225,10 +226,8 @@ window.Binnen = (function () {
     }
     const near = () => things.filter((one) => !one.isAway && !one.isBehind && !one.isGrab && isLevel(one) && Math.abs(one.x - me.x) < Math.max(56, one.wide * 0.5) * zoom).sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
     const isAtLadder = () => near() === ladder && Boolean(ladder) && Math.abs(ladder.x - me.x) < 40 * zoom;
-    // isDown: it was the arrow down, and that one climbs down by itself
-    function use(isDown = false) {
-      if (isClimbing) { if (!isDown) climb = -1; return; }
-      if (isDown && ladder && near() === ladder) return;
+    function use() {
+      if (isClimbing) { climb = -1; return; }
       if (isAtLadder()) return void touch(ladder); // or a chicken keeps him down
       if (guests?.talk()) return;
       const chicken = !isUp() && chickens.find((one) => Math.abs(one.x - me.x) < 60 * zoom);
@@ -273,7 +272,7 @@ window.Binnen = (function () {
       if (!bubble && lines.length) say(me, lines.shift(), 2.6);
       const isFree = !me.isHeld; // the officer has him
       const way = isFree ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0;
-      if (way) me.dir = way;
+      if (way && !low.isSliding) me.dir = way;
       if (!keys.jump) isTired = false;
       const isPulling = keys.jump && !isTired;
       if (way) climb = 0;
@@ -281,9 +280,10 @@ window.Binnen = (function () {
       if (isClimbing && way && !up) isClimbing = false; // he lets go
       if (ladder && !isClimbing && !way && up && Math.abs(ladder.x - me.x) < (climb ? 100 : 40) * zoom && (up > 0 ? me.lift < loft.lift - 1 : me.lift > 0)) isClimbing = true;
       if (!isClimbing) up = climb = 0;
-      me.isStill = !way && !up && !me.lift; // js/bezoek.js: hard to find in the dark
+      const pace = low.step(dt, { down: isFree && keys.down, way, can: isFree && !isClimbing && !isPulling && !speed && me.lift === floorAt(me.x, me.lift) });
+      me.isStill = !pace && !up && !me.lift; // js/bezoek.js: hard to find in the dark
       if (isClimbing) slide = 0;
-      else slide += (way * SPEED * zoom - slide) * (room.isSlippery && !me.lift ? Math.min(1, dt * 1.7) : 1);
+      else slide += (pace * SPEED * zoom - slide) * (room.isSlippery && !me.lift ? Math.min(1, dt * 1.7) : 1);
       if (me.x >= width - 40 && slide > 0) slide = 0;
       me.x = Math.min(width - 40, me.x + slide * dt);
       if (me.x < 26) return leave(); // through the door
@@ -319,6 +319,8 @@ window.Binnen = (function () {
         }
         if (speed <= 0 && me.lift <= ground) { me.lift = ground; speed = 0; }
         me.pose = Avatar.move(me.avatar, 'jump', Math.min(1, Math.max(0, 0.5 - speed / (JUMP * power) / 2)));
+      } else if (low.amount) {
+        me.pose = low.pose(me.avatar);
       } else if (way) {
         me.step += dt * SPEED * 0.05;
         me.pose = Avatar.move(me.avatar, 'walk', me.step / (Math.PI * 2));

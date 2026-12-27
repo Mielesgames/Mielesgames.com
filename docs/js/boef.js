@@ -1244,6 +1244,26 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     yield* stay(c, speak(c, fresh([...outside, ['Zo. Hij hangt recht. Bijna.', 'There. It is straight. Almost.'], ['De beloning is in koekjes. Meer hadden we niet.', 'The reward is in biscuits. We had nothing else.']], 'geplakt'), j));
   }
   window.Opsporing = (x, avatar, crime) => hangPoster(x, avatar, null, crime); // js/vingers.js: player 1 got away
+  // For player 1, who tears it off
+  window.Opsporing.near = (x) => (hanging && !hanging.trace?.isBusy && Math.abs(hanging.x - x) < 75 ? hanging : null);
+  window.Opsporing.tear = (w) => {
+    const mine = hanging;
+    hanging = null;
+    clearTimeout(mine.timer);
+    window.Sporen?.drop(mine.trace);
+    mine.el.classList.remove('is-big');
+    mine.el.style.pointerEvents = 'none';
+    let from = 0;
+    (function carry(now) {
+      from ||= now;
+      const time = (now - from) / 1000;
+      if (time > 3.6 || w.deep > 0.3 || !walkers.includes(w)) return mine.el.remove(); // into his pocket
+      const t = clamp(time / 0.45, 0, 1);
+      const up = w.lane + (w.lift || 0) + tall(w) * size() + 4;
+      mine.el.style.transform = `translate(${mix(mine.x, w.x, t)}px, ${-mix(WALL, up, t)}px) translate(-50%, 0) rotate(${Math.sin(time * 9) * 5}deg) scale(${time > 3.2 ? Math.max(0, (3.6 - time) * 2) : 0.8})`;
+      requestAnimationFrame(carry);
+    })(performance.now());
+  };
   window.Opsporing.clear = () => { if (hanging?.isPlayer) hanging.drop(); }; // he gave everything back
   if (window.Toneel) window.Toneel.walls.opsporing = (x) => { hangPoster(x, BURGLAR_FACE); return hanging.trace; };
   if (window.mieles) window.mieles.opsporing = (how, kind) => {

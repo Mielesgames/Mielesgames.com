@@ -356,7 +356,7 @@
       end = await Gevecht.start({
         kind: 'eigen', isFirst, hero: { parts, avatar, name: '' },
         foe: {
-          hp: Math.min(400, 6 + Math.ceil(one.health) * 4), color: one.color, isMuted, view: small, ground: `rgb(${red * 0.6 + 20} ${green * 0.6 + 14} ${blue * 0.6 + 26})`,
+          hp: Math.min(400, 6 + Math.ceil(one.health) * 4), color: one.color, isMuted, hasMusic: Boolean(music), view: small, ground: `rgb(${red * 0.6 + 20} ${green * 0.6 + 14} ${blue * 0.6 + 26})`,
           attacks: one.act === 'fly' ? ['cape', 'gooi'] : FIGHTS[one.look], draw: (ctx, high, time) => SpelBeeld.foe(ctx, one, now, high, time),
         },
       });

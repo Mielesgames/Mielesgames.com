@@ -7,7 +7,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
   const SPEED = 330; // pixels per second
   const JUMP = 1020; // high enough to hit a button with his head
   const FALL = 2300;
-  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'use', s: 'use', e: 'use', Enter: 'use', Escape: 'stop' };
+  const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'jump', w: 'jump', ' ': 'jump', ArrowDown: 'down', s: 'down', e: 'use', Enter: 'use', Escape: 'stop' };
   const HELLO = [
     ['Zoek je een kast? Ze staan overal.', 'Looking for a machine? They are everywhere.'],
     ['Jij loopt ook tegen je zin hè?', 'You are not walking by choice either, are you?'],
@@ -15,7 +15,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     ['Ik sta niet in de weg. Ik sta in de rij.', 'I am not in the way. I am in the queue.'],
   ];
   const HEAD = Avatar.HEIGHT / (Avatar.HEIGHT + 110); // his part of the canvas, the rest is room for his arms and legs
-  const keys = { left: false, right: false, jump: false };
+  const keys = { left: false, right: false, jump: false, down: false };
   const { machines } = window.Arcade; // only those of the category that is chosen
   let player = null;
   let panel;
@@ -40,7 +40,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     event.stopPropagation(); // js/games.js goes to the next machine with the arrows
     if (key === 'stop') { if (isDown) stop(); } else if (key === 'use') { if (isDown && !event.repeat) use(); } else keys[key] = isDown;
   }
-  const letGo = () => Object.assign(keys, { left: false, right: false, jump: false });
+  const letGo = () => Object.assign(keys, { left: false, right: false, jump: false, down: false });
 
   function use() {
     if (!player) return;
@@ -82,6 +82,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
   }
 
   function* playing(w) {
+    const low = window.Bukken();
     let speed = 0; // up
     let jump = 0;
     let time = 0;
@@ -90,9 +91,10 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
       const dt = yield;
       time += dt;
       const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      if (way) w.dir = way;
+      const pace = low.step(dt, { down: keys.down, way, can: w.lift === 0 && !keys.jump });
+      if (way && !low.isSliding) w.dir = way;
       const most = center() + (machines.length - 1) * step() + row.clientWidth / 2 - 60;
-      w.x = Math.min(most, Math.max(50, w.x + way * SPEED * dt));
+      w.x = Math.min(most, Math.max(50, w.x + pace * SPEED * dt));
       push = way < 0 && w.x <= 50 ? push + dt : 0;
       if (push > 0.35) {
         push = -99;
@@ -110,6 +112,8 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
         if (speed > 0 && bump(w, w.lift - before)) speed = -160;
         if (w.lift === 0) speed = 0;
         w.pose = Avatar.move(w.person.avatar, 'jump', Math.min(1, jump / ((2 * JUMP) / FALL)));
+      } else if (low.amount) {
+        w.pose = low.pose(w.person.avatar);
       } else if (way) {
         w.step += dt * SPEED * 0.035;
         w.pose = Avatar.move(w.person.avatar, 'walk', w.step / (Math.PI * 2));
@@ -117,7 +121,7 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
         w.pose = Avatar.move(w.person.avatar, 'idle', time / 2.6);
       }
       // The row follows him. When he stands still you can look around
-      if (way) row.scrollLeft += (Math.max(0, w.x - center()) - left()) * Math.min(1, dt * 9);
+      if (pace) row.scrollLeft += (Math.max(0, w.x - center()) - left()) * Math.min(1, dt * 9);
     }
     w.lift = 0;
     w.isPlayer = false; // from here he walks on by himself
@@ -127,11 +131,11 @@ window.SpeelhalSpeler = function ({ room, row, floor, visitors, add, say, left }
     panel = document.createElement('div');
     panel.className = 'player-panel';
     panel.innerHTML = `
-      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen, ook tegen een knop. E: spelen. Naar buiten: helemaal links.', 'Arrows: walk. Space: jump, also against a button. E: play. Outside: all the way to the left.'])}</p>
+      <p class="player-help">${both(['Pijltjes: lopen. Spatie: springen, ook tegen een knop. Omlaag: bukken. E: spelen. Naar buiten: helemaal links.', 'Arrows: walk. Space: jump, also against a button. Down: duck. E: play. Outside: all the way to the left.'])}</p>
       <button type="button" class="player-stop">Stop</button>
       <div class="player-pad">
         <button type="button" data-key="left" aria-label="←"></button><button type="button" data-key="right" aria-label="→"></button>
-        <button type="button" data-key="use">E</button><button type="button" data-key="jump" aria-label="↑"></button>
+        <button type="button" data-key="use">E</button><button type="button" data-key="down" aria-label="↓"></button><button type="button" data-key="jump" aria-label="↑"></button>
       </div>`;
     panel.querySelector('.player-stop').addEventListener('click', stop);
     for (const el of panel.querySelectorAll('[data-key]')) {

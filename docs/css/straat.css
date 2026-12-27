@@ -483,6 +483,7 @@
 }
 
 .player-pad button {
+    min-width: 0;
     width: 64px;
     height: 64px;
     padding: 0;
@@ -499,12 +500,16 @@
     background-image: url("../assets/Icons/arrow-right.svg");
 }
 
-.player-pad [data-key="jump"]::before {
+.player-pad :is([data-key="jump"], [data-key="down"])::before {
     content: "";
     display: block;
     height: 30px;
     background: url("../assets/Icons/arrow-right.svg") 50% / 18px 30px no-repeat;
     rotate: -90deg;
+}
+
+.player-pad [data-key="down"]::before {
+    rotate: 90deg;
 }
 
 /* What the chicken, the meatball and the others use: js/setjes.js */
@@ -724,6 +729,69 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .hokje-buiten {
     max-width: calc(280 * var(--u));
     background: #fffdf5;
     rotate: -2deg;
+    transform-origin: 50% 100%;
+}
+
+/* A box to tick on the note, and the button to push it back */
+.hokje-post button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    margin-top: 4px;
+    padding: 1px 6px 3px;
+    border: 0;
+    background: none;
+    color: black;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.hokje-post button:hover {
+    background: #ffe9a8;
+}
+
+.hokje-post i {
+    position: relative;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 3px solid #1d1336;
+    background: white;
+}
+
+.hokje-post .is-ticked i::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    bottom: 3px;
+    width: 8px;
+    height: 18px;
+    border: solid #e0312b;
+    border-width: 0 5px 5px 0;
+    rotate: 40deg;
+}
+
+.hokje-post kbd {
+    margin-left: auto;
+    padding: 0 6px 1px;
+    background: rgb(0 0 0 / 12%);
+    font: inherit;
+    font-size: 0.8em;
+}
+
+.hokje-post .hokje-terug {
+    margin-top: 8px;
+    border: 3px solid #1d1336;
+    background: var(--yellow);
+}
+
+.hokje-post .hokje-terug:disabled {
+    opacity: 0.4;
+    cursor: default;
 }
 
 .hokje-klop {
@@ -784,7 +852,8 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .hokje-buiten {
         font-size: 16px;
     }
 
-    .hokje-knoppen kbd {
+    .hokje-knoppen kbd,
+    .hokje-post kbd {
         display: none;
     }
 }
