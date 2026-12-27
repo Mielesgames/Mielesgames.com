@@ -479,6 +479,79 @@
     border-radius: 50%;
 }
 
+.music-mixer {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #1c1230;
+}
+
+.music-mixer summary {
+    padding: 4px 0;
+    cursor: pointer;
+}
+
+.music-channel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 46px 44px 44px;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.music-channel label {
+    display: grid;
+    grid-template-columns: 14px 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+}
+
+.music-channel i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color);
+    opacity: 0.35;
+}
+
+.music-channel.is-on i {
+    box-shadow: 0 0 8px 2px var(--color);
+    opacity: 1;
+}
+
+.music-channel input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    accent-color: var(--color);
+}
+
+.music-channel output {
+    font-size: 14px;
+    text-align: right;
+}
+
+/* On a phone the slider gets a line of its own */
+@media (max-width: 560px) {
+    .music-channel {
+        grid-template-columns: 14px minmax(0, 1fr) 46px 44px 44px;
+    }
+
+    .music-channel label {
+        display: contents;
+    }
+
+    .music-channel input {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+}
+
+.maker .music-channel button {
+    min-width: 44px;
+    padding: 0;
+}
+
 .music-grid {
     display: block;
     width: 100%;

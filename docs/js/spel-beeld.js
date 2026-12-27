@@ -57,7 +57,7 @@ window.SpelBeeld = (() => {
   };
 
   // ---------- the ground. x, y, w and h are in units of U ----------
-  const isSide = (g) => g.game.control === 'jump';
+  const isSide = (g) => Motor.isSide(g);
   // Blocks of the same kind next to each other look like one: no line in between, and the waves go on.
   // open() says which cells of a side have no such neighbour, as [from, to] in cells
   const JOINS = new Set(['wall', 'ice', 'lava', 'water', 'mud', 'road']);
@@ -225,7 +225,7 @@ window.SpelBeeld = (() => {
         letters(c, '!', x + w / 2, y + h / 2 - 1, 24);
       }
       const p = g.player;
-      if (g.game.control !== 'mouse' && Math.hypot(p.x + p.w / 2 - b.x - b.w / 2, p.y + p.h / 2 - b.y - b.h / 2) > 3.2) return null;
+      if (!Motor.isStill(g) && Math.hypot(p.x + p.w / 2 - b.x - b.w / 2, p.y + p.h / 2 - b.y - b.h / 2) > 3.2) return null;
       return () => bubble(c, text, x + w / 2, y - 8); // on top of everything
     },
     lift(c, b, { x, y, w, h }) {
@@ -317,6 +317,129 @@ window.SpelBeeld = (() => {
       c.lineTo(x + w - 9, y + 9);
       c.stroke();
     },
+    loose(c, b, at, g, time) {
+      const { body } = b;
+      const [x, y] = [body.cx * U, body.cy * U];
+      c.save();
+      c.translate(x, y);
+      c.rotate(body.a);
+      const outline = () => {
+        c.beginPath();
+        if (body.r) c.arc(0, 0, body.r * U, 0, TAU); else { body.pts.forEach(([px, py]) => c.lineTo(px * U, py * U)); c.closePath(); }
+      };
+      const [left, top, w, h] = body.r ? [-body.r * U, -body.r * U, body.r * 2 * U, body.r * 2 * U] : [body.pts[0][0], body.pts[0][1], 0, 0].map((_, i) => { const list = body.pts.map((p) => p[i % 2]); return (i < 2 ? Math.min(...list) : Math.max(...list) - Math.min(...list)) * U; });
+      outline();
+      const isGlass = b.look === 'glass';
+      c.fillStyle = isGlass ? `${mix(b.color, 0.5)}a0` : b.color;
+      c.fill();
+      c.save();
+      c.clip();
+      c.lineWidth = 2;
+      c.strokeStyle = mix(b.color, -0.3);
+      c.fillStyle = mix(b.color, b.look === 'stone' ? -0.22 : 0.3);
+      if (b.look === 'wood') { // the grain goes along the longest side
+        const isLong = w >= h;
+        for (let n = 9; n < (isLong ? h : w); n += 10) { c.beginPath(); if (isLong) { c.moveTo(left, top + n); c.lineTo(left + w, top + n); } else { c.moveTo(left + n, top); c.lineTo(left + n, top + h); } c.stroke(); }
+        for (let n = 0; n < Math.max(w, h) / U; n += 1.4) { const along = (n + dots(b.id, Math.round(n * 3)) * 0.8 + 0.2) * U; c.fillStyle = mix(b.color, -0.3); c.fillRect(isLong ? left + along : left + w / 2 - 3, isLong ? top + h / 2 - 3 : top + along, 6, 6); }
+      } else if (b.look === 'stone') for (let n = 0; n < (w * h) / U / 60 + 3; n += 1) c.fillRect(left + dots(b.id + n, 5) * w, top + dots(n, b.id + 9) * h, 7, 4);
+      else if (isGlass) for (const [part, wide] of [[0.2, 7], [0.42, 3]]) { c.fillStyle = '#ffffffb0'; c.beginPath(); c.moveTo(left + w * part, top); c.lineTo(left + w * part + wide, top); c.lineTo(left + w * part + wide - 12, top + h); c.lineTo(left + w * part - 12, top + h); c.fill(); }
+      else { c.fillRect(left, top, w, 5); for (const px of [left + 6, left + w - 6]) for (const py of [top + 6, top + h - 6]) ball(c, px, py, 2.2, mix(b.color, -0.4), 0); }
+      if (body.r) { c.beginPath(); c.moveTo(0, 0); c.lineTo(body.r * U, 0); c.lineWidth = 3; c.strokeStyle = mix(b.color, -0.4); c.stroke(); } // so you see it roll
+      if (b.sore > 0.3) { // cracks, more of them when it is nearly broken
+        c.strokeStyle = INK;
+        c.lineWidth = 2;
+        for (let n = 0; n < (b.sore > 0.65 ? 4 : 2); n += 1) {
+          let [px, py] = [left + dots(b.id, n) * w, top + (n % 2) * h];
+          c.beginPath();
+          c.moveTo(px, py);
+          for (let k = 1; k < 4; k += 1) { px += (dots(b.id + k, n) - 0.5) * 24; py += (n % 2 ? -1 : 1) * h * 0.2; c.lineTo(px, py); }
+          c.stroke();
+        }
+      }
+      if (b.boom) letters(c, '💥', 0, 1, Math.min(w, h, 30) * 0.7);
+      c.restore();
+      outline();
+      c.lineWidth = 2.5;
+      c.strokeStyle = INK;
+      c.stroke();
+      c.restore();
+      if (b.isHanging) { c.globalAlpha = 0.6; for (const side of [-1, 1]) ball(c, x + side * w * 0.3, y + h / 2 + 7 + Math.sin(time * 4 + side) * 2, 3, '#ffffff', 0); c.globalAlpha = 1; }
+    },
+    ball(c, b, at, g, time) {
+      const { body, base } = b;
+      const r = body.r * U;
+      const home = middle({ x: base.x * U, y: base.y * U, w: base.w * U, h: base.h * U });
+      const [x, y] = [body.cx * U, body.cy * U];
+      const isPull = b.way === 'pull';
+      if (isPull) { // where it hangs, and the elastic
+        c.lineWidth = 3;
+        c.strokeStyle = '#ffffff90';
+        c.setLineDash([6, 6]);
+        c.beginPath();
+        c.arc(...home, r + 5, 0, TAU);
+        c.stroke();
+        c.setLineDash([]);
+        if (b.pull) {
+          const angle = Math.atan2(b.pull.y, b.pull.x) + Math.PI / 2;
+          c.lineCap = 'round';
+          for (const [wide, color] of [[9, INK], [5, '#8a4f26']]) for (const side of [-1, 1]) {
+            c.lineWidth = wide;
+            c.strokeStyle = color;
+            c.beginPath();
+            c.moveTo(home[0] + Math.cos(angle) * side * (r + 5), home[1] + Math.sin(angle) * side * (r + 5));
+            c.lineTo(x + Math.cos(angle) * side * r * 0.9, y + Math.sin(angle) * side * r * 0.9);
+            c.stroke();
+          }
+          c.lineCap = 'butt';
+        }
+      }
+      if (b.tries && (b.left > 0 || isPull)) { // how many you still have
+        const text = `×${Math.max(0, b.left)}`;
+        const [tx, ty] = isPull ? [home[0], home[1] + r + 18] : [x, y - r - 12];
+        letters(c, text, tx + 1.5, ty + 1.5, 18, INK);
+        letters(c, text, tx, ty, 18, '#fff');
+      }
+      if (b.state === 'empty') return null;
+      if (!b.isUsed && !b.isDragged) { // this one you can grab
+        c.globalAlpha = 0.5 + Math.sin(time * 4) * 0.4;
+        c.lineWidth = 3;
+        c.strokeStyle = '#fff';
+        c.beginPath();
+        c.arc(x, y, r + 9 + Math.sin(time * 4) * 3, 0, TAU);
+        c.stroke();
+        c.globalAlpha = 1;
+      }
+      c.save();
+      c.translate(x, y);
+      c.rotate(body.a);
+      const head = b.look === 'head' && faces?.find(({ part }) => part === 'head');
+      if (head) {
+        const size = r * 2.7;
+        c.drawImage(head.picture, -size / 2, -size / 2, size, size);
+      } else if (b.look === 'bomb') {
+        c.lineWidth = 4;
+        c.strokeStyle = '#8a4f26';
+        c.beginPath();
+        c.moveTo(0, -r);
+        c.quadraticCurveTo(6, -r - 9, 12, -r - 8);
+        c.stroke();
+        ball(c, 13, -r - 8, 3 + Math.sin(time * 20), '#ffde59', 0);
+        ball(c, 0, 0, r, '#2b2540');
+        ball(c, -r * 0.35, -r * 0.35, r * 0.18, '#ffffffb0', 0);
+      } else {
+        ball(c, 0, 0, r, b.color);
+        if (b.look === 'stone') { c.fillStyle = mix(b.color, -0.25); for (const [px, py] of [[-0.4, -0.2], [0.2, 0.35], [0.3, -0.45]]) c.fillRect(px * r, py * r, 6, 4); } else {
+          c.lineWidth = 4;
+          c.strokeStyle = mix(b.color, 0.6);
+          c.beginPath();
+          c.arc(0, 0, r * 0.55, 0.3, 2.4);
+          c.stroke();
+        }
+      }
+      c.restore();
+      const way = b.pull && b.aim ? Motor.pathOf(g, b) : [];
+      return way.length ? () => way.forEach((one, i) => { c.globalAlpha = 1 - i / (way.length + 3); ball(c, one.x * U, one.y * U, 5 - i * 0.15, '#fff', 2); c.globalAlpha = 1; }) : null;
+    },
     door(c, b, { x, y, w, h }) {
       const isTall = h >= w;
       const gone = b.gap * 0.86;
@@ -366,7 +489,7 @@ window.SpelBeeld = (() => {
     button(c, b, { x, y, w, h }, g, time) {
       const down = b.on || b.isIn;
       const text = say(b.text);
-      if (g.game.control === 'mouse') {
+      if (Motor.isStill(g)) {
         plate(c, { x, y, w, h }, text || '●', b.color);
         c.globalAlpha = 0.5 + Math.sin(time * 4) * 0.4;
         c.strokeStyle = '#fff';
@@ -596,6 +719,16 @@ window.SpelBeeld = (() => {
   }
 
   function enemy(c, one, g, time) {
+    if (one.body && Math.abs(one.body.a) > 0.01) { // it was knocked over
+      const [mx, my] = [(one.x + one.w / 2) * U, (one.y + one.h / 2) * U];
+      c.save();
+      c.translate(mx, my);
+      c.rotate(one.body.a);
+      c.translate(-mx, -my);
+      enemy(c, { ...one, body: null }, g, time);
+      c.restore();
+      return;
+    }
     const [x, y, w, h] = [one.x * U, one.y * U, one.w * U, one.h * U];
     const isHit = g.tick - (one.hit ?? -99) < 6;
     const color = isHit ? '#ffffff' : one.cold > 0 ? '#8fd6f5' : one.color;
@@ -624,10 +757,10 @@ window.SpelBeeld = (() => {
     if (one.most > 1 && one.health < one.most) bar(c, x + w / 2, y - 8 - hop, w, one.health / one.most);
   }
 
-  function player(c, g, time, { parts, avatar }) {
-    const p = g.player;
-    if (g.state === 'play' && p.safe > 0.2 && g.tick % 10 < 4) return;
-    const isWon = g.state === 'won';
+  function player(c, g, time, { parts, avatar, p = g.player }) { // p: somebody else in the same game
+    const isMe = p === g.player;
+    if (isMe && g.state === 'play' && p.safe > 0.2 && g.tick % 10 < 4) return;
+    const isWon = isMe ? g.state === 'won' : p.isWinning;
     const x = (p.x + p.w / 2) * U;
     const foot = (p.y + p.h) * U;
     const place = (scale, pose, dir = p.dir, down = 0) => {
@@ -641,7 +774,7 @@ window.SpelBeeld = (() => {
     };
     const is = (kind, at) => Avatar.move(avatar, kind, at);
     if (g.game.control === 'car') {
-      car(c, [x, (p.y + p.h / 2) * U], p.angle, '#c4cd26', (cx, cy) => {
+      car(c, [x, (p.y + p.h / 2) * U], p.angle, isMe ? '#c4cd26' : '#6fb7e8', (cx, cy) => {
         const head = parts?.find(({ part }) => part === 'head');
         if (!head) return;
         const size = 34 * (head.size / 87);
@@ -649,7 +782,7 @@ window.SpelBeeld = (() => {
       });
       return;
     }
-    if (g.game.control === 'mouse') return place(0.28, isWon ? is('win', time) : g.state === 'lost' ? is('death', 1) : is('idle', time / 2.6));
+    if (Motor.isStill(g)) return place(isSide(g) ? 0.245 : 0.28, isWon ? is('win', time) : g.state === 'lost' ? is('death', 1) : is('idle', time / 2.6));
     if (!isSide(g)) { c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x, foot, 13, 5, 0, 0, TAU); c.fill(); }
     const pose = isWon ? is('win', time)
       : p.isSwimming ? is('swim', time)
@@ -829,6 +962,7 @@ window.SpelBeeld = (() => {
 
   // ---------- everything together ----------
   const eye = new WeakMap(); // where the camera of a game is
+  let faces = null; // the parts of the player, for a ball with his head
   function camera(g, width, height) {
     const { w, h, control } = g.game;
     if (g.game.camera === 'whole') {
@@ -836,10 +970,12 @@ window.SpelBeeld = (() => {
       return { scale, x: (width / scale / U - w) / -2, y: (height / scale / U - h) / -2 };
     }
     // About 14 cells high, and never less than 11 wide
-    const seen = Math.min(control === 'jump' ? Math.min(14, h) : control === 'car' ? 17 : 13, (height / width) * 40);
+    const seen = Math.min(isSide(g) ? Math.min(14, h) : control === 'car' ? 17 : 13, (height / width) * 40);
     const scale = Math.min(height / (seen * U), width / (11 * U));
     const [wide, high] = [width / scale / U, height / scale / U];
-    const p = g.player;
+    const flying = Motor.isStill(g) && g.things.find((b) => b.type === 'ball' && !b.gone && (b.isDragged || (b.state === 'out' && b.isUsed)));
+    const first = Motor.isStill(g) && g.things.find((b) => b.type === 'ball' && !b.gone);
+    const p = flying || first || g.player; // without walking, you follow the ball
     const ahead = control === 'car' ? [Math.cos(p.angle) * p.speed * 0.25, Math.sin(p.angle) * p.speed * 0.25] : control === 'jump' ? [p.dir * 1.2, 0] : [0, 0];
     const goal = { x: p.x + p.w / 2 + ahead[0], y: p.y + p.h / 2 + ahead[1] };
     const old = eye.get(g);
@@ -874,15 +1010,17 @@ window.SpelBeeld = (() => {
     c.drawImage(night, 0, 0);
   }
 
-  function draw(c, g, { width, height, ratio = 1, time = 0, parts = null, avatar = null, wires = false, sparks = [], chosen = null, tower: wanted = null, camera: fixed = null, isPlan = false, hasPlayer = true, picked = null }) {
+  function draw(c, g, { width, height, ratio = 1, time = 0, parts = null, avatar = null, wires = false, sparks = [], chosen = null, tower: wanted = null, camera: fixed = null, isPlan = false, hasPlayer = true, picked = null, friends = [], mine = null }) {
     const view = fixed || camera(g, width, height);
     const seen = { x: view.x, y: view.y, w: width / view.scale / U, h: height / view.scale / U };
     const { w, h, sky, control } = g.game;
+    const isFromSide = isSide(g);
+    faces = parts;
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     const back = c.createLinearGradient(0, 0, 0, height);
     back.addColorStop(0, SKIES[sky][0]);
     back.addColorStop(1, SKIES[sky][1]);
-    c.fillStyle = control === 'jump' && !isPlan ? back : '#1c1230';
+    c.fillStyle = isFromSide && !isPlan ? back : '#1c1230';
     c.fillRect(0, 0, width, height);
     c.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, -view.x * U * view.scale * ratio, -view.y * U * view.scale * ratio);
     c.save();
@@ -891,7 +1029,7 @@ window.SpelBeeld = (() => {
       c.rect(0, 0, w * U, h * U);
       c.clip();
     }
-    if (control !== 'jump' || isPlan) {
+    if (!isFromSide || isPlan) {
       c.fillStyle = SKIES[sky][0];
       c.fillRect(0, 0, w * U, h * U);
     }
@@ -909,13 +1047,13 @@ window.SpelBeeld = (() => {
     const at = (b) => ({ x: b.x * U, y: b.y * U, w: b.w * U, h: b.h * U });
     for (const b of g.game.blocks) if (GROUND[b.type] && b.type !== 'water' && isSeen(b)) show(b, () => GROUND[b.type](c, b, at(b), g, time, seen));
     if (control === 'car') arrows(c, g.fixed.routes[1]);
-    if (control === 'jump' && seen.y + seen.h > h) { // a tall screen: no sky below the floor
+    if (isFromSide && seen.y + seen.h > h) { // a tall screen: no sky below the floor
       c.fillStyle = INK;
       c.fillRect(0, h * U, w * U, (seen.y + seen.h - h) * U);
     }
     const last = [];
     const FLAT = ['button', 'note', 'wind', 'finish', 'check', 'spot', 'portal']; // you walk over these
-    const order = control === 'jump' ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
+    const order = isFromSide ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
     for (const b of order) {
       if (b.gone || !DRAW[b.type] || (!isSeen(b) && b.type !== 'sign')) continue;
       const later = show(b, () => DRAW[b.type](c, b, at(b), g, time, chosen));
@@ -924,7 +1062,15 @@ window.SpelBeeld = (() => {
       if (b.use && !isPlan && Motor.canUse(g, b)) last.push(() => bubble(c, matchMedia('(pointer: coarse)').matches ? say(['Gebruik', 'Use']) : 'E', (b.x + b.w / 2) * U, b.y * U - 8 - (b.type === 'button' ? 14 : 0)));
     }
     const alive = g.enemies.filter(isSeen);
-    if (control === 'jump' || control === 'car') { for (const one of alive) enemy(c, one, g, time); if (hasPlayer) player(c, g, time, { parts, avatar }); }
+    const over = (p) => [(p.x + p.w / 2) * U, Math.min(p.y * U, (p.y + p.h) * U - (isFromSide ? 62 : 52)) - 6];
+    for (const { p, name, says, ...looks } of friends) {
+      if (!isSeen(p)) continue;
+      player(c, g, time, { ...looks, p });
+      const [x, y] = over(p);
+      last.push(() => { if (says) bubble(c, say(says), x, y - 16); c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = INK; c.font = '600 15px "Pixelify Sans", monospace'; c.textAlign = 'center'; c.strokeText(name, x, y); letters(c, name, x, y, 15, '#bfe6ff'); });
+    }
+    if (mine) last.push(() => bubble(c, say(mine), ...over(g.player)));
+    if (isFromSide || control === 'car') { for (const one of alive) enemy(c, one, g, time); if (hasPlayer) player(c, g, time, { parts, avatar }); }
     else { // who stands lower is in front
       const foot = g.player.y + g.player.h;
       for (const one of alive) if (one.y + one.h <= foot) enemy(c, one, g, time);
@@ -961,7 +1107,7 @@ window.SpelBeeld = (() => {
       darkness(c, g, view, Math.round(width), Math.round(height), ratio);
       c.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, -view.x * U * view.scale * ratio, -view.y * U * view.scale * ratio);
     }
-    if (hasPlayer && g.player.stuck > 0 && control !== 'mouse') last.push(() => letters(c, '💫', (g.player.x + g.player.w / 2) * U, g.player.y * U - 12 + Math.sin(time * 8) * 3, 24));
+    if (hasPlayer && g.player.stuck > 0 && !Motor.isStill(g)) last.push(() => letters(c, '💫', (g.player.x + g.player.w / 2) * U, g.player.y * U - 12 + Math.sin(time * 8) * 3, 24));
     for (const later of last) later();
     if (wires) drawWires(c, g, time);
     return { scale: view.scale * U, x: view.x, y: view.y };
@@ -988,8 +1134,8 @@ window.SpelBeeld = (() => {
   }
 
   function scenery(c, g, seen) { // something far away, so you see that you move
-    const { sky, w, h, control } = g.game;
-    if (control !== 'jump') {
+    const { sky, w, h } = g.game;
+    if (!isSide(g)) {
       if (sky !== 'floor' && sky !== 'cave' && sky !== 'kitchen') return;
       c.fillStyle = '#00000012';
       for (let y = Math.max(0, Math.floor(seen.y)); y < Math.min(h, seen.y + seen.h); y += 1) for (let x = Math.max(0, Math.floor(seen.x)); x < Math.min(w, seen.x + seen.w); x += 1) if ((x + y) % 2) c.fillRect(x * U, y * U, U, U);

@@ -318,7 +318,13 @@ sans.addEventListener('click', () => {
     }
     ctx.scale(w.going === 'walk' ? w.dir : 1, 1);
     ctx.translate(-Avatar.WIDTH / 2, 8);
-    Avatar.paint(ctx, w.parts, pose);
+    if (w.far) { // js/wielen.js: he sits on something, and the arm and leg on the other side are behind it
+      w.far.setTransform(1, 0, 0, 1, 0, 0);
+      w.far.clearRect(0, 0, w.far.canvas.width, w.far.canvas.height);
+      w.far.setTransform(ctx.getTransform());
+      Avatar.paint(w.far, w.parts.filter(({ part }) => part.startsWith('left')), pose);
+    }
+    Avatar.paint(ctx, w.far ? w.parts.filter(({ part }) => !part.startsWith('left')) : w.parts, pose);
     ctx.restore();
     if (w.poke?.length) { // these parts stick out of the wall
       ctx.save();

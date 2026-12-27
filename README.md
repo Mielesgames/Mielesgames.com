@@ -96,6 +96,7 @@ The homepage is the arcade from the outside, and `/games` is the inside. A few t
 - **People and Sans** (`docs/js/sans.js`): whoever walks past his bench sometimes stops. `ACTS` is for anybody, `FRIENDS` has a talk for each friend. In the console: `mieles.sans('deken')`, `mieles.sans('bart')`.
 - **Everybody without the name of a friend** (`docs/js/voorbijgangers.js`) does things too: `ALONE` and `TOGETHER`. In the console: `mieles.voorbij('rij')`. More of them are in `docs/js/ontmoetingen.js`.
 - **The theatre** (`docs/js/toneel.js`): short scenes written as a script, in `docs/js/toneel-*.js`. The top of `toneel.js` explains every step. Scenes you have not seen yet go first. In the console: `mieles.voorbij('graffiti-snor')`.
+- **On the dot** (`docs/js/klokslag.js`): every five minutes everybody on the homepage sees the same act by the same two people, at the same moment. There is no server for it: every browser works it out from the clock, so nothing in it may depend on the visitor. In the console: `mieles.klokslag()` for the next one, `mieles.klokslag('nu')` to see one.
 - **What stays behind** (`docs/js/sporen.js`): a thing on the street or a drawing on the wall stays for a while, and somebody who comes by later reacts to it (scenes with `sees`). Some things are still there at your next visit.
 - **The thief and the police** (`docs/js/boef.js`): the burglar takes something (`LOOT`), an alarm goes off or somebody shouts, and an officer who happens to be there runs after him. Nobody there? Then a police car comes later. Most thieves who get away keep it (`KEEPS`, or `mieles.boef('knop', 'houdt')`): then there comes a new one, so the links keep working. In the console: `mieles.boef('knop', 'verstopt')` and `mieles.politie()`. A visitor whose avatar wears the police cap is a cosplayer, not police: people ask for help, and it is only a civilian with a cap (`mieles.cosplayer()`).
   Something does not work? Then he tries something else: the one is more stubborn (`tries`) than the other. In the console: `mieles.boef('winkel', 'koppig')`, and `mieles.boef('logo')` for who is on the roof.
@@ -159,6 +160,7 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 | `docs/js/spel-blokken.js` | All blocks with their settings and inputs (a new idea is better as a setting that many blocks get, like `seen`, `use`, `look`, and the inputs `weg` and `komt`, than as a new block), the settings of a game, and `Blokken.clean()` that makes a file from anybody safe |
 | `docs/js/spel-bestand.js` | The file itself, made like `.mgavatar` |
 | `docs/js/spel-herstel.js` | Gets what is left out of a damaged `.mggame`, and the visitor sees a warning. Test it with `node scripts/oude-spellen/kapot.mjs`, also when the content of the file changes |
+| `docs/js/spel-botsen.js` | Falling, tumbling and bumping, for the blocks `ball` (you drag it and let go) and `loose` (it falls and breaks). Plain bodies and contacts, it knows nothing about blocks |
 | `docs/js/spel-motor.js` | What every block does. It knows nothing about the screen, so a test can play without a browser |
 | `docs/js/spel-beeld.js` | What every block looks like |
 | `docs/js/spel.js`, `docs/css/spel.css` | The page: menu, keys, fingers, sound, towers and the end screen |
@@ -168,8 +170,10 @@ The pixel art is in `docs/assets/Home/` and the style is in `docs/css/home.css`.
 | `docs/js/muziek.js` | Music and sounds that a visitor makes for a game: only numbers in the file, the browser makes the sound. Also `compose()`, which makes a new song itself |
 | `docs/js/spel-muziek.js` | The window in the editor to make them: a grid of notes, and sliders for a sound effect |
 | `docs/js/spel-post.js` | Sending a game to a friend of `/vrienden`, and the games you got. The server keeps one until the friend removes it (table `gifts` in `server/src/leden.js`) |
+| `docs/js/spel-samen.js` | Friends of `/vrienden` who play the same game at the same moment see each other in it, without a code: the checksum of the game is the room (`server/src/speeltuin.js`). Everybody plays his own game, only the places are shared. A friend can hold a button or a door for you |
+| `docs/js/melden.js` | Reporting a game you got, or a friend with a nasty name or avatar (also used on `/vrienden`). Only the owner sees the reports, on `/vrienden`, and can block somebody: `report()`, `judge()` in `server/src/leden.js`. Reports go away after 90 days |
 | `docs/js/spel-bewaar.js` | The games of a visitor, in this browser (IndexedDB) |
-| `docs/js/spel-lessen.js` | The start of a new game for every kind (`fresh`), six tiny lessons (`lessons`) and ready-made pieces for the editor (`kits`) |
+| `docs/js/spel-lessen.js` | The start of a new game for every kind (`fresh`), seven tiny lessons (`lessons`) and ready-made pieces for the editor (`kits`) |
 | `docs/js/spel-voorbeelden.js` | Five example games of five kinds: a platformer, a maze, a race, a puzzle and tower defence |
 
 - **Wires**: a block that is on sends power through its wires. In a game T shows them. Power takes one moment (1/60 of a second) per block, so a circle of wires cannot hang.
@@ -190,6 +194,7 @@ A visitor can have 12 avatars (`localStorage`, key `avatars`). The one they are 
 - A drawing of an arm or a leg fits on both sides, so a whole avatar is 4 drawings. The sheet has six boxes in the shape of an avatar: left and right show the same drawing, or mirrored, until you turn that off. A mirrored one is saved as a drawing of its own, for free.
 - Every drawing has a name (Hoofd 1, Hoofd 2...) that you can change. In the list they are together under Custom avatars.
 - Drawings are in `localStorage` as `tekening-<id>`, at most 60. `Avatar.drawings` reads and writes them. A part that is drawn has `drawing: '<id>'` and keeps the item `Template`.
+- **Fingers**: `fingers` in `ITEMS` says how many you see on the hand of an arm. For a drawn arm the visitor fills it in, below its name. `Avatar.fingersOf(avatar, 'rightArm')` gives it, or `null` when nobody knows. Ask it before somebody on the street says something about his fingers.
 - **Sketches** are for later: `tekenschets-<id>` in `localStorage`, at most 10, free, and only in this browser. Done turns one into a drawing. Download makes a `.mgschets` file of it (`docs/js/schets-bestand.js`), and Import puts that back.
 - While you draw you can choose the moves too. They go along with the drawing.
 - A drawing has to be seen: `LEAST` in `docs/js/avatar.js` says how many dots it needs, so nobody gets an invisible avatar. A file with an empty drawing gives the ordinary part.

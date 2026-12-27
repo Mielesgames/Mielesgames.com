@@ -28,20 +28,25 @@
   <script src="js/spel-blokken.js" defer></script>
   <script src="js/spel-bestand.js" defer></script>
   <script src="js/spel-herstel.js" defer></script>
+  <script src="js/spel-botsen.js" defer></script>
   <script src="js/spel-motor.js" defer></script>
   <script src="js/spel-beeld.js" defer></script>
   <script src="js/spel-voorbeelden.js" defer></script>
   <script src="js/spel-lessen.js" defer></script>
+  <script src="js/figuren.js" defer></script>
+  <script src="js/profiel.js" defer></script>
+  <script src="js/samen.js" defer></script>
+  <script src="js/spel-samen.js" defer></script>
   <script src="js/spel.js" defer></script>
   <script src="js/spel-bewaar.js" defer></script>
   <script src="js/spel-muziek.js" defer></script>
   <script src="js/spel-maker.js" defer></script>
-  <script src="js/figuren.js" defer></script>
-  <script src="js/profiel.js" defer></script>
+  <script src="js/melden.js" defer></script>
   <script src="js/spel-post.js" defer></script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/spel.css">
   <link rel="stylesheet" href="css/spel-maker.css">
+  <link rel="stylesheet" href="css/melden.css">
 </head>
 <body class="game-box">
   <main class="box-menu" id="menu">
@@ -76,8 +81,10 @@
     <canvas id="screen" tabindex="0"></canvas>
     <div class="box-top">
       <button type="button" id="pause" aria-label="Pauze / Pause">❚❚</button>
+      <button type="button" id="talk" aria-label="Zeg iets / Say something" aria-expanded="false" aria-controls="lines" hidden>💬</button>
       <p class="box-hud" id="hud"></p>
     </div>
+    <div class="box-lines" id="lines" role="group" aria-label="Zeg iets / Say something" hidden></div>
     <p class="box-says" id="says" role="status"></p>
     <p class="box-count" id="count" aria-hidden="true"></p>
     <div class="box-towers" id="towers" role="dialog" aria-label="Toren / Tower" hidden></div>

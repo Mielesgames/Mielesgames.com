@@ -16,6 +16,7 @@ import { SPELLEN } from './spellen/index.js';
 
 export { Kamer } from './kamer.js';
 export { Leden } from './leden.js';
+export { Speeltuin } from './speeltuin.js';
 
 const SITES = ['https://mielesgames.nl', 'https://www.mielesgames.nl', 'http://localhost:8765', 'http://localhost:8766'];
 const DISCORD = '1585354374543048797'; // the Client ID, public. The secret is at Cloudflare: DISCORD_SECRET
@@ -39,6 +40,12 @@ export default {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket, please', { status: 426 });
       if (!SITES.includes(request.headers.get('Origin'))) return new Response('Not from this website', { status: 403 });
       return env.KAMER.get(env.KAMER.idFromName(`${game} ${code}`)).fetch(request);
+    }
+    const [, checksum] = url.pathname.match(/^\/samen\/([0-9a-f]{32})$/) || [];
+    if (checksum) { // friends in the same .mggame: speeltuin.js
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket, please', { status: 426 });
+      if (!SITES.includes(request.headers.get('Origin'))) return new Response('Not from this website', { status: 403 });
+      return env.SPEELTUIN.get(env.SPEELTUIN.idFromName(checksum)).fetch(request);
     }
     if (url.pathname !== '/straat') return new Response('mielesgames: de server doet het. 🐔\n');
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket, please', { status: 426 });

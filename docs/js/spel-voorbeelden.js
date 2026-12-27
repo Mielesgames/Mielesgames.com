@@ -1,4 +1,4 @@
-// Five example games, each of another kind, all made with the same blocks (spel-blokken.js). They are the test of the blocks:
+// Six example games, each of another kind, all made with the same blocks (spel-blokken.js). They are the test of the blocks:
 // what cannot be made with them, needs a new block.
 //
 // Here they are written down in short. Voorbeelden.list has them as real games, and spel.html can save them as .mggame.
@@ -228,12 +228,47 @@ window.Voorbeelden = (() => {
     wire(all, add('win', 21, 0));
   });
 
+  // ---------- 6. pulling and letting go ----------
+  const wreck = () => make({
+    name: ['Kopstoot op Afstand', 'Long-Distance Headbutt'], maker: 'Mielesgames', control: 'aim', camera: 'whole', sky: 'night', lives: 0, w: 34, h: 17,
+    goal: ['Trek je eigen hoofd naar achteren en laat los. Alle vijanden moeten weg.', 'Pull your own head back and let go. All the enemies have to go.'],
+  }, ({ add, wire }) => {
+    const WOOD = { look: 'wood', color: '#c98a4b' };
+    const GLASS = { look: 'glass', color: '#6fc3e8', strength: 6, weight: 0.8 };
+    const STONE = { look: 'stone', color: '#8d8799', strength: 24, weight: 2.5 };
+    const bad = (x, y, more) => add('enemy', x, y, { act: 'still', color: '#d64550', ...more });
+    add('wall', 0, 15, { w: 34, h: 2, look: 'grass', color: '#5b4636' });
+    add('start', 1, 14);
+    const head = add('ball', 6, 11, { look: 'head', tries: 5, power: 32, weight: 4 });
+    // A glass house
+    for (const x of [14, 17]) add('loose', x, 12, { h: 3, ...GLASS });
+    add('loose', 14, 11, { w: 4, ...WOOD });
+    bad(15, 14);
+    bad(16, 10);
+    // A tower of two floors, with something in it that does not like to be hit
+    for (const x of [21, 24]) add('loose', x, 12, { h: 3, ...WOOD });
+    add('loose', 21, 11, { w: 4, ...STONE });
+    add('loose', 22, 14, { ...WOOD, color: '#e2711d', strength: 5, boom: 3 });
+    for (const x of [21, 24]) add('loose', x, 9, { h: 2, ...WOOD });
+    add('loose', 21, 8, { w: 4, ...WOOD });
+    bad(23, 10);
+    add('loose', 22, 7, { w: 2, shape: 'ramp', ...WOOD });
+    // Behind a wall, on a hill
+    add('wall', 28, 13, { w: 6, h: 2, look: 'grass', color: '#5b4636' });
+    add('loose', 28, 11, { h: 2, ...STONE });
+    bad(31, 12, { health: 2 });
+    add('loose', 30, 6, { w: 3, h: 1, ...STONE, hang: true });
+    wire(add('empty', 28, 1), add('win', 31, 1));
+    wire(head, add('lose', 31, 3));
+  });
+
   const list = [
     { id: 'soep', make: soup, kind: ['Platformer', 'Platformer'] },
     { id: 'licht', make: dark, kind: ['Doolhof', 'Maze'] },
     { id: 'haast', make: race, kind: ['Race', 'Race'] },
     { id: 'dozen', make: boxes, kind: ['Puzzel', 'Puzzle'] },
     { id: 'taart', make: cake, kind: ['Toren verdedigen', 'Tower defence'] },
+    { id: 'kopstoot', make: wreck, kind: ['Slepen en slopen', 'Drag and wreck'] },
   ];
   return { list, make }; // make is for spel-lessen.js
 })();

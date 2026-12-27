@@ -14,31 +14,33 @@ window.Spelmaker = (() => {
   const isPhone = () => matchMedia('(max-width: 900px)').matches;
 
   // Blocks that become bigger when you drag. The others are put down once for every cell you pass
-  const WIDE = new Set(['wall', 'ice', 'lava', 'water', 'ladder', 'mud', 'road', 'sign', 'lift', 'belt', 'door', 'wind', 'button', 'zone', 'note', 'spikes', 'finish', 'check', 'base', 'portal', 'lock', 'spring', 'hero']);
+  const WIDE = new Set(['wall', 'ice', 'lava', 'water', 'ladder', 'mud', 'road', 'sign', 'lift', 'belt', 'door', 'wind', 'button', 'zone', 'note', 'spikes', 'finish', 'check', 'base', 'portal', 'lock', 'spring', 'hero', 'loose']);
+  const isSide = () => ['jump', 'aim'].includes(game.control);
+  const isStill = () => ['mouse', 'aim'].includes(game.control); // the player does not walk
   const isCell = (b) => Boolean(BLOCKS[b.type].cell);
   // The size after one click, when that is not one cell
   function sizeOf(type) {
     const { control } = game;
     if (type === 'lift') return [3, 1];
     if (type === 'base') return [2, 2];
-    if (type === 'sign' && control === 'jump') return [2, 1];
-    if (type === 'button' && control === 'mouse') return [3, 2];
-    if (type === 'finish') return control === 'jump' ? [1, 2] : control === 'car' ? [1, 4] : [1, 1];
-    if (['door', 'check', 'portal'].includes(type) && control === 'jump') return [1, 2];
+    if (type === 'sign' && isSide()) return [2, 1];
+    if (type === 'button' && isStill()) return [3, 2];
+    if (type === 'finish') return isSide() ? [1, 2] : control === 'car' ? [1, 4] : [1, 1];
+    if (['door', 'check', 'portal'].includes(type) && isSide()) return [1, 2];
     return [1, 1];
   }
   // Settings that mean nothing in this game
   const HIDDEN = {
-    gravity: () => game.control !== 'jump',
+    gravity: () => !isSide(),
     jumpSound: () => game.control !== 'jump',
-    hurtSound: () => game.control === 'mouse',
+    hurtSound: () => isStill(),
     song: (b) => b.how === 'quiet',
     tune: (b) => b.song > 0 || (b.how !== 'once' && b.how !== 'loop'),
     laps: () => game.control !== 'car',
     place: () => game.control !== 'car',
     angle: () => game.control !== 'car',
-    use: () => game.control === 'mouse',
-    touch: (b) => game.control === 'mouse' || b.does === 'move',
+    use: () => isStill(),
+    touch: (b) => isStill() || b.does === 'move',
     many: (b) => b.type === 'hero' && !['hurt', 'heal'].includes(b.does),
     back: (b) => b.type === 'hero' && !['hurt'].includes(b.does),
     seconds: (b) => b.type === 'hero' && !['stop', 'pace', 'safe'].includes(b.does),
@@ -48,10 +50,12 @@ window.Spelmaker = (() => {
     ammo: (b) => b.does !== 'shoot',
     range: (b) => b.type === 'hero' && b.does !== 'shoot',
     color: (b) => b.type === 'hero' && (b.does !== 'shoot' || !['laser', 'ball'].includes(b.ammo)),
-    tap: (b) => b.type === 'button' && game.control === 'mouse',
+    tap: (b) => b.type === 'button' && isStill(),
     route: (b) => b.act && b.act !== 'path',
     damage: (b) => (b.type === 'turret' && b.at === 'player') || (b.type === 'hero' && b.does !== 'shoot'),
-    shot: () => game.control === 'mouse',
+    shot: () => game.control === 'mouse' && !game.blocks.some((b) => b.type === 'ball'),
+    far: (b) => b.way === 'move',
+    aim: (b) => b.way === 'move',
   };
 
   let game = null;
@@ -223,8 +227,10 @@ window.Spelmaker = (() => {
     const routes = new Set(game.blocks.filter((b) => b.type === 'path').map((b) => b.route));
     const isEmpty = (text) => ![].concat(text).some((one) => one.trim());
     if (!has('start')) add('Er is nog geen start.', 'There is no start yet.');
-    if (game.control === 'mouse' ? !has('win') : !has('win') && !has('finish')) {
-      if (game.control === 'mouse') add('Je kunt nog niet winnen: gebruik het blok Gewonnen.', 'You cannot win yet: use the block Won.');
+    if (game.control === 'aim' && !has('ball')) add('Er valt nog niks te slepen: zet een sleepbal neer.', 'There is nothing to drag yet: place a drag ball.');
+    const isPointing = game.control === 'mouse' && !has('ball');
+    if (isPointing ? !has('win') : !has('win') && !has('finish')) {
+      if (isPointing) add('Je kunt nog niet winnen: gebruik het blok Gewonnen.', 'You cannot win yet: use the block Won.');
       else add('Je kunt nog niet winnen: zet een finish neer.', 'You cannot win yet: place a finish.');
     }
     for (const b of game.blocks) {
@@ -233,7 +239,7 @@ window.Spelmaker = (() => {
       if (['note', 'sign', 'show'].includes(b.type) && isEmpty(b.text)) add(`${name[0]}: er staat nog geen tekst in.`, `${name[1]}: there is no text in it yet.`, b);
       if (['and', 'or', 'memory', 'counter', 'random', 'win', 'lose', 'pay', 'sound', 'hero'].includes(b.type) && !into.has(b.id) && !(b.touch && b.does !== 'move')) add(`${name[0]}: er komt nog geen draadje in, dus er gebeurt niks.`, `${name[1]}: no wire goes in yet, so nothing happens.`, b);
       if (['button', 'zone', 'timer', 'press'].includes(b.type) && !from.has(b.id)) add(`${name[0]}: er gaat nog geen draadje uit, dus hij doet niks.`, `${name[1]}: no wire comes out yet, so it does nothing.`, b);
-      if (['door', 'button', 'note'].includes(b.type) && !((b.touch || b.use) && game.control !== 'mouse') && !b.tap && !b.shot && !(b.type === 'button' && game.control === 'mouse') && !(b.power && into.has(b.id))) add(`${name[0]}: zo gaat hij nooit ${b.type === 'button' ? 'aan' : 'open'}. Vink iets aan, of trek er een draadje naartoe.`, `${name[1]}: this way it never ${b.type === 'button' ? 'turns on' : 'opens'}. Tick something, or run a wire to it.`, b);
+      if (['door', 'button', 'note'].includes(b.type) && !((b.touch || b.use) && !isStill()) && !b.tap && !b.shot && !(b.type === 'button' && (isStill() || (b.touch && has('loose')))) && !(b.power && into.has(b.id))) add(`${name[0]}: zo gaat hij nooit ${b.type === 'button' ? 'aan' : 'open'}. Vink iets aan, of trek er een draadje naartoe.`, `${name[1]}: this way it never ${b.type === 'button' ? 'turns on' : 'opens'}. Tick something, or run a wire to it.`, b);
       if (b.type === 'lock' && !game.blocks.some((one) => one.type === 'key' && one.color === b.color)) add('Slot: er is geen sleutel met deze kleur.', 'Lock: there is no key of this colour.', b);
       if (b.type === 'portal' && !game.blocks.some((one) => one !== b && one.type === 'portal' && one.pair === b.pair)) add('Portaal: het tweede portaal van dit paar is er nog niet.', 'Portal: the second portal of this pair is not there yet.', b);
     }
@@ -711,7 +717,7 @@ window.Spelmaker = (() => {
   const rectOf = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 });
   // After one click: the cell you clicked is the lower left of the block, so it stands on the floor
   function oneRect(cell, [w, h]) {
-    return { x: Math.min(cell.x, Math.max(0, game.w - w)), y: Math.max(0, Math.min(game.h - h, game.control === 'jump' ? cell.y - h + 1 : cell.y)), w: Math.min(w, game.w), h: Math.min(h, game.h) };
+    return { x: Math.min(cell.x, Math.max(0, game.w - w)), y: Math.max(0, Math.min(game.h - h, isSide() ? cell.y - h + 1 : cell.y)), w: Math.min(w, game.w), h: Math.min(h, game.h) };
   }
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -1029,7 +1035,7 @@ window.Spelmaker = (() => {
         await SpelBewaar.remove(one);
         showMine();
       });
-      return Spellendoos.card(mine, Lessen.fresh[['jump', 'walk', 'step', 'car', 'mouse'].indexOf(mine.control)].kind, [
+      return Spellendoos.card(mine, Lessen.fresh[['jump', 'walk', 'step', 'car', 'mouse', 'aim'].indexOf(mine.control)].kind, [
         button(both('Bewerken', 'Edit'), 'pixel-button', () => open(mine, one)),
         button(both('Spelen', 'Play'), 'box-link', () => Spellendoos.play(mine)),
         button(both('Delen', 'Share'), 'box-link', () => SpelPost.share(mine, fileName(mine))),

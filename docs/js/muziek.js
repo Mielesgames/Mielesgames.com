@@ -1,7 +1,8 @@
 // Music and sounds that a visitor made, for the games on /spel. Everything is made by the browser itself: there are no sound
 // files, so a song is only a few numbers in the .mggame. The window to make them is in spel-muziek.js.
 //
-//   music   { id, name, kind: 'music', loud, tempo, bars, scale, root, layers: { beep: [[step, pitch, length], …], … } }
+//   music   { id, name, kind: 'music', loud, tempo, bars, scale, root, layers: { beep: [[step, pitch, length], …], … }, mix: { beep: 80, … } }
+//           mix: how loud an instrument is, 100 is normal. Only those that are not normal
 //           16 steps in a bar. pitch: 60 is the middle C, and one more is the next key of a piano. For drums: the row in DRUMS
 //   effect  { id, name, kind: 'effect', loud, shape, from, to, long, wobble, hop }
 //
@@ -32,6 +33,7 @@ window.Muziek = (() => {
   const HIGH = 84;
   const BAR = 16;
   const BARS = [1, 2, 4, 8];
+  const LOUDEST = 200;
   const MAX = { songs: 20, notes: 600 };
 
   // ---------- safe and complete ----------
@@ -49,6 +51,8 @@ window.Muziek = (() => {
     song.scale = oneOf(SCALES, one.scale);
     song.root = Math.round(number(one.root, 0, 11, 0));
     song.layers = {};
+    const mix = Object.keys(LAYERS).map((layer) => [layer, Math.round(number(one.mix?.[layer], 0, LOUDEST, 100))]).filter(([, loud]) => loud !== 100);
+    if (mix.length) song.mix = Object.fromEntries(mix);
     for (const layer of Object.keys(LAYERS)) {
       const isDrums = layer === 'drums';
       const seen = new Set();
@@ -225,6 +229,16 @@ window.Muziek = (() => {
     return all;
   }
   const volume = ({ loud }) => (loud / 70) ** 1.5;
+  // Every instrument has a volume of its own. only: you hear just that one
+  const levelOf = (song, layer, only = null) => (only && only !== layer ? 0 : ((song.mix?.[layer] ?? 100) / 100) ** 1.5);
+  function channels(c, out, song) {
+    return Object.fromEntries(Object.keys(LAYERS).map((layer) => {
+      const gain = c.createGain();
+      gain.gain.value = levelOf(song, layer);
+      gain.connect(out);
+      return [layer, gain];
+    }));
+  }
 
   function play(song, { loop = false } = {}) {
     if (!ctx) return null;
@@ -233,6 +247,9 @@ window.Muziek = (() => {
     const out = ctx.createGain();
     out.gain.value = volume(song);
     out.connect(master);
+    const mixer = isEffect ? null : channels(ctx, out, song);
+    let only = null;
+    const level = () => { for (const layer in mixer) mixer[layer].gain.setTargetAtTime(levelOf(song, layer, only), ctx.currentTime, 0.015); };
     let timer = 0;
     let all = isEffect ? null : steps(song);
     let next = 0; // the step that comes
@@ -246,7 +263,8 @@ window.Muziek = (() => {
         out.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
         setTimeout(() => out.disconnect(), 400);
       },
-      update(to) { song = to; all = steps(to); out.gain.value = volume(to); if (next >= all.length) next = 0; },
+      solo(layer) { only = layer; level(); },
+      update(to) { song = to; all = steps(to); out.gain.value = volume(to); level(); if (next >= all.length) next = 0; },
       step() { while (started.length > 1 && started[1][1] <= ctx.currentTime) started.shift(); return started[0]?.[0] ?? 0; },
       isPlaying: () => players.has(me),
     };
@@ -267,7 +285,7 @@ window.Muziek = (() => {
           if (!loop) { if (ctx.currentTime > at + 0.6) me.stop(); return; }
           next = 0;
         }
-        for (const [layer, pitch, long] of all[next]) note(ctx, out, layer, pitch, at, long * stepTime(song) * 0.95);
+        for (const [layer, pitch, long] of all[next]) note(ctx, mixer[layer], layer, pitch, at, long * stepTime(song) * 0.95);
         started.push([next, at]);
         next += 1;
         at += stepTime(song);
@@ -282,7 +300,7 @@ window.Muziek = (() => {
   function taste(layer, pitch, song) {
     wake();
     const out = ctx.createGain();
-    out.gain.value = volume(song);
+    out.gain.value = volume(song) * levelOf(song, layer);
     out.connect(master);
     note(ctx, out, layer, pitch, ctx.currentTime + 0.01, 0.2);
     setTimeout(() => out.disconnect(), 1500);
@@ -294,8 +312,9 @@ window.Muziek = (() => {
     const out = offline.createGain();
     out.gain.value = volume(song);
     out.connect(offline.destination);
+    const mixer = channels(offline, out, song);
     if (song.kind === 'effect') effect(offline, out, song, 0);
-    else steps(song).forEach((notes, i) => { for (const [layer, pitch, long] of notes) note(offline, out, layer, pitch, i * stepTime(song), long * stepTime(song) * 0.95); });
+    else steps(song).forEach((notes, i) => { for (const [layer, pitch, long] of notes) note(offline, mixer[layer], layer, pitch, i * stepTime(song), long * stepTime(song) * 0.95); });
     return offline.startRendering();
   }
 
@@ -444,5 +463,5 @@ window.Muziek = (() => {
     return { shape: Object.keys(SHAPES)[Math.floor(random() * 5)], from: Math.round(isUp ? low : high), to: Math.round(isUp ? high : low), long: Math.round((0.08 + random() ** 2 * 0.9) * 100) / 100, wobble: random() < 0.35 ? Math.round(random() * 80) : 0, hop: random() < 0.3 ? 3 + Math.floor(random() * 10) : 0 };
   }
 
-  return { LAYERS, DRUMS, SCALES, SHAPES, EFFECT, EFFECTS, MOODS, BAR, BARS, LOW, HIGH, MAX, clean, cleanSong, wake, hold, mute, play, stopAll, taste, render, compose, invent };
+  return { LAYERS, DRUMS, SCALES, SHAPES, EFFECT, EFFECTS, MOODS, BAR, BARS, LOW, HIGH, MAX, LOUDEST, clean, cleanSong, wake, hold, mute, play, stopAll, taste, render, compose, invent };
 })();

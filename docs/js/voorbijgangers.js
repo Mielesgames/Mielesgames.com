@@ -246,7 +246,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
       yield* tell(a, ['Dan ben ik de tweede. Mooi.', 'Then I am second. Nice.'], 2.2);
     },
 
-    // Rock, paper, scissors with hands that cannot do scissors
+    // Rock, paper, scissors, and it is always rock. Why depends on their hands
     * steen(a, b) {
       yield* tell(a, ['Steen, papier, schaar?', 'Rock, paper, scissors?'], 1.7);
       for (const line of [['Eén, twee, drie!', 'One, two, three!'], ['Nog een keer!', 'Again!']]) {
@@ -261,9 +261,15 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
         yield* idle(a, 1.6);
       }
       b.order = null;
-      yield* tell(a, ['Wij kunnen alleen steen, hè?', 'We can only do rock, right?'], 2);
-      say(b, ['Ik heb geen vingers.', 'I have no fingers.'], 2);
-      yield* idle(a, 2.1);
+      const [mine, many] = [a, b].map((w) => Avatar.fingersOf(w.person.avatar, 'rightArm'));
+      yield* tell(a, mine === 0 && many === 0 ? ['Wij kunnen alleen steen, hè?', 'We can only do rock, right?']
+        : mine === 0 ? ['Ik heb geen vingers. Wat is jouw smoes?', 'I have no fingers. What is your excuse?']
+          : ['Jij doet altijd steen.', 'You always do rock.'], 2);
+      say(b, many === 0 ? ['Ik heb geen vingers.', 'I have no fingers.']
+        : many === 1 ? ['Ik heb één vinger. Dat wordt een halve schaar.', 'I have one finger. That makes half a pair of scissors.']
+          : many ? [`Ik heb ${many} vingers en nul ideeën.`, `I have ${many} fingers and zero ideas.`]
+            : ['Steen is een levensstijl.', 'Rock is a lifestyle.'], 2.4);
+      yield* idle(a, 2.5);
     },
 
     * duel(a, b) {
@@ -450,9 +456,15 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
     return '👋';
   };
 
+  // The same act for everybody at the same moment. Only what does not depend on the visitor or the hour, and no friends: they
+  // are perhaps on the street already
+  const forAll = [...Object.keys(TOGETHER), ...DOUBLE].filter((kind) => !window.Toneel?.scenes[kind]?.when && cast(kind)?.length === 2 && cast(kind).every(({ id, nature }) => !id && !nature)).sort();
+  window.Klokslag?.({ walkers, add, width, isCalm, isStage, isReady, kinds: forAll, cast, start, dress: ({ head, hands }) => (head ? dressed(head) : hands === undefined ? Avatar.random() : handy(hands)) });
+
   return {
     isWanted: (w) => Boolean(wanted) && Boolean(cast(wanted)[0].id) && fits(w, cast(wanted)[0]), // a friend who has to do something here first
     meet(w) {
+      if (w.person.isKlok) return void Object.assign(w, { visits: false, isSure: true }); // js/klokslag.js knows what he does
       const isSpecial = Object.values(SOLO).some(([head]) => head === headOf(w));
       if (!wanted && isOrdinary(w) && wheels?.meet(w)) return void (w.visits = false);
       if (!wanted && isOrdinary(w) && film?.meet(w)) return void (w.visits = false);

@@ -58,6 +58,7 @@
   // pivot: only for a part whose joint is somewhere else than in PARTS, such as the shoulders of a very broad character.
   // frame: only for a PNG that is not in the frame of PARTS. pockets: an arm with the hand in the pocket, and there it stays:
   // only the elbow moves. short: how much shorter a leg is. With two short legs the whole avatar stands lower.
+  // fingers: how many you see on the hand of an arm. Not there: you cannot tell.
   // whole: only fits together with the same item on the other parts of its group, see TOGETHER.
   // rarity: how often a random avatar wears it, 1 is normal and 0.1 is ten times as rare. The whole set also comes by less
   // often on the homepage. In the fitting room everybody can choose it.
@@ -82,19 +83,19 @@
     { part: 'torso', item: 'Boer Harm', file: 'BoerHarmTorso.png', set: 'Boer Harm', name: ['Boer Harm', 'Farmer Harm'] },
     { part: 'torso', item: 'Crimineel', file: 'CrimineelTorso.png', set: 'Crimineel', whole: true, frame: { x: -55.4, y: 10, size: 176.5 }, rarity: 0.12, color: '#604e3d', name: ['Crimineel', 'Criminal'] },
 
-    { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
-    { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
-    { part: 'rightArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
+    { part: 'rightArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', fingers: 0, color: '#343434', skin: SKIN },
+    { part: 'rightArm', item: 'Sans', file: 'SansArm.png', set: 'Sans', fingers: 4 },
+    { part: 'rightArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', fingers: 0, color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
     { part: 'rightArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', whole: true, frame: { x: 10.2, y: 79.9, size: 72.2 }, pivot: [37, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
-    { part: 'rightArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [30, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
-    { part: 'rightArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
-    { part: 'rightArm', item: 'Crimineel', file: 'CrimineelArm.png', set: 'Crimineel', whole: true, frame: { x: -55.4, y: 10, size: 176.5 }, pivot: [61, 94], rarity: 0.12, color: '#604e3d', name: ['Crimineel', 'Criminal'] },
-    { part: 'leftArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', color: '#343434', skin: SKIN },
-    { part: 'leftArm', item: 'Sans', file: 'SansArm.png', set: 'Sans' },
-    { part: 'leftArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
+    { part: 'rightArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', fingers: 4, pivot: [30, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
+    { part: 'rightArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', fingers: 5, skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
+    { part: 'rightArm', item: 'Crimineel', file: 'CrimineelArm.png', set: 'Crimineel', fingers: 0, whole: true, frame: { x: -55.4, y: 10, size: 176.5 }, pivot: [61, 94], rarity: 0.12, color: '#604e3d', name: ['Crimineel', 'Criminal'] },
+    { part: 'leftArm', item: 'Template', file: 'TemplateArm.png', set: 'Template', fingers: 0, color: '#343434', skin: SKIN },
+    { part: 'leftArm', item: 'Sans', file: 'SansArm.png', set: 'Sans', fingers: 4 },
+    { part: 'leftArm', item: 'Kip', file: 'KipWing.png', set: 'Kip', fingers: 0, color: WHITE_FEATHERS, name: ['Kippenvleugel', 'Chicken wing'] },
     { part: 'leftArm', item: 'Super Gerit', file: 'SuperGeritArm.png', set: 'Super Gerit', whole: true, frame: { x: 79.8, y: 79.9, size: 72.2 }, pivot: [88, 144], pockets: true, color: '#22b14c', name: ['Super Gerit', 'Super Gerit'] },
-    { part: 'leftArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', pivot: [98, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
-    { part: 'leftArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
+    { part: 'leftArm', item: 'Toaf', file: 'ToafArm.png', set: 'Toaf', fingers: 4, pivot: [98, 90], skin: '#f4daaa', name: ['Toaf', 'Toaf'] },
+    { part: 'leftArm', item: 'Boer Harm', file: 'BoerHarmArm.png', set: 'Boer Harm', fingers: 5, skin: '#e0b16e', name: ['Boer Harm', 'Farmer Harm'] },
     { part: 'leftArm', item: 'Crimineel', file: 'CrimineelArm.png', set: 'Crimineel', whole: true, frame: { x: -55.4, y: 10, size: 176.5 }, rarity: 0.12, name: ['Houdt de zak vast', 'Holds the bag'] },
 
     { part: 'rightLeg', item: 'Template', file: 'TemplateLeg.png', set: 'Template', color: '#343434' },
@@ -254,7 +255,7 @@
 
   // ---------- drawn by the visitor ----------
   // A drawing is 300 x 300 in the frame of PARTS, and fits both arms or both legs. Every drawing is under its own key, as
-  // {id, kind, body, png, changed, name}. isBought: it came with an avatar of somebody else. {id, changed, gone} was thrown away.
+  // {id, kind, body, png, changed, name, fingers}. fingers: only for an arm, the visitor counts them himself. isBought: it came with an avatar of somebody else. {id, changed, gone} was thrown away.
   // js/profiel.js keeps them the same on every device
   const KINDS = { head: 'head', torso: 'torso', rightArm: 'arm', leftArm: 'arm', rightLeg: 'leg', leftLeg: 'leg' };
   // spread and hip: how much further apart the arms and legs are on this torso. drop: how much lower its shoulders are.
@@ -276,7 +277,9 @@
     if (!isId(id)) return null;
     if (gone) return { id, changed, gone: true };
     if (!Object.values(KINDS).includes(kind) || !Object.hasOwn(BODIES, body) || typeof png !== 'string' || png.length > drawings.MAX_SIZE || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png)) return null;
-    return { id, kind, body, png, changed, ...(name && { name }), ...(isBought && { isBought: true }) };
+    const { fingers } = input;
+    const isCounted = kind === 'arm' && Number.isInteger(fingers) && fingers >= 0 && fingers <= drawings.MAX_FINGERS;
+    return { id, kind, body, png, changed, ...(name && { name }), ...(isCounted && { fingers }), ...(isBought && { isBought: true }) };
   }
   const known = new Map(); // the drawings of this page: { one, picture }
   function drawn(id) {
@@ -316,6 +319,7 @@
     MAX: 60,
     MAX_SIZE: 100000, // characters of one PNG
     MAX_NAME: 20,
+    MAX_FINGERS: 20,
     NAMES: { head: ['Hoofd', 'Head'], torso: ['Romp', 'Torso'], arm: ['Arm', 'Arm'], leg: ['Been', 'Leg'] },
     // A new one is called Hoofd 1, Hoofd 2...
     newName(kind) {
@@ -377,6 +381,12 @@
   function shortOf(avatar, part) {
     const drawing = drawingOf(avatar, part);
     return (drawing ? BODIES[drawing.body].short : find(part, avatar.parts[part]?.item)?.short) || 0;
+  }
+
+  // How many fingers this hand has, or null when nobody knows. part: rightArm or leftArm
+  function fingersOf(avatar, part) {
+    const drawing = drawingOf(avatar, part);
+    return (drawing || find(part, avatar.parts[part]?.item))?.fingers ?? null;
   }
 
   const KEY = 'avatar';
@@ -908,5 +918,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, HATS, NATURES, natureOf, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed, drawings, drawingOf, shortOf };
+  window.Avatar = { PARTS, ORDER, ITEMS, HATS, NATURES, natureOf, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed, drawings, drawingOf, shortOf, fingersOf };
 })();

@@ -1,7 +1,8 @@
 // The engine of a .mggame: what every block does. It knows nothing about the screen, so a test can play without a browser.
 //
 //   const g = Motor.start(game);             // a clean game from spel-blokken.js
-//   Motor.step(g, { left, right, up, down, jump, undo, stick: {x, y}, click: {x, y} });   // 1/60 of a second
+//   Motor.step(g, { left, right, up, down, jump, undo, stick: {x, y}, click: {x, y}, drag: {id, x, y} });   // 1/60 of a second
+//   drag: the ball that is held, and where the finger is. Not there any more: it is let go
 //   g.state                                  // 'play', 'won' or 'lost'
 //   g.reads                                  // the id of the text button that is open, or null. The game waits for input.close
 //   g.events                                 // what happened, for sounds and sparks. The one who shows it empties the list
@@ -28,7 +29,8 @@ window.Motor = (() => {
   const meets = (a, b, less = EDGE) => a.x + a.w - less > b.x && a.x + less < b.x + b.w && a.y + a.h - less > b.y && a.y + less < b.y + b.h;
   const middle = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
   const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const isSide = (g) => g.game.control === 'jump';
+  const isSide = (g) => ['jump', 'aim'].includes(g.game.control);
+  const isStill = (g) => ['mouse', 'aim'].includes(g.game.control); // the player does not walk
 
   // ---------- the start ----------
   // from: {x, y} to begin somewhere else than at the start, for the editor
@@ -53,19 +55,20 @@ window.Motor = (() => {
     for (const route of Object.values(routes)) route.sort((a, b) => a.order - b.order);
 
     const first = things.find(({ type }) => type === 'start') || { x: 1, y: 1, w: 1, h: 1, angle: 0 };
-    const size = { jump: [0.7, 1.4], walk: [0.62, 0.62], step: [0.8, 0.8], car: [0.8, 0.8], mouse: [0.7, 0.7] }[game.control];
+    const size = { jump: [0.7, 1.4], walk: [0.62, 0.62], step: [0.8, 0.8], car: [0.8, 0.8], mouse: [0.7, 0.7], aim: [0.7, 1.4] }[game.control];
     const g = {
       game, tick: 0, state: 'play', money: game.money, lives: game.lives || Infinity, keys: {}, events: [], says: null, reads: null,
       things, enemies: [], shots: [], flow: null, past: [], moves: 0,
       wait: game.control === 'car' ? 3 : 0, lap: 0, seen: {}, place: 0, isLit: false,
       player: { w: size[0], h: size[1], x: 0, y: 0, vx: 0, vy: 0, dir: 1, angle: (first.angle * Math.PI) / 180, speed: 0, ground: -1, isDown: false, air: 9, asked: 9, safe: 0, walked: 0, isMoving: false, point: 0, round: 0, port: false, isClimbing: false, to: null, push: null, clock: 0, stuck: 0, pace: 1, paceLeft: 0, fling: 0, isFlung: false },
-      fixed: { cells, w, h, at, wires, count, routes, random, solids: [], crates: [], hasHunters: false, coins: things.filter(({ type }) => type === 'coin').length, checks: things.filter(({ type }) => type === 'check').length, laps: things.find(({ type }) => type === 'finish')?.laps || 1 },
+      fixed: { cells, w, h, at, wires, count, routes, random, solids: [], crates: [], loose: [], memory: new Map(), hasHunters: false, coins: things.filter(({ type }) => type === 'coin').length, checks: things.filter(({ type }) => type === 'check').length, laps: things.find(({ type }) => type === 'finish')?.laps || 1 },
     };
     g.back = from || middle(first);
     placePlayer(g);
     things.forEach((b, i) => {
       if (Blokken.BLOCKS[b.type].solid && (b.type !== 'belt' || isSide(g))) g.fixed.solids.push(i);
       if (b.type === 'crate') g.fixed.crates.push(i);
+      if (b.type === 'ball' || b.type === 'loose') { g.fixed.loose.push(i); makeBody(b); }
       if (b.type === 'lift') Object.assign(b, { fromX: b.x, fromY: b.y, phase: 0 });
       if (b.type === 'door') b.gap = 0;
       if (b.type === 'timer') b.left = wired(g, i, 'start') ? -1 : b.seconds;
@@ -82,6 +85,7 @@ window.Motor = (() => {
       if (b.type === 'crate' && b.w === 1 && b.h === 1 && game.control !== 'step') Object.assign(b, { w: 0.94, h: 0.94, x: b.x + 0.03, y: b.y + 0.06, vy: 0 });
       if (b.type === 'crate' && b.isWaiting && !isPlan) Object.assign(b, { x: -99, y: -99 });
     });
+    if (g.fixed.loose.length) g.fixed.ground = groundOf(g);
     return g;
   }
   // The game as it looks before anything moves, for the editor
@@ -142,7 +146,7 @@ window.Motor = (() => {
     // Straight ahead. It goes faster than a car that drives behind it
     shoot(g, b) {
       const p = g.player;
-      if (g.game.control === 'mouse' || g.shots.length > 200) return;
+      if (isStill(g) || g.shots.length > 200) return;
       const angle = g.game.control === 'car' ? p.angle : p.look ?? (p.dir < 0 ? Math.PI : 0);
       const speed = (b.ammo === 'laser' ? 18 : 11) + (g.game.control === 'car' ? Math.max(0, p.speed) : 0);
       const at = middle(p);
@@ -168,8 +172,20 @@ window.Motor = (() => {
     return cells[y * w + x];
   };
   const isShut = (b) => !b.gone && !(b.type === 'door' && b.gap > 0.5);
+  // The loose thing that this box is in, or -1
+  function looseAt(g, box, skip = -1) {
+    for (const i of g.fixed.loose) if (i !== skip && isOut(g.things[i]) && Botsen.isIn(box, g.things[i].body)) return i;
+    return -1;
+  }
+  const wallFor = (g, box, skip) => {
+    const wall = solidFor(g, box, skip);
+    const i = wall ? -1 : looseAt(g, box, skip);
+    if (i < 0) return wall;
+    const { x, y, w, h } = g.things[i];
+    return { x, y, w, h, thing: i };
+  };
   // What this body is in: a thing, or 'cell', or null
-  function wallFor(g, body, skip) {
+  function solidFor(g, body, skip) {
     for (let y = Math.floor(body.y + EDGE); y <= Math.floor(body.y + body.h - EDGE); y += 1) {
       for (let x = Math.floor(body.x + EDGE); x <= Math.floor(body.x + body.w - EDGE); x += 1) {
         if (cellAt(g, x, y) & SOLID) return { x, y, w: 1, h: 1, isIce: Boolean(cellAt(g, x, y) & ICE), thing: -1 };
@@ -185,10 +201,11 @@ window.Motor = (() => {
   function slide(g, body, axis, by, { skip = -1, canPush = false } = {}) {
     if (!by) return null;
     const size = axis === 'x' ? 'w' : 'h';
+    const from = body[axis];
     body[axis] += by;
     let bump = null;
     for (let tries = 0; tries < 4; tries += 1) {
-      let wall = wallFor(g, body, skip);
+      let wall = solidFor(g, body, skip);
       if (!wall) break;
       const thing = g.things[wall.thing];
       if (canPush && thing?.type === 'crate' && !(isSide(g) && axis === 'y')) {
@@ -199,17 +216,363 @@ window.Motor = (() => {
       bump = wall;
       body[axis] = by > 0 ? wall[axis] - body[size] : wall[axis] + wall[size];
     }
-    return bump;
+    return g.fixed.loose.length ? againstLoose(g, body, axis, from, canPush) || bump : bump;
+  }
+
+  // Somebody walks against or falls on something loose, and that can lie at any angle
+  function againstLoose(g, box, axis, from, canPush) {
+    const i = looseAt(g, box);
+    if (i < 0) return null;
+    const goal = box[axis];
+    box[axis] = from;
+    if (looseAt(g, box) >= 0) { box[axis] = goal; return null; } // it was in it already: then he can get out
+    let [low, high] = [0, 1];
+    for (let n = 0; n < 6; n += 1) {
+      const half = (low + high) / 2;
+      box[axis] = from + (goal - from) * half;
+      if (looseAt(g, box) >= 0) high = half; else low = half;
+    }
+    box[axis] = from + (goal - from) * low;
+    const b = g.things[i];
+    if (axis === 'x' && isSide(g) && box.isDown) { // up a slope, or over something small
+      const old = { x: box.x, y: box.y };
+      box.x = goal;
+      for (const up of [0.08, 0.16, 0.26]) { box.y = old.y - up; if (!wallFor(g, box, -1)) return null; }
+      Object.assign(box, old);
+    }
+    const { body } = b;
+    const speed = (goal - from) / DT;
+    if (canPush) { body[axis === 'x' ? 'vx' : 'vy'] = toward(body[axis === 'x' ? 'vx' : 'vy'], speed * 0.6, Math.min(4, 1.5 * body.im)); g.quiet = 0; }
+    else if (axis === 'y' && speed > 0) push(body, middle(box).x, b.y, 0, 0.9 * GRAVITY * DT); // his weight, where he stands
+    return { x: b.x, y: b.y, w: b.w, h: b.h, thing: i };
+  }
+
+  // ---------- loose things ----------
+  // A ball or a loose block has a body of spel-botsen.js. b.x, b.y, b.w and b.h are the box around it, so everything else can
+  // look at it like at any other thing. b.base is where it was put.
+  const isOut = (b) => !b.gone && Boolean(b.body) && (b.type !== 'ball' || b.state === 'out');
+  const TOP_DRAG = 1.6; // seen from above nothing falls, it slides and stops
+  const push = (body, x, y, px, py) => {
+    body.vx += px * body.im;
+    body.vy += py * body.im;
+    body.va += ((x - body.cx) * py - (y - body.cy) * px) * body.ii;
+  };
+  function makeBody(b) {
+    b.base ||= { x: b.x, y: b.y, w: b.w, h: b.h };
+    const { x, y, w, h } = b.base;
+    Object.assign(b, { x, y, w, h, sore: 0, port: false });
+    const more = { key: b.id, isHeld: false };
+    const { weight, bounce } = b;
+    if (b.type === 'ball' || b.shape === 'round') {
+      const r = Math.min(w, h) * (b.type === 'ball' ? 0.42 : 0.49);
+      b.body = Botsen.body({ x: x + w / 2, y: b.type === 'ball' ? y + h / 2 : y + h - r, r, weight, bounce, grip: 0.6, more });
+      if (b.type === 'ball') Object.assign(b, { state: b.way === 'move' ? 'out' : 'ready', left: b.tries, isUsed: false, pull: null });
+      return;
+    }
+    let [wide, high] = [w - 0.02, h - 0.02];
+    let up = 0;
+    if (b.shape === 'plank') { if (w >= h) { high = 0.4; up = (h - high) / 2; } else wide = 0.4; }
+    const pts = b.shape === 'ramp' ? [[0, -high / 2], [wide / 2, high / 2], [-wide / 2, high / 2]] : Botsen.rect(wide, high);
+    b.body = Botsen.body({ x: x + w / 2, y: y + h / 2 + up, pts, weight, bounce, grip: 0.7, more });
+    b.isHanging = b.hang;
+  }
+  // The walls as a few big boxes: with a box for every cell a ball would trip over the seams
+  function groundOf(g) {
+    const { w, h } = g.fixed;
+    const done = new Uint8Array(w * h);
+    const isWall = (x, y) => !done[y * w + x] && cellAt(g, x, y) & SOLID;
+    const list = [];
+    const add = (x, y, wide, high, grip) => list.push(Botsen.body({ x: x + wide / 2, y: y + high / 2, pts: Botsen.rect(wide, high), grip, isFixed: true, more: { key: `g${list.length}` } }));
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        if (!isWall(x, y)) continue;
+        const kind = cellAt(g, x, y);
+        const isSame = (cx, cy) => isWall(cx, cy) && cellAt(g, cx, cy) === kind;
+        let [wide, high] = [1, 1];
+        while (x + wide < w && isSame(x + wide, y)) wide += 1;
+        while (y + high < h && Array.from({ length: wide }, (_, n) => isSame(x + n, y + high)).every(Boolean)) high += 1;
+        for (let n = 0; n < high; n += 1) done.fill(1, (y + n) * w + x, (y + n) * w + x + wide);
+        add(x, y, wide, high, kind & ICE ? 0.02 : 0.7);
+      }
+    }
+    if (!isSide(g)) for (const [x, y, wide, high] of [[-2, -2, w + 4, 2], [-2, h, w + 4, 2], [-2, 0, 2, h], [w, 0, 2, h]]) add(x, y, wide, high, 0.5);
+    return list;
+  }
+  const boxBody = (box, more) => Botsen.body({ x: box.x + box.w / 2, y: box.y + box.h / 2, pts: Botsen.rect(box.w, box.h), grip: 0.6, isFixed: true, more });
+  // An enemy that stands still can be knocked over, in a game with loose things from the side
+  const canTumble = (g, one) => g.fixed.loose.length > 0 && isSide(g) && one.act === 'still';
+
+  function breakIt(g, b) {
+    if (b.gone) return;
+    b.gone = b.on = true;
+    b.isBroken = true;
+    happen(g, 'break', b, { color: b.color, size: Math.max(b.base.w, b.base.h) });
+    if (b.reward) earn(g, b.reward, b);
+    if (b.boom) explode(g, middle(b), b.boom, b);
+  }
+  function knock(g, b, speed) {
+    if (b.type !== 'loose' || !b.strength || g.tick < 45 || speed < b.strength * 0.35) return;
+    b.sore += speed / b.strength;
+    if (b.sore >= 1) breakIt(g, b); else happen(g, 'thud', b);
+  }
+  function explode(g, at, size, from) {
+    happen(g, 'boom', { ...at, w: 0, h: 0 }, { size, sfx: 0 });
+    g.quiet = 0;
+    const strong = (box) => Math.max(0, 1 - Math.max(0, far(at, middle(box)) - Math.min(box.w, box.h) / 2) / size);
+    const throwAway = (body, part) => {
+      const way = Math.hypot(body.cx - at.x, body.cy - at.y) || 1;
+      body.vx += ((body.cx - at.x) / way) * part * 16;
+      body.vy += ((body.cy - at.y) / way) * part * 16 - (isSide(g) ? part * 5 : 0);
+      body.va += (body.cx - at.x) * part * 3;
+    };
+    for (const i of g.fixed.loose) {
+      const b = g.things[i];
+      const part = b !== from && isOut(b) ? strong(b) : 0;
+      if (!part) continue;
+      b.isHanging = false;
+      throwAway(b.body, part);
+      knock(g, b, part * 24);
+    }
+    for (const one of g.enemies) {
+      const part = one.gone ? 0 : strong(one);
+      if (!part) continue;
+      if (one.body) throwAway(one.body, part);
+      harm(g, one, Math.ceil(part * 4));
+    }
+    for (const b of g.things) if (b.shot && !b.gone && strong(b)) b.wasShot = g.tick + 1;
+    if (!isStill(g) && strong(g.player) > 0.2) hurt(g);
+  }
+
+  // How far it is pulled: from its place to the finger, and never further than it can
+  function pullTo(b, at) {
+    const home = middle(b.base);
+    const [dx, dy] = [at.x - home.x, at.y - home.y];
+    const way = Math.hypot(dx, dy);
+    const part = way > b.far ? b.far / way : 1;
+    return { x: dx * part, y: dy * part };
+  }
+  const speedOf = (b) => ({ x: (-b.pull.x / b.far) * b.power, y: (-b.pull.y / b.far) * b.power });
+  // Can you grab it now?
+  const canDrag = (g, b) => b.type === 'ball' && !b.gone && b.seen !== false && (b.way === 'move' ? b.tries === 0 || b.left > 0 : b.state === 'ready');
+  // The dots: where it goes when you let go, until it hits something
+  function pathOf(g, b) {
+    const list = [];
+    if (!b.pull || Math.hypot(b.pull.x, b.pull.y) < 0.25) return list;
+    const home = middle(b.base);
+    const at = { x: home.x + b.pull.x, y: home.y + b.pull.y };
+    const speed = speedOf(b);
+    for (let n = 1; n <= 66; n += 1) {
+      const slower = 1 - DT * ((isSide(g) ? 0 : TOP_DRAG) + 0.05);
+      if (isSide(g)) speed.y += GRAVITY * g.game.gravity * DT;
+      speed.x *= slower;
+      speed.y *= slower;
+      at.x += speed.x * DT;
+      at.y += speed.y * DT;
+      if (n % 5 === 0) list.push({ ...at });
+      if (cellAt(g, at.x, at.y) & SOLID && at.x > 0 && at.x < g.fixed.w) break;
+    }
+    return list;
+  }
+  function moveBall(g, b, i, drag) {
+    const { body } = b;
+    if (rises(b, 'nieuw') && b.tries) { b.left += rises(b, 'nieuw'); b.on = false; if (b.state === 'empty') toHome(g, b); }
+    const isMine = drag && drag.id === b.id && Number.isFinite(drag.x) && Number.isFinite(drag.y);
+    if (isMine && !b.isDragged && !b.isRefused) {
+      if (canDrag(g, b)) { b.isDragged = true; b.isUsed = true; happen(g, 'grab', b); if (b.way === 'move' && b.tries) b.left -= 1; }
+      else b.isRefused = true;
+    }
+    if (!isMine) b.isRefused = false;
+    if (b.way === 'move') {
+      body.isHeld = b.isDragged && isMine;
+      b.isDragged = body.isHeld;
+      if (body.isHeld) {
+        const [dx, dy] = [drag.x - body.cx, drag.y - body.cy];
+        const way = Math.hypot(dx, dy);
+        const speed = Math.min(b.power, way * 14);
+        body.vx = way ? (dx / way) * speed : 0;
+        body.vy = way ? (dy / way) * speed : 0;
+        g.quiet = 0;
+      }
+    } else if (b.state === 'ready') {
+      const home = middle(b.base);
+      if (isMine && b.isDragged) b.pull = pullTo(b, drag);
+      else if (b.isDragged) {
+        b.isDragged = false;
+        if (Math.hypot(b.pull.x, b.pull.y) < 0.25) { b.pull = null; b.isUsed = false; }
+        else {
+          const speed = speedOf(b);
+          Object.assign(body, { vx: speed.x, vy: speed.y, va: 0 });
+          Object.assign(b, { state: 'out', pull: null, since: g.tick, slow: 0, isBoomed: false });
+          if (b.tries) b.left -= 1;
+          g.quiet = 0;
+          happen(g, 'launch', b);
+          return;
+        }
+      }
+      body.cx = home.x + (b.pull?.x || 0);
+      body.cy = home.y + (b.pull?.y || 0);
+      sync(b);
+      return;
+    } else if (b.state === 'out') {
+      b.slow = Math.hypot(body.vx, body.vy) < 0.6 ? b.slow + 1 : 0;
+      if (b.slow > 40 || g.tick - b.since > 480 || b.isBoomed) toHome(g, b);
+    }
+    // Used up, and nothing moves any more: then the wire can say that it is over
+    if (b.tries && b.left <= 0 && !b.isDragged && (b.state === 'empty' || b.way === 'move') && (g.quiet > 30 || g.tick - (b.over ||= g.tick) > 480)) b.on = true;
+    if (b.left > 0 || b.isDragged) b.over = 0;
+  }
+  function toHome(g, b) {
+    if (b.state === 'out') happen(g, 'cut', b, { sfx: -1 });
+    makeAgain(b);
+    if (b.tries && b.left <= 0) { b.state = 'empty'; b.isAway = true; return; }
+    happen(g, 'appear', b, { sfx: -1 });
+  }
+  function makeAgain(b) { // its place, but not its tries
+    const { left } = b;
+    makeBody(b);
+    Object.assign(b, { left, isAway: false, isUsed: true });
+  }
+  function sync(b) {
+    const { x, y, w, h } = Botsen.place(b.body);
+    Object.assign(b, { x, y, w, h });
+  }
+  // What a ball can take or push while it flies by
+  function flyBy(g, b) {
+    for (const one of g.things) {
+      if (one.gone || !one.shot || Blokken.BLOCKS[one.type].solid) continue;
+      const isIn = meets(b, one);
+      const was = one.isBalled === b.id;
+      if (isIn && !was) { one.wasShot = g.tick + 1; one.isBalled = b.id; } else if (!isIn && was) one.isBalled = null;
+    }
+  }
+  function around(g, b, body) { // the place it is in
+    const cell = cellAt(g, body.cx, body.cy);
+    if (cell & WATER && body.cy > 0) {
+      if (isSide(g)) body.vy -= GRAVITY * g.game.gravity * DT * Math.min(2, 1.3 / (b.weight || 1));
+      body.vx *= 0.97;
+      body.vy *= 0.95;
+      body.va *= 0.95;
+      g.quiet = Math.min(g.quiet, 5);
+    }
+    for (const one of g.things) {
+      if (one.gone) continue;
+      if (one.type === 'wind' && one.isOn && meets(b, one)) { body.vx += one.dx * DT; body.vy += one.dy * DT; g.quiet = 0; }
+      if (one.type === 'spring' && isSide(g) && body.vy > 1 && meets(b, one)) { body.vy = -Math.sqrt(2 * GRAVITY * g.game.gravity * one.high); one.hit = g.tick; happen(g, 'spring', one); g.quiet = 0; }
+      if (one.type === 'belt' && !isSide(g) && one.isOn && meets(b, one)) { body.cx += one.speed * DT; g.quiet = 0; }
+    }
+    if (b.type) goBody(g, b, body);
+    const isLost = body.cy > g.fixed.h + 3 || body.cx < -4 || body.cx > g.fixed.w + 4;
+    return cell & LAVA && body.cy > 0 ? 'lava' : isLost ? 'lost' : null;
+  }
+  function goBody(g, b, body) {
+    const portals = g.things.filter(({ type, gone, use }) => type === 'portal' && !gone && !use);
+    const here = portals.find((one) => meets(b, one, 0.2));
+    if (!here) { b.port = false; return; }
+    if (b.port) return;
+    const pair = portals.filter(({ pair: number }) => number === here.pair);
+    const there = pair[(pair.indexOf(here) + 1) % pair.length];
+    if (there === here) return;
+    happen(g, 'portal', b, { sfx: here.sfx });
+    Object.assign(body, { cx: middle(there).x, cy: middle(there).y });
+    b.port = true;
+    sync(b);
+  }
+  function runLoose(g, input) {
+    if (!g.fixed.loose.length) return;
+    g.quiet = g.quiet ?? 0;
+    const bodies = [];
+    const who = new Map(); // body: its thing or enemy
+    const fixed = [...g.fixed.ground];
+    const add = (list, body, one) => { list.push(body); who.set(body, one); };
+    for (const i of g.fixed.loose) {
+      const b = g.things[i];
+      if (b.type === 'ball' && !b.gone) moveBall(g, b, i, input.drag);
+      if (!isOut(b) || b.isAway) continue;
+      if (b.isHanging) add(fixed, { ...b.body, im: 0, ii: 0 }, b); else add(bodies, b.body, b);
+    }
+    // What moves by itself wakes up what lies still
+    let sum = 0;
+    for (const i of g.fixed.solids) {
+      const b = g.things[i];
+      const isThere = isShut(b);
+      sum += (b.x * 7 + b.y * 13 + 1) * (isThere ? 1 : 0) + (b.type === 'belt' && b.isOn ? 3 : 0);
+      if (!isThere) continue;
+      const old = b.last || b;
+      add(fixed, boxBody(b, { key: `t${i}`, vx: clamp((b.x - old.x) / DT, -20, 20), vy: clamp((b.y - old.y) / DT, -20, 20), belt: b.type === 'belt' && b.isOn ? b.speed : 0 }), b);
+      b.last = { x: b.x, y: b.y };
+    }
+    const walkers = isStill(g) ? [] : [g.player];
+    for (const one of g.enemies) {
+      if (one.gone) continue;
+      if (canTumble(g, one)) {
+        one.body ||= Botsen.body({ x: one.x + one.w / 2, y: one.y + one.h / 2, pts: Botsen.rect(one.w, one.h), weight: 1, grip: 0.7, more: { key: `e${one.id}` } });
+        add(bodies, one.body, one);
+      } else walkers.push(one);
+    }
+    for (const b of g.things) if (b.type === 'racer' && !b.gone) walkers.push(b);
+    for (const one of walkers) {
+      const near = { x: one.x - 0.2, y: one.y - 0.2, w: one.w + 0.4, h: one.h + 0.4 };
+      if (!g.fixed.loose.some((i) => isOut(g.things[i]) && meets(near, g.things[i]))) continue;
+      sum += one.x + one.y;
+      add(fixed, boxBody(one, { key: one === g.player ? 'p' : `w${one.id}` }), one);
+    }
+    sum += bodies.length * 1000;
+    if (Math.abs(sum - (g.sum ?? sum)) > 1e-4) g.quiet = 0;
+    g.sum = sum;
+    if (g.quiet > 40) return;
+
+    const hits = [];
+    Botsen.step(bodies, fixed, { gravity: isSide(g) ? GRAVITY * g.game.gravity : 0, drag: isSide(g) ? 0 : TOP_DRAG, memory: g.fixed.memory, onHit: (a, b, speed, x, y) => hits.push([who.get(a), who.get(b), speed, x, y, a.im, b.im]) });
+    let fastest = 0;
+    for (const body of bodies) {
+      const one = who.get(body);
+      if (one.type) sync(one); else { one.x = body.cx - one.w / 2; one.y = body.cy - one.h / 2; one.isDown = true; }
+      fastest = Math.max(fastest, Math.hypot(body.vx, body.vy), Math.abs(body.va) * 0.6);
+    }
+    g.quiet = fastest < 0.25 ? g.quiet + 1 : 0;
+    if (g.quiet > 40) for (const body of bodies) Object.assign(body, { vx: 0, vy: 0, va: 0 });
+    for (const [one, other, speed, x, y, im, om] of hits) {
+      const share = im && om ? 2 / (im + om) : 0; // something light does not break something heavy
+      onKnock(g, one, other, share ? speed * share * im : speed, { x, y });
+      onKnock(g, other, one, share ? speed * share * om : speed, { x, y });
+    }
+    for (const body of bodies) {
+      const one = who.get(body);
+      if (one.gone) continue;
+      if (one.type === 'ball' && one.isUsed) flyBy(g, one);
+      const end_ = around(g, one, body);
+      if (!end_) continue;
+      if (one.type === 'ball') {
+        if (one.way === 'pull') one.isBoomed = true;
+        else { makeAgain(one); happen(g, 'appear', one, { sfx: -1 }); }
+      } else if (one.type) { one.gone = one.on = true; if (end_ === 'lava') happen(g, 'gone', one, { color: one.color }); } else { one.gone = true; happen(g, 'gone', one, { color: one.color }); }
+    }
+  }
+  // one was hit by other, this hard. Something heavy that is hit by something light hardly feels it
+  function onKnock(g, one, other, speed, at) {
+    if (!one || one.gone || (other && !other.type && !other.body)) return; // somebody who walks does not hit anything
+    if (one.isHanging && speed > 1.5) { one.isHanging = false; g.quiet = 0; }
+    if (one.type === 'ball') {
+      if (one.boom && one.isUsed && !one.isBoomed && speed > 3 && (one.way === 'pull' || !one.isDragged)) { one.isBoomed = one.way === 'pull'; explode(g, at, one.boom, one); if (one.way === 'move') { makeAgain(one); happen(g, 'appear', one, { sfx: -1 }); } }
+      else if (speed > 4) happen(g, 'thud', one);
+    } else if (one.type === 'loose') knock(g, one, speed);
+    else if (one.type) { if (other?.type === 'ball') { if (one.type === 'racer') { one.dazed = 1.2; happen(g, 'hit', one); } else if (one.shot) one.wasShot = g.tick + 1; } } // a door, or another car
+    else if (one !== g.player && g.tick > 45 && speed > (other?.type ? 4 : 9)) harm(g, one, Math.max(1, Math.floor(speed / 5)));
   }
 
   // ---------- things ----------
   const rises = (b, input) => Math.max(0, (b.ins[input] || 0) - (b.was[input] || 0));
   function pulse(g, b) { b.until = g.tick + 2; }
 
+  // Friends who play the same game now (spel-samen.js): input.others, where they are. They can hold a button or a door for you
+  const isFriendAt = (g, b, less) => Boolean(g.asks.others?.some((one) => meets(one, b, less)));
   function isPressed(g, b, who) {
     const { player } = g;
-    if (g.game.control === 'mouse') return false;
     const less = isSide(g) ? 0.05 : 0.2;
+    if ((who === 'any' || who === 'player') && b.type !== 'note' && !b.price && isFriendAt(g, b, less)) return true; // not with your coins
+    if ((who === 'any' || who === 'crate') && g.fixed.loose.some((i) => isOut(g.things[i]) && !g.things[i].isAway && meets(g.things[i], b, less))) return true;
+    if (isStill(g) && who !== 'enemy') return false;
+    if (g.game.control === 'mouse') return false;
     if ((who === 'any' || who === 'player') && meets(player, b, less)) return true;
     if ((who === 'any' || who === 'crate') && g.fixed.crates.some((i) => meets(g.things[i], b, less))) return true;
     return who === 'enemy' && g.enemies.some((one) => meets(one, b, less));
@@ -243,19 +606,22 @@ window.Motor = (() => {
     if (b.type === 'enemy') { for (const one of g.enemies) if (one.from === b.id) one.gone = true; }
     if (isThere && !['zone', 'spawner', 'press'].includes(b.type) && b.seen !== false) happen(g, 'cut', b);
     if (b.type === 'crate') Object.assign(b, { x: -99, y: -99 }); // nothing can bump into it there
+    g.quiet = 0;
   }
   function appear(g, b) {
     b.gone = b.isCut = b.isWaiting = b.on = false;
     if (b.type === 'enemy') makeEnemy(g, b);
     if (b.type === 'crate') [b.x, b.y] = b.home;
+    if (b.body) { makeBody(b); g.quiet = 0; }
     if (!['zone', 'spawner', 'press'].includes(b.type) && b.seen !== false) happen(g, 'appear', b);
   }
+  const BALL_TAKES = new Set(['coin', 'key', 'heart', 'finish']);
   function runThing(g, b, i) {
     if (b.gone && rises(b, 'komt')) appear(g, b);
     if (b.isCut) return;
     if (rises(b, 'weg')) return cut(g, b);
     const p = g.player;
-    const isTouched = !b.gone && g.game.control !== 'mouse' && meets(p, b, 0.08);
+    const isTouched = !b.gone && ((!isStill(g) && meets(p, b, 0.08)) || (BALL_TAKES.has(b.type) && g.fixed.loose.some((n) => { const one = g.things[n]; return one.type === 'ball' && one.isUsed && !one.isAway && isOut(one) && meets(one, b, 0.05); })));
     const isUsed = b.use && b.type !== 'portal' && !b.gone && canUse(g, b) && g.isAsking;
     const take = (kind) => { b.gone = b.on = true; happen(g, kind, b); };
     switch (b.type) {
@@ -275,7 +641,7 @@ window.Motor = (() => {
       case 'portal': break; // see goThrough
       case 'door': {
         if ((b.click === g.tick || b.wasShot === g.tick) || isUsed) b.isTapped = !b.isTapped;
-        const isOpen = Boolean((b.touch && g.game.control !== 'mouse' && meets(p, b, -0.35)) || b.isTapped || (b.power && b.ins.open > 0));
+        const isOpen = Boolean((b.touch && !isStill(g) && (meets(p, b, -0.35) || isFriendAt(g, b, -0.35))) || b.isTapped || (b.power && b.ins.open > 0));
         const isBlocked = b.gap > 0.5 && [p, ...g.enemies, ...g.fixed.crates.map((n) => g.things[n])].some((one) => meets(one, b));
         if (isOpen !== b.on) happen(g, 'door', b);
         b.on = isOpen;
@@ -296,7 +662,7 @@ window.Motor = (() => {
         if (b.mode === 'hold') b.on = isIn && b.isPaid;
         else if (isIn && !b.isIn && b.isPaid) b.on = b.mode === 'once' ? true : !b.on;
         b.isIn = isIn;
-        if (b.on && b.mode === 'once' && g.game.control === 'mouse') b.gone = true; // nothing left to click. It still gives power
+        if (b.on && b.mode === 'once' && isStill(g)) b.gone = true; // nothing left to click. It still gives power
         break;
       }
       case 'note': {
@@ -318,7 +684,7 @@ window.Motor = (() => {
         else if (isNew) b.on = b.mode === 'once' || !b.on;
         break;
       }
-      case 'zone': b.on = b.who === 'shot' ? !b.gone && g.shots.some((shot) => shot.isMine && meets({ x: shot.x - 0.12, y: shot.y - 0.12, w: 0.24, h: 0.24 }, b)) : isPressed(g, b, b.who); break;
+      case 'zone': b.on = b.who === 'shot' ? !b.gone && g.shots.some((shot) => shot.isMine && meets({ x: shot.x - 0.12, y: shot.y - 0.12, w: 0.24, h: 0.24 }, b)) || (!b.gone && b.who === 'shot' && g.fixed.loose.some((n) => g.things[n].type === 'ball' && g.things[n].isUsed && isOut(g.things[n]) && !g.things[n].isAway && meets(g.things[n], b))) : isPressed(g, b, b.who); break;
       case 'key': if (isTouched) { g.keys[b.color] = (g.keys[b.color] || 0) + 1; take('key'); } break;
       case 'lock':
         if (!b.gone && g.keys[b.color] && meets(p, { x: b.x - 0.12, y: b.y - 0.12, w: b.w + 0.24, h: b.h + 0.24 })) { g.keys[b.color] -= 1; take('unlock'); }
@@ -491,6 +857,8 @@ window.Motor = (() => {
         const spot = { x: shot.x - 0.12, y: shot.y - 0.12, w: 0.24, h: 0.24 };
         const wall = wallFor(g, spot, shot.from);
         if (wall) shot.left = 0;
+        const hit = g.things[wall?.thing];
+        if (hit?.body) { hit.isHanging = false; push(hit.body, shot.x, shot.y, shot.vx * 0.12, shot.vy * 0.12); g.quiet = 0; if (shot.damage) knock(g, hit, 6 * shot.damage); }
         if (shot.isMine) { hitWith(g, shot, spot, wall); continue; }
         if (meets(spot, g.player)) { shot.left = 0; hurt(g); }
         continue;
@@ -591,6 +959,9 @@ window.Motor = (() => {
       }
     } else if (one.act === 'fly') {
       if (slide(g, one, 'x', one.dir * speed * DT) || Math.abs(middle(one).x - one.homeX) > 4) one.dir = middle(one).x > one.homeX ? -1 : 1;
+    } else if (one.body) { // spel-botsen.js moves it, see runLoose
+      const away = middle(p).x - middle(one).x;
+      if (Math.abs(one.body.a) < 0.5 && away) one.dir = Math.sign(away);
     } else if (isSide(g)) {
       one.vy = Math.min(18, one.vy + GRAVITY * g.game.gravity * DT);
       const floor = slide(g, one, 'y', one.vy * DT);
@@ -621,7 +992,7 @@ window.Motor = (() => {
         if (way) { one.to = [x + way[0], y + way[1]]; if (way[0]) one.dir = way[0]; }
       }
     }
-    if (g.game.control === 'mouse' || one.gone || !meets(p, one, 0.1)) return;
+    if (isStill(g) || one.gone || !meets(p, one, 0.1)) return;
     if (isSide(g) && p.vy > 0 && p.y + p.h < one.y + 0.5) {
       harm(g, one, 1);
       p.vy = -10;
@@ -676,7 +1047,7 @@ window.Motor = (() => {
     }
 
     const side = slide(g, p, 'x', p.vx * DT, { canPush: true });
-    if (side) p.vx = g.things[side.thing]?.type === 'crate' ? p.vx * 0.9 : 0;
+    if (side) p.vx = ['crate', 'loose', 'ball'].includes(g.things[side.thing]?.type) ? p.vx * 0.9 : 0;
     const bump = slide(g, p, 'y', p.vy * DT);
     p.isDown = Boolean(bump && p.vy > 0);
     if (bump) p.vy = 0;
@@ -863,6 +1234,7 @@ window.Motor = (() => {
   function goThrough(g) {
     const { player } = g;
     for (const one of [g.player, ...g.fixed.crates.map((i) => g.things[i])]) {
+      if (isStill(g) && one === g.player) continue;
       if (g.game.control === 'mouse' || (one === g.player ? one.to : g.player.push && g.things[g.player.push.thing] === one)) continue;
       const portals = g.things.filter(({ type, gone }) => type === 'portal' && !gone);
       const here = portals.find((b) => meets(one, b, 0.25));
@@ -904,7 +1276,7 @@ window.Motor = (() => {
     g.tick += 1;
     const hero = g.player;
     for (const key of ['stuck', 'paceLeft', 'fling']) hero[key] = Math.max(0, hero[key] - DT);
-    if (hero.stuck > 0) input = { click: input.click, undo: input.undo };
+    if (hero.stuck > 0) input = { click: input.click, undo: input.undo, drag: input.drag, others: input.others };
     if (g.wait > 0) {
       const last = Math.ceil(g.wait);
       g.wait -= DT;
@@ -922,11 +1294,12 @@ window.Motor = (() => {
     if (g.fixed.hasHunters && !isSide(g) && g.tick % 12 === 1) findPlayer(g);
     g.things.forEach((b, i) => { if (g.state === 'play') runThing(g, b, i); });
     dropCrates(g);
+    runLoose(g, input);
     const p = g.player;
     p.safe = Math.max(0, p.safe - DT);
-    if (g.state === 'play') ({ jump: walkSide, walk: walkTop, step: stepTop, car: driveCar, mouse: () => {} })[g.game.control](g, input);
+    if (g.state === 'play') ({ jump: walkSide, walk: walkTop, step: stepTop, car: driveCar, mouse: () => {}, aim: () => {} })[g.game.control](g, input);
     goThrough(g);
-    if (g.game.control !== 'mouse') {
+    if (!isStill(g)) {
       const foot = cellAt(g, middle(p).x, isSide(g) ? p.y + p.h - 0.15 : middle(p).y);
       if (foot & LAVA && !(g.game.control === 'step' && p.to)) { p.safe = 0; hurt(g); }
     }
@@ -944,12 +1317,12 @@ window.Motor = (() => {
   // Can this key do something? And when it can: from 1 (just pressed) to 0 (it works again)
   const isForKey = (g, b, i = g.fixed.at.get(b.id)) => !b.gone && !(b.mode === 'once' && b.on) && powered(g, i, 'aan', true);
   const cooling = (g, b) => (b.wait ? Math.min(1, Math.max(0, ((b.again || 0) - g.tick) / 60 / b.wait)) : 0);
-  const canUse = (g, b) => g.game.control !== 'mouse' && meets(g.player, b, b.type === 'portal' ? 0.05 : -0.35);
-  const canClick = (g, b) => !b.gone && ((b.type === 'button' && g.game.control === 'mouse') || (['button', 'note', 'door'].includes(b.type) && b.tap));
+  const canUse = (g, b) => !isStill(g) && meets(g.player, b, b.type === 'portal' ? 0.05 : -0.35);
+  const canClick = (g, b) => !b.gone && ((b.type === 'button' && isStill(g)) || (['button', 'note', 'door'].includes(b.type) && b.tap));
   function press(g, at) {
     const b = g.things.find((one) => canClick(g, one) && at.x >= one.x && at.x <= one.x + one.w && at.y >= one.y && at.y <= one.y + one.h);
     if (b) b.click = g.tick;
   }
 
-  return { DT, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, canClick, canUse, isForKey, cooling, SOLID, cellAt };
+  return { DT, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, canClick, canUse, canDrag, pathOf, isStill, isSide, isForKey, cooling, SOLID, cellAt };
 })();

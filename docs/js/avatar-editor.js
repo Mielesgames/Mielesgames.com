@@ -562,19 +562,36 @@
     const input = field.querySelector('input');
     input.value = one.name || '';
     input.addEventListener('keydown', (event) => { if (event.key === 'Enter') input.blur(); });
-    input.addEventListener('change', () => {
-      const renamed = { ...one, name: input.value, changed: Date.now() };
+    const keep = (change) => {
+      const next = Avatar.drawings.clean({ ...one, ...change, changed: Date.now() });
       isNaming = true; // the list stays, or the button that is clicked now would be gone
-      const isSaved = Avatar.drawings.save(renamed);
+      const isSaved = Avatar.drawings.save(next);
       isNaming = false;
-      if (!isSaved) return say(both('Er is geen plek meer in deze browser.', 'There is no room left in this browser.'), true);
-      one = Avatar.drawings.clean(renamed);
+      if (isSaved) one = next;
+      else say(both('Er is geen plek meer in deze browser.', 'There is no room left in this browser.'), true);
+      return isSaved;
+    };
+    // js/voorbijgangers.js: what he says about his hands has to be true
+    const hand = document.createElement('label');
+    hand.className = 'name-field';
+    hand.innerHTML = `<span>${both('Vingers aan deze hand', 'Fingers on this hand')}</span><input type="number" inputmode="numeric" min="0" max="${Avatar.drawings.MAX_FINGERS}" placeholder="?">`;
+    const count = hand.querySelector('input');
+    count.value = one.fingers ?? '';
+    count.addEventListener('keydown', (event) => { if (event.key === 'Enter') count.blur(); });
+    count.addEventListener('change', () => {
+      const many = count.value === '' ? undefined : Math.max(0, Math.min(Avatar.drawings.MAX_FINGERS, Math.round(Number(count.value))));
+      keep({ fingers: many });
+      count.value = one.fingers ?? '';
+    });
+    input.addEventListener('change', () => {
+      if (!keep({ name: input.value })) return;
       input.value = one.name || '';
       const label = document.querySelector(`#items [data-item="${one.id}"] span`);
       if (label) nameDrawing(label, one);
     });
     box.replaceChildren(
       field,
+      ...(one.kind === 'arm' ? [hand] : []),
       ...(one.isBought ? [] : [button(['Aanpassen (gratis)', 'Change it (free)'], () => openDrawing(one))]),
       button(['Tekening weggooien', 'Throw drawing away'], (el) => {
         if (!isSure) {

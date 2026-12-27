@@ -201,5 +201,5 @@ window.Profiel = (function () {
     }, 3000);
   }
 
-  return { SERVER, ask, setToken, sendAvatar, hasToken: () => Boolean(token) };
+  return { SERVER, ask, setToken, sendAvatar, hasToken: () => Boolean(token), token: () => token };
 })();

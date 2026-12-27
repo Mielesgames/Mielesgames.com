@@ -13,6 +13,7 @@
     discord: ['Inloggen met Discord is niet gelukt. Probeer het nog eens.', 'Logging in with Discord did not work. Please try again.'],
     login: ['Je bent uitgelogd. Log opnieuw in.', 'You are logged out. Please log in again.'],
     code: ['Niemand heeft die vriendcode.', 'Nobody has that friend code.'],
+    blocked: ['Jij kunt nu geen vrienden vragen, omdat er iets gemeld is.', 'You cannot ask for friends now, because something was reported.'],
     self: ['Dat ben je zelf. Goed dat je jezelf aardig vindt.', 'That is you. Good that you like yourself.'],
     full: ['Honderd vrienden is het maximum.', 'A hundred friends is the maximum.'],
     offline: ['De server geeft geen antwoord. Probeer het zo nog eens.', 'The server does not answer. Try again in a moment.'],
@@ -199,6 +200,22 @@
       el('p', '', '', link));
   }
 
+  // Only for the owner: what was reported, and who is blocked
+  function reportBox({ reports: { list, blocked } }) {
+    const rows = list.map(({ id, kind, name, why, at, who, avatar }) => {
+      const link = el('a', '', ['Bekijken', 'Look at it']);
+      link.href = `/spel?melding=${id}`;
+      const [nl, en] = window.Melden.WHY[why] || window.Melden.WHY.at(-1);
+      const date = new Date(at).toLocaleDateString(document.documentElement.lang);
+      return el('li', 'friends-report', '', ...(avatar ? [face(avatar)] : []), el('b', '', kind === 'game' ? name || 'Game' : name), el('small', '', [`${nl} · ${kind === 'game' ? `game van ${safe(who)}` : 'bijnaam of avatar'} · ${date}`, `${en} · ${kind === 'game' ? `game by ${safe(who)}` : 'nickname or avatar'} · ${date}`]),
+        ...(kind === 'game' ? [link] : []), sure(['Niks mis', 'Nothing wrong'], change('oordeel', { id })), sure([`Blokkeer ${safe(who)}`, `Block ${safe(who)}`], change('oordeel', { id, block: true })));
+    });
+    return el('section', 'friends-box', '',
+      ...(list.length ? [el('h2', '', [`Gemeld (${list.length})`, `Reported (${list.length})`]), el('ul', 'friends-list', '', ...rows)] : []),
+      ...(blocked.length ? [el('h2', '', ['Geblokkeerd', 'Blocked']), el('ul', 'friends-list', '', ...blocked.map(({ id, name }) => el('li', '', '', el('b', '', name), sure(['Mag weer', 'Allow again'], change('deblok', { id })))))] : []));
+  }
+  const reportButton = ({ id, name }) => button(['Melden', 'Report'], () => window.Melden.open({ kind: 'persoon', id, name }), 'friends-small');
+
   let shown = '';
   function showMe(me) {
     shown = JSON.stringify(me);
@@ -206,7 +223,7 @@
     const list = (title, rows) => (rows.length ? [el('h2', '', title), el('ul', 'friends-list', '', ...rows)] : []);
     const friends = [...me.friends].sort((a, b) => b.isOnline - a.isOnline).map((one) => {
       const state = el('small', one.isOnline ? 'is-online' : '', one.isOnline ? ['Online', 'Online'] : ['Niet online', 'Offline']);
-      return el('li', '', '', face(one.avatar), el('b', '', one.name), state, ...(me.isOwner ? [roleChoice(one)] : []), sure(['Verwijderen', 'Remove'], change('nee', { id: one.id })));
+      return el('li', '', '', face(one.avatar), el('b', '', one.name), state, ...(me.isOwner ? [roleChoice(one)] : []), sure(['Verwijderen', 'Remove'], change('nee', { id: one.id })), reportButton(one));
     });
     body.replaceChildren(
       el('section', 'friends-box', '',
@@ -221,10 +238,12 @@
           if (isNew) toast('🤝', both(['Nieuwe vriend!', 'New friend!']), result.me.friends.find((one) => !me.friends.some((old) => old.id === one.id)).name.replace(/[&<>"]/g, ''));
           else tell(['Gevraagd! Nu moet de ander nog ja zeggen.', 'Asked! Now the other one has to say yes.']);
         }, ['Vragen', 'Ask'], { name: 'code', maxLength: 12, placeholder: 'ABCD-EFGH' })),
+      ...(me.isBlocked ? [el('section', 'friends-box', '', el('h2', '', ['Even niet delen', 'No sharing for now']), el('p', '', ['Er is iets van jou gemeld. Daarom kun je nu geen games sturen en geen nieuwe vrienden vragen.', 'Something of yours was reported. That is why you cannot send games or ask for new friends now.']))] : []),
+      ...(me.reports?.list.length || me.reports?.blocked.length ? [reportBox(me)] : []),
       ...(me.gifts?.length ? [giftBox(me)] : []),
       ...(me.role ? [roleBox(me)] : []),
       el('section', 'friends-box', '',
-        ...list(['Wil je vriend zijn', 'Wants to be your friend'], me.asked.map((one) => el('li', '', '', face(one.avatar), el('b', '', one.name), button(['Ja', 'Yes'], change('ja', { id: one.id })), button(['Nee', 'No'], change('nee', { id: one.id }), 'friends-small')))),
+        ...list(['Wil je vriend zijn', 'Wants to be your friend'], me.asked.map((one) => el('li', '', '', face(one.avatar), el('b', '', one.name), button(['Ja', 'Yes'], change('ja', { id: one.id })), button(['Nee', 'No'], change('nee', { id: one.id }), 'friends-small'), reportButton(one)))),
         el('h2', '', ['Vrienden', 'Friends']),
         friends.length ? el('ul', 'friends-list', '', ...friends) : el('p', '', ['Nog niemand. Wissel je code uit met iemand!', 'Nobody yet. Swap codes with somebody!']),
         ...list(['Wacht op antwoord', 'Waiting for an answer'], me.waiting.map((one) => el('li', '', '', el('b', '', one.code), button(['Laat maar', 'Never mind'], change('nee', { id: one.id }), 'friends-small'))))),

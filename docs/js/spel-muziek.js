@@ -20,6 +20,8 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
   let page = 0;
   let player = null;
   let drag = null;
+  let only = null; // the instrument that you hear alone
+  let hasMixer = false;
   let cursor = null; // { step, row }: for the keys
   let canvas = null;
   let rows = [];
@@ -52,10 +54,11 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
     player?.stop();
     const song = now();
     player = Muziek.play(song, { loop: song.kind === 'music' });
+    player?.solo?.(only);
     mark();
     if (song.kind === 'music') requestAnimationFrame(follow);
   }
-  function stop() { player?.stop(); player = null; mark(); }
+  function stop() { player?.stop(); player = null; mark(); light(); }
   function mark() {
     const one = dialog.querySelector('.music-play');
     if (one) one.innerHTML = player && now()?.kind === 'music' ? `⏹ ${both('Stop', 'Stop')}` : `▶ ${both('Afspelen', 'Play')}`;
@@ -65,6 +68,7 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
     const at = Math.floor(player.step() / (perPage() * BAR));
     if (at !== page && !drag) { page = at; markPage(); }
     draw();
+    light();
     requestAnimationFrame(follow);
   }
 
@@ -165,6 +169,56 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
     const isMine = name.trim() && !Object.values(MOODS).some((one) => one.name.includes(name));
     set({ ...next, name: isMine ? name : say(MOODS[next.mood].name) });
   }
+  // The mixer: how loud every instrument is. Mute keeps where the slider was
+  const before = {};
+  function mixer(song) {
+    const box = el('details', 'music-mixer');
+    box.open = hasMixer;
+    box.addEventListener('toggle', () => { hasMixer = box.open; });
+    box.append(el('summary', '', `🎚 ${both('Mengpaneel', 'Mixer')}`));
+    for (const [key, { name, color }] of Object.entries(LAYERS)) {
+      const row = el('div', 'music-channel');
+      row.dataset.layer = key;
+      row.style.setProperty('--color', color);
+      const loud = () => now().mix?.[key] ?? 100;
+      const input = el('input');
+      Object.assign(input, { type: 'range', min: 0, max: Muziek.LOUDEST, step: 5, value: loud() });
+      const number = el('output');
+      const mute = button('', 'music-mute', () => {
+        const next = loud() ? 0 : before[key] || 100;
+        if (loud()) before[key] = loud();
+        give(next);
+      });
+      mute.setAttribute('aria-label', say(['Stil', 'Mute']));
+      const solo = button('🎧', 'music-solo', () => {
+        only = only === key ? null : key;
+        player?.solo?.(only);
+        for (const one of box.querySelectorAll('.music-solo')) one.setAttribute('aria-pressed', one.closest('[data-layer]').dataset.layer === only);
+      });
+      solo.title = say(['Alleen deze horen', 'Hear only this one']);
+      solo.setAttribute('aria-label', solo.title);
+      solo.setAttribute('aria-pressed', only === key);
+      const mark = () => { input.value = loud(); number.textContent = `${loud()}%`; mute.textContent = loud() ? '🔊' : '🔇'; mute.setAttribute('aria-pressed', !loud()); };
+      const give = (value) => { set({ mix: { ...now().mix, [key]: value } }, `mix ${key}`); mark(); };
+      input.addEventListener('input', () => give(Number(input.value)));
+      input.addEventListener('dblclick', () => give(100));
+      const label = el('label', '', `<i></i><span>${both(...name)}</span>`);
+      label.append(input);
+      row.append(label, number, mute, solo);
+      box.append(row);
+      mark();
+    }
+    return box;
+  }
+  // The lamp of an instrument is on while it plays
+  function light() {
+    const song = now();
+    const at = player && song?.kind === 'music' ? player.step() : -1;
+    for (const row of dialog.querySelectorAll('.music-channel')) {
+      const key = row.dataset.layer;
+      row.classList.toggle('is-on', at >= 0 && (!only || only === key) && song.mix?.[key] !== 0 && song.layers[key].some(([step, , long]) => at >= step && at < step + long));
+    }
+  }
   function musicParts(song) {
     const layers = el('div', 'music-row music-layers');
     for (const [key, { name, color }] of Object.entries(LAYERS)) {
@@ -190,7 +244,7 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
     Object.assign(tick, { type: 'checkbox', checked: isMusic(song.id) });
     tick.addEventListener('change', () => setMusic(tick.checked ? song.id : 0));
     label.prepend(tick);
-    return [head(song, () => { surprise(); page = 0; show(); if (!player) start(); }), layers, canvas, pages, settings, label];
+    return [head(song, () => { surprise(); page = 0; show(); if (!player) start(); }), layers, canvas, pages, settings, mixer(song), label];
   }
 
   // ---------- the grid ----------
@@ -337,6 +391,7 @@ window.SpelMuziek = ({ songs, change, remove, undo, uses, isMusic, setMusic, el 
   dialog.addEventListener('close', () => { stop(); Muziek.mute(store.get('spel-stil') === '1'); done?.(isNew ? null : id); done = null; });
 
   function open(which = null) {
+    only = null;
     isNew = which === 'new' || !songs().length;
     id = songs().some((one) => one.id === which) ? which : songs()[0]?.id ?? null;
     page = 0;

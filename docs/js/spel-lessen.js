@@ -72,12 +72,28 @@ window.Lessen = (() => {
     wire(add('empty', 10, 1), all);
     wire(all, add('win', 14, 1));
   });
+  // Two posts with a roof, and somebody in it
+  const hut = (add, x, floor, more = {}) => {
+    for (const at of [x, x + 2]) add('loose', at, floor - 2, { h: 2, ...more });
+    add('loose', x, floor - 3, { w: 3, ...more });
+  };
+  const aim = () => make({ control: 'aim', camera: 'whole', sky: 'day', lives: 0, w: 26, h: 13 }, ({ add, wire }) => {
+    add('wall', 0, 11, { w: 26, h: 2, look: 'grass', color: '#8a5a3b' });
+    add('start', 1, 10);
+    const ball = add('ball', 5, 8, { tries: 4 });
+    hut(add, 16, 11);
+    add('enemy', 17, 10, { act: 'still' });
+    add('enemy', 17, 7, { act: 'still' });
+    wire(add('empty', 22, 1), add('win', 24, 1));
+    wire(ball, add('lose', 24, 3));
+  });
   const fresh = [
     { kind: ['Platformer', 'Platformer'], make: jump },
     { kind: ['Van boven', 'From above'], make: walk },
     { kind: ['Puzzel', 'Puzzle'], make: step },
     { kind: ['Race', 'Race'], make: car },
     { kind: ['Toren verdedigen', 'Tower defence'], make: () => mouse() },
+    { kind: ['Slepen en slopen', 'Drag and wreck'], make: aim },
   ];
 
   // ---------- lessons ----------
@@ -149,6 +165,19 @@ window.Lessen = (() => {
       'De witte rondjes met een nummer zijn de punten van een route. Vijanden lopen van 1 naar 2 naar 3. Je ziet ze in de editor, of met de T-toets.\n\nBEGIN start een vijandenmaker die op "Volgt een route" staat. Als die klaar is en alle vijanden weg zijn, heb je gewonnen.\n\nNog een golf? Zet er een tweede vijandenmaker bij, met een wekker ertussen. De game "Blijf Van Mijn Taart Af" doet dat vijf keer.',
       'The white dots with a number are the points of a route. Enemies walk from 1 to 2 to 3. You see them in the editor, or with the T key.\n\nSTART starts an enemy maker that is set to "Follows a route". When it is done and all enemies are gone, you win.\n\nAnother wave? Add a second enemy maker, with a timer in between. The game "Hands Off My Cake" does that five times.',
     ]) },
+    { id: 'les-slepen', kind: ['Les 7: slepen en slopen', 'Lesson 7: drag and wreck'], make: () => make({ name: ['Loslaten Is Ook Een Kunst', 'Letting Go Is an Art'], goal: ['Trek de bal naar achteren en laat los. Raak de knop.', 'Pull the ball back and let go. Hit the button.'], maker: 'Mielesgames', control: 'aim', camera: 'whole', sky: 'day', lives: 0, w: 24, h: 12 }, ({ add, wire }) => {
+      add('wall', 0, 10, { w: 24, h: 2, ...BRICK });
+      add('start', 1, 9);
+      add('note', 1, 3, { w: 3, h: 2, label: ['LEES MIJ', 'READ ME'], text: [
+        'In deze game loop je niet. Dat kies je bij "De hele game", bij Besturing.\n\nDe bal is een Sleepbal. Je kunt kiezen hoe hard hij gaat, hoe vaak je mag, en of hij stuitert of ontploft. Met "Sleep hem rond, en gooi" wordt het een heel ander spel.\n\nWat hier staat zijn Losse blokken. Bij elk blok kies je hoe hard de klap moet zijn voor het breekt. Glas is hier zwakker dan hout, maar dat bepaal jij.\n\nDe knop luistert naar een schot. Een draadje naar Gewonnen, en klaar.',
+        'In this game you do not walk. You choose that at "The whole game", at Controls.\n\nThe ball is a Drag ball. You can choose how hard it goes, how often you may, and whether it bounces or explodes. With "Drag it around, and throw" it becomes a whole different game.\n\nWhat stands here are Loose blocks. For each one you choose how hard the hit has to be before it breaks. Glass is weaker than wood here, but that is up to you.\n\nThe button listens to a shot. A wire to Won, and done.',
+      ] });
+      add('ball', 5, 7, { tries: 0, weight: 4, power: 30 });
+      add('loose', 14, 6, { h: 4, look: 'glass', color: '#6fc3e8', strength: 6 });
+      add('loose', 16, 8, { w: 2, h: 2, strength: 12 });
+      add('wall', 20, 7, { w: 2, h: 3, ...BRICK });
+      wire(add('button', 20, 6, { w: 2, shot: true, touch: false, mode: 'once' }), add('win', 22, 1));
+    }) },
   ];
 
   // ---------- kits: blocks with their wires ----------
@@ -212,6 +241,15 @@ window.Lessen = (() => {
     room: kit(6, 4, ['Uitleg als je binnenkomt', 'Help when you come in'], ['Een onzichtbare tekstknop. Maak hem zo groot als de kamer.', 'An invisible text button. Make it as big as the room.'], ({ add, wire }) => {
       const note = add('note', 0, 0, { w: 6, h: 4, seen: false, tap: false, text: ['Welkom in deze kamer.\n\nPas op voor het tapijt.', 'Welcome to this room.\n\nMind the carpet.'] });
       wire(note, note, 'weg'); // once
+    }),
+    tower: kit(3, 6, ['Toren om omver te gooien', 'Tower to knock over'], ['Losse palen en planken, met een vijand erin. Zet hem op de grond.', 'Loose posts and beams, with an enemy in it. Place it on the ground.'], ({ add }) => {
+      hut(add, 0, 6);
+      hut(add, 0, 3);
+      add('enemy', 1, 5, { act: 'still' });
+    }),
+    launch: kit(7, 3, ['Sleepbal met drie kansen', 'Drag ball with three tries'], ['Alle vijanden weg is gewonnen. Ballen op is verloren.', 'All enemies gone means you win. No tries left means you lose.'], ({ add, wire }) => {
+      wire(add('ball', 0, 2), add('lose', 6, 2));
+      wire(add('empty', 3, 0), add('win', 6, 0));
     }),
     help: kit(1, 1, ['Uitleg voor de speler', 'Help for the player'], ['Een tekstknop met twee bladzijden.', 'A text button with two pages.'], ({ add }) => add('note', 0, 0, { text: ['Hier staat je uitleg.\n\nEn dit is de tweede bladzijde.', 'Here is your explanation.\n\nAnd this is the second page.'] })),
   };

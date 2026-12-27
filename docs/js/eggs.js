@@ -71,6 +71,7 @@
     { id: 'zeebenen', icon: '🧭', name: ['Zeebenen', 'Sea legs'], text: ['Je groef een schatkist op. Er zat een schatkist in.', 'You dug up a treasure chest. There was a treasure chest in it.'], hint: ['Speler 1 kan niet zwemmen. Wel varen.', 'Player 1 cannot swim. Sailing works, though.'] },
     { id: 'spelmaker', icon: '🏗️', name: ['Spelmaker', 'Game maker'], text: ['Je maakte je eerste eigen game, en je speelde hem ook nog.', 'You made your first game, and you even played it.'], hint: ['In de arcade staat een kast waar nog geen game in zit. Die maak je zelf.', 'The arcade has a machine without a game in it. You make that one yourself.'] },
     { id: 'uitgever', icon: '📬', name: ['Uitgever', 'Publisher'], text: ['Je stuurde een eigen game naar een vriend.', 'You sent a game of your own to a friend.'], hint: ['Een eigen game is leuker als een vriend hem ook speelt.', 'A game of your own is more fun when a friend plays it too.'] },
+    { id: 'samenspel', icon: '🤝', name: ['Samen erin', 'In it together'], text: ['Jij en een vriend liepen in dezelfde eigen game.', 'You and a friend walked around in the same game.'], hint: ['Twee vrienden, één game, hetzelfde moment.', 'Two friends, one game, the same moment.'] },
     { id: 'alles', icon: '🏆', name: ['Alles gehaald', 'Completionist'], text: ['Je hebt alles. Je mag nu weer aan het werk.', 'You got everything. You may now go back to work.'], hint: ['Haal ze allemaal.', 'Get them all.'] },
   ];
 

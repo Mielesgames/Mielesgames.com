@@ -46,5 +46,7 @@ export function cleanDrawing(input) {
   if (!['head', 'torso', 'arm', 'leg'].includes(kind) || !['normal', 'big', 'small'].includes(body)) return null;
   // The first bytes of every PNG
   if (typeof png !== 'string' || png.length > 100000 || !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(png)) return null;
-  return { id, kind, body, png, changed, ...(name && { name }), ...(isBought && { isBought: true }) };
+  const { fingers } = input; // on the hand of an arm
+  const isCounted = kind === 'arm' && Number.isInteger(fingers) && fingers >= 0 && fingers <= 20;
+  return { id, kind, body, png, changed, ...(name && { name }), ...(isCounted && { fingers }), ...(isBought && { isBought: true }) };
 }

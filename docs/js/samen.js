@@ -176,5 +176,5 @@ window.Samen = (function () {
     };
   }
 
-  return { join, toPlace, toX };
+  return { LINES, join, toPlace, toX };
 })();

@@ -45,6 +45,29 @@ window.Blokken = (() => {
     spring: { group: 'bewegen', name: ['Trampoline', 'Trampoline'], set: { high: num(6, 1, 20, ['Hoogte', 'Height']) } },
     portal: { group: 'bewegen', name: ['Portaal', 'Portal'], set: { pair: num(1, 1, 9, ['Paar', 'Pair']), look: looks({ portal: ['Portaal', 'Portal'], door: ['Deur', 'Door'], hole: ['Muizengat', 'Mouse hole'] }), use: yes(false, ['Pas als je op E of omhoog drukt', 'Only when you press E or up']) } },
     crate: { group: 'bewegen', solid: true, name: ['Duwblok', 'Crate'], set: { look: looks({ wood: ['Hout', 'Wood'], stone: ['Steen', 'Stone'], gift: ['Cadeau', 'Present'] }), color: colour('#b97a3d') } },
+    ball: { group: 'bewegen', sends: true, name: ['Sleepbal', 'Drag ball'], ins: { nieuw: ['Een keer erbij', 'One more try'] }, set: {
+      way: choice({ pull: ['Trek hem naar achteren, en laat los', 'Pull it back, and let go'], move: ['Sleep hem rond, en gooi', 'Drag it around, and throw'] }, ['Hoe', 'How']),
+      look: looks({ ball: ['Bal', 'Ball'], stone: ['Steen', 'Stone'], head: ['Jouw hoofd', 'Your head'], bomb: ['Bom', 'Bomb'] }),
+      power: num(26, 1, 45, ['Hoe hard', 'How hard']),
+      far: num(3, 0.5, 10, ['Hoe ver je kunt trekken', 'How far you can pull']),
+      tries: num(3, 0, 99, ['Hoe vaak (0 = zo vaak je wilt)', 'How often (0 = as often as you like)']),
+      weight: num(3, 0.2, 20, ['Gewicht', 'Weight']),
+      bounce: num(0.2, 0, 0.95, ['Hoe goed hij stuitert (0 tot 0,95)', 'How well it bounces (0 to 0.95)']),
+      boom: num(0, 0, 8, ['Ontploft bij een klap, zo groot (0 = niet)', 'Explodes when it hits, this big (0 = not)']),
+      aim: yes(true, ['Stippen: waar hij heen gaat', 'Dots: where it will go']),
+      color: colour('#e8425a'),
+    } },
+    loose: { group: 'bewegen', sends: true, name: ['Los blok', 'Loose block'], set: {
+      shape: choice({ box: ['Blok', 'Block'], plank: ['Plank', 'Plank'], round: ['Rond', 'Round'], ramp: ['Driehoek', 'Triangle'] }, ['Vorm', 'Shape']),
+      look: looks({ wood: ['Hout', 'Wood'], stone: ['Steen', 'Stone'], glass: ['Glas', 'Glass'], metal: ['Metaal', 'Metal'] }),
+      strength: num(10, 0, 99, ['Hoe hard de klap moet zijn (0 = breekt nooit)', 'How hard the hit has to be (0 = never breaks)']),
+      weight: num(1, 0.2, 20, ['Gewicht', 'Weight']),
+      bounce: num(0, 0, 0.95, ['Hoe goed het stuitert (0 tot 0,95)', 'How well it bounces (0 to 0.95)']),
+      hang: yes(false, ['Zweeft, tot er iets tegenaan komt', 'Floats, until something hits it']),
+      boom: num(0, 0, 8, ['Ontploft als het breekt, zo groot (0 = niet)', 'Explodes when it breaks, this big (0 = not)']),
+      reward: num(0, 0, 999, ['Munten als het breekt', 'Coins when it breaks']),
+      color: colour('#c98a4b'),
+    } },
     door: { group: 'bewegen', solid: true, sends: true, name: ['Deur', 'Door'], ins: { open: ['Open', 'Open'] }, set: { ...when(false, false, { touch: yes(false, ['Als je ervoor staat', 'When you stand in front of it'], true) }), look: looks({ slide: ['Schuifdeur', 'Sliding door'], wood: ['Hout', 'Wood'], bars: ['Tralies', 'Bars'] }), color: colour('#c0392b') } },
     wind: { group: 'bewegen', name: ['Wind', 'Wind'], ins: power, set: { dx: num(20, -60, 60, ['Naar rechts', 'To the right']), dy: num(0, -60, 60, ['Naar beneden', 'Down']) } },
 
@@ -120,6 +143,8 @@ window.Blokken = (() => {
     spring: ['Spring erop en je vliegt omhoog. Alleen in een game van opzij.', 'Land on it and you fly up. Only in a game from the side.'],
     portal: ['Zet er twee neer met hetzelfde paar: wie in de ene stapt, komt uit de andere. Het kan er ook uitzien als een deur.', 'Place two with the same pair: whoever steps into one comes out of the other. It can also look like a door.'],
     crate: ['Kun je duwen, en kan een knop ingedrukt houden.', 'You can push it, and it can hold down a button.'],
+    ball: ['Pak hem vast met de muis of je vinger, en laat los. Hij raakt losse blokken, vijanden, en alles dat op een schot let. Munten, sleutels en de finish kan hij ook pakken. Aan als hij op is en alles stilligt.', 'Grab it with the mouse or your finger, and let go. It hits loose blocks, enemies, and everything that looks for a shot. It can take coins, keys and the finish too. On when there are no tries left and everything lies still.'],
+    loose: ['Valt, kantelt, schuift en breekt bij een harde klap. Stapel ze maar op. Van boven vallen ze niet, daar schuiven ze. Aan als het gebroken is.', 'Falls, tumbles, slides and breaks when it is hit hard. Stack them up. From above they do not fall, there they slide. On when it is broken.'],
     door: ['Dicht is hij een muur. Hieronder kies je wanneer hij opengaat. Voor stroom trek je een draadje naar de deur, vanaf een knop bijvoorbeeld. Wil je er ergens anders weer uitkomen? Trek een draadje van deur naar deur.', 'Shut, it is a wall. Choose below when it opens. For power, run a wire to the door, from a button for example. Want to come out somewhere else? Run a wire from door to door.'],
     wind: ['Duwt je een kant op. In een race is dit een turbostrook.', 'Pushes you one way. In a race this is a boost.'],
     button: ['Geeft stroom als hij ingedrukt is. Hieronder kies je hoe dat gaat.', 'Gives power when it is pressed. Choose below how that happens.'],
@@ -163,7 +188,7 @@ window.Blokken = (() => {
   for (const [type, one] of Object.entries(BLOCKS)) if (!one.hidden && !['start', 'enemy', 'racer'].includes(type)) one.set.seen = yes(true, ['Zichtbaar', 'Visible']);
 
   // The sound of a thing itself
-  for (const type of ['coin', 'key', 'lock', 'heart', 'button', 'note', 'door', 'spring', 'portal', 'check', 'enemy', 'crate', 'spot', 'base', 'press']) BLOCKS[type].set.sfx = song(['Geluid', 'Sound'], ['Gewoon', 'Normal'], true);
+  for (const type of ['coin', 'key', 'lock', 'heart', 'button', 'note', 'door', 'spring', 'portal', 'check', 'enemy', 'crate', 'spot', 'base', 'press', 'ball', 'loose']) BLOCKS[type].set.sfx = song(['Geluid', 'Sound'], ['Gewoon', 'Normal'], true);
 
   // Power on 'weg' takes a thing out of the game, on 'komt' it comes (back). With a wire on 'komt' it is not there at first. A wire from a block to itself: it is gone after it was used.
   // Not for the ground, which never changes, and not for what a race counts
@@ -174,7 +199,7 @@ window.Blokken = (() => {
     name: words(['Naam', 'Name']),
     maker: words(['Maker', 'Maker']),
     goal: words(['Wat je moet doen', 'What you have to do']),
-    control: choice({ jump: ['Lopen en springen, van opzij', 'Walk and jump, from the side'], walk: ['Vrij lopen, van boven', 'Walk around, from above'], step: ['Stap voor stap, van boven', 'Step by step, from above'], car: ['Autorijden, van boven', 'Drive a car, from above'], mouse: ['Aanwijzen en bouwen', 'Point and build'] }, ['Besturing', 'Controls']),
+    control: choice({ jump: ['Lopen en springen, van opzij', 'Walk and jump, from the side'], walk: ['Vrij lopen, van boven', 'Walk around, from above'], step: ['Stap voor stap, van boven', 'Step by step, from above'], car: ['Autorijden, van boven', 'Drive a car, from above'], mouse: ['Aanwijzen en bouwen', 'Point and build'], aim: ['Niet lopen, alleen slepen, van opzij', 'No walking, only dragging, from the side'] }, ['Besturing', 'Controls']),
     camera: choice({ follow: ['Loopt mee', 'Follows you'], whole: ['Alles in beeld', 'Everything in view'] }, ['Camera', 'Camera']),
     sky: choice({ day: ['Dag', 'Day'], night: ['Nacht', 'Night'], cave: ['Grot', 'Cave'], grass: ['Gras', 'Grass'], floor: ['Tegels', 'Tiles'], kitchen: ['Keuken', 'Kitchen'] }, ['Achtergrond', 'Background']),
     gravity: num(1, 0.1, 3, ['Zwaartekracht', 'Gravity']),
@@ -207,10 +232,11 @@ window.Blokken = (() => {
   // UPGRADES: what has to change in a game of that number to get to the next one. Nothing, when there is only more: what a file does
   // not have gets its standard value. So never change a standard without a line here. Never remove a line: an old file goes through all of them.
   // Test it with scripts/oude-spellen/controleer.mjs
-  const VERSION = 3;
+  const VERSION = 4;
   const UPGRADES = {
     1: (old) => old, // 2 has more: the block "Do something to the player", and music and sounds
     2: (old) => old, // 3 has more: the block for a key, and shooting
+    3: (old) => old, // 4 has more: the ball you drag, loose blocks, and a game where you do not walk
   };
   // For everything that was kept: a file, or a game in this browser. After this it is a game of now
   function read(input) {

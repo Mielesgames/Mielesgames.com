@@ -15,6 +15,7 @@ window.SpelPost = (() => {
     login: ['Je bent uitgelogd. Log opnieuw in bij Vrienden.', 'You are logged out. Log in again at Friends.'],
     full: ['Er liggen daar nog te veel games te wachten.', 'There are too many games waiting there already.'],
     slow: ['Rustig aan! Probeer het over een uurtje nog eens.', 'Slow down! Try again in an hour.'],
+    blocked: ['Jij kunt nu geen games sturen, omdat er iets gemeld is.', 'You cannot send games now, because something was reported.'],
     friend: ['Jullie zijn geen vrienden meer.', 'You are not friends any more.'],
     big: ['Deze game is te groot om te sturen. Een bestand kan wel.', 'This game is too big to send. A file does work.'],
     what: ['Sturen kan nog niet. Probeer het later nog eens.', 'Sending does not work yet. Try again later.'],
@@ -77,7 +78,7 @@ window.SpelPost = (() => {
           await ask('stuur', { to: id, name: SpelBeeld.say(game.name), data: await toText(file) });
           send.innerHTML = `✓ ${both('Verstuurd', 'Sent')}`;
           Spellendoos.prize('uitgever', '📬', 'Uitgever', 'Publisher');
-          says.innerHTML = both('De ander ziet hem bij de Spellendoos. Verander je er nog iets aan? Stuur hem opnieuw, dan komt hij in de plaats van deze.', 'They will find it in the Game box. Changing something? Send it again, and it takes the place of this one.');
+          says.innerHTML = both('De ander ziet hem bij de Spellendoos. Verander je er nog iets aan? Stuur hem opnieuw, dan komt hij in de plaats van deze. Spelen jullie hem tegelijk, dan zie je elkaar erin lopen.', 'They will find it in the Game box. Changing something? Send it again, and it takes the place of this one. Play it at the same time, and you see each other in it.');
         } catch (error) {
           send.disabled = false;
           says.innerHTML = problem(error);
@@ -118,6 +119,7 @@ window.SpelPost = (() => {
         away.innerHTML = both('Zeker weten?', 'Sure?');
         setTimeout(() => { delete away.dataset.sure; away.innerHTML = both('Weg', 'Delete'); }, 4000);
       });
+      const report = button(both('Melden', 'Report'), 'box-link', () => Melden.open({ kind: 'game', id, name: game ? SpelBeeld.say(game.name) : '' }, show));
       if (!game) {
         const row = el('li');
         const text = el('div');
@@ -125,7 +127,7 @@ window.SpelPost = (() => {
         small.append(from);
         text.append(small, el('p', '', both('Deze game kan ik niet openen. Ververs de pagina eens.', 'I cannot open this game. Try to refresh the page.')));
         const foot = el('footer');
-        foot.append(away);
+        foot.append(away, report);
         row.append(text, foot);
         return row;
       }
@@ -140,10 +142,13 @@ window.SpelPost = (() => {
           keep.innerHTML = problem(error);
         }
       });
-      return card(game, [`Van ${from}`, `From ${from}`], [button(both('Spelen', 'Play'), 'pixel-button', () => play(game)), keep, away]);
+      return card(game, [`Van ${from}`, `From ${from}`], [button(both('Spelen', 'Play'), 'pixel-button', () => play(game)), keep, away, report]);
     }));
   }
   show();
+  // The owner looks at a game that was reported: the link on /vrienden
+  const reported = new URLSearchParams(location.search).get('melding');
+  if (reported && hasToken()) ask('melding', { id: reported }).then(({ data }) => data && SpelBestand.open(toFile(data))).then((game) => game && play(game)).catch(() => {});
   const again = () => { if (!document.hidden && !$('menu').hidden && !$('post').querySelector('[data-sure]')) show(); };
   setInterval(again, 60000);
   document.addEventListener('visibilitychange', again);

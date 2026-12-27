@@ -2,8 +2,9 @@
 // or a shopping trolley without brakes. js/voorbijgangers.js loads this and lends its tools. In the console: mieles.wielen('fiets').
 //
 // To add one, a line in RIDES: art (it looks to the right, with the ground at the bottom), wide (in avatar units, 130 is one
-// avatar), ahead (how far its middle is in front of him), isFront (he is in it), up (how high he stands), speed, pose (a
-// function of the time), hop (how high it jumps by itself), lines, and extras: what can happen on the way (EXTRAS).
+// avatar), ahead (how far its middle is in front of him), isFront (he is in it), isBetween (one leg on each side of it), up
+// (how high he stands), speed, pose (a function of the time), hop (how high it jumps by itself), lines, and extras: what can
+// happen on the way (EXTRAS).
 window.Wielen = function ({ walkers, add, say, begin, during, tell, pick, size, shake, snap, isCalm, isStage }) {
   const CHANCE = 0.07;
   const view = () => window.Wereld?.view() || { left: 0, right: document.querySelector('.home').clientWidth };
@@ -20,7 +21,7 @@ window.Wielen = function ({ walkers, add, say, begin, during, tell, pick, size, 
   const wave = (time, fast, much) => Math.sin(time * fast) * much;
   const RIDES = {
     fiets: {
-      art: ART.fiets, wide: 200, ahead: 28, up: 24, speed: 1, extras: ['bel', 'bel', 'zonder', null],
+      art: ART.fiets, isBetween: true, wide: 200, ahead: 28, up: 24, speed: 1, extras: ['bel', 'bel', 'zonder', null],
       pose: (time) => ({ body: 6, head: -4, rightArm: -52, leftArm: -56, rightLeg: -32 + wave(time, 9, 22), leftLeg: -32 - wave(time, 9, 22) }),
       lines: [['Wind tegen. Zelfs hier.', 'Headwind. Even here.'], ['Ik heb voorrang. Denk ik.', 'I have right of way. I think.'], ['Mijn ketting zingt.', 'My chain is singing.']],
     },
@@ -38,12 +39,12 @@ window.Wielen = function ({ walkers, add, say, begin, during, tell, pick, size, 
       lines: [['Kijk mam, geen motor!', 'Look mum, no engine!'], ['Deze stoep is top.', 'This pavement is great.'], ['Let niet op de geluiden.', 'Do not mind the noises.']],
     },
     eenwieler: {
-      art: ART.eenwieler, wide: 90, ahead: 0, up: 26, speed: 0.72, extras: ['val', 'bel', null],
+      art: ART.eenwieler, isBetween: true, wide: 90, ahead: 0, up: 26, speed: 0.72, extras: ['val', 'bel', null],
       pose: (time) => ({ body: wave(time, 3.2, 10), head: -wave(time, 3.2, 8), rightArm: 88 + wave(time, 7, 24), leftArm: -88 + wave(time, 7, 24), rightLeg: -14 + wave(time, 10, 20), leftLeg: -14 - wave(time, 10, 20) }),
       lines: [['De andere helft was te duur.', 'The other half was too expensive.'], ['Als ik stop, val ik.', 'If I stop, I fall.'], ['Fietsen, maar dan de demo.', 'Cycling, but the demo version.']],
     },
     skippybal: {
-      art: ART.skippybal, wide: 110, ahead: 6, up: 14, speed: 0.75, hop: 74, extras: ['val', null],
+      art: ART.skippybal, isBetween: true, wide: 110, ahead: 6, up: 14, speed: 0.75, hop: 74, extras: ['val', null],
       pose: (time) => ({ body: 4, rightArm: -50, leftArm: -56, rightLeg: -48 + wave(time, 10, 10), leftLeg: -40 + wave(time, 10, 10) }),
       lines: [['Boing. Naar. Boing. Mijn. Boing. Werk.', 'Boing. To. Boing. My. Boing. Job.'], ['Ik ben tweeënveertig.', 'I am forty-two.'], ['Goedkoper dan benzine.', 'Cheaper than petrol.']],
     },
@@ -173,6 +174,10 @@ window.Wielen = function ({ walkers, add, say, begin, during, tell, pick, size, 
       el.style.width = `${ride.wide * size()}px`;
       if (ride.isFront) w.el.append(el);
       else w.el.prepend(el);
+      if (ride.isBetween) { // js/home.js paints his other arm and leg on this one
+        w.far = w.ctx.canvas.cloneNode().getContext('2d');
+        w.el.prepend(w.far.canvas);
+      }
     }
     const place = () => {
       if (el) el.style.transform = `translate(${(w.dir * (ride.ahead + spot.x) * size()).toFixed(1)}px, 0) translate(-50%, 0) scaleX(${w.dir}) rotate(${spot.turn}deg)`;
@@ -220,6 +225,8 @@ window.Wielen = function ({ walkers, add, say, begin, during, tell, pick, size, 
       }
     } finally {
       el?.remove();
+      w.far?.canvas.remove();
+      w.far = null;
       w.parts = plain;
       w.lift = 0;
     }

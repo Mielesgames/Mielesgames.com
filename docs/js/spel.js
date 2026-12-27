@@ -32,6 +32,7 @@
   let game = null;
   let how = {}; // how it was started, see play()
   let g = null;
+  let together = null; // friends in the same game, see spel-samen.js
   let isPaused = true;
   let hasWires = false;
   let sparks = [];
@@ -67,6 +68,7 @@
     key: () => tune(660, 880, 1100), unlock: () => tune(440, 660), door: () => beep(160, 110, 0.2), button: () => beep(700, 500, 0.06), portal: () => beep(900, 300, 0.15, { shape: 'sine', loud: 0.08 }),
     check: () => tune(523, 784), heart: () => tune(660, 990, 1320), gone: () => beep(500, 120, 0.14), hit: () => beep(240, 180, 0.04, { loud: 0.025 }), shoot: () => beep(900, 500, 0.05, { loud: 0.018 }),
     boom: () => beep(140, 40, 0.3, { shape: 'sawtooth', loud: 0.07 }), build: () => tune(330, 494), bite: () => beep(300, 100, 0.25, { shape: 'sawtooth', loud: 0.07 }), push: () => beep(120, 90, 0.09), undo: () => beep(400, 300, 0.06),
+    grab: () => beep(260, 340, 0.08, { shape: 'sine', loud: 0.06 }), launch: () => beep(260, 820, 0.18), thud: () => beep(130, 60, 0.08, { loud: 0.035 }), break: () => { beep(420, 70, 0.16, { shape: 'sawtooth', loud: 0.05 }); beep(900, 200, 0.07, { loud: 0.02, wait: 0.03 }); },
     stop: () => tune(330, 247), cut: () => beep(520, 260, 0.09, { loud: 0.03 }), appear: () => beep(300, 620, 0.1, { loud: 0.03 }), poor: () => tune(220, 180), crash: () => beep(120, 60, 0.12, { shape: 'sawtooth', loud: 0.04 }), lap: () => tune(659, 880), count: () => beep(440, 440, 0.15), go: () => beep(880, 880, 0.4), passed: () => beep(300, 200, 0.3),
     won: () => tune(523, 659, 784, 1047, 1319), lost: () => tune(392, 330, 262),
   };
@@ -94,7 +96,7 @@
     }
     if (!game.songs.some(({ id }) => id === song)) TUNES[which](); else if (way === 'once') playSong(song);
   }
-  const NO_OWN = new Set(['hit', 'taken', 'cut', 'appear', 'poor']); // the sound of a thing is for what it is for
+  const NO_OWN = new Set(['hit', 'thud', 'grab', 'taken', 'cut', 'appear', 'poor']); // the sound of a thing is for what it is for
   // Its own sound, or the normal one
   function sound(kind, sfx = 0) {
     const mine = { jump: game.jumpSound, hurt: game.hurtSound }[kind] || (NO_OWN.has(kind) ? 0 : sfx);
@@ -105,15 +107,17 @@
 
   // ---------- what happened, as sound and sparks ----------
   let lastCrash = 0;
+  let lastThud = 0;
   function react(event) {
     const { kind, x, y, many, color, size, sfx } = event;
     if (kind === 'crash') { if (g.tick - lastCrash < 20) return; lastCrash = g.tick; }
+    if (kind === 'thud') { if (g.tick - lastThud < 6) return; lastThud = g.tick; }
     if (kind === 'won' || kind === 'lost') quiet();
     if (kind === 'tune') runTune(event); else sound(kind, sfx);
     if (kind === 'coin') sparks.push({ x, y: y - 0.4, dx: 0, dy: -1.2, life: 1, text: `+${many}`, color: '#ffd84a', size: 20 });
     if (kind === 'poor') sparks.push({ x, y: y - 0.7, dx: 0, dy: -0.8, life: 1, text: SpelBeeld.say(['Te weinig munten', 'Not enough coins']), color: '#ff9b9b', size: 18 });
     if (kind === 'boom') sparks.push({ x, y, dx: 0, dy: 0, life: 1, ring: size, color: '#ff9b3d', fast: 2.5 });
-    const burst = { cut: [8, '#fff'], appear: [8, '#fff'], gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], crash: [4, '#ffe58a'] }[kind];
+    const burst = { cut: [8, '#fff'], appear: [8, '#fff'], gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], crash: [4, '#ffe58a'], launch: [6, '#fff'], break: [Math.min(26, 8 + 5 * (size || 1)), color] }[kind];
     if (!burst || isCalm) return;
     for (let i = 0; i < burst[0]; i += 1) {
       const angle = Math.random() * Math.PI * 2;
@@ -137,19 +141,22 @@
     if ($('stage').hidden || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
+      if (!$('lines').hidden) return showLines(false);
       if (!$('read').hidden && $('over').hidden) return turnPage();
       if (chosen !== null) return choose(null);
       if (g.state === 'play') return isPaused ? go() : pause();
       return;
     }
-    if (!$('over').hidden || $('towers').contains(event.target)) return;
+    if (!$('over').hidden || $('towers').contains(event.target) || $('lines').contains(event.target)) return;
     if (!$('read').hidden) {
       if (!['Space', 'Enter'].includes(event.code)) return;
       event.preventDefault();
       if (!event.repeat) turnPage(); // not when you were still holding the jump
       return;
     }
+    if (event.code === 'Enter' && marked !== null && game.control === 'aim') { event.preventDefault(); const one = g.things[g.fixed.at.get(marked)]; marked = null; if (!one.gone) use(one); return; }
     if (event.code === 'KeyR') return begin(game);
+    if (event.code === 'KeyC' && together?.people.length && !ownKey('KeyC')) { event.preventDefault(); showLines(true); return; }
     if (event.code === 'KeyT') { hasWires = !hasWires; return; }
     const own = ownKey(event.code);
     if (own) {
@@ -162,11 +169,12 @@
     if (!key || (event.target.closest?.('button') && key === 'jump')) return;
     event.preventDefault();
     if (game.control === 'mouse') return point(key);
+    if (game.control === 'aim') return aimWith(key, event.repeat);
     held.add(key);
     if (!event.repeat) pressed.add(key);
   });
-  addEventListener('keyup', (event) => { held.delete(KEYS[event.code]); held.delete(ownKey(event.code)); });
-  addEventListener('blur', () => { held.clear(); if (g?.state === 'play' && !isPaused) pause(); });
+  addEventListener('keyup', (event) => { steer.delete(KEYS[event.code]); held.delete(KEYS[event.code]); held.delete(ownKey(event.code)); });
+  addEventListener('blur', () => { held.clear(); steer.clear(); if (g?.state === 'play' && !isPaused) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && g?.state === 'play' && !isPaused) pause(); });
 
   // In a game where you point, the keys walk from place to place
@@ -184,6 +192,49 @@
     function cost(one) { const along = (one.x - now.x) * dx + (one.y - now.y) * dy; const beside = Math.abs((one.x - now.x) * dy) + Math.abs((one.y - now.y) * dx); return along + beside * 2; }
     if (best) marked = best.id;
   }
+  // ---------- a ball that you drag ----------
+  let hold = null; // { id, x, y }: the ball, and where it is held. from: where the finger went down
+  const steer = new Set(); // the arrows that are down, in a game where you only drag
+  const drags = () => g.things.filter((b) => Motor.canDrag(g, b));
+  function grab(event, x, y) {
+    const isMouse = event.pointerType === 'mouse';
+    const away = (b) => Math.hypot(b.x + b.w / 2 - x, b.y + b.h / 2 - y) - b.w / 2;
+    const b = drags().filter((one) => away(one) * view.scale <= (isMouse ? 10 : 34)).sort((one, other) => away(one) - away(other))[0];
+    if (!b) return false;
+    const { x: homeX, y: homeY } = Motor.middle(b);
+    // On a phone a cell is small. Then you can move your finger further than the ball goes, so you can still aim well
+    const slow = b.way === 'pull' ? Math.min(1, (b.far * view.scale) / 120) : 1;
+    hold = { id: b.id, x: homeX, y: homeY, homeX, homeY, slow, pointer: event.pointerId, fromX: event.clientX, fromY: event.clientY };
+    canvas.setPointerCapture(event.pointerId);
+    return true;
+  }
+  function dragTo(event) {
+    hold.x = hold.homeX + ((event.clientX - hold.fromX) / view.scale) * hold.slow;
+    hold.y = hold.homeY + ((event.clientY - hold.fromY) / view.scale) * hold.slow;
+  }
+  // With the keys: the arrows pull, space lets go. E goes to the next button, Enter presses it
+  function aimWith(key, isRepeat) {
+    if (key === 'jump') { if (hold && !hold.pointer) hold = null; return; }
+    if (key === 'use') {
+      const all = places().filter(({ seen }) => seen);
+      if (all.length && !isRepeat) marked = all[(all.findIndex(({ id }) => id === marked) + 1) % all.length].id;
+      return;
+    }
+    if (!['left', 'right', 'up', 'down'].includes(key)) return;
+    steer.add(key);
+    const b = hold ? null : drags()[0];
+    if (b) hold = { id: b.id, ...Motor.middle(b), homeX: Motor.middle(b).x, homeY: Motor.middle(b).y };
+  }
+  function steerBall(passed) {
+    if (!hold) return;
+    const b = g.things[g.fixed.at.get(hold.id)];
+    if (b.gone || (b.type === 'ball' && !b.isDragged && !Motor.canDrag(g, b))) { hold = null; return; }
+    const by = passed * (b.way === 'pull' ? 2.5 : 8);
+    const old = { x: hold.x, y: hold.y };
+    hold.x += (steer.has('right') - steer.has('left')) * by;
+    hold.y += (steer.has('down') - steer.has('up')) * by;
+    if (b.way === 'pull' && !hold.pointer && Math.hypot(hold.x - hold.homeX, hold.y - hold.homeY) > b.far) Object.assign(hold, old);
+  }
   function use(b) {
     if (b.type === 'spot') choose(b.id);
     else click = Motor.middle(b);
@@ -195,11 +246,13 @@
     canvas.focus({ preventScroll: true });
     const x = event.clientX / view.scale + view.x;
     const y = event.clientY / view.scale + view.y;
+    if (hold?.pointer) return; // one at a time
+    if (grab(event, x, y)) { marked = null; choose(null); return; }
     // On a phone a tile is smaller than a finger: the nearest one within 24 pixels is good too
     const away = (one) => Math.hypot(Math.max(one.x - x, 0, x - one.x - one.w), Math.max(one.y - y, 0, y - one.y - one.h)) * view.scale;
     const b = places().filter((one) => (one.seen || event.pointerType === 'mouse') && away(one) <= (event.pointerType === 'mouse' ? 0 : 24)).sort((one, other) => away(one) - away(other))[0];
     if (b) { marked = null; use(b); return; }
-    if (game.control === 'mouse') { marked = null; choose(null); return; }
+    if (Motor.isStill(g)) { marked = null; choose(null); return; }
     if (event.pointerType === 'mouse' || stick.id !== null) return;
     Object.assign(stick, { id: event.pointerId, fromX: event.clientX, fromY: event.clientY });
     $('stick').style.cssText = `left:${event.clientX}px;top:${event.clientY}px`;
@@ -207,6 +260,7 @@
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
+    if (hold && event.pointerId === hold.pointer) return dragTo(event);
     if (event.pointerId !== stick.id) return;
     const dx = event.clientX - stick.fromX;
     const dy = event.clientY - stick.fromY;
@@ -216,13 +270,14 @@
     $('stick').firstElementChild.style.transform = `translate(${stick.x * 44}px, ${stick.y * 44}px)`;
   });
   function letGo(event) {
+    if (!event || event.pointerId === hold?.pointer) hold = null;
     if (event && event.pointerId !== stick.id) return;
     Object.assign(stick, { x: 0, y: 0, id: null });
     $('stick').hidden = true;
     $('stick').firstElementChild.style.transform = '';
   }
   for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, letGo);
-  const hasUse = () => game.control !== 'mouse' && game.blocks.some(({ use }) => use);
+  const hasUse = () => !['mouse', 'aim'].includes(game.control) && game.blocks.some(({ use }) => use);
   function touchButtons() {
     const list = [...(hasUse() ? [['use', 'Gebruik', 'Use']] : []), ...({ jump: [['jump', 'Spring', 'Jump']], step: [['undo', 'Terug', 'Undo']] }[game.control] || [])];
     const { key: { options: names }, icon: { options: icons } } = Blokken.BLOCKS.press.set;
@@ -310,7 +365,7 @@
       return el;
     }), button(both('Sluiten', 'Close'), '', () => choose(null)));
     placeTowers();
-    if (game.control === 'mouse') $('towers').querySelector('button:not(:disabled)')?.focus(); // else the keys are for walking
+    if (Motor.isStill(g)) $('towers').querySelector('button:not(:disabled)')?.focus(); // else the keys are for walking
   }
   function placeTowers() {
     if (chosen === null) return;
@@ -338,14 +393,42 @@
     if (g.money || game.money || g.things.some(({ type, price }) => type === 'coin' || price > 0)) list.push(`<span><i style="background:#f5c431"></i>${g.money}</span>`);
     for (const [color, many] of Object.entries(g.keys)) if (many > 0) list.push(`<span>🔑 <i style="background:${color}"></i>${many > 1 ? many : ''}</span>`); // a clean colour, see spel-blokken.js
     if (game.control === 'step') list.push(`<span>${both('Stappen', 'Steps')} ${g.moves}</span>`);
-    else if (game.control !== 'mouse') list.push(`<span>${clock(Math.floor(g.tick / 60))}</span>`);
+    else if (!Motor.isStill(g)) list.push(`<span>${clock(Math.floor(g.tick / 60))}</span>`);
     const html = list.join('');
-    if (html !== hudNow) $('hud').innerHTML = hudNow = html;
+    const names = together?.people.map(({ name }) => name).join(', ') || '';
+    if (html + names !== hudNow) {
+      $('hud').innerHTML = html;
+      hudNow = html + names;
+      if (names) $('hud').append(Object.assign(document.createElement('span'), { className: 'box-friends', textContent: `🤝 ${names}` })); // a name is never HTML
+      $('talk').hidden = !names;
+      if (!names) showLines(false);
+    }
     const says = g.says && g.says.until > g.tick ? SpelBeeld.say(g.says.text) : '';
     if ($('says').textContent !== says) $('says').textContent = says;
     const count = g.wait > 0 ? String(Math.ceil(g.wait)) : '';
     if ($('count').textContent !== count) $('count').textContent = count;
   }
+  // ---------- a friend in the same game ----------
+  function showLines(isOpen) {
+    if ($('lines').hidden === !isOpen) return;
+    $('lines').hidden = !isOpen;
+    $('talk').setAttribute('aria-expanded', isOpen);
+    if (isOpen) $('lines').querySelector('button').focus(); else if (!isPaused) canvas.focus({ preventScroll: true });
+  }
+  $('lines').append(...SpelSamen.LINES.map((line, n) => button(both(...line), '', () => { together?.speak(n); showLines(false); })));
+  $('talk').addEventListener('click', () => { if (g.state === 'play' && !isPaused) showLines($('lines').hidden); });
+  function meet() {
+    together?.leave();
+    together = how.back ? null : SpelSamen.join(game, avatar, { // not while you are trying what you make
+      onEnter({ name }) {
+        beep(520, 780, 0.12, { shape: 'sine', loud: 0.07 });
+        Spellendoos.prize('samenspel', '🤝', 'Samen erin', 'In it together');
+        g.says = { text: [`${name} speelt mee!`, `${name} joined!`], until: g.tick + 150 };
+      },
+    });
+  }
+  const friendsNow = () => (together?.people || []).map(({ name, parts: looks, avatar: theirs, p, says }) => ({ name, parts: looks, avatar: theirs, p, says: says?.until > performance.now() ? says.text : null }));
+
   const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
   const HOW = {
@@ -354,6 +437,7 @@
     step: ['Lopen en duwen met de pijltjes of WASD, Z is een stap terug, R is opnieuw.', 'Walk and push with the arrows or WASD, Z takes a step back, R starts over.', 'Sleep over het scherm om te lopen en te duwen.', 'Drag over the screen to walk and push.'],
     car: ['Gas en remmen met de pijltjes omhoog en omlaag, sturen met links en rechts.', 'Drive and brake with the arrows up and down, steer with left and right.', 'Sleep over het scherm: de auto rijdt die kant op.', 'Drag over the screen: the car goes that way.'],
     mouse: ['Klik op een tegel om te bouwen.', 'Click a tile to build.', 'Tik op een tegel om te bouwen.', 'Tap a tile to build.'],
+    aim: ['Sleep met de muis en laat los. Of trek met de pijltjes en laat los met spatie.', 'Drag with the mouse and let go. Or pull with the arrows and let go with space.', 'Sleep met je vinger en laat los.', 'Drag with your finger and let go.'],
   };
   function over(title, texts, buttons) {
     const box = $('over');
@@ -369,6 +453,7 @@
   function pause() {
     isPaused = true;
     Muziek.hold(true);
+    showLines(false);
     choose(null);
     held.clear();
     letGo();
@@ -376,11 +461,14 @@
       button(both('Verder', 'Go on'), 'pixel-button', go), again('pixel-button gold'),
       button(hasWires ? both('Draadjes verbergen', 'Hide the wires') : both('Laat de draadjes zien (T)', 'Show the wires (T)'), 'box-link', () => { hasWires = !hasWires; go(); }),
       button(isMuted ? both('Geluid aan', 'Sound on') : both('Geluid uit', 'Sound off'), 'box-link', () => { isMuted = !isMuted; store.set('spel-stil', isMuted ? '1' : '0'); Muziek.mute(isMuted); pause(); }),
+      ...(!how.back && SpelSamen.canJoin(game) ? [button(SpelSamen.isAlone() ? both('Vrienden zien die dit ook spelen', 'See friends who play this too') : both('Liever alleen spelen', 'Rather play alone'), 'box-link', () => { SpelSamen.setAlone(!SpelSamen.isAlone()); meet(); pause(); })] : []),
       leave(),
     ]);
   }
   const howTo = () => {
-    const more = game.control !== 'mouse' && game.blocks.some(({ type }) => type === 'spot') ? HOW.mouse : ['', '', '', ''];
+    const has = (kind) => game.blocks.some(({ type }) => type === kind);
+    if (game.control === 'mouse' && has('ball') && !has('spot')) return paragraph(isTouch ? both(HOW.aim[2], HOW.aim[3]) : both('Sleep met de muis en laat los.', 'Drag with the mouse and let go.'), 'box-keys');
+    const more = game.control !== 'mouse' && has('spot') ? HOW.mouse : ['', '', '', ''];
     const use = hasUse() ? ['Met E gebruik je iets waar je bij staat.', 'With E you use what you stand at.', 'De knop Gebruik is voor deuren en knoppen waar je bij staat.', 'The button Use is for doors and buttons you stand at.'] : ['', '', '', ''];
     const [nl, en, nlTouch, enTouch] = HOW[game.control].map((text, i) => [text, more[i], use[i]].filter(Boolean).join(' '));
     const out = paragraph(isTouch ? both(nlTouch, enTouch) : both(nl, en), 'box-keys');
@@ -427,6 +515,7 @@
     marked = click = null;
     hudNow = '';
     held.clear();
+    steer.clear();
     letGo();
     choose(null);
     $('menu').hidden = true;
@@ -445,9 +534,14 @@
   function play(next, { back = null, from = null } = {}) {
     how = { back, from };
     begin(next, !back);
+    meet();
   }
   function stop() {
     quiet();
+    together?.leave();
+    together = null;
+    $('talk').hidden = true;
+    showLines(false);
     const { back } = how;
     how = {};
     g = null;
@@ -474,11 +568,14 @@
     const passed = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (!g) return;
+    together?.follow(g, passed);
     if (!isPaused) {
+      const others = together?.people.length ? together.people.map(({ p }) => p).filter(({ w }) => w) : undefined;
+      steerBall(passed);
       left += passed;
       while (left >= Motor.DT) {
         left -= Motor.DT;
-        const input = { stick: { x: stick.x, y: stick.y }, click, close: isRead };
+        const input = { stick: { x: stick.x, y: stick.y }, click, close: isRead, drag: hold, others };
         isRead = false;
         for (const key of [...held, ...pressed]) input[key] = true;
         pressed.clear();
@@ -493,7 +590,8 @@
         if (ended > 1.1) { isPaused = true; finish(); }
       }
     }
-    view = SpelBeeld.draw(canvas.getContext('2d'), g, { width: innerWidth, height: innerHeight, ratio, time: now / 1000, parts, avatar, wires: hasWires, sparks, chosen: chosen ?? null, tower: wanted });
+    together?.move(g);
+    view = SpelBeeld.draw(canvas.getContext('2d'), g, { friends: friendsNow(), mine: together?.mine?.until > performance.now() ? together.mine.text : null, width: innerWidth, height: innerHeight, ratio, time: now / 1000, parts, avatar, wires: hasWires, sparks, chosen: chosen ?? null, tower: wanted });
     if (marked !== null && chosen === null) mark();
     placeTowers();
     showHud();

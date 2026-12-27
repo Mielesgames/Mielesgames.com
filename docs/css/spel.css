@@ -225,6 +225,39 @@
     border-radius: 50%;
 }
 
+/* A friend is in the same game: what you can say to each other */
+.box-lines {
+    position: absolute;
+    top: 64px;
+    left: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: min(340px, calc(100vw - 16px));
+    box-sizing: border-box;
+    padding: 8px;
+    border-radius: 12px;
+    background: #120b24f2;
+}
+
+.box-lines[hidden] {
+    display: none;
+}
+
+.box-lines button {
+    min-height: 48px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--purple);
+    color: white;
+    font: 600 18px/1.1 var(--pixel-font);
+    cursor: pointer;
+}
+
+.box-lines button:hover {
+    background: #5b4790;
+}
+
 .box-says {
     position: absolute;
     top: 68px;
