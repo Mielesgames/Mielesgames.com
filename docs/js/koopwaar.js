@@ -28,7 +28,7 @@ window.Koopwaar = (() => {
     ['hat', 'badeend', 180, ['Kwak. Luister naar de eend. De eend heeft gelijk.', 'Quack. Listen to the duck. The duck is right.']],
     ['hat', 'hoog', 200, ['Er zat een konijn in. Dat wilde hier blijven.', 'There was a rabbit in it. It wanted to stay here.']],
     ['hat', 'viking', 220, ['Met de hoorns kun je ook sokken drogen.', 'You can dry socks on the horns as well.']],
-    ['hat', 'nest', 240, ['De vogel betaalt huur. In wormpjes.', 'The bird pays rent. In worms.']],
+    ['hat', 'nest', 240, ['De vogel betaalt huur. In wormpjes. Soms is hij even weg.', 'The bird pays rent. In worms. Sometimes it is out for a bit.']],
     ['hat', 'piraat', 250, ['Voor wie een site met koekjes vindt en denkt: van mij.', 'For anybody who finds a site with cookies and thinks: mine.']],
     ['hat', 'wormpje', 300, ['Nog een wormpje. Deze heeft al een eigen huis.', 'One more worm. This one already owns a house.']],
     ['hat', 'vissenkom', 350, ['Hij heet Bob. Niet schudden, hij is net gevoerd.', 'His name is Bob. Do not shake, he was just fed.']],

@@ -675,10 +675,9 @@
   }
   // From sunset until the morning, just like js/dagdeel.js. A game does not have that file: then the clock
   let lamp = null; // true or false: asked for, js/winkel.js
-  function isDark() {
-    const hour = window.Dagdeel?.hour() ?? new Date().getHours();
-    return lamp ?? (hour >= 17 || hour < 7);
-  }
+  const hourNow = () => window.Dagdeel?.hour() ?? new Date().getHours();
+  const isDark = () => lamp ?? (hourNow() >= 17 || hourNow() < 7);
+  const isNight = () => hourNow() >= 23 || hourNow() < 7;
   const HATS = {
     feest: {
       name: ['Feesthoedje', 'Party hat'],
@@ -930,7 +929,15 @@
         for (const [x, y] of [[18, 56], [34, 56], [50, 56], [66, 56], [82, 56], [50, 22], [50, 38]]) { ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); }
       },
     },
-    nest: {
+    nest: { // now and then the bird is out: the nest is empty, and the next time there are eggs in it. At night it sleeps
+      file: 'nest.png',
+      frames: ['nest.png', 'nest-leeg.png', 'nest-eieren.png'],
+      now() {
+        const second = (Date.now() / 1000) % 50;
+        if (isNight() || second < 19 || (second >= 25 && second < 44)) return [0];
+        return second < 25 ? [1] : [2];
+      },
+      cover: 0,
       name: ['Vogelnest', 'Bird\'s nest'],
       draw(ctx) {
         shape(ctx, '#5fb8e8', 'M34 38C28 14 44 4 56 6c14 2 18 14 14 24l12-6c0 10-8 18-18 18z');
@@ -1026,13 +1033,13 @@
   };
   // A hat with a file is a drawing: a PNG of 450 by 450 (or bigger, but square) in assets/Hats, with the edge of the hat at 255. The box of
   // 100 by 100 of draw() is the middle 300 of it, so a wide brim fits. Exactly 300 by 300 is that box alone. draw() is for when it did not load. hatReady() first, and then drawHat() has it
-  // frames: more than one drawing, and then it moves. pace: how long one of them stays, in milliseconds. now: which ones, at this moment. grow: 1.3 is a bit bigger
+  // frames: more than one drawing, and then it moves. pace: how long one of them stays, in milliseconds. now: which ones, at this moment. cover: the one for the shop. grow: 1.3 is a bit bigger
   const hatPictures = {}; // a list for every hat
   async function hatReady(hat) {
     const { file, frames = [file] } = HATS[hat] || {};
     if (file && !hatPictures[hat]) hatPictures[hat] = await Promise.all(frames.map((one) => image('../Hats/' + one))).catch(() => null);
   }
-  function drawHat(ctx, hat, frame = HATS[hat].now?.()[0] ?? 0, grow = HATS[hat].grow || 1) {
+  function drawHat(ctx, hat, frame = HATS[hat].cover ?? HATS[hat].now?.()[0] ?? 0, grow = HATS[hat].grow || 1) {
     const picture = hatPictures[hat]?.[frame];
     if (!picture) return void HATS[hat].draw(ctx);
     // grow: bigger than it was drawn. The edge stays where it is

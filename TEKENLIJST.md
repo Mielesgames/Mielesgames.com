@@ -15,7 +15,7 @@ Claude werkt deze lijst bij als er een tekening bij komt of vervangen is.
 
 Zes dingen die je vaak ziet en die klein genoeg zijn voor één middag:
 
-1. **Hoeden** uit de winkel (deel 3). Er zijn er al 19 klaar.
+1. **Hoeden** uit de winkel (deel 3). Er zijn er al 20 klaar.
 2. **Auto** en **trekker** (deel 1): voorbijgangers toeteren er nu ook mee.
 3. **Boom** (deel 1): er staan er vier op straat, dus één tekening telt vier keer.
 4. **Het krijtpoppetje** (deel 3, "In de krijttekening"): het loopt nu ook de straat op.
@@ -98,8 +98,8 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 
 | Klaar | Groep | Wat | Bestand in `docs/js/` | Waar je het ziet |
 | --- | --- | --- | --- | --- |
-| [x] | Hoeden in de winkel, getekend | koksmuts, hoed van krant, helm met hoorns, ufo (twee plaatjes), vergiet, propellerpet (twee plaatjes), cowboyhoed, baret, cactus in een pot, vissenkom, kerstmuts, vuurtorentje (een plaatje uit, vier aan), strohoed, appel met wormpje, kroon, bouwhelm, reuzenkoekje, badeend, politiepet (ook van de agenten) | `docs/assets/Hats/` | Winkel en pashokje, op elk hoofd |
-| [ ] | Hoeden in de winkel | feesthoedje, hoge hoed, piratenhoed, muts met pompon, pannenkoek, lampenkap, pylon, voelsprieten, vogelnest | `avatar.js` | Winkel en pashokje, op elk hoofd |
+| [x] | Hoeden in de winkel, getekend | koksmuts, hoed van krant, helm met hoorns, ufo (twee plaatjes), vergiet, propellerpet (twee plaatjes), cowboyhoed, baret, cactus in een pot, vissenkom, kerstmuts, vuurtorentje (een plaatje uit, vier aan), strohoed, appel met wormpje, kroon, bouwhelm, reuzenkoekje, badeend, politiepet (ook van de agenten), vogelnest (met vogel, leeg en met eieren) | `docs/assets/Hats/` | Winkel en pashokje, op elk hoofd |
+| [ ] | Hoeden in de winkel | feesthoedje, hoge hoed, piratenhoed, muts met pompon, pannenkoek, lampenkap, pylon, voelsprieten | `avatar.js` | Winkel en pashokje, op elk hoofd |
 | [ ] | Verloren voorwerpen | horloge, paraplu, want, kunstgebit, knuffelbeer, bak, bosje | `verloren.js` | Homepage |
 | [ ] | Dief | kast, koekjes, band, ei, broodje, telefoon, knuffelbeer, portemonnee, struik, doos | `boef.js` | Homepage |
 | [ ] | Zweetdruppel | van iemand die de dief herkent | `herkend.js, straat.css` | Homepage |
