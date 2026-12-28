@@ -14,6 +14,8 @@ window.Loopjes = function ({ walkers, add, say, pick, isCalm, isQuiet }) {
   // rest: seconds between two times. lasts: how long. during: from 0 to 1. Without lasts it happens to somebody he passes
   const PERKS = {
     ninja: { rest: [2, 5], lasts: 0.9, during: (w, t) => { w.boost = 1 + 2.6 * Math.sin(t * Math.PI); } },
+    paard: { rest: [3, 6], lasts: 1.2, during: (w, t) => { w.boost = 1 + 1.5 * Math.sin(t * Math.PI); w.lift = Math.max(0, Math.sin(t * Math.PI * 3)) * 34; }, line: ['Hihihihi!', 'Neeeeigh!'], chance: 0.4 },
+    sluipen: { rest: [2, 5], lasts: 1.3, during: (w, t) => { w.boost = t < 0.8 ? 0.05 : 1; }, line: ['(Sst.)', '(Shh.)'], chance: 0.35 },
     moonwalk: { rest: [3, 6], lasts: 1.4, during: (w, t) => { w.boost = 1 + 2 * Math.sin(t * Math.PI); }, line: ['♪', '♪'], chance: 0.6 },
     rubber: { rest: [1.5, 4], lasts: 1, during: (w, t) => { w.lift = 118 * 4 * t * (1 - t); w.boost = 1.9; }, line: ['Boing.', 'Boing.'], chance: 0.35 },
     huppel: { touch: 90, hit(w, other) { infect(other, 'huppel', 5); if (Math.random() < 0.6) reply(other, 'huppel', 2); } },

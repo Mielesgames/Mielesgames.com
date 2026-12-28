@@ -72,6 +72,7 @@
     try {
       const [moonImage, luffy] = await Promise.all([load('/assets/Home/moon.png'), load('/assets/Home/luffy.png')]);
       show(moonImage, outline(luffy));
+      setTimeout(() => window.Opkijken?.now?.see('maan', innerWidth / 2), 2600); // the people on the street
     } catch {
       isHere = false; // no images, no Luffy
     }

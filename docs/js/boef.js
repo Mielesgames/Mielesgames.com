@@ -59,8 +59,9 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     const middle = (key) => upper.map((row) => row[key]).sort((a, b) => a - b)[Math.floor(upper.length / 2)];
     return { top: rows[0].y, low: rows.at(-1).y, from: middle('from'), to: middle('to') };
   };
+  Avatar.hatReady('politie'); // it is a drawing
   const PICTURES = {
-    cap: Avatar.HATS.politie.draw, // visitors can wear it as well
+    cap: (ctx) => Avatar.drawHat(ctx, 'politie'), // visitors can wear it as well
     mask(ctx) { // the eyes at 50
       ctx.fillStyle = '#17131f';
       ctx.fill(new Path2D('M2 36c30-7 66-7 96 0v26c-14 6-34 6-44-4h-6c-10 10-32 10-46 4z'));

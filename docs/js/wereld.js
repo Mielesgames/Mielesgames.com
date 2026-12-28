@@ -65,6 +65,7 @@ window.Wereld = (function () {
   function speak(thing, el) {
     const number = said.get(thing) ?? 0;
     said.set(thing, number + 1);
+    dispatchEvent(new CustomEvent('ding', { detail: el })); // js/opkijken.js
     const lines = window.Dagdeel?.isShut(thing.art) ? SHUT : thing.lines;
     words(el, thing.tree ? window.Bomen.line(thing.tree) : lines[number % lines.length]);
     const does = thing.does;

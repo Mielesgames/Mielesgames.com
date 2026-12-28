@@ -2329,6 +2329,70 @@ html:is([data-deel="dag"], [data-deel="ochtend"]) .kamer-schemer {
     }
 }
 
+/* ---------- chalk that is real: js/krijt-echt.js ---------- */
+.friend-chalk svg {
+    position: relative;
+    transform-origin: 6% 50%;
+    transition: transform 0.45s;
+}
+
+.friend-chalk path {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.friend-chalk.is-open svg {
+    transform: perspective(500px) rotateY(-66deg);
+}
+
+.krijt-gat { /* what is behind the door */
+    position: absolute;
+    inset: 3% 8% 1%;
+    opacity: 0;
+    background: radial-gradient(circle at 30% 30%, #fdfbf2 0 2px, transparent 3px), radial-gradient(circle at 70% 55%, #fdfbf2 0 2px, transparent 3px), radial-gradient(circle at 42% 78%, #fdfbf2 0 2px, transparent 3px), #1c2f2a;
+    transition: opacity 0.3s;
+}
+
+.is-open .krijt-gat {
+    opacity: 1;
+}
+
+.friend-chalk.does-krijt svg {
+    animation: thing-shake 0.4s steps(4);
+}
+
+.krijt-man,
+.krijt-cijfer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 96;
+}
+
+.krijt-man svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 0 2px #1d1336) drop-shadow(0 0 1px #1d1336);
+}
+
+.walker.is-krijt canvas {
+    filter: grayscale(1) brightness(1.5) contrast(0.7);
+}
+
+/* What somebody gives for a fall: js/opkijken.js */
+.krijt-cijfer b {
+    display: block;
+    min-width: 44px;
+    padding: 6px 8px;
+    border: 4px solid #1d1336;
+    background: #fff;
+    color: #1d1336;
+    font-size: 26px;
+    line-height: 1;
+    text-align: center;
+}
+
 /* ---------- drawings in chalk: js/krijt.js ---------- */
 .binnen.binnen-krijt .binnen-kamer {
     background: radial-gradient(60% 46% at 30% 40%, #ffffff0d, transparent), radial-gradient(40% 30% at 74% 62%, #ffffff0f, transparent), #27453a;
@@ -2467,4 +2531,64 @@ html[data-deel="schemer"] .binnen.binnen-dak {
 
 @keyframes arena-juich {
     50% { transform: translateY(-8px); }
+}
+
+/* ---------- the UFO hat that takes off: js/ufo.js ---------- */
+.ufo {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 104;
+    pointer-events: none;
+}
+
+.ufo-schip {
+    position: relative;
+    aspect-ratio: 1;
+}
+
+.ufo-schip img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.ufo-schip img + img {
+    animation: ufo-lampjes 0.9s steps(1) infinite;
+}
+
+@keyframes ufo-lampjes {
+    0% { opacity: 0; }
+    50% { opacity: 1; }
+}
+
+.ufo-straal {
+    position: absolute;
+    top: 45%;
+    left: 0;
+    width: 100%;
+    background: linear-gradient(#bce8af99, #bce8af55);
+    clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+}
+
+.ufo p {
+    position: absolute;
+    bottom: 92%;
+    left: 50%;
+    width: max-content;
+    max-width: 240px;
+    margin: 0;
+    padding: 6px 10px;
+    translate: -50% 0;
+    border: 3px solid #9dff7a;
+    background: #10240f;
+    color: #c9ffb5;
+    font-size: 16px;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.ufo p[hidden] {
+    display: none;
 }

@@ -136,6 +136,7 @@
       const seconds = isStill ? length * 0.3 : Math.max(0, time - start) / 1000;
       const at = Avatar.LOOPS.includes(kind) ? seconds : seconds % (length + rest);
       const one = wearing(chosen);
+      Avatar.lamp(chosen.item === 'vuurtoren' ? isStill || seconds % 7 < 4 : null); // you want to see what you buy, on and off
       const zoom = chosen.kind === 'hat' ? (one.moves.idle === 'rustig' ? 1 : 0.74) : kind === 'walk' ? 0.8 : kind === 'idle' || kind === 'jump' ? 0.66 : 0.55;
       Bewegen.paint(canvas, await Avatar.layers(one), Bewegen.pose(one, kind, at), SCALE, zoom, canvas.width / 2, (MARGIN + FEET) * SCALE);
       if (!isSeen) return;

@@ -145,6 +145,7 @@ window.Wielen = function ({ walkers, add, say, begin, during, tell, pick, size, 
       });
       w.lift = 0;
       el?.classList.add('is-still');
+      window.Opkijken?.now?.see('val', w);
       yield* during(0.9, () => { w.pose = { body: 88, y: -30, rightArm: -150, leftArm: -120 }; });
       yield* during(0.25, (t) => { w.pose = { body: 88 * (1 - t), y: -30 * (1 - t) }; });
       yield* tell(w, kind === 'eenwieler' ? ['Daarom hebben fietsen er twee.', 'That is why bicycles have two.'] : fresh([['Dat hoorde zo.', 'That was on purpose.'], ['Niemand zag dat. Toch?', 'Nobody saw that. Right?'], ['De stoep begon.', 'The pavement started it.'], ['Ik wilde hier al afstappen.', 'I wanted to get off here anyway.']], 'val'), 2);

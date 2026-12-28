@@ -51,6 +51,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
     letGo();
     map?.found('arena'); // js/arena.js: for more
     foe.end?.(end);
+    if (place === 'straat' && end !== 'fled' && player) setTimeout(() => { if (player) window.Opkijken?.now?.see(end === 'won' ? 'gewonnen' : 'verloren', player); }, 900);
     return end;
   };
   const foeNear = (far = 130) => foes.find((one) => one.isOpen() && Math.abs(one.x() - player.x) < far);
@@ -210,6 +211,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       room = null;
       Object.assign(w, { deep: 0, lift: 330 * size() });
       lines.push(isByShip ? ['Een loopplank had geholpen.', 'A gangplank would have helped.'] : ['De ladder was weg. De zwaartekracht niet.', 'The ladder was gone. Gravity was not.']);
+      window.Opkijken?.now?.see('dakval', w);
       return void fingers?.outside();
     }
     room.deep += (room.inside ? -1 : 1) * dt * 2.2;
@@ -220,6 +222,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       room.inside = roomOf(art, ROOM[art] || art);
     } else if (room.inside && room.deep <= 0) {
       w.deep = 0;
+      if (room.art === 'krijt') window.Opkijken?.now?.see('muur', w);
       room = null;
       fingers?.outside();
     }
@@ -346,7 +349,7 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       shake();
       say(player, ['BONK. Au. Het is een muur. ...Of klemt hij? Nog een keer!', 'BONK. Ow. It is a wall. ...Or is it stuck? Once more!'], 3);
     } else if (art.kind === 'deur') goIn('krijt');
-    else say(player, window.Krijt.line(art), 2.6);
+    else say(player, window.KrijtEcht?.now?.touch(art) || window.Krijt.line(art), 2.6);
   }
   function use() {
     if (!player || climb || lava?.isOut) return; // on the ladder, or flat on the ground
@@ -496,11 +499,13 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   // A door with a number that he can do something with now
   const atNumber = () => (hasKey ? ['door-99', 'door-101', ...(!isFound && has('deur99') ? ['door-100'] : [])] : []).find((art) => Math.abs(middleOf(art) - player.x) < 50);
   let hop = false; // the lava throws him up
+  const FLOAT = 95; // how fast he comes down with a UFO on his head
   const lava = window.Lava?.({ say, unlock, pick, jump: () => { hop = true; } });
   function* playing(w) {
     const low = window.Bukken();
     let speed = 0; // up
     let jump = 0; // seconds in the air
+    let hasFloated = false;
     let time = 0;
     let camera = w.x;
     while (player === w) {
@@ -607,10 +612,17 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       }
       if (speed || w.lift > 0) {
         speed -= FALL * dt;
+        const isFloating = keys.jump && w.person.avatar.hat === 'ufo' && speed < -FLOAT; // keep the button down
+        if (isFloating) speed = -FLOAT;
         jump += dt;
         w.lift = Math.max(0, w.lift + speed * dt);
         if (w.lift === 0) speed = 0;
         w.pose = Avatar.move(w.person.avatar, 'jump', Math.min(1, jump / ((2 * JUMP) / FALL)));
+        if (isFloating) {
+          w.pose = { rightArm: 118 + Math.sin(time * 7) * 14, leftArm: -118 + Math.sin(time * 6) * 14, rightLeg: Math.sin(time * 5) * 22, leftLeg: -Math.sin(time * 5) * 22, body: Math.sin(time * 3) * 7 };
+          if (!hasFloated) lines.push(['Ik... zweef? Goede hoed.', 'I am... floating? Good hat.']);
+          hasFloated = true;
+        }
       } else if (low.amount) {
         w.pose = low.pose(w.person.avatar);
       } else if (way) {

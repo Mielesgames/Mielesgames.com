@@ -3,11 +3,26 @@
 Plaatjes op de site die niet door jou getekend zijn, maar door Claude. Vervang je er een, zet dan een `x` tussen de haakjes.
 Claude werkt deze lijst bij als er een tekening bij komt of vervangen is.
 
-**Een plaatje vervangen**
+**Het makkelijkst:** in `Documenten\Mielesgames tekeningen` staat van bijna alles op deze lijst een PNG. Teken daaroverheen, met dezelfde naam, en zeg "kijk naar mijn tekeningen". Claude ziet met `.claude/tekeningen/kijk.ps1` wat er vervangen is (welk plaatje waar hoort staat in `lijst.json` ernaast) en zet het op de site.
+
+**Een plaatje vervangen zonder die map**
 
 - **Los bestand:** teken een PNG met dezelfde naam en dezelfde verhouding, en zet hem over het oude bestand. Een groter plaatje mag ook, maar zeg het dan tegen Claude: bij pixelart hoort soms een maat in de code.
 - **Tekening in de code:** zet je PNG ergens neer en vertel wat het voorstelt. Claude zet hem op de goede plek.
 - **Herhaalt zich:** de linker- en rechterrand moeten op elkaar aansluiten.
+
+## Hier beginnen
+
+Zes dingen die je vaak ziet en die klein genoeg zijn voor één middag:
+
+1. **Hoeden** uit de winkel (deel 3). Er zijn er al 19 klaar.
+2. **Auto** en **trekker** (deel 1): voorbijgangers toeteren er nu ook mee.
+3. **Boom** (deel 1): er staan er vier op straat, dus één tekening telt vier keer.
+4. **Het krijtpoppetje** (deel 3, "In de krijttekening"): het loopt nu ook de straat op.
+5. **Vuurtoren** en **schip** (deel 1).
+6. **Fiets en skateboard** (deel 3, "Op wielen").
+
+**Een hoed tekenen:** een doorzichtige PNG van 450×450, recht van voren. De onderrand van de hoed komt op ongeveer 255 pixels van boven, en de hoed is ongeveer 240 breed (een brede rand mag tot de zijkant). Een hoed van precies 300×300 (onderrand op 180) werkt ook. Teken alleen de hoed, geen hoofd: de site zet hem op elk hoofd. Lijnen van ongeveer 12 pixels passen bij de rest. Zet de PNG in `docs/assets/Hats/` en zeg het tegen Claude, dan sluit die hem aan.
 
 ## 1. Losse bestanden
 
@@ -83,8 +98,8 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 
 | Klaar | Groep | Wat | Bestand in `docs/js/` | Waar je het ziet |
 | --- | --- | --- | --- | --- |
-| [ ] | Hoeden | politiepet, kerstmuts | `avatar.js` | Pashokje, op elk hoofd |
-| [ ] | Hoeden in de winkel | feesthoedje, vergiet, koksmuts, propellerpet, strohoed, cowboyhoed, hoge hoed, piratenhoed, wormpje, kroon | `avatar.js` | Winkel en pashokje, op elk hoofd |
+| [x] | Hoeden in de winkel, getekend | koksmuts, hoed van krant, helm met hoorns, ufo (twee plaatjes), vergiet, propellerpet (twee plaatjes), cowboyhoed, baret, cactus in een pot, vissenkom, kerstmuts, vuurtorentje (een plaatje uit, vier aan), strohoed, appel met wormpje, kroon, bouwhelm, reuzenkoekje, badeend, politiepet (ook van de agenten) | `docs/assets/Hats/` | Winkel en pashokje, op elk hoofd |
+| [ ] | Hoeden in de winkel | feesthoedje, hoge hoed, piratenhoed, muts met pompon, pannenkoek, lampenkap, pylon, voelsprieten, vogelnest | `avatar.js` | Winkel en pashokje, op elk hoofd |
 | [ ] | Verloren voorwerpen | horloge, paraplu, want, kunstgebit, knuffelbeer, bak, bosje | `verloren.js` | Homepage |
 | [ ] | Dief | kast, koekjes, band, ei, broodje, telefoon, knuffelbeer, portemonnee, struik, doos | `boef.js` | Homepage |
 | [ ] | Zweetdruppel | van iemand die de dief herkent | `herkend.js, straat.css` | Homepage |
@@ -92,6 +107,8 @@ Van deze weet ik niet zeker wie ze getekend heeft. Is het van jou, haal de regel
 | [ ] | Slaap | deken | `slaap.js` | Homepage, 's nachts |
 | [ ] | Politiebureau en cel | balie, bak, donuts, krukje, celdeur, bed, poster van een strand, gat, lepel, emmer, streepjes op de muur | `vingers.js` | Als speler, na het pikken |
 | [ ] | In de krijttekening | krijtdeur, poppetje, huis, boom, zon, bordenwisser, krijtje | `krijt.js` | Als speler door de getekende deur van Bart |
+| [ ] | Straal van de ufo | lange groene straal, als de ufo iemand optilt | `ufo.js, straat.css` | Homepage |
+| [ ] | Van de krijtladder af | roze paraplu | `krijt-echt.js` | Homepage, soms bij een ladder van Bart |
 | [ ] | Op het dak | ladder, toren met de slapende baas, verrekijker, antenne, kist, duif op nest | `krijt.js` | Als speler over de krijtladder van Bart |
 | [ ] | Achter deur 100 | kledingkast, plant, speelkist, doos, bordje "nog een keer", streepjes op de muur | `honderd.js` | Als speler, na deur 99 drie keer aankloppen |
 | [ ] | Arcade van binnen, als je rondloopt | deur naar buiten, bord met lampjes, kleine arcadekast | `speelhalspeler.js, speelhal.css` | Als speler door de deur van de arcade |

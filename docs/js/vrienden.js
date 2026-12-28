@@ -677,6 +677,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
     koekje: { box: [100, 100], size: [120, 120], lines: ['M50 6C80 4 96 26 94 52C92 80 72 95 48 94C20 93 5 74 6 48C7 24 24 8 50 6Z', 'M34 34A5 5 0 1 0 34.1 34', 'M64 28A5 5 0 1 0 64.1 28', 'M54 56A5 5 0 1 0 54.1 56', 'M30 66A5 5 0 1 0 30.1 66', 'M72 66A5 5 0 1 0 72.1 66'], fill: '#c98a4b' },
     kat: { box: [130, 90], size: [156, 108], lines: ['M22 40L20 12L34 24H52L66 12L64 42C64 58 22 58 22 40Z', 'M60 48C80 40 104 44 108 62V86H98V72H64V86H54V56', 'M108 60C124 56 124 34 116 26', 'M34 36V38', 'M52 36V38', 'M40 45L43 48L46 45', 'M30 46L14 42', 'M30 50L14 52'], fill: '#e08a3c' },
   };
+  if (window.Krijt) window.Krijt.CHALK = CHALK; // js/krijt-echt.js
   const WALL = 74; // where the wall begins, above the street
   // He draws it next to him, on the wall of the building. Gives the drawing, with its place on the street
   function* sketch(w, kind) {
@@ -717,6 +718,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
   // It stays on the wall for a while, for people who come by later: js/sporen.js
   const CHALK_NAMES = { amogus: ['een astronaut', 'an astronaut'], deur: ['een deur', 'a door'], ladder: ['een ladder', 'a ladder'], koekje: ['een koekje', 'a biscuit'], kat: ['een kat', 'a cat'] };
   const leave = (art, kind) => window.Sporen.leave({ tag: `krijt-${kind}`, name: CHALK_NAMES[kind], isWall: true, x: art.x, remove: art.remove }, walkers);
+  const real = (art) => (window.KrijtEcht?.now && window.Krijt.list.find((one) => one.el === art.el)) || null;
   // Somebody to react to it, best one of ids. Nobody there? Then the first of them comes to have a look
   function* audience(w, ids) {
     const find = () => {
@@ -859,6 +861,12 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         const guest = yield* audience(w, ['tomsom', 'max', 'mieles', 'gerit', 'pejoe']);
         if (!guest) {
           yield* tell(w, ['Ik ben te goed. Ik wilde zelf naar binnen.', 'I am too good. I wanted to go in myself.'], 2.6);
+          const own = real(art);
+          if (own && Math.random() < 0.5) {
+            yield* walkTo(w, art.x);
+            yield* window.KrijtEcht.now.door(w, own, ['voordeur', 'klein']);
+            yield* tell(w, ['Ik ga voortaan alleen nog fietsen tekenen.', 'From now on I will only draw bicycles.'], 2.4);
+          }
           leave(art, 'deur');
           return;
         }
@@ -879,6 +887,12 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
           say(guest, ['Hij klemt een beetje.', 'It sticks a little.'], 2.4);
           yield* idle(w, 2.5);
           yield* tell(w, ['...', '...'], 1.6);
+        } else if (real(art) && Math.random() < 0.3) { // for once it is a door
+          for (const steps = window.KrijtEcht.now.guest(guest, real(art)); !steps.next(yield).done;) w.pose = { head: -4, rightArm: 8, leftArm: -8 };
+          say(guest, pick([['Leuk huis. Weinig meubels.', 'Nice house. Not much furniture.'], ['Je zon lekt.', 'Your sun is leaking.'], ['Er woont daar een poppetje. Hij wil vingers.', 'A stick figure lives in there. He wants fingers.']]), 2.6);
+          yield* idle(w, 2.7);
+          yield* tell(w, ['Ik heb daar helemaal niks achter getekend.', 'I did not draw anything behind it.'], 2.4);
+          yield* tell(w, ['Waar bén je geweest?', 'Where HAVE you been?'], 1.8);
         } else {
           yield* stepBack(w, guest, 0, 0.45, 0.6);
           shake();
@@ -982,6 +996,12 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         words.style.transform = `translate(${art.x}px, ${-WALL - art.high - 10}px)`;
         yield* idle(w, 1.2);
         words.remove();
+        if (Math.random() < 0.5) { // it is too comfortable there. Somebody else takes it home: js/krijt-echt.js
+          art.at(art.x, WALL);
+          yield* tell(w, ['Hij blijft zitten. Eindelijk eentje.', 'It stays. Finally, one that does.'], 2.2);
+          leave(art, 'kat');
+          return;
+        }
         say(w, ['Hé. HÉ. Blijf op de muur!', 'Hey. HEY. Stay on the wall!'], 2.4);
         yield* during(2.6, (t, time) => { // the drawing looks to the left, so that is where it goes
           const run = (art.x + 180) * t * t;

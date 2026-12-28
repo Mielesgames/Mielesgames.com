@@ -42,6 +42,7 @@
 // called 'it' in that scene, and he stands in front of it, near: 90 from it. What Bart made cannot be moved. isOld: true is
 // only for something that is still there from the last visit. rots: 'other' in things makes it that other thing after a minute.
 // { sans: ['...', '...'] } lets Sans say something, { sans: 'blanket' } puts what you hold over him. After { prop: 'it', gone: true } nobody else will find it.
+// act: function* (w, trace) instead of play is for what a script cannot do, and rare is the chance that it is chosen: js/krijt-echt.js
 window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake, clamp, mix, width, pose: moveOf }) {
   const { art, scenes, things } = window.Toneel;
   const traces = window.Sporen;
@@ -369,7 +370,7 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
     const one = traces.ahead(w);
     if (!one || !(one.wants || isFree())) return null;
     one.known.add(w);
-    const name = one.wants || (Math.random() < 0.85 ? window.Afwisseling.choose(own(seers.filter((name) => suits(name, one) && isNow(name)), w), { group: 'voorbij', minutes: 6 }) : null);
+    const name = one.wants || (Math.random() < 0.85 ? window.Afwisseling.choose(own(seers.filter((name) => suits(name, one) && isNow(name) && Math.random() < (scenes[name].rare ?? 1)), w), { group: 'voorbij', minutes: 6 }) : null);
     if (!name) return null;
     one.wants = null;
     one.times += 1;
@@ -379,7 +380,7 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
       try {
         yield* walkTo(w, clamp(one.x - w.dir * (scenes[name].near ?? 90) * size(), 55, width() - 55));
         w.dir = Math.sign(one.x - w.x) || dir;
-        yield* play(name, [w], one);
+        yield* (scenes[name].act ? scenes[name].act(w, one) : play(name, [w], one));
       } finally {
         one.last = performance.now();
         one.isBusy = false;

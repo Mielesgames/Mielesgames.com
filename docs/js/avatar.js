@@ -151,12 +151,16 @@
       { id: 'dutje', name: ['Dutje', 'Nap'], pose: (t) => { const up = t - Math.floor(t); const nod = up < 0.85 ? smooth(up / 0.85) : 1 - smooth((up - 0.85) / 0.15); return { body: nod * 9, head: nod * 26, rightArm: -nod * 10, leftArm: -nod * 8, high: 1 - nod * 0.02 }; } },
       { id: 'hoelahoep', name: ['Hoelahoep', 'Hula hoop'], pose: (t) => ({ x: wave(t * 2) * 7, body: wave(t * 2) * 7, rightArm: 82 + wave(t * 2 + 0.25) * 9, leftArm: -82 + wave(t * 2 + 0.25) * 9, rightLeg: 10 - wave(t * 2) * 8, leftLeg: -10 - wave(t * 2) * 8, head: -wave(t * 2) * 9 }) },
       { id: 'spierballen', name: ['Spierballen', 'Showing off'], pose: (t) => { const side = Math.max(-1, Math.min(1, wave(t) * 3)); const shake = wave(t * 12) * 1.6; return { body: side * 9, rightArm: 92 - side * 48 + shake, leftArm: -92 - side * 48 - shake, rightLeg: 13, leftLeg: -13, head: side * 13 }; } },
+      { id: 'jongleren', name: ['Jongleren', 'Juggling'], pose: (t) => ({ body: -3 + wave(t) * 2, rightArm: -64 + wave(t * 2) * 26, leftArm: -64 - wave(t * 2) * 26, head: -13 + wave(t * 2) * 6, rightLeg: 6, leftLeg: -6 }) },
+      { id: 'yoga', name: ['Op één been', 'On one leg'], pose: (t) => ({ body: wave(t) * 5 + wave(t * 3) * 1.5, rightArm: 170 + wave(t) * 4, leftArm: -170 + wave(t) * 4, rightLeg: -wave(t) * 4, leftLeg: -58 + wave(t) * 5, stretch: { leftLeg: 0.72 }, head: -wave(t) * 6 }) },
+      { id: 'standbeeld', name: ['Standbeeld', 'Statue'], pose: (t) => { const at = t - Math.floor(t); const itch = smooth(between(at, 0.62, 0.68)) * (1 - smooth(between(at, 0.84, 0.9))); return { body: 6, rightArm: -142, leftArm: mix(34, -154, itch) + Math.sin(at * 150) * 7 * itch, rightLeg: -20, leftLeg: 14, head: -8 + itch * 12 }; } },
       { id: 'zweven', name: ['Zweven', 'Hovering'], pose: (t) => ({ y: -18 - wave(t) * 9, rightArm: 28 + wave(t) * 8, leftArm: -28 - wave(t) * 8, rightLeg: 8 + wave(t) * 4, leftLeg: -10 - wave(t) * 4, head: wave(t) * 4 }) },
     ],
     fly: [
       { id: 'held', name: ['Superheld', 'Superhero'], pose: (t) => ({ spin: 76 + wave(t) * 3, y: wave(t) * 7, rightArm: -174, leftArm: 14, rightLeg: 5 + wave(t * 2) * 5, leftLeg: -3 - wave(t * 2) * 5, head: -34 }) },
       { id: 'fladderen', name: ['Fladderen', 'Flapping'], pose: (t) => ({ y: wave(t + 0.25) * 14, rightArm: 84 + wave(t) * 52, leftArm: -84 - wave(t) * 52, rightLeg: 10 - wave(t) * 10, leftLeg: -6 + wave(t) * 10, head: wave(t) * 5 }) },
       { id: 'vliegtuig', name: ['Vliegtuigje', 'Aeroplane'], pose: (t) => ({ spin: 34 + wave(t) * 9, y: -wave(t) * 8, rightArm: 92 + wave(t) * 6, leftArm: -92 + wave(t) * 6, rightLeg: 22, leftLeg: 12, head: -20 }) },
+      { id: 'kwal', name: ['Kwal', 'Jellyfish'], pose: (t) => ({ y: wave(t + 0.25) * 16, high: 1 + wave(t) * 0.12, wide: 1 - wave(t) * 0.12, rightArm: 62 + wave(t + 0.1) * 44, leftArm: -62 - wave(t + 0.1) * 44, rightLeg: 20 + wave(t + 0.2) * 18, leftLeg: -20 - wave(t + 0.2) * 18, head: wave(t / 1) * 4 }) },
       { id: 'raket', name: ['Raket', 'Rocket'], pose: (t) => ({ spin: 86 + wave(t * 6) * 1.6, x: wave(t * 7) * 2, y: wave(t * 5) * 3, rightArm: 5, leftArm: -5, rightLeg: 3 + wave(t * 6) * 3, leftLeg: -3 + wave(t * 6) * 3, head: -26 }) },
       { id: 'parachute', name: ['Parachute', 'Parachute'], pose: (t) => ({ spin: wave(t / 2) * 11, y: Math.abs(wave(t / 2)) * -5, rightArm: 162, leftArm: -162, rightLeg: 7 - wave(t / 2) * 13, leftLeg: -7 - wave(t / 2) * 13, head: wave(t / 2) * 6 }) },
       { id: 'luieren', name: ['Luilekker', 'Lounging'], pose: (t) => ({ spin: -72, y: wave(t) * 9, rightArm: -158, leftArm: 6 + wave(t) * 3, rightLeg: -30 + wave(t) * 7, leftLeg: 4, head: 14 + wave(t) * 3 }) },
@@ -167,6 +171,7 @@
       { id: 'schoolslag', name: ['Schoolslag', 'Breaststroke'], pose: (t) => { const pull = (1 - Math.cos(t * Math.PI * 2)) / 2; return { spin: 80 - pull * 14, x: wave(t) * 8, rightArm: mix(-176, -62, pull), leftArm: mix(-170, -52, pull), rightLeg: -pull * 58, leftLeg: -pull * 48, head: -18 - pull * 12 }; } },
       { id: 'hondje', name: ['Op z\'n hondjes', 'Doggy paddle'], pose: (t) => ({ spin: 56 + wave(t * 2) * 3, y: wave(t * 2) * 4, rightArm: -72 + wave(t * 2) * 34, leftArm: -72 - wave(t * 2) * 34, rightLeg: -22 + wave(t * 2) * 26, leftLeg: -22 - wave(t * 2) * 26, head: -40 }) },
       { id: 'dolfijn', name: ['Dolfijn', 'Dolphin'], pose: (t) => ({ spin: 84 + wave(t) * 17, y: wave(t + 0.25) * 16, rightArm: -176, leftArm: -170, rightLeg: -wave(t + 0.12) * 24, leftLeg: -wave(t + 0.12) * 24, head: -12 - wave(t) * 8 }) },
+      { id: 'zeester', name: ['Zeester', 'Starfish'], pose: (t) => ({ spin: t * 360, y: wave(t) * 5, rightArm: 116 + wave(t * 2) * 5, leftArm: -116 - wave(t * 2) * 5, rightLeg: 40 + wave(t * 2) * 5, leftLeg: -40 - wave(t * 2) * 5 }) },
       { id: 'haai', name: ['Haai', 'Shark'], pose: (t) => ({ spin: 86 + wave(t) * 3, x: wave(t) * 6, y: wave(t * 2) * 2, rightArm: 94 + wave(t) * 5, leftArm: -176, rightLeg: wave(t * 2) * 17, leftLeg: wave(t * 2) * 17, head: -20 }) },
       { id: 'rugslag', name: ['Rugslag', 'Backstroke'], pose: (t) => ({ wide: -1, spin: -84 + wave(t) * 3, y: wave(t) * 3, rightArm: t * 360, leftArm: 180 + t * 360, rightLeg: wave(t * 3) * 12, leftLeg: -wave(t * 3) * 12, head: 6 }) },
     ],
@@ -176,6 +181,8 @@
       { id: 'rubber', name: ['Rubberen vuist', 'Rubber fist'], pose: (t) => { const back = Math.sin(between(t, 0, 0.35) * Math.PI); const hit = Math.sin(between(t, 0.28, 0.95) * Math.PI); return { body: -back * 14 + hit * 9, rightArm: back * 70 - Math.min(1, hit * 3) * 98, leftArm: hit * 40, rightLeg: hit * 22, leftLeg: -hit * 22, head: -hit * 5, stretch: { rightArm: 1 + hit * 1.7 } }; } },
       { id: 'tol', name: ['Draaitol', 'Spinning top'], pose: (t) => { const out = Math.min(1, Math.sin(t * Math.PI) * 2.5); return { wide: Math.cos(t * Math.PI * 4) || 0.01, rightArm: out * 92, leftArm: -out * 92, y: -Math.sin(t * Math.PI) * 10 }; } },
       { id: 'kopstoot', name: ['Kopstoot', 'Headbutt'], pose: (t) => { const back = Math.sin(between(t, 0, 0.35) * Math.PI); const hit = Math.sin(between(t, 0.3, 1) * Math.PI) ** 0.6; return { body: -back * 16 + hit * 36, head: -back * 14 + hit * 22, rightArm: hit * 52, leftArm: hit * 44, rightLeg: hit * 8, leftLeg: -hit * 36 }; } },
+      { id: 'karate', name: ['Karate', 'Karate'], pose: (t) => { const on = Math.min(1, Math.sin(t * Math.PI) * 2.5); const chop = smooth(between(t, 0.36, 0.5)); return { body: on * mix(-9, 14, chop), rightArm: on * mix(-176, -62, chop), leftArm: on * 46, rightLeg: -on * 26 * chop, leftLeg: on * 20, head: on * mix(-6, 8, chop) }; } },
+      { id: 'heupstoot', name: ['Heupstoot', 'Hip bump'], pose: (t) => { const back = Math.sin(between(t, 0, 0.4) * Math.PI); const hit = Math.sin(between(t, 0.3, 1) * Math.PI) ** 0.7; return { x: hit * 30 - back * 10, body: back * 8 - hit * 27, rightArm: hit * 70, leftArm: -hit * 96, rightLeg: hit * 13, leftLeg: hit * 24, head: hit * 17 }; } },
       { id: 'windmolen', name: ['Windmolen', 'Windmill'], pose: (t) => { const on = Math.min(1, Math.sin(t * Math.PI) * 2.5); return { body: on * 12, rightArm: -smooth(t) * 720, leftArm: -smooth(t) * 720 - on * 180, rightLeg: on * 20, leftLeg: -on * 20, head: -on * 10 }; } },
       { id: 'uppercut', name: ['Uppercut', 'Uppercut'], pose: (t) => { const back = Math.sin(between(t, 0, 0.4) * Math.PI); const hit = Math.sin(between(t, 0.3, 1) * Math.PI) ** 0.6; return { y: -hit * 34, high: 1 - back * 0.1, rightArm: back * 42 - hit * 168, leftArm: hit * 26, rightLeg: hit * 14, leftLeg: -hit * 40, head: -hit * 12 }; } },
     ],
@@ -185,6 +192,8 @@
       { id: 'floss', name: ['Floss', 'Floss'], pose: (t) => ({ body: -wave(t) * 5, rightArm: wave(t) * 42, leftArm: wave(t) * 42, rightLeg: -wave(t) * 9, leftLeg: -wave(t) * 9, head: wave(t) * 5 }) },
       { id: 'radslag', name: ['Radslag', 'Cartwheel'], pose: (t) => ({ spin: t * 360, y: -8, rightArm: 142, leftArm: -142, rightLeg: 34, leftLeg: -34 }) },
       { id: 'breakdance', name: ['Breakdance', 'Breakdance'], pose: (t) => ({ spin: 180 + wave(t) * 6, y: 4, wide: Math.cos(t * Math.PI * 4) || 0.01, rightArm: 128, leftArm: -128, rightLeg: 44 + wave(t) * 22, leftLeg: -44 + wave(t) * 22, head: wave(t) * 5 }) },
+      { id: 'kippendans', name: ['Kippendans', 'Chicken dance'], pose: (t) => ({ body: wave(t) * 9, high: 1 - Math.abs(wave(t * 2)) * 0.09, rightArm: 54 + Math.abs(wave(t * 4)) * 44, leftArm: -54 - Math.abs(wave(t * 4)) * 44, rightLeg: 12 + wave(t * 2) * 8, leftLeg: -12 + wave(t * 2) * 8, head: Math.abs(wave(t * 4)) * 15 }) },
+      { id: 'buiging', name: ['Buiging', 'Taking a bow'], pose: (t) => { const down = smooth(Math.max(0, wave(t))); const up = smooth(Math.max(0, -wave(t))); return { body: down * 58, head: down * 22, rightArm: -down * 66 + up * 146, leftArm: down * 88 - up * 146, rightLeg: -down * 14, leftLeg: down * 8, y: -up * 9 }; } },
       { id: 'worm', name: ['De worm', 'The worm'], pose: (t) => ({ body: 88 + wave(t) * 9, x: wave(t + 0.2) * 10, y: -34 - Math.max(0, wave(t + 0.1)) * 14, rightArm: -100 + wave(t) * 34, leftArm: -92 + wave(t) * 34, rightLeg: 12 + wave(t + 0.4) * 26, leftLeg: 6 + wave(t + 0.4) * 26, head: -26 + wave(t + 0.15) * 22 }) },
       { id: 'gitaar', name: ['Luchtgitaar', 'Air guitar'], pose: (t) => ({ body: -11 + wave(t) * 5, rightArm: -34 + wave(t * 4) * 15, leftArm: -98 + wave(t) * 8, rightLeg: 10, leftLeg: -26 + Math.max(0, wave(t * 2)) * 14, head: 9 + wave(t * 2) * 15 }) },
     ],
@@ -195,6 +204,9 @@
       { id: 'huppel', speed: 1.2, name: ['Huppelen', 'Skipping'], pose: (t) => ({ y: -Math.abs(wave(t)) * 26, rightLeg: wave(t) * 36 - 6, leftLeg: -wave(t) * 36 - 6, rightArm: -wave(t) * 62, leftArm: wave(t) * 62, head: wave(t) * 7 }) },
       { id: 'zombie', speed: 0.55, name: ['Zombie', 'Zombie'], pose: (t) => ({ body: 5 + wave(t) * 5, rightLeg: wave(t) * 13, leftLeg: -wave(t) * 13, rightArm: -88 + wave(t) * 7, leftArm: -80 - wave(t) * 7, head: 14 + wave(t) * 6 }) },
       { id: 'waggelen', speed: 0.7, name: ['Waggelen', 'Waddling'], pose: (t) => ({ body: wave(t) * 12, y: -Math.abs(wave(t)) * 5, rightLeg: wave(t) * 13, leftLeg: -wave(t) * 13, rightArm: 38 + wave(t * 2) * 9, leftArm: -38 - wave(t * 2) * 9, head: -wave(t) * 9 }) },
+      { id: 'sluipen', speed: 0.6, name: ['Sluipen', 'Sneaking'], pose: (t) => ({ body: 18 + wave(t * 2) * 3, y: -Math.abs(wave(t)) * 9, high: 0.95, rightLeg: wave(t) * 38 - 8, leftLeg: -wave(t) * 38 - 8, rightArm: -84 + wave(t) * 14, leftArm: -70 - wave(t) * 14, head: -14 + wave(t * 2) * 5 }) },
+      { id: 'krab', speed: 0.9, name: ['Krab', 'Crab'], pose: (t) => ({ body: wave(t) * 4, y: -Math.abs(wave(t * 2)) * 6, high: 0.93, rightLeg: 24 + wave(t * 2) * 20, leftLeg: -24 + wave(t * 2) * 20, rightArm: 128 + wave(t * 4) * 15, leftArm: -128 - wave(t * 4) * 15, head: wave(t) * 7 }) },
+      { id: 'paard', speed: 1.6, name: ['Galop', 'Galloping'], pose: (t) => ({ body: 7 + wave(t) * 8, y: -Math.max(0, wave(t + 0.1)) * 24, rightLeg: wave(t) * 44 - 12, leftLeg: wave(t + 0.16) * 44 - 6, rightArm: -72 + wave(t) * 13, leftArm: -66 + wave(t) * 13, head: -wave(t) * 11 }) },
       { id: 'robot', speed: 0.6, name: ['Robot', 'Robot'], pose: (t) => { const click = (at) => { const step = Math.floor(at * 4); return mix(wave(step / 4 + 0.125), wave((step + 1) / 4 + 0.125), smooth(between(at * 4 - step, 0, 0.3))) * 1.4; }; return { body: 0, rightLeg: click(t) * 20, leftLeg: -click(t) * 20, rightArm: -45 - click(t) * 45, leftArm: -45 + click(t) * 45, head: click(t + 0.25) * 9 }; } },
       { id: 'moonwalk', speed: 0.75, name: ['Moonwalk', 'Moonwalk'], pose: (t) => ({ wide: -1, body: 5, rightLeg: wave(t) * 24, leftLeg: -wave(t) * 24, rightArm: -20 + wave(t) * 12, leftArm: 8 - wave(t) * 12, head: 6 + wave(t * 2) * 4 }) },
       { id: 'rubber', name: ['Van rubber', 'Rubber'], pose: (t) => ({ y: -Math.max(0, wave(t * 2)) * 20, high: 1 + wave(t * 2) * 0.13, wide: 1 - wave(t * 2) * 0.11, body: wave(t) * 9, rightLeg: wave(t) * 32, leftLeg: -wave(t) * 32, rightArm: 130 + wave(t * 2) * 24, leftArm: -130 + wave(t * 2) * 24, head: -wave(t) * 12 }) },
@@ -205,6 +217,8 @@
       { id: 'ster', name: ['Ster', 'Star'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.6); return { rightArm: up * 118, leftArm: -up * 118, rightLeg: up * 42, leftLeg: -up * 42, head: wave(t * 2) * 6 }; } },
       { id: 'held', name: ['Superheld', 'Superhero'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.6); return { body: up * 14, rightArm: -up * 172, leftArm: up * 34, rightLeg: up * 10, leftLeg: -up * 44, head: -up * 14 }; } },
       { id: 'fladder', name: ['Fladderen', 'Flapping'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 3); const flap = 74 + wave(t * 4) * 38; return { rightArm: up * flap, leftArm: -up * flap, rightLeg: wave(t * 4) * 18 * up, leftLeg: -wave(t * 4) * 18 * up, head: wave(t * 4) * 6 }; } },
+      { id: 'kikker', name: ['Kikker', 'Frog'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.8); return { high: 0.86 + up * 0.16, wide: 1.08 - up * 0.1, rightLeg: up * 74, leftLeg: -up * 74, rightArm: -up * 152, leftArm: up * 152, head: -up * 10 }; } },
+      { id: 'ballet', name: ['Balletsprong', 'Ballet leap'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.6); return { rightLeg: -up * 86, leftLeg: up * 82, rightArm: -up * 128, leftArm: up * 100, body: -up * 5, head: -up * 12 }; } },
       { id: 'schroef', name: ['Schroef', 'Corkscrew'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.8); return { wide: Math.cos(smooth(t) * Math.PI * 6) || 0.01, body: 0, rightArm: up * 168, leftArm: -up * 168, rightLeg: -up * 5, leftLeg: up * 5 }; } },
       { id: 'bommetje', name: ['Bommetje', 'Cannonball'], pose: (t) => { const up = Math.min(1, Math.sin(t * Math.PI) * 1.8); return { body: -up * 12, rightLeg: -up * 92, leftLeg: -up * 82, rightArm: -up * 58, leftArm: -up * 48, head: up * 16, y: up * 14 }; } },
     ],
@@ -250,6 +264,8 @@
         const up = between(t, 0.2, 1);
         return { y: -420 * up * (1 - up * 2.1), rightArm: 135 + wave(t * 5) * 14, leftArm: -135 - wave(t * 5) * 14, rightLeg: 26, leftLeg: -26, head: wave(t * 5) * 8 };
       } },
+      { id: 'smelten', name: ['Smelten', 'Melting'], pose: (t) => { const down = smooth(between(t, 0.1, 0.95)); return { high: mix(1, 0.07, down), wide: mix(1, 1.7, down * down) + Math.sin(t * 22) * 0.03 * (1 - down), rightArm: 34 * down, leftArm: -34 * down, rightLeg: 14 * down, leftLeg: -14 * down, head: Math.sin(t * 14) * 10 * (1 - down) }; } },
+      { id: 'uitgetold', name: ['Uitgetold', 'Out of spin'], pose: (t) => { const round = between(t, 0, 0.6); const down = fall(between(t, 0.62, 1)); const out = Math.sin(round * Math.PI); return { wide: Math.cos(round * Math.PI * 8) || 0.01, rightArm: out * 88 + down * 20, leftArm: -out * 88 - down * 30, body: Math.sin(between(t, 0.45, 0.7) * Math.PI * 2) * 13 * (1 - down) - 88 * down, y: -34 * down, head: Math.sin(t * 20) * 9 * (1 - down) }; } },
       { id: 'klif', name: ['Over de rand', 'Off the cliff'], pose: (t) => { // still running, looks down, waves, and then he falls
         const run = 1 - between(t, 0.38, 0.45);
         const bye = between(t, 0.55, 0.62);
@@ -651,6 +667,18 @@
     if (fill) ctx.fill(one);
     if (width) ctx.stroke(one);
   }
+  // A high hat a bit smaller, so it stays in the picture on the widest head as well. The edge stays where it is
+  function lower(ctx, by) {
+    ctx.translate(50, 62);
+    ctx.scale(by, by);
+    ctx.translate(-50, -62);
+  }
+  // From sunset until the morning, just like js/dagdeel.js. A game does not have that file: then the clock
+  let lamp = null; // true or false: asked for, js/winkel.js
+  function isDark() {
+    const hour = window.Dagdeel?.hour() ?? new Date().getHours();
+    return lamp ?? (hour >= 17 || hour < 7);
+  }
   const HATS = {
     feest: {
       name: ['Feesthoedje', 'Party hat'],
@@ -662,6 +690,7 @@
       },
     },
     vergiet: {
+      file: 'vergiet.png',
       name: ['Vergiet', 'Colander'],
       draw(ctx) {
         shape(ctx, null, 'M10 50C-4 46-4 60 10 58M90 50c14-4 14 10 0 8', 5);
@@ -673,6 +702,7 @@
       },
     },
     kok: {
+      file: 'kok.png',
       name: ['Koksmuts', 'Chef\'s hat'],
       draw(ctx) {
         shape(ctx, '#ffffff', 'M20 44C2 40 2 16 22 16 26 0 48-4 56 7 68-3 88 6 82 22 100 24 98 44 80 44z');
@@ -681,6 +711,9 @@
       },
     },
     propeller: {
+      file: 'propeller.png',
+      frames: ['propeller.png', 'propeller-2.png'],
+      pace: 130,
       name: ['Propellerpet', 'Propeller cap'],
       draw(ctx) {
         shape(ctx, '#d43a3a', 'M14 56C14 30 30 20 50 20V56z', 0);
@@ -693,6 +726,7 @@
       },
     },
     stro: {
+      file: 'stro.png',
       name: ['Strohoed', 'Straw hat'],
       draw(ctx) {
         shape(ctx, '#eac25a', 'M-14 58C0 48 100 48 114 58 100 72 0 72-14 58z');
@@ -702,6 +736,7 @@
       },
     },
     cowboy: {
+      file: 'cowboy.png',
       name: ['Cowboyhoed', 'Cowboy hat'],
       draw(ctx) {
         shape(ctx, '#7d4f2a', 'M-14 42C-4 62 104 62 114 42 116 66 84 70 50 70S-16 66-14 42z');
@@ -734,7 +769,8 @@
       },
     },
     wormpje: {
-      name: ['Wormpje', 'Little worm'],
+      file: 'wormpje.png',
+      name: ['Appel met wormpje', 'Apple with a worm'],
       draw(ctx) {
         const body = new Path2D('M20 54C30 40 40 62 52 52 64 42 58 34 62 20');
         ctx.lineCap = ctx.lineJoin = 'round';
@@ -755,6 +791,7 @@
       },
     },
     kroon: {
+      file: 'kroon.png',
       name: ['Kroon', 'Crown'],
       draw(ctx) {
         shape(ctx, '#f4c430', 'M14 60L8 18 30 36 50 6 70 36 92 18 86 60Q50 68 14 60z');
@@ -768,7 +805,189 @@
         }
       },
     },
+    krant: {
+      file: 'krant.png',
+      name: ['Hoed van krant', 'Newspaper hat'],
+      draw(ctx) {
+        shape(ctx, '#f3efe2', 'M8 60L50 8 92 60z');
+        shape(ctx, '#ddd7c4', 'M50 8L62 44 92 60z', 0);
+        shape(ctx, '#f3efe2', 'M-2 62L6 46H94L102 62z');
+        shape(ctx, null, 'M16 53h20M42 53h18M66 53h20M38 34h20M42 28h12', 3);
+      },
+    },
+    muts: {
+      name: ['Muts met pompon', 'Bobble hat'],
+      draw(ctx) {
+        lower(ctx, 0.86);
+        shape(ctx, '#2e86de', 'M14 52C14 22 32 12 50 12s36 10 36 40z');
+        shape(ctx, '#f1c40f', 'M17 36l11-8 11 8 11-8 11 8 11-8 11 8v8l-11-8-11 8-11-8-11 8-11-8-11 8z', 0);
+        shape(ctx, null, 'M14 52C14 22 32 12 50 12s36 10 36 40z');
+        shape(ctx, '#ffffff', 'M10 48h80a7 7 0 0 1 0 15H10a7 7 0 0 1 0-15z');
+        shape(ctx, null, 'M26 50v10M42 50v10M58 50v10M74 50v10', 2.5);
+        shape(ctx, '#ffffff', 'M50-6l5 4 7-1 1 7 5 5-5 5-1 7-7-1-5 4-5-4-7 1-1-7-5-5 5-5 1-7 7 1z', 3);
+      },
+    },
+    baret: {
+      file: 'baret.png',
+      name: ['Baret', 'Beret'],
+      draw(ctx) {
+        shape(ctx, '#c0392b', 'M4 48C-6 28 30 12 62 16c30 3 46 18 36 30-8 12-70 16-94 2z');
+        shape(ctx, '#d9574a', 'M14 40C14 28 36 21 56 22 40 28 28 34 24 44z', 0);
+        shape(ctx, '#7d2018', 'M16 50q34 10 68 0v9q-34 9-68 0z', 3);
+        shape(ctx, null, 'M58 16q1-9 7-12', 5);
+      },
+    },
+    pannenkoek: {
+      name: ['Pannenkoek', 'Pancake'],
+      draw(ctx) {
+        shape(ctx, '#d99a4e', 'M-10 50C-6 38 24 34 52 34s60 5 60 16c0 7-8 7-10 15-2 7-12 5-13-3-24 7-56 7-78 0-2 9-13 9-14 0C-4 57-11 57-10 50z');
+        shape(ctx, '#f0c27b', 'M2 47C10 40 30 38 52 38s42 3 48 10C84 56 20 57 2 47z', 0);
+        shape(ctx, '#8a4a1c', 'M26 44c8-6 44-7 54 0 5 4-3 6-4 12-1 6-8 6-8 0-10 2-20 1-26 0-1 9-9 8-9 1 0-6-12-8-7-13z', 2.5);
+        shape(ctx, '#ffe58a', 'M44 30h16l4 10-20 3z', 3);
+      },
+    },
+    lampenkap: {
+      name: ['Lampenkap', 'Lampshade'],
+      draw(ctx) {
+        shape(ctx, '#f7d774', 'M30 4h40l24 54H6z');
+        shape(ctx, '#fff1bd', 'M42 6h14l4 50H32z', 0);
+        shape(ctx, '#c0392b', 'M30 3h40l3 8H27zM8 50h84l4 9H4z', 3);
+        for (const x of [12, 27, 42, 58, 73, 88]) shape(ctx, '#c0392b', `M${x} 59v8`, 4);
+      },
+    },
+    pylon: {
+      name: ['Pylon', 'Traffic cone'],
+      draw(ctx) {
+        lower(ctx, 0.86);
+        shape(ctx, '#f0641e', 'M20 56L42-8h16l22 64z');
+        shape(ctx, '#ffffff', 'M36 10h28l6 16H30zM25 40h50l5 13H21z', 0);
+        shape(ctx, null, 'M20 56L42-8h16l22 64z');
+        shape(ctx, '#c94c10', 'M4 54h92v10H4z');
+      },
+    },
+    antennes: {
+      name: ['Voelsprieten', 'Antennae'],
+      draw(ctx) {
+        lower(ctx, 0.92);
+        shape(ctx, null, 'M34 56C32 34 28 22 18 10M66 56c2-22 6-34 16-46', 5);
+        shape(ctx, '#7be05a', 'M8 6a10 10 0 1 0 20 0 10 10 0 1 0-20 0zM72 6a10 10 0 1 0 20 0 10 10 0 1 0-20 0z');
+        shape(ctx, '#d8ffc8', 'M12 3a4 4 0 1 0 8 0 4 4 0 1 0-8 0zM76 3a4 4 0 1 0 8 0 4 4 0 1 0-8 0z', 0);
+        shape(ctx, '#3f9e57', 'M14 56Q50 40 86 56v7Q50 49 14 63z', 3);
+      },
+    },
+    cactus: {
+      file: 'cactus.png',
+      grow: 1.32,
+      name: ['Cactus in een pot', 'Cactus in a pot'],
+      draw(ctx) {
+        lower(ctx, 0.74);
+        shape(ctx, '#4c9a3f', 'M40 36V2c0-14 20-14 20 0v34zM40 24H28c-8 0-10-6-10-18 0-6 9-6 9 0v8h13zM60 18h11V8c0-6 9-6 9 0 0 12-2 18-10 18H60z');
+        shape(ctx, null, 'M50-2v6M47 14v5M54 22v5M22 8v4M76 12v4', 2.5);
+        shape(ctx, '#f29ac0', 'M50-20l4 6 7 0-4 6 2 7-9-3-9 3 2-7-4-6 7 0z', 2.5);
+        shape(ctx, '#c0642e', 'M24 40h52l-6 22H30z');
+        shape(ctx, '#d9783c', 'M20 34h60v11H20z');
+      },
+    },
+    helm: {
+      file: 'helm.png',
+      name: ['Bouwhelm', 'Hard hat'],
+      draw(ctx) {
+        shape(ctx, '#f4c430', 'M12 54C10 24 30 10 50 10s40 14 38 44z');
+        shape(ctx, '#ffe58a', 'M22 44C22 28 32 20 40 17 34 28 32 36 32 46z', 0);
+        shape(ctx, '#e0a812', 'M42 8h16l3 42H39z', 3);
+        shape(ctx, '#f4c430', 'M4 52h100c4 8-4 12-14 11H12C2 64 0 58 4 52z');
+      },
+    },
+    koekje: {
+      file: 'koekje.png',
+      name: ['Reuzenkoekje', 'Giant biscuit'],
+      draw(ctx) {
+        shape(ctx, '#d99a4e', 'M-6 50C-4 26 22 16 48 16c12 0 14 8 24 6 4 8 12 6 14 14 10 0 20 8 18 18-10 18-108 16-110-4z');
+        shape(ctx, '#eab56c', 'M8 44C14 30 30 24 46 23 32 30 24 38 20 48z', 0);
+        ctx.fillStyle = '#5a3218';
+        for (const [x, y] of [[22, 46], [40, 32], [48, 50], [64, 36], [76, 50], [92, 54], [30, 57], [62, 59]]) { ctx.beginPath(); ctx.arc(x, y, 4.2, 0, 7); ctx.fill(); }
+      },
+    },
+    badeend: {
+      file: 'badeend.png',
+      name: ['Badeend', 'Rubber duck'],
+      draw(ctx) {
+        shape(ctx, '#f7d02c', 'M10 40c4-10 10-8 18-4 6 3 14 2 18-2C36 24 38 0 60-2c20 0 28 18 20 32 14 12 8 32-14 32H32C14 62 6 52 10 40z');
+        shape(ctx, '#e0a812', 'M26 44c10 10 26 10 34-2 6 12-6 16-16 15-10 0-18-5-18-13z', 3);
+        shape(ctx, '#f0641e', 'M80 8c8-2 16-1 20 4-4 7-14 9-20 7z', 3);
+        shape(ctx, LINE, 'M66 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0z', 0);
+      },
+    },
+    viking: {
+      file: 'viking.png',
+      name: ['Helm met hoorns', 'Horned helmet'],
+      draw(ctx) {
+        shape(ctx, '#f3ead2', 'M16 46C-6 48-22 32-18 4-8 20 4 26 20 26zM84 46c22 2 38-12 34-42-10 16-22 22-38 22z');
+        shape(ctx, '#aab2c0', 'M12 56C10 24 30 10 50 10s40 14 38 46z');
+        shape(ctx, '#d7dde6', 'M22 46C22 30 32 21 42 18 36 28 33 38 33 48z', 0);
+        shape(ctx, '#b07a2c', 'M8 50h84v12H8zM44 10h12v42H44z', 3);
+        ctx.fillStyle = '#ffe58a';
+        for (const [x, y] of [[18, 56], [34, 56], [50, 56], [66, 56], [82, 56], [50, 22], [50, 38]]) { ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); }
+      },
+    },
+    nest: {
+      name: ['Vogelnest', 'Bird\'s nest'],
+      draw(ctx) {
+        shape(ctx, '#5fb8e8', 'M34 38C28 14 44 4 56 6c14 2 18 14 14 24l12-6c0 10-8 18-18 18z');
+        shape(ctx, '#f0a030', 'M36 16l-14 4 14 6z', 3);
+        shape(ctx, LINE, 'M42 16a3.4 3.4 0 1 0 6.8 0 3.4 3.4 0 1 0-6.8 0z', 0);
+        shape(ctx, '#8a5a2b', 'M4 40C20 48 80 48 96 40 98 58 80 66 50 66S2 58 4 40z');
+        shape(ctx, null, 'M10 50l30 6M30 46l32 12M58 48l32 2M20 60l28-6M54 62l30-8M-4 44l14 4M104 42l-14 6', 2.5);
+      },
+    },
+    vissenkom: {
+      file: 'vissenkom.png',
+      name: ['Vissenkom', 'Fishbowl'],
+      draw(ctx) {
+        shape(ctx, 'rgba(150, 216, 240, 0.75)', 'M26 2h48c-2 6 0 8 6 12 20 16 12 48-14 48H34C8 62 0 30 20 14c6-4 8-6 6-12z');
+        shape(ctx, 'rgba(47, 141, 208, 0.6)', 'M14 26q9-5 18 0t18 0 18 0 18 0c8 18-2 34-20 34H34C16 60 6 44 14 26z', 0);
+        shape(ctx, '#f0641e', 'M34 42c6-9 20-9 26 0l9-7v14l-9-7c-6 9-20 9-26 0z', 3);
+        shape(ctx, LINE, 'M39 40a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0z', 0);
+        shape(ctx, null, 'M28 32a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M22 2h56', 2.5);
+      },
+    },
+    ufo: {
+      file: 'ufo.png',
+      frames: ['ufo.png', 'ufo-2.png'], // the lights. js/ufo.js: it can take off
+      name: ['Ufo', 'UFO'],
+      draw(ctx) {
+        shape(ctx, 'rgba(190, 255, 150, 0.45)', 'M34 34h32l22 32H12z', 0);
+        shape(ctx, '#bfe8f5', 'M30 18C30-6 70-6 70 18z');
+        shape(ctx, '#7be05a', 'M42 18c-2-14 18-14 16 0z', 2.5);
+        shape(ctx, LINE, 'M45 11a2 2 0 1 0 4 0 2 2 0 1 0-4 0zM52 11a2 2 0 1 0 4 0 2 2 0 1 0-4 0z', 0);
+        shape(ctx, '#8d93a8', 'M-10 26C10 10 90 10 110 26 92 44 8 44-10 26z');
+        for (const [x, y, color] of [[10, 27, '#f1c40f'], [30, 31, '#e84393'], [50, 33, '#f1c40f'], [70, 31, '#e84393'], [90, 27, '#f1c40f']]) {
+          ctx.fillStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = LINE;
+          ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill(); ctx.stroke();
+        }
+      },
+    },
+    vuurtoren: { // off by day. In the dark the light goes round
+      file: 'vuurtoren-uit.png',
+      frames: ['vuurtoren-uit.png', 'vuurtoren-aan-1.png', 'vuurtoren-aan-2.png', 'vuurtoren-aan-3.png', 'vuurtoren-aan-4.png'],
+      now: () => (isDark() ? [1, 2, 3, 4] : [0]),
+      pace: 320,
+      name: ['Vuurtorentje', 'Little lighthouse'],
+      draw(ctx) {
+        lower(ctx, 0.62);
+        shape(ctx, 'rgba(255, 240, 150, 0.6)', 'M50-18L112-34V2zM50-18L-12-34V2z', 0);
+        shape(ctx, '#ffffff', 'M34 56L40-8h20l6 64z');
+        shape(ctx, '#d43a3a', 'M38.4 8h23.2l1.5 16H36.9zM35.5 40h29l1.5 16H34z', 0);
+        shape(ctx, null, 'M34 56L40-8h20l6 64z');
+        shape(ctx, '#ffe27a', 'M42-24h16v16H42z', 3);
+        shape(ctx, '#d43a3a', 'M36-22L50-36l14 14zM36-10h28v5H36z', 3);
+        shape(ctx, '#7d8597', 'M12 62q8-14 22-9 16-8 30 0 16-4 24 9z');
+      },
+    },
     politie: {
+      file: 'politie.png',
       name: ['Politiepet', 'Police cap'],
       draw(ctx) {
         const top = new Path2D('M12 50C2 34 8 20 30 17h42c22 3 28 17 18 33z');
@@ -787,6 +1006,7 @@
       },
     },
     kerst: {
+      file: 'kerst.png',
       name: ['Kerstmuts', 'Christmas hat'],
       draw(ctx) {
         const top = new Path2D('M14 50C18 22 38 4 62 8c20 3 32 18 32 36-8-8-16-11-22-10 6 5 10 10 12 16z');
@@ -804,9 +1024,28 @@
       },
     },
   };
+  // A hat with a file is a drawing: a PNG of 450 by 450 (or bigger, but square) in assets/Hats, with the edge of the hat at 255. The box of
+  // 100 by 100 of draw() is the middle 300 of it, so a wide brim fits. Exactly 300 by 300 is that box alone. draw() is for when it did not load. hatReady() first, and then drawHat() has it
+  // frames: more than one drawing, and then it moves. pace: how long one of them stays, in milliseconds. now: which ones, at this moment. grow: 1.3 is a bit bigger
+  const hatPictures = {}; // a list for every hat
+  async function hatReady(hat) {
+    const { file, frames = [file] } = HATS[hat] || {};
+    if (file && !hatPictures[hat]) hatPictures[hat] = await Promise.all(frames.map((one) => image('../Hats/' + one))).catch(() => null);
+  }
+  function drawHat(ctx, hat, frame = HATS[hat].now?.()[0] ?? 0, grow = HATS[hat].grow || 1) {
+    const picture = hatPictures[hat]?.[frame];
+    if (!picture) return void HATS[hat].draw(ctx);
+    // grow: bigger than it was drawn. The edge stays where it is
+    ctx.save();
+    ctx.translate(50, 60);
+    ctx.scale(grow, grow);
+    ctx.translate(-50, -60);
+    ctx.drawImage(picture, ...(picture.width === 300 ? [0, 0, 100, 100] : [-25, -25, 150, 150]));
+    ctx.restore();
+  }
   // The head with the hat on it, as one picture with room around it. So a game does not have to know about hats
   const hatted = new WeakMap(); // the picture of a head: { hat: the new one }
-  const ROOM = 0.4;
+  const ROOM = 0.4; // around the head, as a part of it. A high drawing on a wide head gets more
   function withHat(layer, hat) {
     const head = layer.picture;
     if (!hatted.has(head)) hatted.set(head, {});
@@ -828,18 +1067,29 @@
       const middle = (key) => upper.map((row) => row[key]).sort((a, b) => a - b)[Math.floor(upper.length / 2)] ?? grid / 2;
       const [from, to, top, low] = [middle('from'), middle('to'), rows[0]?.y ?? 0, rows.at(-1)?.y ?? grid];
       const wide = Math.max(40, to - from) * 1.16;
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = Math.round(head.width * (1 + ROOM * 2));
-      const ctx = canvas.getContext('2d', { willReadFrequently: true }); // not in the graphics card: that can lose it
-      ctx.drawImage(head, head.width * ROOM, head.width * ROOM);
-      ctx.translate(head.width * ROOM, head.width * ROOM);
-      ctx.scale(head.width / grid, head.width / grid);
-      ctx.translate((from + to) / 2 - wide / 2, top + (low - top) * 0.3 - wide * 0.6);
-      ctx.scale(wide / 100, wide / 100);
-      HATS[hat].draw(ctx);
-      made[hat] = canvas;
+      const [x, y] = [(from + to) / 2 - wide / 2, top + (low - top) * 0.3 - wide * 0.6];
+      const grow = Math.max(1, (HATS[hat].grow || 1) * Math.min(1, 75 / wide)); // on a very wide head it is big enough already
+      const high = 85 * grow; // from the edge to the top of a drawing
+      const room = hatPictures[hat] ? Math.max(ROOM, (wide * (high - 60) / 100 - y) / 100, (wide * (high - 60) / 100 - x) / 100, (x + wide * (high + 40) / 100 - 100) / 100) : ROOM;
+      const pictures = Array.from({ length: hatPictures[hat]?.length || 1 }, (_, frame) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = Math.round(head.width * (1 + room * 2));
+        const ctx = canvas.getContext('2d', { willReadFrequently: true }); // not in the graphics card: that can lose it
+        ctx.drawImage(head, head.width * room, head.width * room);
+        ctx.translate(head.width * room, head.width * room);
+        ctx.scale(head.width / grid, head.width / grid);
+        ctx.translate(x, y);
+        ctx.scale(wide / 100, wide / 100);
+        drawHat(ctx, hat, frame, grow);
+        return canvas;
+      });
+      made[hat] = { pictures, room, x: x - wide / 4, y: y - wide / 4, size: wide * 1.5 }; // the place of a drawing of 450 by 450
     }
-    return { ...layer, picture: made[hat], x: layer.x - layer.size * ROOM, y: layer.y - layer.size * ROOM, size: layer.size * (1 + ROOM * 2) };
+    const { pictures, room, ...place } = made[hat];
+    const unit = layer.size / 100;
+    const own = { x: layer.x + place.x * unit, y: layer.y + place.y * unit, size: place.size * unit };
+    const { now = null, pace = FRAME } = HATS[hat];
+    return { ...layer, hat: own, picture: pictures[now?.()[0]] || pictures[0], frames: pictures.length > 1 ? pictures : null, now, pace, x: layer.x - layer.size * room, y: layer.y - layer.size * room, size: layer.size * (1 + room * 2) };
   }
 
   // The parts back to front, each with its picture and frame. The editor uses this to find which part you click.
@@ -847,6 +1097,7 @@
   async function layers(avatar, draft = null) {
     avatar = clean(avatar);
     if (!draft) await fetchDrawn(avatar);
+    if (avatar.hat) await hatReady(avatar.hat);
     const drawnOn = {};
     const pics = await Promise.all(ORDER.map(async (part) => {
       if (draft?.pictures[part]) {
@@ -878,6 +1129,12 @@
   // way), move: {head: [x, y]} moves one part away from its place, and stretch: {rightArm: 2} makes one part longer.
   // hide: ['torso'] leaves parts out, and ground: 1 puts the head on the ground, however long the legs are.
   // sink: how far the hips go down, from 0 to 1 (on the ground).
+  const FRAME = 450; // the pace of a hat. css/straat.css has it too, for the UFO
+  const isCalm = matchMedia('(prefers-reduced-motion: reduce)');
+  function moving({ frames, now, pace }) {
+    const list = now?.() || frames.map((_, i) => i);
+    return frames[list[isCalm.matches ? 0 : Math.floor(performance.now() / pace) % list.length]];
+  }
   function paint(ctx, parts, pose = {}) {
     ctx.save();
     const { x = 0, y = 0, wide = 1, high = 1 } = pose;
@@ -913,7 +1170,8 @@
         if (longer) ctx.scale(1, longer);
         ctx.translate(-layer.pivot[0], -layer.pivot[1]);
       }
-      ctx.drawImage(layer.picture, layer.x, layer.y, layer.size, layer.size);
+      const picture = layer.frames ? moving(layer) : layer.picture;
+      ctx.drawImage(picture, layer.x, layer.y, layer.size, layer.size);
       ctx.restore();
     }
     ctx.restore();
@@ -925,20 +1183,24 @@
     return parts.map((layer) => {
       const scale = layer.picture.width / layer.size;
       const edge = Math.ceil(width * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width = layer.picture.width + edge * 2;
-      canvas.height = layer.picture.height + edge * 2;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      for (let i = 0; i < 12; i++) {
-        const angle = (i / 12) * Math.PI * 2;
-        ctx.drawImage(layer.picture, edge + Math.cos(angle) * edge, edge + Math.sin(angle) * edge);
-      }
-      ctx.globalCompositeOperation = 'source-in';
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(layer.picture, edge, edge);
-      return { ...layer, picture: canvas, x: layer.x - edge / scale, y: layer.y - edge / scale, size: layer.size + (2 * edge) / scale };
+      const around = (picture) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = picture.width + edge * 2;
+        canvas.height = picture.height + edge * 2;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        for (let i = 0; i < 12; i++) {
+          const angle = (i / 12) * Math.PI * 2;
+          ctx.drawImage(picture, edge + Math.cos(angle) * edge, edge + Math.sin(angle) * edge);
+        }
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(picture, edge, edge);
+        return canvas;
+      };
+      const frames = layer.frames?.map(around);
+      return { ...layer, picture: frames ? frames[0] : around(layer.picture), frames, x: layer.x - edge / scale, y: layer.y - edge / scale, size: layer.size + (2 * edge) / scale };
     });
   }
 
@@ -962,5 +1224,5 @@
     return canvas;
   }
 
-  window.Avatar = { PARTS, ORDER, ITEMS, HATS, NATURES, natureOf, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed, drawings, drawingOf, shortOf, fingersOf };
+  window.Avatar = { PARTS, ORDER, ITEMS, HATS, hatReady, drawHat, lamp: (isOn = null) => { lamp = isOn; }, NATURES, natureOf, MOVES, LOOPS, COLORS, SKINS, WIDTH, HEIGHT, KEY, KEY_ALL, MAX, clean, load, save, saved, loadAll, saveAll, random, layers, outline, paint, draw, find, wear, move, walkSpeed, drawings, drawingOf, shortOf, fingersOf };
 })();

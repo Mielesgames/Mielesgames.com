@@ -118,6 +118,7 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
     let count = null;
     let viewers = 3;
     last = performance.now();
+    live = show;
     if (isCrew) {
       for (const what of Object.keys(CREW)) {
         add({ avatar: Avatar.random(), lines: [['Sst. We draaien.', 'Shh. We are rolling.']], role: 'ploeg', isPlain: true }, w.x - way * CREW[what].gap * size()).then((one) => {
@@ -325,6 +326,7 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
       }
     } finally {
       show.isOver = true;
+      if (live === show) live = null;
       if (show.talk) show.talk.isOver = true;
       last = performance.now();
       phone?.remove();
@@ -334,6 +336,7 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
     }
   }
 
+  let live = null; // the show that goes on now
   window.mieles.vlogger = (kind = pick(Object.keys(KINDS)), what) => {
     window.Eggs.unlock('console');
     if (!KINDS[kind] || (what && !KINDS[kind].extras.includes(what))) return Object.entries(KINDS).map(([name, { extras }]) => `${name}: ${[...new Set(extras)].join(', ')}`).join(' | ');
@@ -344,6 +347,7 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
   };
 
   return {
+    star: () => (live?.isOn && !live.isOver && !live.aim ? live.w : null), // who is in the picture now: js/opkijken.js
     // Somebody new. True: he makes a video
     meet(w) {
       if (w.person.film) w.film = w.person.film;

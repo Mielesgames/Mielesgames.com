@@ -291,6 +291,9 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   Object.assign(ALONE, more?.ALONE);
   Object.assign(TOGETHER, more?.TOGETHER);
 
+  // What is drawn in chalk is sometimes real: scenes for the theatre
+  if (window.Krijt) window.KrijtEcht?.({ building, road, walkers, say, tell, put, size, during, idle, walkTo, snap, shake, clamp, mix, pick, width, pose });
+
   // And the scripts of js/toneel-*.js
   const stage = window.Toneel?.({ walkers, walkTo, pick, say, put, size, during, shake, clamp, mix, width, pose });
   Object.assign(ALONE, stage?.ALONE);
@@ -347,6 +350,10 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   const wheels = window.Wielen?.({ walkers, add, say, begin, during, tell, pick, size, shake, snap, isCalm, isStage });
   // Somebody who makes a video
   const film = window.Vlogger?.({ robbery: () => crime?.robbery(), walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage });
+  // Who looks up from something, and who uses what stands next to the homepage
+  const street = window.Opkijken?.({ road, walkers, add, say, tell, put, size, begin, during, idle, walkTo, snap, clamp, pick, pose, isCalm, isStage, isSeen, isOrdinary, canStop, camera: () => film?.star() });
+  // Somebody with a UFO on his head
+  const ufo = window.Ufo?.({ walkers, add, say, tell, put, size, begin, during, shake, clamp, mix, pick, isReady, isOrdinary, isCalm, isStage, canStop, hasRoom });
   // Somebody who is tired
   const sleep = window.Slaap?.({ walkers, add, say, begin, during, idle, tell, put, pick, size, clamp, width, isCalm, isStage, canStop });
   // Somebody who has to go
@@ -487,6 +494,7 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
       roof?.move();
       if (wheels?.move(w) || film?.move(w)) return;
       if (crime?.move(w)) return;
+      if (!wanted && (ufo?.move(w) || street?.move(w))) return;
       const isIdle = !w.act && !w.away && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0) && isSeen(w);
       if (isIdle && isOrdinary(w) && ((w.sneezed && hay.move(w)) || trees?.move(w) || toilet?.move(w))) return; // the trees are next to the homepage
       if (!isReady(w)) return;

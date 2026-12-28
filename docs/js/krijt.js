@@ -44,6 +44,7 @@ window.Krijt = (function () {
     dakkist: svg('130 100', '<path fill="#a9683a" d="M10 44h110v50H10z"/><path fill="#8a5a33" d="M10 44C10 4 120 4 120 44z"/><path fill="#f4c95d" d="M54 36h22v24H54zM10 44h110" /><circle cx="65" cy="48" r="4" fill="#1d1336"/>'),
     duif: svg('110 90', '<path fill="#c9a36a" d="M8 66h94l-14 20H22z"/><path fill="none" stroke-width="3" d="M20 72l70 8M30 82l60-12"/><path fill="#8b93a8" d="M28 64c0-26 22-30 40-26 2-20 26-20 26-2l10 6-12 4c0 14-10 20-22 20z"/><circle cx="82" cy="32" r="3" fill="#1d1336"/><path fill="#6c748c" d="M34 60c4-14 18-16 32-12-4 10-18 16-32 12z"/>'),
   };
+  api.MAN = ART.krijtman; // js/krijt-echt.js: sometimes he goes out
   const PRIZE = 'dakkist';
   let wiped = 0;
   let isByShip = false;
