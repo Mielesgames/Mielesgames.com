@@ -791,6 +791,7 @@
     },
     kroon: {
       file: 'kroon.png',
+      sparks: { many: 24, colors: ['#ffe27a', '#ffffff', '#ffe27a', '#ffc93c', '#ff6b6b', '#7ab8ff', '#8be07a', '#c79bff'], from: [[0.25, 0.27], [0.51, 0.2], [0.8, 0.26], [0.38, 0.4], [0.66, 0.4], [0.31, 0.56], [0.49, 0.57], [0.65, 0.57]] }, // the points and the stones
       name: ['Kroon', 'Crown'],
       draw(ctx) {
         shape(ctx, '#f4c430', 'M14 60L8 18 30 36 50 6 70 36 92 18 86 60Q50 68 14 60z');
@@ -1033,7 +1034,8 @@
   };
   // A hat with a file is a drawing: a PNG of 450 by 450 (or bigger, but square) in assets/Hats, with the edge of the hat at 255. The box of
   // 100 by 100 of draw() is the middle 300 of it, so a wide brim fits. Exactly 300 by 300 is that box alone. draw() is for when it did not load. hatReady() first, and then drawHat() has it
-  // frames: more than one drawing, and then it moves. pace: how long one of them stays, in milliseconds. now: which ones, at this moment. cover: the one for the shop. grow: 1.3 is a bit bigger
+  // frames: more than one drawing, and then it moves. pace: how long one of them stays, in milliseconds. now: which ones, at this moment. cover: the one for the shop.
+  // sparks: little stars come out of it, from: places in the drawing, 0 to 1. grow: 1.3 is a bit bigger
   const hatPictures = {}; // a list for every hat
   async function hatReady(hat) {
     const { file, frames = [file] } = HATS[hat] || {};
@@ -1095,8 +1097,8 @@
     const { pictures, room, ...place } = made[hat];
     const unit = layer.size / 100;
     const own = { x: layer.x + place.x * unit, y: layer.y + place.y * unit, size: place.size * unit };
-    const { now = null, pace = FRAME } = HATS[hat];
-    return { ...layer, hat: own, picture: pictures[now?.()[0]] || pictures[0], frames: pictures.length > 1 ? pictures : null, now, pace, x: layer.x - layer.size * room, y: layer.y - layer.size * room, size: layer.size * (1 + room * 2) };
+    const { now = null, pace = FRAME, sparks = null } = HATS[hat];
+    return { ...layer, hat: own, picture: pictures[now?.()[0]] || pictures[0], frames: pictures.length > 1 ? pictures : null, now, pace, sparks, x: layer.x - layer.size * room, y: layer.y - layer.size * room, size: layer.size * (1 + room * 2) };
   }
 
   // The parts back to front, each with its picture and frame. The editor uses this to find which part you click.
@@ -1138,6 +1140,36 @@
   // sink: how far the hips go down, from 0 to 1 (on the ground).
   const FRAME = 450; // the pace of a hat. css/straat.css has it too, for the UFO
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)');
+  // Nothing to remember: where every star is follows from the time, so it works on every canvas
+  const chance = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
+  function sparkle(ctx, { hat, sparks: { many, colors, from } }) {
+    const time = isCalm.matches ? 7 : performance.now() / 1000;
+    ctx.save();
+    const { globalAlpha } = ctx;
+    for (let i = 0; i < many; i++) {
+      const life = 1.3 + chance(i, 1) * 1.1;
+      const at = time / life + chance(i, 2);
+      const round = Math.floor(at); // every time somewhere else
+      const age = at - round;
+      const [x, y] = from[Math.floor(chance(i, round + 3) * from.length)];
+      const side = chance(i, round + 5) - 0.5;
+      const big = hat.size * (0.045 + chance(i, round + 7) * 0.05) * Math.sin(age * Math.PI);
+      ctx.save();
+      ctx.translate(hat.x + hat.size * (x + side * 0.8 * age), hat.y + hat.size * (y - age * 0.5 + age * age * 0.28)); // up, and then it slows down
+      ctx.rotate(side * age * 3);
+      ctx.globalAlpha = globalAlpha * Math.min(1, (1 - age) * 2.5);
+      ctx.fillStyle = colors[Math.floor(chance(i, round + 9) * colors.length)];
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const far = k % 2 ? big * 0.34 : big;
+        ctx.lineTo(Math.cos((k * Math.PI) / 4) * far, Math.sin((k * Math.PI) / 4) * far);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   function moving({ frames, now, pace }) {
     const list = now?.() || frames.map((_, i) => i);
     return frames[list[isCalm.matches ? 0 : Math.floor(performance.now() / pace) % list.length]];
@@ -1179,6 +1211,7 @@
       }
       const picture = layer.frames ? moving(layer) : layer.picture;
       ctx.drawImage(picture, layer.x, layer.y, layer.size, layer.size);
+      if (layer.sparks) sparkle(ctx, layer);
       ctx.restore();
     }
     ctx.restore();

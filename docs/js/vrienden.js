@@ -473,7 +473,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         yield* lights(0.7, 0.6);
         yield* lights(0.45, 1.2);
         const closet = put('', 'friend-closet');
-        closet.style.transform = `translate(${w.x}px, ${-(w.lane - 4)}px) scale(${size() / 0.75})`;
+        closet.style.transform = `translate(${w.x}px, ${-(w.lane - 4)}px) scale(${size() / 0.75}) rotate(var(--turn, 0deg))`;
         shake();
         yield* idle(w, 0.7);
         const thing = put('', 'friend-rush');
@@ -489,7 +489,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
             dead += 1;
           }
           thing.style.transform = `translate(${mix(from, width() - from, t)}px, ${-w.lane - 10 + snap(time, 0.05) * 9}px) translate(-50%, 0) scale(${1 + snap(time, 0.07, 1) * 0.06})`;
-          closet.style.rotate = `${t > 0.25 && t < 0.8 ? snap(time, 0.05) * 3 : 0}deg`;
+          closet.style.setProperty('--turn', `${t > 0.25 && t < 0.8 ? snap(time, 0.05) * 3 : 0}deg`);
         });
         thing.remove();
         dark.style.opacity = 0;
@@ -764,7 +764,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
         yield* walkTo(w, clamp(w.x, 160, width() - 160));
         yield* tell(w, pick([['Even iemand tekenen.', 'Let me draw somebody.'], ['Niet bewegen. Oh, er staat niemand.', 'Do not move. Oh, there is nobody.']]), 2);
         const box = put('<canvas width="300" height="300"></canvas>', 'friend-paper');
-        box.style.transform = `translate(${w.x}px, ${-above(w)}px)`;
+        box.style.transform = `translate(${w.x}px, ${-above(w)}px) rotate(var(--turn, 0deg))`;
         const ctx = box.firstChild.getContext('2d');
         let picture = null;
         Avatar.draw(gerit.avatar, { scale: 1.45, margin: 20 }).then((canvas) => { picture = canvas; }).catch(() => {});
@@ -800,7 +800,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
           yield* idle(w, 2.6);
         } else {
           yield* during(0.9, (t, time) => { // the paper moves
-            box.style.rotate = `${snap(time, 0.06) * 5 * t}deg`;
+            box.style.setProperty('--turn', `${snap(time, 0.06) * 5 * t}deg`);
             w.pose = { head: -14 };
           });
           const side = w.x < width() / 2 ? 1 : -1;
@@ -824,7 +824,7 @@ window.Vrienden = function ({ home, building, road, walkers, own, add, say, size
           for (let time = 0; !isBorn && time < 2; time += yield) w.pose = { head: -14 };
           if (isBorn) {
             ctx.clearRect(0, 0, 300, 300); // an empty sheet
-            box.style.rotate = '';
+            box.style.removeProperty('--turn');
             yield* during(4.4, () => { w.pose = { head: -8 }; }); // first the new one has something to say
             yield* tell(w, pick([['Dat gebeurt nou altijd.', 'That happens every time.'], ['Hij is wel heel goed gelukt.', 'He turned out a little too well.']]), 2.4);
           }

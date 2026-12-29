@@ -2533,6 +2533,37 @@ html[data-deel="schemer"] .binnen.binnen-dak {
     50% { transform: translateY(-8px); }
 }
 
+/* ---------- what a hat does: js/hoedjes.js ---------- */
+/* The bird, out of the drawing with the nest */
+.hoed-vogel {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 104;
+    aspect-ratio: 1;
+    pointer-events: none;
+}
+
+.hoed-vogel img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    clip-path: polygon(32.3% 26.5%, 35% 21.5%, 40% 17.5%, 50% 14.5%, 56% 14.8%, 62% 19%, 65.4% 25%, 65.6% 38%, 70% 36.3%, 73% 30.5%, 75.7% 30.2%, 77% 35%, 75.6% 39.5%, 73% 42.5%, 68% 45.6%, 62% 47.4%, 58% 48.2%, 37% 48.2%, 34.5% 45.5%, 32.3% 40%);
+}
+
+.hoed-druppel {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 104;
+    width: 9px;
+    height: 9px;
+    border: 2px solid #1d1336;
+    border-radius: 50%;
+    background: #a9dcf5;
+    pointer-events: none;
+}
+
 /* ---------- the UFO hat that takes off: js/ufo.js ---------- */
 .ufo {
     position: absolute;

@@ -25,6 +25,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   const view = () => window.Wereld?.view() || { left: 0, right: width() };
   const center = () => { const { left, right } = view(); return (left + right) / 2; };
   const inView = (x, edge = 60) => { const { left, right } = view(); return clamp(x, left + edge, Math.max(left + edge, right - edge)); };
+  const isShown = ({ x }) => { const { left, right } = view(); return x > left && x < right; };
   const isFree = (w) => !w.act && !w.away && !w.isPlayer && w.going === 'walk' && w.wait <= 0 && !(w.lift > 0) && isSeen(w);
   // Where something of the page is, on the street
   const placeOf = (el) => {
@@ -175,12 +176,12 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     ['beer', 'de knuffelbeer', 'the teddy bear', 74, ['MIJN BEER! Eh. Die van mijn neefje.', 'MY BEAR! Er. My nephew\'s.']],
     ['portemonnee', 'de portemonnee', 'the wallet', 70, ['Mijn portemonnee! Daar zat een kortingsbon in!', 'My wallet! There was a coupon in it!']],
   ];
-  // The thing on the page stays where it is, and a link still works: you only do not see what is on it
+  // The thing on the page stays where it is, but it is gone for a while: you do not see it, and you can not click on it
   const ofPage = (el, more) => ({
     el,
     get x() { return placeOf(el).x; },
-    take: () => el.classList.add('is-stolen'),
-    back: () => el.classList.remove('is-stolen'),
+    take: () => { el.classList.add('is-stolen'); el.inert = true; },
+    back: () => { el.classList.remove('is-stolen'); el.inert = false; },
     home: () => placeOf(el),
     ...more,
   });
@@ -469,7 +470,8 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     show(j, ...j.where, clamp(body, -60, 90) * w.dir * 0.6);
     prop.style.opacity = Math.min(1, (1 - clamp(w.deep || 0, 0, 1)) * 2.5) * (w.fade ?? 1);
   }
-  const show = (j, x, up, turn = 0) => { j.prop.style.transform = `translate(${x.toFixed(1)}px, ${(-up).toFixed(1)}px) translate(-50%, 0) rotate(${turn.toFixed(1)}deg)`; };
+  // The size and the turn come last in the transform: with the scale and rotate of CSS the place shrinks and turns too
+  const show = (j, x, up, turn = 0, scale = 1) => { j.prop.style.transform = `translate(${x.toFixed(1)}px, ${(-up).toFixed(1)}px) translate(-50%, 0) rotate(${turn.toFixed(1)}deg) scale(${scale.toFixed(3)})`; };
   // Everybody who can hold it moves like this
   function* carrying(j, act) {
     let dt = 0;
@@ -504,8 +506,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     unpin(j);
     yield* during(0.8, (t) => {
       const part = t * t * (3 - 2 * t);
-      show(j, mix(fromX, w.x + w.dir * 8 * unit, part), mix(fromUp, w.lane + 88 * unit, part));
-      prop.style.scale = mix(1, 0.08, part);
+      show(j, mix(fromX, w.x + w.dir * 8 * unit, part), mix(fromUp, w.lane + 88 * unit, part), 0, mix(1, 0.08, part));
       w.pose = { rightArm: mix(166, 12, part), leftArm: mix(-166, -12, part) };
     });
     prop.remove();
@@ -923,6 +924,26 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     yield* tells(w, [fresh([['Zo. Dat voelt beter dan stelen.', 'There. That feels better than stealing.'], ['Misdaad is niks voor mij. Ik word bakker.', 'Crime is not for me. I will become a baker.'], ['Niemand heeft wat gezien? Mooi. Ook dit niet.', 'Nobody saw a thing? Good. Not this either.']], 'klaar')], j);
   }
 
+  // Over the officer
+  function* leap(w, j, way) {
+    w.dir = way;
+    const from = w.x;
+    yield* during(0.9, (t) => {
+      w.x = mix(from, inView(from + way * 300 * size()), t);
+      w.lift = 230 * size() * 4 * t * (1 - t);
+      w.pose = hands(w, { rightLeg: 40 * Math.sin(t * 9), leftLeg: -40 * Math.sin(t * 9) });
+    });
+    w.lift = 0;
+  }
+  // To the edge of the screen. Is the officer in the way, then he does not just run past him. edge: how far from it he stops
+  function* dash(w, j, way, edge, speed) {
+    const isBlocked = () => { const ahead = (j.cop.x - w.x) * way; return ahead > 0 && ahead < 110 * size() / 0.75; };
+    for (let turn = 0; turn < 3 && !j.isTripped; turn++) {
+      yield* go(w, () => (way > 0 ? view().right - edge : view().left + edge), speed, () => j.isTripped || (turn < 2 && isBlocked()));
+      if (j.isTripped || turn === 2 || !isBlocked()) return;
+      yield* leap(w, j, way);
+    }
+  }
   // Up and down the street, with the officer behind him
   function* flee(w, j) {
     const { cop } = j;
@@ -931,21 +952,13 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     let way = w.x < cop.x ? -1 : 1;
     if (Math.abs(w.x - cop.x) < 40) way = w.x < center() ? 1 : -1;
     for (let lap = 0; lap < (isCaught ? 1 + Math.round(Math.random()) : 2) && !j.isTripped; lap++) {
-      yield* go(w, () => (way > 0 ? view().right - 70 : view().left + 70), speed, () => j.isTripped);
+      yield* dash(w, j, way, 70, speed);
       if (j.isTripped) break;
-      // Over him, and back again
-      way *= -1;
-      w.dir = way;
-      const from = w.x;
-      yield* during(0.9, (t) => {
-        w.x = mix(from, inView(from + way * 300 * size()), t);
-        w.lift = 230 * size() * 4 * t * (1 - t);
-        w.pose = hands(w, { rightLeg: 40 * Math.sin(t * 9), leftLeg: -40 * Math.sin(t * 9) });
-      });
-      w.lift = 0;
+      way *= -1; // over him, and back again
+      yield* leap(w, j, way);
     }
     if (!j.isTripped && !isCaught) {
-      yield* go(w, () => (way > 0 ? view().right - 150 : view().left + 150), speed, () => j.isTripped);
+      yield* dash(w, j, way, 150, speed);
       if (!j.isTripped) {
         if (!j.isKeeper) yield* loose(w, j);
         return yield* away(w, j, way, speed * 1.15);
@@ -965,11 +978,18 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       show(j, x, mix(up, w.lane, t * t), 0);
     });
   }
+  // Off the screen. An officer who sees him go on the last bit comes after him: then he is not gone yet
   function* away(w, j, way, speed) {
-    j.state = 'gone';
+    const { cop } = j;
+    const isSpotted = () => j.cop !== cop && isShown(w);
+    Object.assign(j, { state: 'gone', way, pace: speed });
     j.wanted = w.sprite ? BURGLAR_FACE : w.person.avatar;
     j.wantedPerson = w.person;
-    yield* go(w, () => (way > 0 ? view().right + 130 : view().left - 130), speed);
+    yield* go(w, () => (way > 0 ? view().right + 130 : view().left - 130), speed, isSpotted);
+    if (isSpotted()) {
+      Object.assign(j, { state: 'run', wanted: null });
+      return yield* flee(w, j);
+    }
     if (!document.hidden) unlock('ontsnapt');
     w.dir = way;
     if (j.holder !== w) return;
@@ -1032,7 +1052,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     if (kind !== 'standbeeld') {
       j.hide = put(ART[kind], 'set-prop thief-hide');
       j.hide.style.width = `${(kind === 'doos' ? 150 : 130) * scale}px`;
-      j.hide.style.transform = `translate(${w.x}px, ${-w.lane + 4}px) translate(-50%, 0)`;
+      j.hide.style.transform = `translate(${w.x}px, ${-w.lane + 4}px) translate(-50%, 0) rotate(var(--turn, 0deg))`;
     }
     if (kind === 'doos') {
       w.el.classList.add('is-boxed');
@@ -1043,12 +1063,14 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     let next = 1;
     for (let time = 0; time < 50 && !j.isFound && !j.isMissed && !j.isTripped; time += yield) {
       w.pose = kind === 'standbeeld' ? still : hands(w, still);
-      if (j.hide) j.hide.style.rotate = `${Math.sin(time * 14) * (Math.sin(time * 1.3) > 0.8 ? 2 : 0)}deg`;
+      if (j.hide) j.hide.style.setProperty('--turn', `${Math.sin(time * 14) * (Math.sin(time * 1.3) > 0.8 ? 2 : 0)}deg`);
       if (time > next && !j.cop) {
         speak(w, fresh(HIDDEN, 'wachten'), j);
         next = time + 6.5;
       }
     }
+    // The officer did not find him. He stays there until he is out of sight, but not for ever
+    for (let time = 0; j.isMissed && !j.isTripped && time < 15 && walkers.some((one) => one.isCop && isShown(one)); time += yield) w.pose = kind === 'standbeeld' ? still : hands(w, still);
     const isFound = j.isFound && !j.isTripped;
     if (!isFound) yield* stay(w, 0.6);
     j.hide?.remove();
@@ -1076,9 +1098,11 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     yield* tells(w, [['Hij is weg. Ik heb gewonnen!', 'He is gone. I won!']], j);
     if (j.isKeeper) {
       j.state = 'run';
-      yield* tells(w, fresh(MINE, 'buit'), j);
+      const proud = tells(w, fresh(MINE, 'buit'), j);
+      for (let dt = 0; !j.cop && !proud.next(dt).done;) dt = yield;
       const way = w.x < center() ? -1 : 1;
-      if (!j.isTripped) yield* go(w, () => (way > 0 ? view().right - 90 : view().left + 90), 115, () => j.isTripped);
+      if (!j.isTripped) yield* go(w, () => (way > 0 ? view().right - 90 : view().left + 90), 115, () => j.isTripped || j.cop);
+      if (j.cop && !j.isTripped) return yield* flee(w, j);
       if (j.isTripped) return yield* fallen(w, j);
       return yield* away(w, j, way, 115);
     }
@@ -1326,16 +1350,39 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   // Also just out of sight: who is far away is not on the street any more, see frame() in js/home.js
   const patrolling = () => walkers.filter((w) => w.isCop && w.going === 'walk' && !w.isPlayer && (!w.act || w.isPatrol)).sort((a, b) => Math.abs(a.x - job.thief.x) - Math.abs(b.x - job.thief.x))[0];
 
-  // The car was called, but now there is an officer: then it does not have to come
+  // The car was called, but now there is an officer: then it does not have to come. Or he did not find the thief, and there he goes
   function takeOver() {
-    const { job: j } = call;
-    const cop = job === j && j.thief && patrolling();
+    const j = job;
+    if (!j?.thief || j.cop || !(call ? call.job === j : j.isMissed && ['run', 'gone'].includes(j.state))) return;
+    if (j.state === 'gone' && !isShown(j.thief)) return; // nobody saw that
+    const cop = patrolling();
     if (!cop) return;
     call = null;
     cop.act?.return();
-    Object.assign(j, { cop, isNear: true, isAway: false });
+    Object.assign(j, { cop, isNear: true, isAway: false, isMissed: false });
     if (j.pin && j.state !== 'hidden') j.pin.isOnThief = true;
     begin(cop, chase(cop, j));
+  }
+
+  // After him for as long as he runs, also off the screen. There he loses him, and he comes back out of breath
+  function* pursue(c, j, speed) {
+    for (let time = 0; time < 45 && j.thief && j.state !== 'down'; ) {
+      const far = j.thief.x - c.x;
+      const isClose = Math.abs(far) <= 90;
+      const dt = yield;
+      time += dt;
+      if (isClose && j.state !== 'gone') c.pose = standing(c, time);
+      else {
+        c.dir = Math.sign(far) || c.dir;
+        stride(c, isClose ? Math.min(speed, j.pace * 0.9) : speed, dt);
+      }
+    }
+    if (j.state !== 'gone') return;
+    const edge = (more) => (j.way > 0 ? view().right + more : view().left - more);
+    yield* go(c, () => edge(100), speed);
+    yield* stay(c, 1.3);
+    yield* go(c, () => edge(-90), 110);
+    yield* during(0.9, (t, time) => { c.pose = { body: 32, head: 10, rightArm: -24, leftArm: -20, y: Math.sin(time * 14) * 3 }; });
   }
 
   // He was on the street already
@@ -1360,15 +1407,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       if (j.state === 'hidden') return yield* search(c, j, c.x);
       speak(c, fresh(STOP, 'stop'), j, 2);
       yield* during(0.4, (t, time) => { c.pose = { rightArm: 150, leftArm: -20, y: -Math.abs(Math.sin(time * 9)) * 8 }; });
-      for (let time = 0; time < 30 && j.thief && !['down', 'gone'].includes(j.state); ) {
-        const far = j.thief.x - c.x;
-        const dt = yield;
-        time += dt;
-        if (Math.abs(far) > 80) {
-          c.dir = Math.sign(far);
-          stride(c, speed, dt);
-        } else c.pose = standing(c, time);
-      }
+      yield* pursue(c, j, speed);
       if (j.state === 'down') return yield* arrest(c, j);
       if (!j.prop || j.isBack) return;
       if (j.isKeeper) return yield* replace(c, j);
@@ -1417,15 +1456,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   function* behind(c, j, car) {
     const unit = size() / 0.75;
     yield* during(0.5, () => { c.pose = { body: -8, rightArm: 60, leftArm: -60 }; });
-    for (let time = 0; time < 20 && j.thief && !['down', 'gone'].includes(j.state); ) {
-      const far = j.thief.x - c.x;
-      const dt = yield;
-      time += dt;
-      if (Math.abs(far) > 90) {
-        c.dir = Math.sign(far);
-        stride(c, 190 * unit, dt);
-      } else c.pose = standing(c, time);
-    }
+    yield* pursue(c, j, 190 * unit);
     if (j.state === 'down' && j.thief) return yield* arrest(c, j, car);
     if (!j.prop || j.isBack) return;
     if (j.isKeeper) return yield* replace(c, j);
@@ -1484,6 +1515,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   function* drive(c, j, pictures) {
     c.isPatrol = false;
     j.cop = c;
+    if (j.thief && !['hidden', 'sorry', 'down'].includes(j.state)) j.isNear = true; // he is still running there: he hears the siren
     const unit = size() / 0.75;
     const half = 164 * unit;
     const el = put(`<img src="${pictures[0]}" alt=""><img src="${pictures[1]}" alt=""><span class="thief-glow"></span>`, 'thief-car');
@@ -1533,6 +1565,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       for (let time = 0; j.state === 'sorry' && !j.isSolved && !j.isBack && j.thief && time < 15; time += yield) c.pose = standing(c, time); // he is bringing it back
       if (j.isSolved || j.isBack) yield* tells(c, fresh(SOLVED, 'opgelost'), j);
       else if (j.state === 'hidden' || j.state === 'down') yield* search(c, j, stop, car);
+      else if (j.thief || (j.isNear && !j.isKeeper)) yield* behind(c, j, car); // he sees him go
       else if (j.isKeeper && j.prop) yield* replace(c, j);
       else {
         yield* tells(c, fresh(LATE_LINES, 'laat'), j);
@@ -1745,7 +1778,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     // Every frame, for everybody. True: nothing else for him
     move(w) {
       const now = performance.now();
-      if (call) takeOver();
+      takeOver();
       if (call && now > call.at && !isStage()) {
         const { job: j } = call;
         call = null;
@@ -1774,7 +1807,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       if (w.person.role === 'thief' && forced) return true;
       if (w.isCop) {
         // He sees it happen: he does not walk on before the alarm goes off
-        if (job?.thief && job.isTaken && job.isNoticed && !job.cop && !job.isBack && isFree(w)) {
+        if (job?.thief && job.isTaken && job.isNoticed && !job.cop && !job.isBack && job.state !== 'hidden' && isFree(w)) {
           w.dir = Math.sign(job.thief.x - w.x) || w.dir;
           w.wait = 0.4;
           return true;

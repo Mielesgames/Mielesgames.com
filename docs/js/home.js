@@ -58,6 +58,7 @@ sans.addEventListener('click', () => {
     ['Jij hebt deze hoed betaald. Ik draag hem alleen.', 'You paid for this hat. I just wear it.'],
     ['Zelfde hoed als jij. Eén van ons moet zich omkleden.', 'Same hat as yours. One of us has to change.'],
   ];
+  const hatLines = (hat) => { const mine = window.Hoedjes?.lines(hat) || []; return mine.length && Math.random() < 0.75 ? mine : HAT_LINES; };
   const stranger = () => { const avatar = Koopwaar.lend(Avatar.random()); return { avatar, lines: window.Sans?.superLines(avatar) || (avatar.odd ? ODD_LINES : LINES) }; };
   const SET_LINES = {
     Kip: [['Tok.', 'Bawk.'], ['Tok tok. Tok? Tok!', 'Bawk bawk. Bawk? Bawk!'], ['Ik ben niet ontsnapt. Tok.', 'I did not escape. Bawk.']],
@@ -229,7 +230,7 @@ sans.addEventListener('click', () => {
     if (w.wake) return w.wake(); // js/slaap.js
     if (w.going !== 'walk' || w.act || w.lift > 0) return;
     const isUsual = !w.lines && (w.person.lines === LINES || own.includes(w.person));
-    const lines = (isUsual && Math.random() < 0.5 && window.Karakter?.lines(w.person)) || (isUsual && w.person.avatar.hat && !own.includes(w.person) && Math.random() < 0.6 && HAT_LINES) || (isUsual && Math.random() < 0.35 && window.Dagdeel?.lines()) || w.lines || w.person.lines;
+    const lines = (isUsual && Math.random() < 0.5 && window.Karakter?.lines(w.person)) || (isUsual && w.person.avatar.hat && !own.includes(w.person) && Math.random() < 0.6 && hatLines(w.person.avatar.hat)) || (isUsual && Math.random() < 0.35 && window.Dagdeel?.lines()) || w.lines || w.person.lines;
     let line = pick(lines);
     while (line === w.line && lines.length > 1) line = pick(lines);
     w.isClicked = true;

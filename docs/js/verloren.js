@@ -29,7 +29,7 @@ window.Verloren = function ({ building, road, walkers, add, say, size, begin, du
     if (!box && !list.length && !carried) return;
     box ??= put('', 'set-prop kwijt-bak');
     box.innerHTML = `<div class="kwijt-inhoud">${list.slice(-3).map(({ id }) => `<span style="width: ${THINGS[id].size * 0.62}px">${THINGS[id].art}</span>`).join('')}</div><p>${both(['Verloren voorwerpen', 'Lost property'])}</p>`;
-    box.style.transform = `translate(${spot()}px, -10px) translate(-50%, 0) scale(${size() / 0.75})`;
+    box.style.transform = `translate(${spot()}px, -10px) translate(-50%, 0) scale(${size() / 0.75}) rotate(var(--turn, 0deg))`;
     box.classList.toggle('is-goal', Boolean(carried));
   }
   function hold(w, el, up = 0) {
@@ -244,9 +244,9 @@ window.Verloren = function ({ building, road, walkers, add, say, size, begin, du
       yield* tell(w, one.id === 'gebit' ? ['Hff iemmnd mn gbt gzien?', 'Hff ennybuddy sheen mh teef?'] : [`Heeft iemand mijn ${nl} gezien?`, `Has anybody seen my ${en}?`], 2.4);
       yield* during(1.8, (t, time) => {
         w.pose = { body: 36, head: 10, rightArm: -60 + snap(time, 0.12) * 16, leftArm: -52 + snap(time, 0.12, 1) * 16 };
-        box.style.rotate = `${snap(time, 0.1) * 3}deg`;
+        box.style.setProperty('--turn', `${snap(time, 0.1) * 3}deg`);
       });
-      box.style.rotate = '';
+      box.style.removeProperty('--turn');
       const wrong = pick(Object.keys(THINGS).filter((id) => id !== one.id));
       el = put(THINGS[wrong].art, 'set-prop');
       el.style.width = `${THINGS[wrong].size * size()}px`;
@@ -265,7 +265,7 @@ window.Verloren = function ({ building, road, walkers, add, say, size, begin, du
       yield* show2(hours > 1 && Math.random() < 0.6 ? [`Ik heb ${hours} uur gezocht!`, `I searched for ${hours} hours!`] : pick(thing.after), 2.6, 0);
     } finally {
       el?.remove();
-      if (box) box.style.rotate = '';
+      box?.style.removeProperty('--turn');
     }
   }
   let isComing = false;

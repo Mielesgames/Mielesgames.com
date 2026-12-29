@@ -254,5 +254,5 @@ window.Ontmoetingen = function ({ road, say, put, size, during, idle, walkTo, sn
     },
   };
   void road;
-  return { ALONE, TOGETHER };
+  return { ALONE, TOGETHER, CLOUD };
 };

@@ -499,7 +499,8 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
   // A door with a number that he can do something with now
   const atNumber = () => (hasKey ? ['door-99', 'door-101', ...(!isFound && has('deur99') ? ['door-100'] : [])] : []).find((art) => Math.abs(middleOf(art) - player.x) < 50);
   let hop = false; // the lava throws him up
-  const FLOAT = 95; // how fast he comes down with a UFO on his head
+  const FLOATS = { ufo: 95, propeller: 230 }; // how fast he comes down with this on his head
+  const SPRING = 1.12; // and a propeller helps him up too
   const lava = window.Lava?.({ say, unlock, pick, jump: () => { hop = true; } });
   function* playing(w) {
     const low = window.Bukken();
@@ -607,20 +608,21 @@ window.Speler = function ({ home, road, door, walkers, add, say, size, begin, cl
       if (low.isSliding) swoosh(w);
       w.x = clamp(w.x + pace * SPEED * dt, left + 40, right - 40);
       if (keys.jump && w.lift === 0) {
-        speed = JUMP;
+        speed = JUMP * (w.person.avatar.hat === 'propeller' ? SPRING : 1);
         jump = 0;
       }
       if (speed || w.lift > 0) {
         speed -= FALL * dt;
-        const isFloating = keys.jump && w.person.avatar.hat === 'ufo' && speed < -FLOAT; // keep the button down
-        if (isFloating) speed = -FLOAT;
+        const float = FLOATS[w.person.avatar.hat];
+        const isFloating = keys.jump && Boolean(float) && speed < -float; // keep the button down
+        if (isFloating) speed = -float;
         jump += dt;
         w.lift = Math.max(0, w.lift + speed * dt);
         if (w.lift === 0) speed = 0;
         w.pose = Avatar.move(w.person.avatar, 'jump', Math.min(1, jump / ((2 * JUMP) / FALL)));
         if (isFloating) {
           w.pose = { rightArm: 118 + Math.sin(time * 7) * 14, leftArm: -118 + Math.sin(time * 6) * 14, rightLeg: Math.sin(time * 5) * 22, leftLeg: -Math.sin(time * 5) * 22, body: Math.sin(time * 3) * 7 };
-          if (!hasFloated) lines.push(['Ik... zweef? Goede hoed.', 'I am... floating? Good hat.']);
+          if (!hasFloated) lines.push(w.person.avatar.hat === 'ufo' ? ['Ik... zweef? Goede hoed.', 'I am... floating? Good hat.'] : ['Ik vlieg niet. Ik val met stijl.', 'I am not flying. I am falling with style.']);
           hasFloated = true;
         }
       } else if (low.amount) {
