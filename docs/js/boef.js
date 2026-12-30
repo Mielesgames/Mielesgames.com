@@ -366,6 +366,16 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     ['Dat was die muis! Ik zag het!', 'It was that mouse! I saw it!'],
     ['Een pijltje. Verslagen door een pijltje.', 'A pointer. Defeated by a pointer.'],
   ];
+  const WET = [ // through a puddle: js/uitglijden.js
+    ['WIE zet hier nou een ZEE neer?!', 'WHO puts a SEA here?!'],
+    ['Glad! GLAD! Dit was sabotage!', 'Slippery! SLIPPERY! This was sabotage!'],
+    ['Ik was bijna vrij! En nu ben ik nat!', 'I was nearly free! And now I am wet!'],
+  ];
+  const TIRED = [
+    ['Pauze! Even... pauze. Rennen is... niks voor mij.', 'Break! Just... a break. Running is... not for me.'],
+    ['Ik geef me over. Mijn... conditie ook.', 'I surrender. So does... my stamina.'],
+    ['Hoe... ver... is die stoep nog?', 'How... much... pavement is left?'],
+  ];
   const THANKS = [['O, dank je wel! Het zijn er nog evenveel.', 'Oh, thank you! None are missing.'], ['Mijn held. Met pet.', 'My hero. With a cap.'], ['Je bent terug! Ik heb je gemist. Eén minuut.', 'You are back! I missed you. For one minute.']];
   const COP_LINES = [
     ['Doorlopen. Of blijven staan. Allebei mag.', 'Move along. Or stand still. Both are allowed.'],
@@ -944,19 +954,14 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       yield* leap(w, j, way);
     }
   }
-  // Up and down the street, with the officer behind him
+  // Down the street, with the officer behind him. He does not turn round at the edge: he is caught on the way, or he is gone
   function* flee(w, j) {
     const { cop } = j;
     const isCaught = j.end ? !['ontsnapt', 'houdt'].includes(j.end) : Math.random() < 0.6;
     const speed = 235 * size() / 0.75;
     let way = w.x < cop.x ? -1 : 1;
-    if (Math.abs(w.x - cop.x) < 40) way = w.x < center() ? 1 : -1;
-    for (let lap = 0; lap < (isCaught ? 1 + Math.round(Math.random()) : 2) && !j.isTripped; lap++) {
-      yield* dash(w, j, way, 70, speed);
-      if (j.isTripped) break;
-      way *= -1; // over him, and back again
-      yield* leap(w, j, way);
-    }
+    const room = () => (way > 0 ? view().right - w.x : w.x - view().left);
+    if (Math.abs(w.x - cop.x) < 40 || room() < Math.min(420, width() * 0.35)) way = w.x < center() ? 1 : -1; // over the officer, when there is more street on that side
     if (!j.isTripped && !isCaught) {
       yield* dash(w, j, way, 150, speed);
       if (!j.isTripped) {
@@ -964,7 +969,21 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
         return yield* away(w, j, way, speed * 1.15);
       }
     }
-    if (!j.isTripped) yield* go(w, () => inView(center() + way * 60), speed, () => j.isTripped);
+    if (!j.isTripped) yield* dash(w, j, way, Math.max(110, room() * (0.2 + Math.random() * 0.25)), speed);
+    if (!j.isTripped) {
+      const how = window.Afwisseling.choose(['duik', 'struikel', 'moe'], { group: 'boef gepakt', must: true });
+      if (how === 'duik') { // the officer jumps on him
+        j.isSlow = true;
+        yield* go(w, () => (way > 0 ? view().right - 60 : view().left + 60), speed * 0.55, () => j.isTripped || j.isTackled);
+        for (let time = 0; !j.isTripped && !j.isTackled && time < 2.5; time += yield) w.pose = standing(w, time);
+      }
+      if (how === 'moe' && !j.isTripped) {
+        speak(w, fresh(TIRED, 'moe'), j, 2.6);
+        yield* during(1.6, (t, time) => { w.pose = hands(w, { body: 26, head: 10, y: Math.sin(time * 14) * 3 }); });
+        Object.assign(j, { state: 'down', isUp: true });
+        return yield* obey(w, j);
+      }
+    }
     yield* fall(w, j);
     yield* obey(w, j);
   }
@@ -1004,7 +1023,7 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
     });
     shake();
     j.state = 'down';
-    if (j.isTripped) speak(w, fresh(TRIPPED, 'klik'), j, 2.4);
+    if (j.isTripped) speak(w, j.isWet ? fresh(WET, 'nat') : fresh(TRIPPED, 'klik'), j, 2.4);
   }
   // He does what the officer says
   function* obey(w, j) {
@@ -1273,10 +1292,12 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
   }
 
   // He takes his own wanted poster along. The officer goes after him, and hangs it up again
+  let hunt = null; // for the vlogger, like a robbery
   function* evidence(c, w, mine) {
     c.isPatrol = false;
     const line = fresh([['HÉ! DAT IS BEWIJS!', 'HEY! THAT IS EVIDENCE!'], ['Die poster is van de politie! En jij eigenlijk ook!', 'That poster belongs to the police! And so do you, really!'], ['Wacht eens. Jij lijkt op die poster.', 'Wait a minute. You look like that poster.']], 'bewijs');
     say(c, line, lasts(line));
+    const news = hunt = { thief: w, loot: { name: ['zijn eigen poster', 'his own poster'] }, state: 'run' };
     for (let time = 0; time < 9 && mine.isCarried && walkers.includes(w); ) {
       const far = w.x - c.x;
       const dt = yield;
@@ -1286,6 +1307,8 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       else stride(c, 215 * size() / 0.75, dt);
       if (mine.isCaught) break;
     }
+    news.state = mine.isCaught ? 'down' : 'gone';
+    hunt = null;
     if (mine.isCaught) for (let time = 0; time < 5 && !mine.isReturned && walkers.includes(w); time += yield) c.pose = { ...standing(c, time), rightArm: -80 };
     const words = mine.isCaught ? fresh([['Hier met die poster. En ga je schamen.', 'Give me that poster. And be ashamed.'], ['Volgende keer hang ik jou ernaast.', 'Next time I will hang you next to it.']], 'terug') : fresh([['Geeft niks. Ik heb er nog vierhonderd.', 'Never mind. I have four hundred more.'], ['Hij steelt zijn eigen poster. Dat moet op de poster.', 'He steals his own poster. That has to go on the poster.']], 'terug2');
     c.talk = 0;
@@ -1371,6 +1394,18 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
       const isClose = Math.abs(far) <= 90;
       const dt = yield;
       time += dt;
+      if (j.isSlow && !j.isTackled && Math.abs(far) < 170 * size() / 0.75) {
+        c.dir = Math.sign(far) || c.dir;
+        speak(c, fresh([['HEBBES!', 'GOTCHA!'], ['IK VLIEEEG!', 'I AM FLYYYING!']], 'duik'), j, 1.2);
+        const from = c.x;
+        yield* during(0.4, (t) => {
+          c.x = mix(from, j.thief ? j.thief.x - c.dir * 40 : from, t);
+          c.pose = { body: 80 * t, y: -24 * t - 30 * Math.sin(t * Math.PI), rightArm: -160, leftArm: -160 };
+        });
+        j.isTackled = true;
+        yield* during(0.8, () => { c.pose = { body: 84, y: -24, rightArm: -160, leftArm: -160 }; });
+        continue;
+      }
       if (isClose && j.state !== 'gone') c.pose = standing(c, time);
       else {
         c.dir = Math.sign(far) || c.dir;
@@ -1751,7 +1786,14 @@ window.Boef = function ({ building, road, walkers, say, size, begin, during, idl
 
   return {
     // For js/vlogger.js: somebody is getting away with something, and this is the robbery. Null: no
-    robbery: inSight,
+    robbery: () => inSight() || (hunt && walkers.includes(hunt.thief) ? hunt : null),
+    // For js/uitglijden.js: he runs through a puddle, with an officer behind him
+    slip(w) {
+      const j = job;
+      if (j?.thief !== w || !j.cop || !j.isTaken || j.isTripped || j.isBack || ['hidden', 'gone', 'down', 'sorry'].includes(j.state)) return false;
+      j.isTripped = j.isWet = true;
+      return true;
+    },
     // Somebody new on the street. True: nothing else for him
     meet(w) {
       const { role, isDriving, isSprite } = w.person;

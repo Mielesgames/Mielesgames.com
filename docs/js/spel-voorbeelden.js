@@ -1,4 +1,4 @@
-// Six example games, each of another kind, all made with the same blocks (spel-blokken.js). They are the test of the blocks:
+// Seven example games, each of another kind, all made with the same blocks (spel-blokken.js). They are the test of the blocks:
 // what cannot be made with them, needs a new block.
 //
 // Here they are written down in short. Voorbeelden.list has them as real games, and spel.html can save them as .mggame.
@@ -262,6 +262,89 @@ window.Voorbeelden = (() => {
     wire(head, add('lose', 31, 3));
   });
 
+  // ---------- 7. an adventure with a story and fights ----------
+  const sock = () => make({
+    name: ['De Zaak van de Zoekgeraakte Sok', 'The Case of the Missing Sock'], maker: 'Mielesgames', control: 'walk', camera: 'follow', sky: 'grass', lives: 3, grow: true, w: 50, h: 15,
+    goal: ['Zoek je sok. Loop naar iemand toe om te vechten, en druk op het goede moment.', 'Find your sock. Walk into somebody to fight, and press at the right moment.'],
+  }, ({ add, wire }) => {
+    const HEDGE = { look: 'hedge', color: '#2f6b35' };
+    const STONE = { look: 'brick', color: '#5b6a8f' };
+    const says = (who, nl, en) => ({ does: 'say', who, text: [nl, en] });
+    const film = (x, y, steps, more = {}) => add('film', x, y, { steps, ...more });
+    for (const [x, y, w, h] of [[0, 0, 50, 1], [0, 14, 50, 1], [0, 1, 1, 13], [49, 1, 1, 13]]) add('wall', x, y, { w, h, ...HEDGE });
+    add('road', 1, 6, { w: 48, h: 3, color: '#c9a86a' });
+    // At home
+    add('decor', 2, 1, { w: 4, h: 4, icon: 'd9' });
+    add('decor', 9, 2, { w: 2, h: 3, icon: 'd1' });
+    add('decor', 3, 10, { w: 2, h: 2, icon: 'd6', moves: 'sway' });
+    add('start', 3, 7);
+    const kip = add('buddy', 9, 7, { look: 'Kip', called: ['Kip', 'Chicken'] });
+    film(1, 1, [
+      { does: 'fade', to: 'black', seconds: 0.1 }, { does: 'look', x: 6, y: 6, zoom: 1.4, seconds: 0.1 }, { does: 'fade', to: 'clear', seconds: 1 },
+      says(-1, 'Goedemorgen! Wat een mooie dag. Ik voel het in mijn...', 'Good morning! What a lovely day. I can feel it in my...'),
+      { does: 'emote', who: -1, icon: 'e2', seconds: 1 },
+      says(-1, '...in één sok.', '...in one sock.'),
+      { does: 'shake', seconds: 0.5 }, { does: 'hop', who: -1, many: 2 },
+      says(-1, 'MIJN ANDERE SOK IS WEG!', 'MY OTHER SOCK IS GONE!'),
+      { does: 'look', x: 9, y: 8, zoom: 1.6, seconds: 0.8 }, { does: 'turn', who: kip, side: 'left' }, { does: 'emote', who: kip, icon: 'e1', seconds: 0.8 },
+      says(kip, 'Tok.', 'Bawk.'),
+      says(0, '(De kip heeft iets gezien.)', '(The chicken saw something.)'),
+      { does: 'back', seconds: 0.8 },
+    ]);
+    // The chicken comes along, and the gate opens
+    for (const y of [1, 9]) add('wall', 13, y, { h: 5, ...HEDGE });
+    wire(kip, add('door', 13, 6, { h: 3, touch: false, look: 'bars', color: '#8d7bc0' }), 'open');
+    wire(kip, film(2, 1, [says(kip, 'Tok tok. Tok TOK tok.', 'Bawk bawk. Bawk BAWK bawk.'), says(-1, 'Een spoor van natte voetstappen? Naar het oosten?', 'A trail of wet footprints? To the east?'), says(kip, 'Tok.', 'Bawk.'), says(-1, 'Jij zegt met weinig woorden heel veel.', 'You say a lot with very few words.')]));
+    // The field
+    add('check', 15, 6, { h: 3 });
+    for (const [x, y, icon] of [[16, 1, 'd1'], [21, 2, 'd5'], [26, 1, 'd1'], [17, 11, 'd6'], [23, 11, 'd1'], [28, 11, 'd7']]) add('decor', x, y, { w: 2, h: 2, icon });
+    add('snack', 18, 3);
+    add('snack', 24, 12, { what: 'limonade' });
+    for (const x of [19, 20, 21, 22]) add('coin', x, 12);
+    const wet = add('enemy', 20, 7, { hits: 'fight', act: 'still', health: 2, xp: 5, color: '#3f9fd8', called: ['Blubber', 'Blob'], hello: ['Ik ben niet nat. Jij bent droog.', 'I am not wet. You are dry.'], bye: ['Splets. Die sok ging naar het oosten!', 'Splat. That sock went east!'], trick: 'ren' });
+    const twins = add('enemy', 27, 7, { hits: 'fight', act: 'still', health: 2, xp: 5, group: 2, color: '#d64550', called: ['Tweeling', 'Twin'], hello: ['Wij doen alles samen.', 'We do everything together.'], bye: ['Dat was zijn idee!', 'That was his idea!'], trick: 'gooi' });
+    // Both beaten: on to the laundry
+    for (const y of [1, 9]) add('wall', 31, y, { h: 5, ...STONE });
+    const both = add('and', 30, 1);
+    wire(wet, both);
+    wire(twins, both);
+    wire(both, add('door', 31, 6, { h: 3, touch: false, color: '#5b6a8f' }), 'open');
+    // The laundry
+    add('road', 32, 1, { w: 17, h: 13, color: '#9aa7c7' });
+    add('road', 32, 6, { w: 17, h: 3, color: '#7f8db3' });
+    add('check', 33, 6, { h: 3 });
+    add('decor', 34, 3, { w: 2, h: 2, icon: 'd16' });
+    add('hero', 34, 3, { w: 2, h: 2, does: 'rest', touch: true });
+    add('sign', 36, 4, { text: ['Een bed! Even liggen, en je bent weer helemaal beter.', 'A bed! Lie down for a moment, and you are all better.'] });
+    add('snack', 36, 11, { many: 2 });
+    for (const [x, y] of [[40, 2], [45, 2], [40, 11], [45, 11]]) add('wall', x, y, { w: 2, h: 2, ...STONE });
+    const robot = add('enemy', 45, 7, { look: 'robot', act: 'still', hits: 'push', health: 7, xp: 20, size: 1.8, color: '#e8e4f0', called: ['Wasrobot 3000', 'Washbot 3000'], hello: ['DRAAIEN. SPOELEN. VECHTEN.', 'SPIN. RINSE. FIGHT.'], bye: ['PROGRAMMA... KLAAR. *piep*', 'PROGRAMME... DONE. *beep*'], trick: 'golf', trick2: 'boemerang', flee: 'no' });
+    const meet = film(38, 1, [
+      { does: 'walk', who: -1, x: 41, y: 7, pace: 4 }, { does: 'look', x: 44, y: 8, zoom: 1.5, seconds: 0.8 },
+      says(-1, 'Jij daar! Geef mijn sok terug!', 'You there! Give back my sock!'),
+      says(robot, 'NEGATIEF. EEN SOK MOET 40 GRADEN.', 'NEGATIVE. A SOCK NEEDS 40 DEGREES.'),
+      says(kip, 'TOK!', 'BAWK!'),
+      says(robot, 'DE KIP OOK.', 'SO DOES THE CHICKEN.'),
+      { does: 'emote', who: kip, icon: 'e8', seconds: 0.9 }, { does: 'shake', seconds: 0.5 },
+    ], { h: 13, touch: true });
+    wire(meet, robot, 'vecht');
+    // He was only doing the laundry
+    const calm = add('decor', 45, 6, { w: 2, h: 2, icon: 'd40' });
+    wire(robot, calm, 'komt');
+    const end = film(48, 1, [
+      { does: 'wait', seconds: 0.5 }, { does: 'look', x: 44, y: 8, zoom: 1.7, seconds: 0.8 },
+      says(calm, 'Sorry. Ik wilde alleen de was doen.', 'Sorry. I only wanted to do the laundry.'),
+      says(-1, 'Dus... mijn sok is schoon?', 'So... my sock is clean?'),
+      says(calm, 'Schoon, droog en gestreken.', 'Clean, dry and ironed.'),
+      { does: 'emote', who: -1, icon: 'e3', seconds: 1 },
+      says(-1, 'Wie strijkt er nou een sok?', 'Who irons a sock?'),
+      says(calm, 'Iemand die van zijn werk houdt.', 'Somebody who loves the job.'),
+      { does: 'hop', who: kip, many: 3 }, says(kip, 'Tok.', 'Bawk.'), { does: 'fade', to: 'black', seconds: 1 },
+    ]);
+    wire(robot, end);
+    wire(end, add('win', 48, 2));
+  });
+
   const list = [
     { id: 'soep', make: soup, kind: ['Platformer', 'Platformer'] },
     { id: 'licht', make: dark, kind: ['Doolhof', 'Maze'] },
@@ -269,6 +352,7 @@ window.Voorbeelden = (() => {
     { id: 'dozen', make: boxes, kind: ['Puzzel', 'Puzzle'] },
     { id: 'taart', make: cake, kind: ['Toren verdedigen', 'Tower defence'] },
     { id: 'kopstoot', make: wreck, kind: ['Slepen en slopen', 'Drag and wreck'] },
+    { id: 'sok', make: sock, kind: ['Avontuur', 'Adventure'] },
   ];
   return { list, make }; // make is for spel-lessen.js
 })();

@@ -21,7 +21,7 @@ window.Toneel.add({
   things: {
     'pip-steen': { art: 'pip-steen', size: 72, name: ['een steen met een gezicht', 'a stone with a face'] },
     'pip-raket': { art: 'pip-raket', size: 62, name: ['een stok met vleugels', 'a stick with wings'] },
-    'pip-plas': { art: 'pip-plas', size: 130, name: ['een plas met een bootje', 'a puddle with a boat'] },
+    'pip-plas': { art: 'pip-plas', size: 130, isWet: true, name: ['een plas met een bootje', 'a puddle with a boat'] },
     'pip-bord': { art: 'pip-bord', size: 84, name: ['een bordje', 'a sign'] },
   },
   scenes: {

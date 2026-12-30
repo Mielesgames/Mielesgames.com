@@ -7,7 +7,11 @@
 //   g.reads                                  // the id of the text button that is open, or null. The game waits for input.close
 //   g.draws                                  // the id of the block where he draws now, or null. The game waits for input.drawn: a list of lines
 //                                            // [[[x, y], …], …], or 'keep' when nothing changed
-//   g.fight                                  // { id, isFirst }: the enemy he fights with, or null. The game waits for input.fight: 'won', 'lost' or 'fled'
+//   g.fight                                  // { id, isFirst }: the enemy he fights with, or null. The game waits for input.fight: 'won', 'lost' or 'fled'.
+//                                            // input.mine: how the player came out of it, see mine below
+//   g.film                                   // { id, at }: the short film (block 'film') that goes on, and which step, or null. A text in it waits
+//                                            // for input.close, and input.skip goes to the end. Motor.actorOf(g, who) is who plays
+//   g.mine                                   // { level, xp, hp, energy, bag }: of the player, for fights. Without game.grow every fight begins fresh
 //   g.events                                 // what happened, for sounds and sparks. The one who shows it empties the list
 //
 // Everything is measured in cells. All of g is plain data, except g.fixed: that never changes while you play.
@@ -65,7 +69,8 @@ window.Motor = (() => {
     const first = things.find(({ type }) => type === 'start') || { x: 1, y: 1, w: 1, h: 1, angle: 0 };
     const size = { jump: [0.7, 1.4], walk: [0.62, 0.62], step: [0.8, 0.8], car: [0.8, 0.8], mouse: [0.7, 0.7], aim: [0.7, 1.4] }[game.control];
     const g = {
-      game, tick: 0, state: 'play', money: game.money, lives: game.lives || Infinity, keys: {}, events: [], says: null, reads: null, fight: null, draws: null,
+      game, tick: 0, state: 'play', money: game.money, lives: game.lives || Infinity, keys: {}, events: [], says: null, reads: null, fight: null, draws: null, film: null, look: null, fade: 0, shake: 0, scene: 0,
+      buddy: null, trail: null, mine: { level: 1, xp: 0, hp: mostOf(1).hp, energy: mostOf(1).energy, bag: game.blocks.some(({ type }) => type === 'snack') ? { koek: 0, limonade: 0 } : { koek: 2, limonade: 1 } },
       things, enemies: [], shots: [], numbers: {}, holds: [], flow: null, past: [], moves: 0,
       wait: game.control === 'car' ? 3 : 0, lap: 0, seen: {}, place: 0, isLit: false,
       player: { w: size[0], h: size[1], x: 0, y: 0, vx: 0, vy: 0, dir: 1, angle: (first.angle * Math.PI) / 180, speed: 0, ground: -1, isDown: false, air: 9, asked: 9, safe: 0, walked: 0, isMoving: false, point: 0, round: 0, port: false, isClimbing: false, to: null, push: null, clock: 0, stuck: 0, pace: 1, paceLeft: 0, fling: 0, isFlung: false, base: size, size: 1, sizeGoal: 1, sizeLeft: 0, high: 1, highLeft: 0, flyLeft: 0, isLow: false, isSliding: false, hasSlid: false, lowness: 0, slid: 0 },
@@ -85,6 +90,7 @@ window.Motor = (() => {
       if (b.type === 'turret') b.left = b.every;
       if (b.type === 'spot') Object.assign(b, { level: 0, tower: null, left: 0, aim: 0 });
       if (b.type === 'base') b.most = b.health;
+      if (b.type === 'buddy') b.dir = g.player.x < b.x ? -1 : 1;
       if (b.type === 'racer') Object.assign(b, { w: 0.8, h: 0.8, angle: g.player.angle, point: 0, round: 0, isDone: false });
       if (wired(g, i, 'komt')) b.isCut = b.gone = b.isWaiting = true; // it comes later
       if (b.type === 'enemy' && (!b.isWaiting || isPlan)) makeEnemy(g, b);
@@ -175,6 +181,7 @@ window.Motor = (() => {
     },
     high(g, b) { Object.assign(g.player, { high: b.pace, highLeft: b.seconds }); happen(g, 'check', g.player); },
     fly(g, b) { g.player.flyLeft = b.seconds; g.player.isClimbing = false; happen(g, 'spring', g.player); },
+    rest(g) { Object.assign(g.mine, mostOf(g.mine.level)); happen(g, 'heart', g.player); },
     size(g, b) { if (['step', 'car'].includes(g.game.control)) return; Object.assign(g.player, { sizeGoal: b.pace, sizeLeft: b.seconds }); happen(g, 'check', g.player); },
     safe(g, b) { g.player.safe = Math.max(g.player.safe, b.seconds); happen(g, 'check', g.player); },
   };
@@ -218,7 +225,7 @@ window.Motor = (() => {
       else { b.x += dx; b.y += dy; }
     }
   }
-  const TAKES = new Set(['coin', 'key', 'heart']);
+  const TAKES = new Set(['coin', 'key', 'heart', 'snack']);
   const isFoe = (one) => one.hits !== 'none';
   const paceOf = (p) => (p.paceLeft > 0 ? p.pace : 1);
   function earn(g, many, thing) {
@@ -844,7 +851,7 @@ window.Motor = (() => {
     if (b.body) { makeBody(b); g.quiet = 0; }
     if (!['zone', 'spawner', 'press'].includes(b.type) && b.seen !== false) happen(g, 'appear', b);
   }
-  const BALL_TAKES = new Set(['coin', 'key', 'heart', 'finish']);
+  const BALL_TAKES = new Set(['coin', 'key', 'heart', 'snack', 'finish']);
   function runThing(g, b, i) {
     if (b.gone && rises(b, 'komt')) appear(g, b);
     if (b.isCut) return;
@@ -1015,6 +1022,34 @@ window.Motor = (() => {
         break;
       case 'coin': if (isTouched) { take('taken'); earn(g, b.worth, b); } break;
       case 'heart': if (isTouched) { g.lives += 1; take('heart'); } break;
+      case 'snack':
+        if (rises(b, 'aan') && !isTouched) { g.mine.bag[b.what] += b.many; happen(g, 'snack', isStill(g) ? b : g.player, { what: b.what, many: b.many, sfx: b.sfx }); }
+        if (isTouched) { g.mine.bag[b.what] += b.many; b.gone = b.on = true; happen(g, 'snack', b, { what: b.what, many: b.many }); }
+        break;
+      case 'buddy': {
+        const isWith = g.buddy === b.id;
+        if (!isWith && !b.gone && (rises(b, 'aan') || (b.touch && isTouched && !b.isIn))) { g.buddy = b.id; g.trail = null; happen(g, 'buddy', b); }
+        b.isIn = isTouched;
+        b.on = g.buddy === b.id;
+        if (!b.on) { b.isMoving = false; if (!b.isTold) b.dir = p.x + p.w / 2 < b.x + b.w / 2 ? -1 : 1; }
+        break;
+      }
+      case 'enemy': {
+        const one = rises(b, 'vecht') && g.enemies.find(({ from, gone }) => from === b.id && !gone);
+        if (one) g.fight ||= { id: one.id, isFirst: false };
+        break;
+      }
+      case 'film': {
+        const isIn = b.touch && isPressed(g, b, 'player');
+        if (rises(b, 'aan') || (isIn && !b.isIn) || (!b.touch && !wired(g, i, 'aan') && g.tick === 1)) b.isAsked = !(b.once && b.hasRun);
+        b.isIn = isIn;
+        if (b.over && g.tick > b.over + 1) { b.on = true; b.over = 0; } // one moment later, so what is behind it always notices
+        if (!b.isAsked || g.film || g.reads !== null || g.fight || g.draws !== null) break; // one after another
+        Object.assign(b, { isAsked: false, hasRun: true, on: false, over: 0 });
+        g.film = { id: b.id, at: 0, past: 0, isBegun: false, emote: null };
+        if (!isStill(g)) { landPush(g); Object.assign(p, { safe: 0, to: null }); }
+        break;
+      }
       case 'light': b.isOn = powered(g, i, 'aan', true); if (b.isOn) g.isLit = true; break;
       case 'show': if (rises(b, 'aan') || (!wired(g, i, 'aan') && g.tick === 1)) g.says = { text: b.text, until: g.tick + b.seconds * 60 }; break;
       case 'sound': {
@@ -1038,6 +1073,207 @@ window.Motor = (() => {
       case 'lose': if (b.ins.aan > 0) end(g, 'lost'); break;
       default:
     }
+  }
+
+  // ---------- a fight, and what you keep of it ----------
+  const mostOf = (level) => ({ hp: 16 + level * 4, energy: 8 + level });
+  const needOf = (level) => 5 * level * (level - 1); // the experience for this level
+  function levelOf(xp) { let level = 1; while (level < 50 && xp >= needOf(level + 1)) level += 1; return level; }
+  // What you get when you beat this one: { xp, level }
+  function gainOf(g, one) {
+    const b = one && g.things[g.fixed.at.get(one.from)];
+    const xp = g.game.grow && b ? Math.round(b.xp) * Math.round(b.group) : 0;
+    return { xp, level: levelOf(g.mine.xp + xp) };
+  }
+  function keepMine(g, how, one, mine) {
+    const now = g.mine;
+    const count = (n, top) => clamp(Math.round(Number(n) || 0), 0, top);
+    if (mine) {
+      const most = mostOf(now.level);
+      if (g.game.grow || g.things.some(({ type }) => type === 'snack')) for (const what of Object.keys(now.bag)) now.bag[what] = count(mine.bag?.[what], 9999);
+      if (g.game.grow) Object.assign(now, { hp: Math.max(1, count(mine.hp, most.hp)), energy: count(mine.energy, most.energy) });
+    }
+    if (how === 'lost') Object.assign(now, mostOf(now.level));
+    if (how !== 'won') return;
+    const { xp, level } = gainOf(g, one);
+    now.xp += xp;
+    if (level > now.level) Object.assign(now, { level, ...mostOf(level) }); // and all better
+  }
+
+  // ---------- where somebody is: the middle of his feet from the side, and his middle from above ----------
+  const spotOf = (g, one) => ({ x: one.x + one.w / 2, y: isSide(g) ? one.y + one.h : one.y + one.h / 2 });
+  function putAt(g, one, x, y) { one.x = x - one.w / 2; one.y = isSide(g) ? y - one.h : y - one.h / 2; }
+  // The floor here: up out of a wall, or down to it. Where there is none it stays as it is
+  function floorAt(g, one, x, y) {
+    const at = (foot) => wallFor(g, { x: x - one.w / 2, y: foot - one.h, w: one.w, h: one.h }, -1);
+    let foot = y;
+    for (let n = 0; at(foot); n += 1) { if (n > 80) return y; foot -= 0.1; }
+    for (let n = 0; !at(foot + 0.1); n += 1) { if (n > 80) return y; foot += 0.1; }
+    let [low, high] = [0, 0.1];
+    for (let n = 0; n < 6; n += 1) { const half = (low + high) / 2; if (at(foot + half)) high = half; else low = half; }
+    return foot + low;
+  }
+
+  // ---------- a buddy, who walks where you walked ----------
+  const BEHIND = 1.1;
+  function runBuddy(g) {
+    const b = g.things[g.fixed.at.get(g.buddy)];
+    if (!b || b.gone) { g.buddy = null; return; }
+    if (isStill(g)) return;
+    const p = g.player;
+    const at = spotOf(g, b);
+    const me = { ...spotOf(g, p), isDown: !isSide(g) || p.isDown };
+    if (!g.trail) g.trail = [{ ...at, isDown: true }, me];
+    const last = g.trail.at(-1);
+    if (far(last, me) > 2.5) { g.trail = [me]; putAt(g, b, me.x, me.y); } // the player went through a portal
+    else if (far(last, me) > 0.04) g.trail.push(me);
+    let goal = null;
+    let long = 0;
+    for (let i = g.trail.length - 1; i > 0; i -= 1) {
+      const [one, before] = [g.trail[i], g.trail[i - 1]];
+      const part = far(one, before);
+      if (long + part < BEHIND) { long += part; continue; }
+      const back = (BEHIND - long) / part;
+      goal = { x: one.x + (before.x - one.x) * back, y: one.y + (before.y - one.y) * back, isDown: one.isDown };
+      if (!one.isDown && me.isDown && !p.isMoving) goal = g.trail.slice(i).find(({ isDown }) => isDown) || me; // not hanging in the air
+      if (i > 1) g.trail.splice(0, i - 1);
+      break;
+    }
+    const way = goal ? far(at, goal) : 0;
+    b.isMoving = way > 0.02;
+    b.isAir = Boolean(goal && !goal.isDown);
+    if (!b.isMoving) return;
+    const part = Math.min(1, (Math.max(7, way * 12) * DT) / way);
+    if (Math.abs(goal.x - at.x) > 0.02) b.dir = Math.sign(goal.x - at.x);
+    b.isTold = false;
+    b.walked = (b.walked || 0) + way * part;
+    putAt(g, b, at.x + (goal.x - at.x) * part, at.y + (goal.y - at.y) * part);
+  }
+
+  // ---------- a short film ----------
+  // Who plays: -1 is the player, and the rest is the id of a block. Null: he is not there now
+  function actorOf(g, who) {
+    if (who === -1) return g.player;
+    const b = who > 0 ? g.things[g.fixed.at.get(who)] : null;
+    if (b?.type === 'enemy') return g.enemies.find(({ from, gone }) => from === who && !gone) || null;
+    return b && !b.gone ? b : null;
+  }
+  const soft = (t) => t * t * (3 - 2 * t);
+  const partOf = (f, seconds) => Math.min(1, f.past / Math.max(DT, seconds));
+  const isWalker = (g, one) => isSide(g) && one.type !== 'decor' && one.act !== 'fly';
+  function face(one, dir) { if (one.type === 'decor') one.isTurned = dir > 0; else { one.dir = dir; if (one.type) one.isTold = true; } }
+  function goalOf(g, one, s) {
+    const goal = { x: s.x + 0.5, y: isSide(g) ? s.y + 1 : s.y + 0.5 };
+    return isWalker(g, one) ? { ...goal, y: floorAt(g, one, goal.x, goal.y) } : goal;
+  }
+  // begin: once. run: every moment, and true when it is done. end: how it is afterwards, also when it is skipped
+  const FILM = {
+    say: { run: (g, s, f, input) => Boolean(input.close) || ![].concat(s.text).some((text) => text.trim()) },
+    walk: {
+      begin(g, s, f) {
+        const one = actorOf(g, s.who);
+        if (one) { f.from = spotOf(g, one); f.goal = goalOf(g, one, s); }
+        if (one === g.player) Object.assign(one, { to: null, vx: 0, vy: 0, speed: 0, isClimbing: false, isSliding: false });
+      },
+      run(g, s, f) {
+        const one = actorOf(g, s.who);
+        if (!one || !f.goal || f.past > 60) return true;
+        const at = spotOf(g, one);
+        const way = far(at, f.goal);
+        const by = s.pace * DT;
+        if (Math.abs(f.goal.x - at.x) > 0.02) face(one, Math.sign(f.goal.x - at.x));
+        if (one === g.player) { one.look = Math.atan2(f.goal.y - at.y, f.goal.x - at.x); if (g.game.control === 'car') one.angle = one.look; }
+        one.isMoving = true;
+        one.walked = (one.walked || 0) + Math.min(by, way);
+        const isLong = Math.abs(f.goal.x - f.from.x) > 0.02;
+        if (isWalker(g, one) && isLong) { // over the floor, also up and down the stairs
+          const x = toward(at.x, f.goal.x, by);
+          const line = f.from.y + (f.goal.y - f.from.y) * Math.abs((x - f.from.x) / (f.goal.x - f.from.x));
+          putAt(g, one, x, toward(at.y, floorAt(g, one, x, Math.min(line, at.y)), 16 * DT));
+          return x === f.goal.x;
+        }
+        const part = way > by ? by / way : 1;
+        putAt(g, one, at.x + (f.goal.x - at.x) * part, at.y + (f.goal.y - at.y) * part);
+        return part === 1;
+      },
+      end(g, s, f) {
+        const one = actorOf(g, s.who);
+        if (!one) return;
+        const goal = f.goal || goalOf(g, one, s);
+        putAt(g, one, goal.x, goal.y);
+        one.isMoving = false;
+        if (one.homeX !== undefined) Object.assign(one, { homeX: goal.x, to: null, vy: 0 });
+      },
+    },
+    look: {
+      begin(g, s, f) { const goal = { x: s.x + 0.5, y: s.y + 0.5, zoom: s.zoom }; f.from = g.look?.part > 0 ? { ...g.look } : { ...goal, part: 0 }; f.goal = goal; },
+      run(g, s, f) {
+        const part = partOf(f, s.seconds);
+        const mix = (a, b) => a + (b - a) * soft(part);
+        g.look = { x: mix(f.from.x, f.goal.x), y: mix(f.from.y, f.goal.y), zoom: mix(f.from.zoom, f.goal.zoom), part: mix(f.from.part, 1) };
+        return part === 1;
+      },
+    },
+    back: {
+      begin(g, s, f) { f.from = g.look?.part || 0; },
+      run(g, s, f) { const part = partOf(f, s.seconds); if (g.look) g.look.part = f.from * (1 - soft(part)); return !g.look || part === 1; },
+    },
+    wait: { run: (g, s, f) => partOf(f, s.seconds) === 1 },
+    hop: {
+      begin: (g, s) => { const one = actorOf(g, s.who); if (one) happen(g, 'jump', one); },
+      run(g, s, f) {
+        const one = actorOf(g, s.who);
+        if (!one || f.past >= s.many * 0.34) return true;
+        one.up = Math.abs(Math.sin((f.past / 0.34) * Math.PI)) * 0.7;
+        return false;
+      },
+      end(g, s) { const one = actorOf(g, s.who); if (one) one.up = 0; },
+    },
+    turn: { run: () => true, end(g, s) { const one = actorOf(g, s.who); if (one) face(one, s.side === 'left' ? -1 : 1); } },
+    emote: {
+      begin(g, s, f) { f.emote = actorOf(g, s.who) ? { who: s.who, icon: s.icon } : null; },
+      run: (g, s, f) => !f.emote || partOf(f, s.seconds) === 1,
+      end(g, s, f) { f.emote = null; },
+    },
+    scene: { begin(g, s) { g.scene = s.scene; }, run: (g, s, f) => partOf(f, s.seconds) === 1 },
+    fade: {
+      begin(g, s, f) { f.from = g.fade; },
+      run(g, s, f) { const part = partOf(f, s.seconds); g.fade = f.from + ((s.to === 'black' ? 1 : 0) - f.from) * part; return part === 1; },
+    },
+    shake: { begin(g, s) { g.shake = s.seconds; }, run: (g, s, f) => partOf(f, s.seconds) === 1, end(g) { g.shake = 0; } },
+    sound: { begin: (g, s) => happen(g, 'tune', null, { tune: s.tune, song: s.song, how: 'once', from: -1, isOn: true }), run: () => true },
+  };
+  function runFilm(g, input) {
+    const f = g.film;
+    const { steps } = g.things[g.fixed.at.get(f.id)];
+    const p = g.player;
+    let isPlaying = false; // the film moves the player
+    for (; f.at < steps.length; f.at += 1) {
+      const s = steps[f.at];
+      const it = FILM[s.does];
+      if (!input.skip) {
+        if (!f.isBegun) { Object.assign(f, { isBegun: true, past: 0, from: null, goal: null }); it.begin?.(g, s, f); }
+        f.past += DT;
+        isPlaying ||= s.does === 'walk' && s.who === -1;
+        if (!it.run(g, s, f, input)) break;
+        input = { ...input, close: false };
+      } else if (!f.isBegun) f.goal = null;
+      it.end?.(g, s, f);
+      f.isBegun = false;
+    }
+    if (!isPlaying && !isStill(g)) MOVE[g.game.control](g, {}); // he stops, and falls when he was in the air
+    if (g.holds.length) holdOn(g);
+    if (f.at < steps.length || g.state !== 'play') return;
+    g.things[g.fixed.at.get(f.id)].over = g.tick;
+    Object.assign(g, { film: null, scene: 0, shake: 0, trail: null });
+    p.safe = 0.6;
+  }
+  // After it the camera and the light come back by themselves
+  function afterFilm(g) {
+    g.fade = Math.max(0, g.fade - DT / 0.5);
+    if (!g.look) return;
+    g.look.part -= DT / 0.6;
+    if (g.look.part <= 0) g.look = null;
   }
 
   // ---------- shooting ----------
@@ -1138,15 +1374,16 @@ window.Motor = (() => {
     const id = (g.lastEnemy = (g.lastEnemy || 0) + 1);
     const at = middle(b);
     const y = isSide(g) && b.act !== 'path' ? b.y + b.h - size : at.y - size / 2;
-    g.enemies.push({ id, from: b.id, x: at.x - size / 2, y, w: size, h: size, act: b.act, speed: b.speed, health: b.health, most: b.health, reward: b.reward, sfx: b.sfx, route: b.route, color: b.color, look: b.look, hits: b.hits, flee: b.flee, lose: b.lose, arena: b.arena, pic: b.pic, dir: -1, vy: 0, point: 0, cold: 0, gone_: 0, to: null, homeX: at.x, isDown: false });
+    g.enemies.push({ id, from: b.id, x: at.x - size / 2, y, w: size, h: size, act: b.act, speed: b.speed, health: b.health, most: b.health, reward: b.reward, sfx: b.sfx, route: b.route, color: b.color, look: b.look, hits: b.hits, flee: b.flee, lose: b.lose, arena: b.arena, pic: b.pic, faces: b.faces, dir: -1, vy: 0, point: 0, cold: 0, gone_: 0, to: null, homeX: at.x, isDown: false });
   }
   // An enemy you can only beat in a fight (js/gevecht.js). Not in a game where nobody walks
   const isFighter = (g, one) => one.hits === 'fight' && !isStill(g);
-  function endFight(g, how) {
+  function endFight(g, how, mine) {
     const { id } = g.fight;
     const p = g.player;
     const one = g.enemies.find((other) => other.id === id);
     g.fight = null;
+    keepMine(g, how, one, mine);
     p.safe = 0;
     g.things.forEach((b, i) => { // the block 'After a fight'. A wire going in says of which enemy
       if (b.type !== 'fight' || b.how !== how) return;
@@ -1591,6 +1828,7 @@ window.Motor = (() => {
   }
 
   // ---------- one moment ----------
+  const MOVE = { jump: walkSide, walk: walkTop, step: stepTop, car: driveCar, mouse: () => {}, aim: () => {} };
   function step(g, input = {}) {
     if (g.state !== 'play') return;
     if (g.reads !== null) {
@@ -1606,8 +1844,10 @@ window.Motor = (() => {
     }
     if (g.fight) {
       if (!input.fight) return;
-      endFight(g, input.fight);
+      endFight(g, input.fight, input.mine);
     }
+    if (g.film) { runFilm(g, input); return; }
+    if (g.fade || g.look) afterFilm(g);
     g.tick += 1;
     const hero = g.player;
     for (const key of ['stuck', 'paceLeft', 'fling', 'sizeLeft', 'highLeft', 'flyLeft']) hero[key] = Math.max(0, hero[key] - DT);
@@ -1634,7 +1874,7 @@ window.Motor = (() => {
     runLoose(g, input);
     const p = g.player;
     p.safe = Math.max(0, p.safe - DT);
-    if (g.state === 'play') ({ jump: walkSide, walk: walkTop, step: stepTop, car: driveCar, mouse: () => {}, aim: () => {} })[g.game.control](g, input);
+    if (g.state === 'play') MOVE[g.game.control](g, input);
     goThrough(g);
     grow(g);
     if (!isStill(g)) {
@@ -1650,6 +1890,7 @@ window.Motor = (() => {
       }
       g.enemies = g.enemies.filter((one) => !one.gone);
     }
+    if (g.buddy !== null) runBuddy(g);
     if (g.holds.length) holdOn(g);
   }
   // Pointing at something. In a game where you only point, a button always works like that
@@ -1663,5 +1904,5 @@ window.Motor = (() => {
     if (b) b.click = g.tick;
   }
 
-  return { DT, canHold, CARRIERS, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, canClick, canUse, canDrag, canDraw, longOf, THICK, pathOf, isStill, isSide, isForKey, cooling, SOLID, cellAt };
+  return { DT, canHold, CARRIERS, TOWERS, MAX_LEVEL, start, preview, step, copy, build, priceOf, rangeOf, placeNow, middle, canClick, canUse, canDrag, canDraw, longOf, THICK, pathOf, actorOf, mostOf, needOf, gainOf, isStill, isSide, isForKey, cooling, SOLID, cellAt };
 })();

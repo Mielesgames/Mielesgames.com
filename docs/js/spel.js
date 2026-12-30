@@ -67,6 +67,7 @@
     jump: () => beep(300, 620, 0.12), spring: () => beep(200, 900, 0.22), slide: () => beep(420, 140, 0.24, { shape: 'sine', loud: 0.05 }), coin: () => tune(988, 1319), hurt: () => beep(400, 90, 0.3, { shape: 'sawtooth' }),
     key: () => tune(660, 880, 1100), unlock: () => tune(440, 660), door: () => beep(160, 110, 0.2), button: () => beep(700, 500, 0.06), portal: () => beep(900, 300, 0.15, { shape: 'sine', loud: 0.08 }),
     check: () => tune(523, 784), heart: () => tune(660, 990, 1320), gone: () => beep(500, 120, 0.14), hit: () => beep(240, 180, 0.04, { loud: 0.025 }), shoot: () => beep(900, 500, 0.05, { loud: 0.018 }),
+    snack: () => tune(784, 988, 1175), buddy: () => tune(523, 659, 988),
     boom: () => beep(140, 40, 0.3, { shape: 'sawtooth', loud: 0.07 }), build: () => tune(330, 494), bite: () => beep(300, 100, 0.25, { shape: 'sawtooth', loud: 0.07 }), push: () => beep(120, 90, 0.09), undo: () => beep(400, 300, 0.06),
     grab: () => beep(260, 340, 0.08, { shape: 'sine', loud: 0.06 }), launch: () => beep(260, 820, 0.18), thud: () => beep(130, 60, 0.08, { loud: 0.035 }), break: () => { beep(420, 70, 0.16, { shape: 'sawtooth', loud: 0.05 }); beep(900, 200, 0.07, { loud: 0.02, wait: 0.03 }); },
     stop: () => tune(330, 247), cut: () => beep(520, 260, 0.09, { loud: 0.03 }), appear: () => beep(300, 620, 0.1, { loud: 0.03 }), poor: () => tune(220, 180), crash: () => beep(120, 60, 0.12, { shape: 'sawtooth', loud: 0.04 }), lap: () => tune(659, 880), count: () => beep(440, 440, 0.15), go: () => beep(880, 880, 0.4), passed: () => beep(300, 200, 0.3),
@@ -82,7 +83,8 @@
     const song = game.songs.find(({ id }) => id === which);
     return song ? Muziek.play(song, more) : null;
   }
-  function setMusic(which) { music?.stop(); music = playSong(which, { loop: true }); }
+  let musicNow = 0; // which one that is
+  function setMusic(which) { music?.stop(); musicNow = which; music = playSong(which, { loop: true }); }
   function quiet() { Muziek.stopAll(); music = null; loops.clear(); }
   function runTune({ tune: which, song, how: way, from, isOn }) { // the block Sound
     if (way === 'quiet') return setMusic(0);
@@ -108,6 +110,7 @@
   // ---------- what happened, as sound and sparks ----------
   let lastCrash = 0;
   let lastThud = 0;
+  const FOOD = { koek: '🍪', limonade: '🥤' };
   function react(event) {
     const { kind, x, y, many, color, size, sfx } = event;
     if (kind === 'crash') { if (g.tick - lastCrash < 20) return; lastCrash = g.tick; }
@@ -115,9 +118,10 @@
     if (kind === 'won' || kind === 'lost') quiet();
     if (kind === 'tune') runTune(event); else sound(kind, sfx);
     if (kind === 'coin') sparks.push({ x, y: y - 0.4, dx: 0, dy: -1.2, life: 1, text: `+${many}`, color: '#ffd84a', size: 20 });
+    if (kind === 'snack') sparks.push({ x, y: y - 0.6, dx: 0, dy: -1.1, life: 1, text: `+${event.many} ${FOOD[event.what]}`, color: '#fff', size: 20 });
     if (kind === 'poor') sparks.push({ x, y: y - 0.7, dx: 0, dy: -0.8, life: 1, text: SpelBeeld.say(['Te weinig munten', 'Not enough coins']), color: '#ff9b9b', size: 18 });
     if (kind === 'boom') sparks.push({ x, y, dx: 0, dy: 0, life: 1, ring: size, color: '#ff9b3d', fast: 2.5 });
-    const burst = { cut: [8, '#fff'], appear: [8, '#fff'], gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], slide: [7, '#e9dfc8'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], crash: [4, '#ffe58a'], launch: [6, '#fff'], break: [Math.min(26, 8 + 5 * (size || 1)), color] }[kind];
+    const burst = { cut: [8, '#fff'], appear: [8, '#fff'], gone: [10, color], taken: [6, '#ffd84a'], hurt: [16, '#e8425a'], key: [12, '#fff3a0'], unlock: [12, '#fff3a0'], portal: [10, '#c9a6ff'], build: [10, '#fff'], bite: [14, '#ff9dbb'], spring: [5, '#fff'], slide: [7, '#e9dfc8'], heart: [12, '#e8425a'], check: [8, '#c4cd26'], buddy: [14, '#ffd84a'], crash: [4, '#ffe58a'], launch: [6, '#fff'], break: [Math.min(26, 8 + 5 * (size || 1)), color] }[kind];
     if (!burst || isCalm) return;
     for (let i = 0; i < burst[0]; i += 1) {
       const angle = Math.random() * Math.PI * 2;
@@ -146,6 +150,12 @@
       if (!$('read').hidden && $('over').hidden) return turnPage();
       if (chosen !== null) return choose(null);
       if (g.state === 'play') return isPaused ? go() : pause();
+      return;
+    }
+    if (g.film && $('over').hidden) {
+      if (event.target === $('film-skip') || !['Space', 'Enter'].includes(event.code)) return;
+      event.preventDefault();
+      if (!event.repeat) talkOn();
       return;
     }
     if (!$('over').hidden || $('towers').contains(event.target) || $('lines').contains(event.target)) return;
@@ -243,6 +253,7 @@
   const canvas = $('screen');
   canvas.addEventListener('pointerdown', (event) => {
     if (isPaused || g.state !== 'play' || g.reads !== null || g.fight || g.draws !== null) return;
+    if (g.film) { event.preventDefault(); return talkOn(); }
     event.preventDefault();
     canvas.focus({ preventScroll: true });
     const x = event.clientX / view.scale + view.x;
@@ -333,9 +344,17 @@
 
   // ---------- a fight in turns ----------
   let fighting = null; // the one of g.fight that is going on
-  let fought = null; // how it ended, for the engine
+  let fought = null; // { end, mine }: how it ended, for the engine
   const loadFight = () => new Promise((done, reject) => { if (window.Gevecht) done(); else document.head.append(Object.assign(document.createElement('script'), { src: 'js/gevecht.js', onload: done, onerror: reject })); });
   const FIGHTS = { slime: ['ren', 'golf', 'pik'], ghost: ['schaduw', 'golf', 'cape'], robot: ['gooi', 'ren', 'golf'] };
+  const isText = (text) => [].concat(text).some((one) => one.trim());
+  function helper(now) { // the buddy that is with you
+    const b = now.buddy !== null && now.things[now.fixed.at.get(now.buddy)];
+    if (!b || b.gone) return null;
+    const own = SpelBeeld.figure(now, b, { idle: b.pic, hit: b.picHit, hurt: b.picHurt });
+    const looks = SpelBeeld.buddyOf(b.look);
+    return own || looks ? { ...looks, draw: own, name: SpelBeeld.say(isText(b.called) ? b.called : Blokken.BLOCKS.buddy.set.look.options[b.look]) } : null;
+  }
   async function fight() {
     const now = g;
     fighting = now.fight;
@@ -344,6 +363,15 @@
     held.clear();
     letGo();
     choose(null);
+    const b = now.things[now.fixed.at.get(one.from)]; // the block it came from: an enemy or a maker of them
+    const start = now.things.find(({ type }) => type === 'start') || {};
+    const { level, hp, energy, bag } = now.mine;
+    const most = Motor.mostOf(level);
+    const mine = { level, hp, energy, most: most.hp, energyMost: most.energy, bag: { ...bag }, isGrown: now.game.grow };
+    const gain = Motor.gainOf(now, one);
+    const after = [...(gain.xp ? [[`+${gain.xp} ervaring!`, `+${gain.xp} experience!`]] : []), ...(gain.level > level ? [[`LEVEL ${gain.level}! Meer ❤ en ⚡, en je slaat harder.`, `LEVEL ${gain.level}! More ❤ and ⚡, and you hit harder.`]] : [])];
+    const before = musicNow;
+    const song = [b.fightSong, now.game.fightSong].find((which) => now.game.songs.some((other) => other.id === which));
     let end = 'won'; // when it does not load the game goes on
     try {
       const small = document.createElement('canvas'); // so small that it is vague when it is big again
@@ -353,18 +381,20 @@
       c.drawImage(canvas, 0, 0, small.width, small.height);
       const [red, green, blue] = c.getImageData(45, small.height - 3, 1, 1).data;
       await loadFight();
+      if (song) setMusic(song);
       const place = [one.arena, now.game.arena].map((which) => now.game.pics.find(({ id: other, wide }) => other === which && wide)).find(Boolean);
       end = await Gevecht.start({
-        kind: 'eigen', isFirst, hero: { parts, avatar, name: '' },
+        kind: 'eigen', isFirst, mine, partner: helper(now), hero: { parts, avatar, name: SpelBeeld.say(['Jij', 'You']), draw: SpelBeeld.figure(now, start, { idle: start.me, hit: start.meHit, hurt: start.meHurt }) },
         foe: {
-          flee: one.flee, high: Math.min(290, 110 + (one.w / 0.76) * 55),
+          flee: one.flee, group: Math.round(b.group), punch: b.punch, called: b.called, hello: b.hello, bye: isText(b.bye) ? b.bye : null, after, hasDown: b.picDown > 0, high: Math.min(290, 110 + (one.w / 0.76) * 55),
           hp: Math.min(400, 6 + Math.ceil(one.health) * 4), color: one.color, isMuted, hasMusic: Boolean(music), view: small, arena: place ? (time) => Plaatjes.canvas(place, time) : null, ground: `rgb(${red * 0.6 + 20} ${green * 0.6 + 14} ${blue * 0.6 + 26})`,
-          attacks: one.act === 'fly' ? ['cape', 'gooi'] : FIGHTS[one.look], draw: (ctx, high, time) => SpelBeeld.foe(ctx, one, now, high, time),
+          attacks: [...new Set([...(b.trick !== 'auto' ? [b.trick] : one.act === 'fly' ? ['cape', 'gooi'] : FIGHTS[one.look]), ...(b.trick2 === 'none' ? [] : [b.trick2])])], draw: (ctx, high, time, state, since) => SpelBeeld.foe(ctx, one, now, high, time, state, since),
         },
       });
     } catch (problem) { console.warn(problem); }
     if (g !== now) return;
-    fought = end;
+    if (song) setMusic(before);
+    fought = { end, mine };
     held.clear(); // js/gevecht.js took the keyup, so a key that was down would stay down
     steer.clear();
     pressed.clear();
@@ -400,6 +430,56 @@
     canvas.focus({ preventScroll: true });
   }
   $('read-next').addEventListener('click', turnPage);
+
+  // ---------- a short film: what somebody says ----------
+  let talk = null; // { key, text, shown }
+  let isSkipped = false;
+  let isFilming = false;
+  function showFilm(passed) {
+    if (Boolean(g.film) !== isFilming) {
+      isFilming = Boolean(g.film);
+      $('stage').classList.toggle('is-film', isFilming);
+      $('film-skip').hidden = !isFilming;
+      held.clear();
+      letGo();
+      choose(null);
+      if (!isPaused) canvas.focus({ preventScroll: true });
+    }
+    const step = g.film && g.things[g.fixed.at.get(g.film.id)].steps[g.film.at];
+    const isSaid = step?.does === 'say' && isText(step.text);
+    if (!isSaid) { if (talk) { talk = null; $('film').hidden = true; } return; }
+    const key = `${g.film.id} ${g.film.at}`;
+    if (talk?.key !== key) {
+      const one = Motor.actorOf(g, step.who);
+      const b = one && (one.from ? g.things[g.fixed.at.get(one.from)] : one);
+      const name = one === g.player ? ['Jij', 'You'] : b?.called && isText(b.called) ? b.called : b?.type === 'buddy' ? Blokken.BLOCKS.buddy.set.look.options[b.look] : '';
+      talk = { key, text: SpelBeeld.say(step.text), shown: isCalm ? Infinity : 0, pitch: 300 + ((step.who + 2) * 97) % 260, pic: game.pics.find(({ id }) => id === step.pic) };
+      $('film-who').textContent = SpelBeeld.say(name); // text, never HTML
+      $('film').setAttribute('aria-label', talk.text);
+      $('film-pic').hidden = !talk.pic;
+      $('film').hidden = false;
+    }
+    if (talk.pic) {
+      const [c, picture] = [$('film-pic').getContext('2d'), Plaatjes.canvas(talk.pic, performance.now() / 1000)];
+      c.imageSmoothingEnabled = false;
+      c.clearRect(0, 0, 64, 64);
+      c.drawImage(picture, 0, 0, 64, 64);
+    }
+    if (!isPaused && talk.shown < talk.text.length) {
+      const old = Math.floor(talk.shown);
+      talk.shown += passed * 45;
+      if (Math.floor(old / 3) !== Math.floor(talk.shown / 3) && /\S/.test(talk.text[old] || '')) beep(talk.pitch, talk.pitch * 0.9, 0.035, { loud: 0.012 });
+    }
+    const [said, rest] = $('film-text').children;
+    const now = talk.text.slice(0, talk.shown);
+    if (said.textContent !== now) { said.textContent = now; rest.textContent = talk.text.slice(now.length); }
+  }
+  function talkOn() { // first all of it, and then the next one
+    if (!talk || isPaused) return;
+    if (talk.shown < talk.text.length) talk.shown = Infinity; else isRead = true;
+  }
+  $('film-next').addEventListener('click', () => { talkOn(); canvas.focus({ preventScroll: true }); });
+  $('film-skip').addEventListener('click', () => { if (g.film && !isPaused) isSkipped = true; canvas.focus({ preventScroll: true }); });
 
   // ---------- building towers ----------
   function choose(id) {
@@ -449,6 +529,8 @@
     }
     if (Number.isFinite(g.lives)) list.push(`<span class="box-lives" aria-label="${g.lives} levens / lives">${g.lives > 5 ? `❤ ${g.lives}` : '❤'.repeat(g.lives)}</span>`);
     if (g.money || game.money || g.things.some(({ type, price }) => type === 'coin' || price > 0)) list.push(`<span><i style="background:#f5c431"></i>${g.money}</span>`);
+    if (game.grow) list.push(`<span>⚔️ Lv ${g.mine.level} <small>${g.mine.hp}/${Motor.mostOf(g.mine.level).hp}</small></span>`);
+    if (g.things.some(({ type }) => type === 'snack')) for (const [what, icon] of Object.entries(FOOD)) if (g.mine.bag[what]) list.push(`<span>${icon} ${g.mine.bag[what]}</span>`);
     for (const [color, many] of Object.entries(g.keys)) if (many > 0) list.push(`<span>🔑 <i style="background:${color}"></i>${many > 1 ? many : ''}</span>`); // a clean colour, see spel-blokken.js
     for (const b of numbers()) list.push(`<span>${safe(SpelBeeld.say(b.text).trim()) || '🧮'} ${g.numbers[b.nr]}</span>`);
     if (game.control === 'step') list.push(`<span>${both('Stappen', 'Steps')} ${g.moves}</span>`);
@@ -575,7 +657,10 @@
     g = Motor.start(game, { from: how.from });
     reading = fighting = fought = sketched = null;
     pen.stop();
-    isRead = false;
+    isRead = isSkipped = false;
+    talk = null;
+    $('film').hidden = true;
+    SpelBeeld.load(game);
     $('read').hidden = true;
     sparks = [];
     marked = click = null;
@@ -642,8 +727,8 @@
       left += passed;
       while (left >= Motor.DT) {
         left -= Motor.DT;
-        const input = { stick: { x: stick.x, y: stick.y }, click, close: isRead, fight: fought, drawn: sketched, drag: hold, others };
-        isRead = false;
+        const input = { stick: { x: stick.x, y: stick.y }, click, close: isRead, skip: isSkipped, fight: fought?.end, mine: fought?.mine, drawn: sketched, drag: hold, others };
+        isRead = isSkipped = false;
         if (fought) fought = fighting = null;
         sketched = null;
         for (const key of [...held, ...pressed]) input[key] = true;
@@ -668,6 +753,7 @@
     showHud();
     showOwn();
     showRead();
+    showFilm(passed);
     if (g.fight && !fighting) fight();
   }
   const asCamera = ({ scale, x, y }) => ({ scale: scale / SpelBeeld.U, x, y });
@@ -736,9 +822,9 @@
   addEventListener('drop', (event) => { event.preventDefault(); if (!$('menu').hidden) openFile(event.dataTransfer.files[0]); });
 
   // A game in the menu: a picture of its first moment, its name and what you can do with it
-  const ready = Promise.all([Avatar.layers(avatar).catch(() => null), document.fonts?.load('600 20px "Pixelify Sans"')]);
+  const ready = Promise.all([Avatar.layers(avatar).catch(() => null), document.fonts?.load('600 20px "Pixelify Sans"'), SpelBeeld.load({ blocks: [{ type: 'buddy', look: 'Toaf' }] })]);
   function paint(picture, one) {
-    ready.then(([layers]) => {
+    Promise.all([ready, SpelBeeld.load(one)]).then(([[layers]]) => {
       const first = Motor.preview(one);
       SpelBeeld.draw(picture.getContext('2d'), first, { width: picture.width, height: picture.height, time: 1, parts: layers, avatar });
     });

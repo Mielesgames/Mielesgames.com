@@ -132,6 +132,8 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   const KNOWN = [['HÉ! Jij bent van de poster!', 'HEY! You are from the poster!'], ['Dat gezicht ken ik! STAAN BLIJVEN!', 'I know that face! STOP!'], ['Gevonden! Zakken leeg, jij!', 'Found you! Empty your pockets!']];
   let isRunning = false;
   let hunter = null; // the officer who runs
+  let news = null;
+  window.Vingers.news = () => (news?.thief && news.thief === getPlayer() && !(news.thief.deep > 0) ? news : null);
   function hang() {
     const w = getPlayer();
     if (!w || !bag.length) return;
@@ -181,7 +183,15 @@ window.Vingers = function ({ walkers, add, say, size, begin, clamp, pick, keys, 
   function* running(cop, mine, line = ['STAAN BLIJVEN! ZAKKEN LEEG!', 'STOP! EMPTY YOUR POCKETS!']) {
     isRunning = true;
     hunter = cop;
-    try { yield* hunt(cop, mine, line); } finally { if (mine === chase) isRunning = false; }
+    // For the vlogger, like a robbery of js/boef.js
+    const id = bag.at(-1);
+    const mineNews = news = { thief: getPlayer(), cop, loot: { name: id ? nameOf(id) : ['iets', 'something'] }, state: 'run' };
+    try { yield* hunt(cop, mine, line); } finally {
+      const w = getPlayer();
+      mineNews.state = w && Math.abs(w.x - cop.x) < 60 ? 'down' : 'gone';
+      if (news === mineNews) news = null;
+      if (mine === chase) isRunning = false;
+    }
   }
   function* hunt(cop, mine, line) {
     say(cop, line, 2);

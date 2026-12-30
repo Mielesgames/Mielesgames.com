@@ -260,7 +260,12 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
     };
 
     // Close enough to see, and not seen yet
-    const news = () => { const j = robbery(); return j && j !== show.saw && Math.abs(j.thief.x - w.x) < 620 * (size() / 0.75) ? j : null; };
+    const news = () => {
+      const j = robbery();
+      if (!j || (j === show.saw && !(j.cop && !show.sawCop))) return null; // the police behind him: that is news again
+      const { left, right } = view();
+      return [w, j.thief].every(({ x }) => x > left - 40 && x < right + 40) || Math.abs(j.thief.x - w.x) < 620 * (size() / 0.75) ? j : null;
+    };
     // What he was doing, until there is a thief
     function* unless(act) {
       try {
@@ -272,6 +277,7 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
       const { see, behind, live, crew } = SCOOP[kind];
       const { thief } = j;
       show.saw = j;
+      show.sawCop = Boolean(j.cop);
       if (show.talk) show.talk.isOver = true;
       for (const one of walkers) if (one.scene === w.scene) one.talk = 0;
       Object.assign(show, { isOn: true, turns: {}, aim: () => thief.x });
@@ -280,7 +286,12 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
         for (let past = 0; past < seconds;) {
           const dt = yield;
           past += dt;
-          step(dt, { to: 0, dir: Math.sign(thief.x - w.x) || way, pose: { rightArm: -98 + Math.sin(past * 15) * 7, leftArm: isCrew ? 30 : 14, body: 6, ...pose, y: past < 0.3 && pose.y !== 0 ? -Math.sin((past / 0.3) * Math.PI) * 26 : 0 } });
+          if (j.cop) show.sawCop = true;
+          // After him, with the phone in the air. Not off the screen
+          const far = thief.x - w.x;
+          const { left, right } = view();
+          const isAfter = pose.y === 0 && isGoing() && Math.abs(far) > 260 * (size() / 0.75) && w.x + Math.sign(far) * 90 > left && w.x + Math.sign(far) * 90 < right;
+          step(dt, { to: isAfter ? Math.sign(far) * way * 1.7 : 0, dir: Math.sign(far) || way, pose: { rightArm: -98 + Math.sin(past * 15) * 7, leftArm: isCrew ? 30 : 14, body: 6, ...pose, y: past < 0.3 && pose.y !== 0 ? -Math.sin((past / 0.3) * Math.PI) * 26 : 0 } });
         }
       }
       const isGoing = () => robbery() === j;
@@ -298,7 +309,10 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
         crewSays('camera', fresh(crew, 'camera'), 2.2);
         yield* look(2.3, { y: 0 });
       }
-      for (let past = 0; isGoing() && past < 12; past += 0.25) yield* look(0.25, { y: 0 });
+      for (let past = 0.25; isGoing() && past < 45; past += 0.25) {
+        if (past % 4 === 0) tells(fresh(live, `live ${kind}`), 2.4);
+        yield* look(0.25, { y: 0 });
+      }
       watch(911);
       const end = j.isTripped || j.state === 'down' || j.isSolved ? 'gepakt' : j.state === 'gone' ? 'weg' : 'kwijt';
       yield* look(0.5, { y: 0, rightArm: -40 });
@@ -320,7 +334,7 @@ window.Vlogger = function ({ robbery = () => null, walkers, add, say, begin, dur
         if (thief) { yield* scoop(thief); stage = Math.max(stage, 2); }
         if (stage === 0 && passed(helloAt)) { stage = 1; yield* unless(speak(fresh(hello, `hoi ${kind}`), 2.5)); }
         if (stage === 1 && passed(eventAt)) { stage = 2; yield* unless(EXTRAS[asked || fresh(extras, `wat ${kind}`)]()); }
-        if (stage === 2 && passed(byeAt)) { stage = 3; yield* speak(fresh(bye, `doei ${kind}`), 2.4); }
+        if (stage === 2 && passed(byeAt)) { stage = 3; yield* unless(speak(fresh(bye, `doei ${kind}`), 2.4)); }
         waves();
         step(yield);
       }

@@ -23,6 +23,8 @@ window.Cursus = (() => {
   const gum = (type, text, at) => ({ kind: 'gum', type, text, at: [at] });
   const undo = (...text) => ({ kind: 'undo', text });
   const route = (type, text, points) => ({ kind: 'route', type, text, at: points.map(([x, y]) => [x, y, 1, 1]) });
+  // In the steps of a film: does is the kind of step that it is about
+  const act = (does, text, ok) => ({ ...set('film', 'steps', text, (steps) => steps.some((one) => one.does === does && ok(one))), does });
   const isText = (value) => [].concat(value).some((one) => one.trim().length > 2);
 
   const GRASS = { look: 'grass', color: '#8a5a3b' };
@@ -222,6 +224,27 @@ window.Cursus = (() => {
     ],
   };
 
+  const story = {
+    id: 'verhaal', name: ['Een verhaal met gevechten', 'A story with fights'], about: ['Een filmpje, een maatje dat meegaat, en een gevecht om de beurt.', 'A short film, a buddy who comes along, and a fight in turns.'],
+    make: side(['Het Grote Avontuur', 'The Big Adventure'], (tools) => { floor(tools); tools.add('enemy', 11, 8, { act: 'still' }); }),
+    steps: [
+      put('film', ['Een avontuur begint met een verhaal.', 'An adventure begins with a story.'], ['Klik ergens in de lucht.', 'Click somewhere in the air.'], [3, 3, 1, 1]),
+      act('hop', ['Een filmpje bestaat uit stappen. Kies: "Iemand springt".', 'A short film is made of steps. Choose: "Somebody jumps".'], () => true),
+      act('say', ['Nog een stap. Kies: "Iemand zegt iets".', 'Another step. Choose: "Somebody says something".'], () => true),
+      act('say', ['Wat zegt de speler? Typ het bij "Wat er gezegd wordt".', 'What does the player say? Type it at "What is said".'], ({ text }) => isText(text)),
+      test('Zonder draadje begint het filmpje meteen.', 'Without a wire the film begins right away.'),
+      put('buddy', ['Samen is leuker.', 'It is more fun together.'], ['Klik op de grond, vlak bij de speler.', 'Click on the ground, close to the player.'], [4, 8, 1, 1]),
+      set('buddy', 'look', ['Wie gaat er mee? Kies een ander Uiterlijk.', 'Who comes along? Choose another Look.'], (look) => look !== 'Toaf'),
+      put('snack', ['Eten voor onderweg.', 'Food for on the way.'], ['Klik op de grond.', 'Click on the ground.'], [7, 8, 1, 1]),
+      set('enemy', 'hits', ['Hier kom je niet zomaar langs. Zet "Als hij je aanraakt" op "Een gevecht om de beurt".', 'You do not get past this one easily. Set "When it touches you" to "A fight in turns".'], (hits) => hits === 'fight'),
+      set('enemy', 'hello', ['Een goede vijand zegt eerst iets. Typ het bij "Wat hij zegt als het gevecht begint".', 'A good enemy says something first. Type it at "What it says when the fight begins".'], isText),
+      test('Loop naar de vijand toe. Druk op het goede moment, dan sla je harder!', 'Walk up to the enemy. Press at the right moment to hit harder!'),
+      game('grow', ['Word sterker van elk gevecht: vink Levels aan.', 'Get stronger from every fight: tick Levels.'], (grow) => grow),
+      { ...then('enemy', 'film', 'film', ['En hoe loopt het af? Is de vijand verslagen, dan…', 'And how does it end? When the enemy is beaten, then…']) },
+      info(['film', 'enemy'], 'In elke soort game kunnen filmpjes, dus ook in een race. En bij een vijand kun je plaatjes openen voor als hij aanvalt, geraakt wordt of verslagen is. Ook een GIF kan.', 'Every kind of game can have short films, a race too. And for an enemy you can open pictures for when it attacks, is hit or is beaten. A GIF works too.'),
+    ],
+  };
+
   // ---------- inventor ----------
   const keys = {
     id: 'toetsen', name: ['Eigen toetsen en krachten', 'Your own keys and powers'], about: ['Schieten, vliegen, en een deur die op een schot let.', 'Shooting, flying, and a door that looks for a shot.'],
@@ -311,7 +334,7 @@ window.Cursus = (() => {
 
   const levels = [
     { id: 'beginner', name: ['Beginner', 'Beginner'], about: ['Je leert neerzetten, veranderen en proberen.', 'You learn to place, change and try things.'], lessons: [first, yours, course] },
-    { id: 'bouwer', name: ['Bouwer', 'Builder'], about: ['Dingen laten gebeuren, en andere soorten games.', 'Making things happen, and other kinds of games.'], lessons: [treasure, surprise, race, wreck, artist, change] },
+    { id: 'bouwer', name: ['Bouwer', 'Builder'], about: ['Dingen laten gebeuren, en andere soorten games.', 'Making things happen, and other kinds of games.'], lessons: [treasure, surprise, story, race, wreck, artist, change] },
     { id: 'uitvinder', name: ['Uitvinder', 'Inventor'], about: ['Eigen toetsen, blokken die denken, een baas en golven.', 'Your own keys, blocks that think, a boss and waves.'], lessons: [keys, think, boss, towers] },
   ];
   return { levels, lessons: levels.flatMap(({ lessons }) => lessons) };

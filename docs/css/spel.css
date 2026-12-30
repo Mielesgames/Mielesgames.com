@@ -519,6 +519,100 @@
     cursor: pointer;
 }
 
+/* A short film: somebody talks */
+.box-film {
+    position: absolute;
+    bottom: max(20px, 9vh);
+    left: 50%;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    align-items: end;
+    width: min(760px, calc(100vw - 24px));
+    max-height: 60vh;
+    padding: 16px 18px;
+    overflow: auto;
+    border: 3px solid #1c1230;
+    border-radius: 14px;
+    background: #fffdf5;
+    color: #1c1230;
+    transform: translateX(-50%);
+}
+
+.box-stage .box-film canvas {
+    grid-row: span 2;
+    width: 88px;
+    height: 88px;
+    image-rendering: pixelated;
+}
+
+.box-film b {
+    grid-column: 2 / -1;
+    color: #6a3fb0;
+    font: 600 20px/1.1 var(--pixel-font);
+    overflow-wrap: anywhere;
+}
+
+.box-film b:empty {
+    display: none;
+}
+
+.box-film p {
+    grid-column: 2;
+    align-self: start;
+    min-height: 2.7em;
+    margin: 0;
+    font: 600 21px/1.35 var(--pixel-font);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.box-film p i { /* what still comes, so the lines do not jump */
+    font-style: normal;
+    opacity: 0;
+}
+
+.box-film button,
+.box-skip {
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--purple);
+    color: white;
+    font: 600 18px/1 var(--pixel-font);
+    cursor: pointer;
+}
+
+.box-skip {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #120b24cc;
+}
+
+.box-stage.is-film :is(.box-hud, .box-says, .box-buttons, .box-stick, .box-lines, #talk) {
+    display: none;
+}
+
+@media (max-width: 560px) {
+    .box-film {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 6px 12px;
+    }
+
+    .box-stage .box-film canvas {
+        width: 60px;
+        height: 60px;
+    }
+
+    .box-film button {
+        grid-column: 1 / -1;
+        justify-self: end;
+    }
+}
+
 .box-stick {
     position: absolute;
     width: 128px;

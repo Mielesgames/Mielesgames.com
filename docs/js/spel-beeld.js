@@ -2,6 +2,8 @@
 //
 //   SpelBeeld.draw(ctx, g, { width, height, time, parts, avatar, wires, sparks, chosen })   gives back { scale, x, y }
 //   The editor (spel-maker.js) gives a camera of its own, and isPlan: then you see the invisible blocks and the wires too.
+//   SpelBeeld.load(game)                                                                    a promise: the looks of every buddy in it are there
+//   SpelBeeld.foe() and SpelBeeld.figure()                                                  somebody big, for a fight (js/gevecht.js)
 //   SpelBeeld.icon(canvas, type, control, parts)                                            a picture of one block
 //
 // Everything is drawn in units of U for one cell, the scale makes it fit. A new block: a function in DRAW.
@@ -54,6 +56,24 @@ window.SpelBeeld = (() => {
     c.drawImage(picture, x, y, w, h);
     c.imageSmoothingEnabled = true;
   }
+  // Somebody who was drawn, with his feet at 0,0. Drawn looking to the left, unless it says otherwise (faces)
+  function standing(c, picture, high, dir, faces) {
+    c.save();
+    if ((dir > 0) !== (faces === 'right')) c.scale(-1, 1);
+    image(c, picture, -high / 2, -high, high, high);
+    c.restore();
+  }
+  // ---------- buddies: the characters of js/avatar.js ----------
+  const crew = new Map(); // look: { parts, avatar }, and before that the promise
+  function meet(look) {
+    if (!crew.has(look)) {
+      const avatar = Avatar.clean({ parts: Object.fromEntries(Object.keys(Avatar.PARTS).map((part) => [part, { item: look }])) });
+      crew.set(look, Avatar.layers(avatar).then((parts) => { crew.set(look, { parts, avatar }); dispatchEvent(new Event('spel-maatje')); }).catch(() => {}));
+    }
+    return crew.get(look);
+  }
+  const load = (game) => Promise.all(game.blocks.filter(({ type }) => type === 'buddy').map(({ look }) => meet(look)));
+  const buddyOf = (look) => { const one = meet(look); return one?.parts ? one : null; };
   // Something long gets the picture more than once
   function tiles(c, picture, { x, y, w, h }) {
     const side = Math.min(w, h);
@@ -92,7 +112,7 @@ window.SpelBeeld = (() => {
       return null;
     }
     if (b.type === 'door') { c.beginPath(); c.rect(x, y, w, h); c.clip(); if (h >= w) y -= h * b.gap * 0.86; else x -= w * b.gap * 0.86; }
-    if (['coin', 'key', 'heart'].includes(b.type)) y += Math.sin(time * 3 + b.x) * 3;
+    if (['coin', 'key', 'heart', 'snack'].includes(b.type)) y += Math.sin(time * 3 + b.x) * 3;
     if (b.type === 'button' && (b.on || b.isIn)) { y += h * 0.3; h *= 0.7; }
     if (b.type === 'spring') { const press = Math.max(0, 1 - (g.tick - (b.hit ?? -99)) / 18) * 0.45; y += h * press; h *= 1 - press; }
     if ((['spikes', 'light', 'belt'].includes(b.type) && !b.isOn) || (b.type === 'finish' && b.isOpen === false) || (b.type === 'note' && b.on)) c.globalAlpha = old * 0.45;
@@ -785,6 +805,53 @@ window.SpelBeeld = (() => {
       c.stroke();
       c.restore();
     },
+    snack(c, b, { x, y, w, h }, g, time) {
+      const [mx, my] = middle({ x, y, w, h });
+      c.save();
+      c.translate(mx, my + Math.sin(time * 3 + b.x) * 3);
+      if (b.what === 'koek') {
+        ball(c, 0, 0, 12, '#d9a05b');
+        for (const [px, py] of [[-5, -4], [4, -5], [1, 4], [-5, 5], [7, 3]]) ball(c, px, py, 2, '#6b3a1c', 0);
+      } else {
+        c.lineWidth = 3;
+        c.strokeStyle = '#e8425a';
+        c.beginPath();
+        c.moveTo(2, -8);
+        c.lineTo(7, -18);
+        c.stroke();
+        c.beginPath();
+        for (const [px, py] of [[-9, -9], [9, -9], [6, 13], [-6, 13]]) c.lineTo(px, py);
+        c.closePath();
+        c.fillStyle = '#ffd84a';
+        c.fill();
+        c.lineWidth = 2.5;
+        c.strokeStyle = INK;
+        c.stroke();
+        c.fillStyle = '#fffa';
+        c.fillRect(-5, -5, 3, 12);
+      }
+      c.restore();
+      if (b.many > 1) { letters(c, `×${b.many}`, x + w - 3, y + h - 3, 15, INK); letters(c, `×${b.many}`, x + w - 4, y + h - 4, 15, '#fff'); }
+    },
+    buddy(c, b, { x, y, w, h }, g, time) {
+      const [mx, foot] = [x + w / 2, isSide(g) ? y + h : y + h / 2 + 0.31 * U];
+      const mine = (b.isMoving && picOf(g, { pic: b.picWalk })) || picOf(g, b);
+      if (!isSide(g)) { c.fillStyle = '#0003'; c.beginPath(); c.ellipse(mx, foot, 13, 5, 0, 0, TAU); c.fill(); }
+      c.save();
+      c.translate(mx, foot - (b.up || 0) * U);
+      if (mine) standing(c, Plaatjes.canvas(mine, time), (isSide(g) ? 1.7 : 1.4) * U, b.dir, b.faces);
+      else {
+        const who = buddyOf(b.look);
+        const is = (kind, at) => Avatar.move(who.avatar, kind, at);
+        const scale = isSide(g) ? 0.235 : 0.19;
+        if (who) {
+          c.scale(scale * b.dir, scale);
+          c.translate(-65, -248);
+          Avatar.paint(c, who.parts, b.isMoving ? (b.isAir ? is('jump', 0.5) : is('walk', (b.walked || 0) * 0.42)) : is('idle', time / 2.4));
+        }
+      }
+      c.restore();
+    },
     light(c, b, { x, y, w, h }) {
       const [mx, my] = middle({ x, y, w, h });
       ball(c, mx, my, 9, b.isOn ? '#fff3a0' : '#6b6480');
@@ -867,15 +934,14 @@ window.SpelBeeld = (() => {
       c.restore();
       return;
     }
-    if (mine) { // drawn looking to the left
+    if (mine) {
       const size = Math.max(w, h) * 1.25;
       const up = one.act === 'still' ? 0 : Math.abs(Math.sin(time * one.speed * 2.6 + one.id)) * 3;
       const old = c.globalAlpha;
       c.save();
       if (isHit) c.globalAlpha = old * 0.5;
       c.translate(x + w / 2, y + h - up);
-      if (one.dir > 0) c.scale(-1, 1);
-      image(c, Plaatjes.canvas(mine, time), -size / 2, -size, size, size);
+      standing(c, Plaatjes.canvas(mine, time), size, one.dir, one.faces);
       c.restore();
       if (one.most > 1 && one.health < one.most) bar(c, x + w / 2, y - 14, w, one.health / one.most);
       return;
@@ -938,8 +1004,11 @@ window.SpelBeeld = (() => {
     c.restore();
   }
 
-  // One enemy, big, for a fight (js/gevecht.js): his feet are at 0,0 and he looks to the left
-  function foe(c, one, g, high, time) {
+  // One enemy, big, for a fight (js/gevecht.js): his feet are at 0,0 and he looks to the left. state and since: see there
+  function foe(c, one, g, high, time, state = 'idle', since = 0) {
+    const b = g.things[g.fixed.at.get(one.from)] || {};
+    const other = picOf(g, { pic: { hit: b.picHit, hurt: b.picHurt, down: b.picDown }[state] });
+    if (other) return standing(c, Plaatjes.canvas(other, since, state !== 'hit'), high * 1.25, -1, one.faces);
     c.save();
     c.scale(high / (one.h * U), high / (one.h * U));
     c.translate((-one.w * U) / 2, -one.h * U);
@@ -947,12 +1016,22 @@ window.SpelBeeld = (() => {
     c.restore();
   }
 
+  // The same for the player or a buddy with a picture of his own: he looks to the right. Null when he has none
+  function figure(g, b, { idle, hit, hurt }) {
+    const [still, ...others] = [idle, hit, hurt].map((pic) => picOf(g, { pic }));
+    if (!still) return null;
+    return (c, high, time, state, since) => {
+      const other = { hit: others[0], hurt: others[1], down: others[1] }[state];
+      standing(c, other ? Plaatjes.canvas(other, since, true) : Plaatjes.canvas(still, time), high * 1.15, 1, b.faces);
+    };
+  }
+
   function player(c, g, time, { parts, avatar, p = g.player }) { // p: somebody else in the same game
     const isMe = p === g.player;
     if (isMe && g.state === 'play' && p.safe > 0.2 && g.tick % 10 < 4) return;
     const isWon = isMe ? g.state === 'won' : p.isWinning;
     const x = (p.x + p.w / 2) * U;
-    const foot = (p.y + p.h) * U;
+    const foot = (p.y + p.h - (p.up || 0)) * U;
     const place = (scale, pose, dir = p.dir, down = 0) => {
       if (!parts) return void box(c, x - 10, foot - 50, 20, 50, '#c4cd26');
       c.save();
@@ -973,6 +1052,19 @@ window.SpelBeeld = (() => {
         const size = 34 * (head.size / 87);
         c.drawImage(head.picture, cx - size / 2 - Math.cos(p.angle) * 3, cy - size * 0.66, size, size);
       });
+      return;
+    }
+    const first = g.game.blocks.find((b) => b.type === 'start');
+    const me = first && picOf(g, { pic: first.me });
+    if (me) {
+      const walking = p.isMoving && picOf(g, { pic: first.meWalk });
+      const high = (isSide(g) ? 1.75 : 1.45) * U * (p.size || 1);
+      if (!isSide(g)) { c.fillStyle = '#0003'; c.beginPath(); c.ellipse(x, foot, 13, 5, 0, 0, TAU); c.fill(); }
+      c.save();
+      c.translate(x, foot + 1 - (isWon ? Math.abs(Math.sin(time * 8)) * 10 : 0));
+      if (p.lowness > 0) c.scale(1 + p.lowness * 0.1, 1 - p.lowness * 0.35);
+      standing(c, Plaatjes.canvas(walking || me, time), high, p.dir, first.faces);
+      c.restore();
       return;
     }
     if (Motor.isStill(g)) return place(isSide(g) ? 0.245 : 0.28, isWon ? is('win', time) : g.state === 'lost' ? is('death', 1) : is('idle', time / 2.6));
@@ -1023,7 +1115,7 @@ window.SpelBeeld = (() => {
   }
 
   // ---------- the plan: what the editor shows on top of the game ----------
-  const SIGNS = { zone: '👁', empty: '👻', purse: '👛', counter: '🔢', number: '🧮', timer: '⏰', and: ['EN', 'AND'], or: ['OF', 'OR'], not: ['NIET', 'NOT'], random: '🎲', memory: '🧠', spawner: '👾', show: '💬', hero: '🧍', sound: '🔊', pay: '💰', win: '🏆', lose: '💔' };
+  const SIGNS = { zone: '👁', empty: '👻', purse: '👛', counter: '🔢', number: '🧮', timer: '⏰', and: ['EN', 'AND'], or: ['OF', 'OR'], not: ['NIET', 'NOT'], random: '🎲', memory: '🧠', spawner: '👾', show: '💬', film: '🎬', hero: '🧍', sound: '🔊', pay: '💰', win: '🏆', lose: '💔' };
   const TINTS = { merken: '#bfe3ff', denken: '#ffe49a', leven: '#e3c4ff', spel: '#c9f0b8' };
   const heart = (b) => [(b.x + b.w / 2) * U, (b.y + b.h / 2) * U];
   function plan(c, g, picked) {
@@ -1082,6 +1174,17 @@ window.SpelBeeld = (() => {
         c.roundRect((b.x + b.dx) * U, (b.y + b.dy) * U, b.w * U, b.h * U * 0.55, 4);
         c.stroke();
         c.setLineDash([]);
+      }
+      if (b.type === 'film' && picked?.has(b.id)) { // where its steps are
+        const spots = b.steps.map((one, i) => ('x' in one ? { x: (one.x + 0.5) * U, y: (one.y + 0.5) * U, i: i + 1 } : null)).filter(Boolean);
+        c.setLineDash([5, 7]);
+        c.lineWidth = 3;
+        c.strokeStyle = '#ffe14d';
+        c.beginPath();
+        for (const { x, y } of spots) c.lineTo(x, y);
+        c.stroke();
+        c.setLineDash([]);
+        for (const { x, y, i } of spots) { ball(c, x, y, 11, '#ffe14d'); letters(c, String(i), x, y + 1, 14); }
       }
       if (b.type === 'turret' && picked?.has(b.id)) { c.beginPath(); c.arc(...heart(b), b.range * U, 0, TAU); c.fillStyle = '#ffffff30'; c.fill(); }
     }
@@ -1151,8 +1254,9 @@ window.SpelBeeld = (() => {
   function icon(canvas, type, control, parts = null, avatar = null) {
     const size = { base: 2, sign: 1 }[type] || 1;
     const one = Blokken.clean({ control, w: 7, h: 7, sky: 'cave', blocks: [{ id: 1, type, x: 3, y: 3, w: size, h: size }] });
-    const wide = type === 'start' && control !== 'car' ? 2.1 : size + 0.25;
-    const camera_ = { scale: canvas.width / wide / U, x: 3 + size / 2 - wide / 2, y: 3 + size / 2 - wide / 2 - (type === 'start' && control !== 'car' ? 0.55 : 0) };
+    const isTall = type === 'buddy' || (type === 'start' && control !== 'car');
+    const wide = isTall ? 2.1 : size + 0.25;
+    const camera_ = { scale: canvas.width / wide / U, x: 3 + size / 2 - wide / 2, y: 3 + size / 2 - wide / 2 - (isTall ? 0.55 : 0) };
     draw(canvas.getContext('2d'), Motor.preview(one), { width: canvas.width, height: canvas.height, time: 1, parts, avatar, camera: camera_, isPlan: true, hasPlayer: type === 'start' });
   }
 
@@ -1160,6 +1264,19 @@ window.SpelBeeld = (() => {
   const eye = new WeakMap(); // where the camera of a game is
   let faces = null; // the parts of the player, for a ball with his head
   function camera(g, width, height) {
+    const view = follow(g, width, height);
+    const { look } = g; // a short film looks somewhere else
+    if (!look && !g.shake) return view;
+    const [part, zoom] = look ? [look.part, look.zoom] : [0, 1];
+    const scale = view.scale * (1 + (zoom - 1) * part);
+    const [wide, high] = [width / scale / U, height / scale / U];
+    const at = (from, size, goal) => { const middle_ = from + size / view.scale / U / 2; return middle_ + ((goal ?? middle_) - middle_) * part; };
+    const fit = (to, size, all) => (size >= all ? (all - size) / 2 : Math.max(0, Math.min(all - size, to - size / 2)));
+    const shake = (speed) => (g.shake && !isCalm ? Math.sin(performance.now() / speed) * 0.13 : 0);
+    return { scale, x: fit(at(view.x, width, look?.x), wide, g.game.w) + shake(11), y: fit(at(view.y, height, look?.y), high, g.game.h) + shake(13) };
+  }
+  const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function follow(g, width, height) {
     const { w, h, control } = g.game;
     if (g.game.camera === 'whole') {
       const scale = Math.min(width / (w * U), height / (h * U));
@@ -1204,6 +1321,37 @@ window.SpelBeeld = (() => {
     for (const b of g.things) if (!b.gone && b.seen !== false && ['portal', 'key', 'finish', 'button', 'note'].includes(b.type)) hole(b.x + b.w / 2, b.y + b.h / 2, b.type === 'button' ? 1.1 : 0.8);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.drawImage(night, 0, 0);
+  }
+
+  // What a short film puts on top of the game
+  function filmLayer(c, g, width, height, ratio, time) {
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const pic = g.scene && g.game.pics.find(({ id, wide }) => id === g.scene && wide);
+    if (pic) {
+      const wide = Math.min(width, (height * 16) / 9);
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, width, height);
+      image(c, Plaatjes.canvas(pic, time), (width - wide) / 2, (height - (wide * 9) / 16) / 2, wide, (wide * 9) / 16);
+    }
+    if (g.fade > 0) { c.fillStyle = `rgb(0 0 0 / ${g.fade})`; c.fillRect(0, 0, width, height); }
+    if (!g.film) return;
+    c.fillStyle = '#000';
+    for (const y of [0, height * 0.93]) c.fillRect(0, y, width, height * 0.07 + 1);
+  }
+  function filmSigns(c, g, time) { // a feeling, or who talks
+    const step = g.things[g.fixed.at.get(g.film.id)].steps[g.film.at];
+    const { emote } = g.film;
+    const one = Motor.actorOf(g, emote ? emote.who : step?.does === 'say' ? step.who : 0);
+    if (!one) return;
+    const tall = one === g.player || one.type === 'buddy';
+    const [x, top] = [(one.x + one.w / 2) * U, Math.min(one.y * U, (one.y + one.h) * U - (tall ? (isSide(g) ? 64 : 54) : 0)) - (one.up || 0) * U];
+    if (!emote) return letters(c, '▼', x, top - 12 + Math.sin(time * 7) * 4, 20, '#ffe14d');
+    box(c, x - 19, top - 46, 38, 36, '#fffdf5', { round: 12 });
+    c.font = '22px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = INK;
+    c.fillText(say(Blokken.STEPS.emote.set.icon.options[emote.icon]), x, top - 27);
   }
 
   function draw(c, g, { width, height, ratio = 1, time = 0, parts = null, avatar = null, wires = false, sparks = [], chosen = null, tower: wanted = null, camera: fixed = null, isPlan = false, hasPlayer = true, picked = null, friends = [], mine = null, drawing = null }) {
@@ -1251,10 +1399,18 @@ window.SpelBeeld = (() => {
     const last = [];
     const FLAT = ['draw', 'button', 'note', 'wind', 'finish', 'check', 'spot', 'portal', 'decor']; // you walk over these
     const order = isFromSide ? g.things : [...g.things.filter(({ type }) => FLAT.includes(type)), ...g.things.filter(({ type }) => !FLAT.includes(type))];
-    const paintThing = (b) => { const pic = b.type !== 'ball' && b.type !== 'start' && !(b.type === 'spot' && b.level) && picOf(g, b); return pic ? own(c, b, pic, at(b), g, time) : DRAW[b.type](c, b, at(b), g, time, chosen); };
+    const paintThing = (b) => { const pic = b.type !== 'ball' && b.type !== 'start' && b.type !== 'buddy' && !(b.type === 'spot' && b.level) && picOf(g, b); const now = () => (pic ? own(c, b, pic, at(b), g, time) : DRAW[b.type](c, b, at(b), g, time, chosen));
+      if (b.type !== 'decor' || (!b.up && !b.isTurned)) return now();
+      c.save(); // it plays in a film
+      c.translate((b.x + b.w / 2) * U, -(b.up || 0) * U);
+      if (b.isTurned) c.scale(-1, 1);
+      c.translate(-(b.x + b.w / 2) * U, 0);
+      now();
+      return void c.restore();
+    };
     const inFront = (b) => b.type === 'decor' && b.front;
     for (const b of order) {
-      if (inFront(b)) continue;
+      if (inFront(b) || b.type === 'buddy') continue;
       if (drawing !== null && b.of === drawing) continue; // he draws it again now: js/spel-teken.js
       if (b.gone || !DRAW[b.type] || (!isSeen(b) && b.type !== 'sign')) continue;
       const later = show(b, () => paintThing(b));
@@ -1264,6 +1420,11 @@ window.SpelBeeld = (() => {
       if (isForUse && !isPlan && Motor.canUse(g, b)) last.push(() => bubble(c, matchMedia('(pointer: coarse)').matches ? say(['Gebruik', 'Use']) : 'E', (b.x + b.w / 2) * U, b.y * U - 8 - (b.type === 'button' ? 14 : 0)));
     }
     const alive = g.enemies.filter(isSeen);
+    const enemy_ = (one) => { if (!one.up) return enemy(c, one, g, time); c.save(); c.translate(0, -one.up * U); enemy(c, one, g, time); return c.restore(); };
+    const buddies = g.things.filter((b) => b.type === 'buddy' && !b.gone && isSeen(b));
+    const isBehind = (b) => isFromSide || b.y + b.h / 2 <= g.player.y + g.player.h / 2;
+    const paintBuddies = (list) => { for (const b of list) show(b, () => paintThing(b)); };
+    paintBuddies(buddies.filter(isBehind));
     const over = (p) => [(p.x + p.w / 2) * U, Math.min(p.y * U, (p.y + p.h) * U - (isFromSide ? 62 : 52)) - 6];
     for (const { p, name, says, ...looks } of friends) {
       if (!isSeen(p)) continue;
@@ -1272,13 +1433,14 @@ window.SpelBeeld = (() => {
       last.push(() => { if (says) bubble(c, say(says), x, y - 16); c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = INK; c.font = '600 15px "Pixelify Sans", monospace'; c.textAlign = 'center'; c.strokeText(name, x, y); letters(c, name, x, y, 15, '#bfe6ff'); });
     }
     if (mine) last.push(() => bubble(c, say(mine), ...over(g.player)));
-    if (isFromSide || control === 'car') { for (const one of alive) enemy(c, one, g, time); if (hasPlayer) player(c, g, time, { parts, avatar }); }
+    if (isFromSide || control === 'car') { for (const one of alive) enemy_(one); if (hasPlayer) player(c, g, time, { parts, avatar }); }
     else { // who stands lower is in front
       const foot = g.player.y + g.player.h;
-      for (const one of alive) if (one.y + one.h <= foot) enemy(c, one, g, time);
+      for (const one of alive) if (one.y + one.h <= foot) enemy_(one);
       if (hasPlayer) player(c, g, time, { parts, avatar });
-      for (const one of alive) if (one.y + one.h > foot) enemy(c, one, g, time);
+      for (const one of alive) if (one.y + one.h > foot) enemy_(one);
     }
+    paintBuddies(buddies.filter((b) => !isBehind(b)));
     for (const b of order) if (inFront(b) && !b.gone && isSeen(b)) show(b, () => paintThing(b));
     GROUND.water(c, g.game.blocks.filter((b) => b.type === 'water' && b.seen !== false && isSeen(b)), g, time);
     if (isPlan || wires) show({ seen: false }, () => GROUND.water(c, g.game.blocks.filter((b) => b.type === 'water' && b.seen === false && isSeen(b)), g, time));
@@ -1312,6 +1474,9 @@ window.SpelBeeld = (() => {
     }
     if (hasPlayer && g.player.stuck > 0 && !Motor.isStill(g)) last.push(() => letters(c, '💫', (g.player.x + g.player.w / 2) * U, g.player.y * U - 12 + Math.sin(time * 8) * 3, 24));
     for (const later of last) later();
+    if (g.film) filmSigns(c, g, time);
+    if (g.film || g.fade || g.scene) filmLayer(c, g, width, height, ratio, time);
+    if (wires) c.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, -view.x * U * view.scale * ratio, -view.y * U * view.scale * ratio);
     if (wires) drawWires(c, g, time);
     return { scale: view.scale * U, x: view.x, y: view.y };
   }
@@ -1385,5 +1550,5 @@ window.SpelBeeld = (() => {
     }
   }
 
-  return { draw, foe, sketch, icon, wire, bend, say, U };
+  return { draw, foe, figure, load, buddyOf, sketch, icon, wire, bend, say, U };
 })();

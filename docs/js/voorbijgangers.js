@@ -349,7 +349,9 @@ window.Voorbijgangers = function ({ building, road, walkers, say, size, begin, d
   // Somebody who does not walk
   const wheels = window.Wielen?.({ walkers, add, say, begin, during, tell, pick, size, shake, snap, isCalm, isStage });
   // Somebody who makes a video
-  const film = window.Vlogger?.({ robbery: () => crime?.robbery(), walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage });
+  const film = window.Vlogger?.({ robbery: () => crime?.robbery() || window.Vingers?.news?.(), walkers, add, say, begin, during, put, pick, size, shake, isCalm, isStage });
+  // Somebody runs through a puddle
+  window.Uitglijden?.({ walkers, add, say, put, size, begin, during, idle, shake, clamp, slipThief: (w) => crime?.slip(w), isCalm, isStage });
   // Who looks up from something, and who uses what stands next to the homepage
   const street = window.Opkijken?.({ road, walkers, add, say, tell, put, size, begin, during, idle, walkTo, snap, clamp, pick, pose, isCalm, isStage, isSeen, isOrdinary, canStop, camera: () => film?.star() });
   // Somebody with a UFO on his head

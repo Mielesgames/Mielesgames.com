@@ -10,7 +10,10 @@
 //   kind 'eigen': foe: { hp, attacks, color, high, draw(ctx, high, time), view, ground, arena, isMuted, hasMusic, flee }. flee: 'no' when
 //     he cannot run away, 'hurt' when it costs a life. draw: his feet are at 0,0 and he looks to
 //     the left. view: a picture for the background. arena(time): a drawing of 16 by 9 over it, with the ground at two thirds.
-//     This gives no level, no Miebux and no achievement
+//     This gives no level, no Miebux and no achievement. More of foe: group (1 to 3 at once), punch (how hard), called, hello and bye
+//     (what he is called and says, [Dutch, English], as plain text), after (the lines when you won) and hasDown (draw does the falling).
+//     draw also gets a state ('idle', 'hit', 'hurt' or 'down') and how long that is going on. hero and partner can have such a draw too.
+//     mine: { level, hp, most, energy, energyMost, bag, isGrown } of the player. Afterwards hp, energy and bag are how he came out
 //
 // To add something: a line in FOES, with its attacks in ATTACKS. An attack is a generator: dt = yield is one frame. hurt(hero, much)
 // when it hits, and isOver(hero) and isUnder(hero) tell if he is out of the way. What he can do himself is in MOVES.
@@ -61,7 +64,7 @@ window.Gevecht = (function () {
       hello: [['Ik heb een KNOP voor jou.', 'I have a BUTTON for you.']], lose: [['Wie drukte er op verliezen?!', 'Who pressed the losing button?!']], win: [['En dat was nog niet eens de goede knop!', 'And that was not even the right button!']],
     },
     eigen: {
-      name: ['Vijand', 'Enemy'], hp: 10, high: 165, looks: -1, attacks: ['ren', 'golf'],
+      name: ['Vijand', 'Enemy'], hp: 10, xp: 0, high: 165, looks: -1, attacks: ['ren', 'golf'],
       hello: [['Een gevecht!', 'A fight!']], lose: [['Verslagen!', 'Beaten!']], win: [['Verloren!', 'You lost!']],
     },
   };
@@ -216,19 +219,23 @@ window.Gevecht = (function () {
 .gevecht [hidden] { display: none; }
 `;
 
-  function start({ kind, hero, partner = null, foe = null, place = 'straat', isFirst = false }) {
+  function start({ kind, hero, partner = null, foe = null, place = 'straat', isFirst = false, mine = null }) {
     if (isOn || (!FOES[kind] && kind !== 'arena')) return Promise.resolve('fled');
     isOn = true;
     if (!document.getElementById('gevecht-style')) document.head.append(Object.assign(document.createElement('style'), { id: 'gevecht-style', textContent: STYLE }));
     const isOwn = kind === 'eigen';
     const isArena = kind === 'arena';
-    const type = isOwn ? { ...FOES.eigen, hp: foe.hp, high: foe.high || FOES.eigen.high, attacks: foe.attacks } : FOES[isArena ? WAVES[0][0] : kind];
+    const safe = (text) => String(text).replace(/[&<>"']/g, (one) => `&#${one.charCodeAt(0)};`); // somebody made this text, and tell() and ask() make HTML
+    const lineOf = (words, other) => ([].concat(words || '').some((text) => text.trim()) ? [[].concat(words)[0] || words[1], [].concat(words).at(-1) || words[0]] : other); // [Dutch, English], also when there is one
+    const safeLine = (words) => words && lineOf(words, null)?.map(safe);
+    const type = isOwn ? { ...FOES.eigen, hp: foe.hp, high: foe.high || FOES.eigen.high, attacks: foe.attacks, name: lineOf(foe.called, FOES.eigen.name), hello: [safeLine(foe.hello) || FOES.eigen.hello[0]], lose: [safeLine(foe.bye) || FOES.eigen.lose[0]] } : FOES[isArena ? WAVES[0][0] : kind];
     if (isOwn) isQuiet = foe.isMuted;
     let tune = isOwn && foe.hasMusic ? null : band(TUNES[kind] || TUNES.dief); // a game can have its own music
     const kept = isOwn ? null : read(KEY, {});
     const saved = { xp: Number(kept?.xp) || 0, won: Number(kept?.won) || 0 };
     const levelOf = (xp) => XP.filter((much) => xp >= much).length;
     const level = levelOf(saved.xp);
+    const strong = mine?.level || level; // of the player
 
     const el = document.createElement('div');
     el.className = 'gevecht';
@@ -315,7 +322,7 @@ window.Gevecht = (function () {
     window.addEventListener('resize', fit);
     const picture = (src) => { const image = new Image(); image.src = src; return image; };
     const home = (i) => (heroes.length > 1 ? [width * 0.3, width * 0.15][i] : width * 0.24);
-    const person = ({ parts, avatar, name }, i) => ({ parts, avatar, name, i, hp: 18 + level * 2, most: 18 + level * 2, x: 0, up: 0, fall: 0, dir: 1, pose: null, flash: 0, high: HIGH, isHero: true, isDown: false });
+    const person = ({ parts, avatar, name, draw: own }, i) => ({ parts, avatar, name, own, i, hp: (!i && mine?.hp) || mine?.most || 18 + level * 2, most: mine?.most || 18 + level * 2, x: 0, up: 0, fall: 0, dir: 1, pose: null, flash: 0, high: HIGH, isHero: true, isDown: false });
     const heroes = [];
     heroes.push(person(hero, 0));
     if (partner) heroes.push(person(partner, 1));
@@ -332,12 +339,12 @@ window.Gevecht = (function () {
     if (isArena) for (const id of ANY) dress(id);
     let wave = 1; // in the arena
     const rank = () => level + (isArena ? Math.floor((wave - 1) / 2) : 0);
-    const bite = () => (isOwn ? 1 : (1 + (level - 1) * 0.07) * (isArena ? 0.95 + wave * 0.05 : 1)); // how hard they hit
+    const bite = () => (isOwn ? foe.punch || 1 : (1 + (level - 1) * 0.07) * (isArena ? 0.95 + wave * 0.05 : 1)); // how hard they hit
     // One enemy. strong: so many times as strong. seat: 0 in front, 1 at the back
     function make(id, strong = 1, seat = 0) {
       const it = id === kind || !FOES[id] ? type : FOES[id];
-      const mine = id === kind && foe ? foe : people[id]?.parts ? people[id] : null;
-      const most = Math.round(it.hp * (1 + (level - 1) * 0.12) * (partner ? 1.4 : 1) * strong);
+      const mine = id === kind && foe ? foe : people[id]?.parts ? people[id] : null; // its own looks
+      const most = Math.round(it.hp * (1 + (level - 1) * 0.12) * (partner && !isOwn ? 1.4 : 1) * strong);
       return {
         ...(mine || {}), id, type: it, seat, hp: most, most, x: 0, up: 0, dir: -1, pose: null, flash: 0, high: mine?.parts ? HIGH : it.high, looks: it.looks, wide: 1, tall: 1, turn: 0, alpha: 1, isHim: true,
         image: it.image && !mine ? picture(it.image) : null, name: id === 'dief' && mine ? ['De dief', 'The thief'] : it.name,
@@ -345,15 +352,16 @@ window.Gevecht = (function () {
         last: null, isHalf: false, willCall: Boolean(it.calls) && !isOwn && rank() >= 3 && Math.random() < (rank() >= 6 ? 0.8 : 0.5),
       };
     }
-    let foes = [make(isArena ? WAVES[0][0] : kind, isArena ? 0.8 : 1)];
+    let foes = Array.from({ length: isOwn ? foe.group || 1 : 1 }, (_, i) => make(isArena ? WAVES[0][0] : kind, isArena ? 0.8 : 1, i));
+    if (foes.length > 1) foes.forEach((one, i) => { one.name = one.name.map((text) => `${text} ${i + 1}`); one.high *= foes.length > 2 ? 0.8 : 0.9; });
     let him = foes[0];
-    const seatX = (one) => width * (foes.length > 1 ? [0.68, 0.9][one.seat] : 0.76);
+    const seatX = (one) => width * ([[0.76], [0.68, 0.9], [0.6, 0.76, 0.92]][foes.length - 1]?.[foes.indexOf(one)] ?? 0.76);
     let boost = 1; // presents of the arena
     let hasPillow = false;
     let isSoft = false; // the pillow is still there in this wave
-    let energy = 8 + level;
-    let energyMost = energy;
-    const bag = { koek: 2, limonade: 1 };
+    let energy = mine?.energy ?? 8 + level;
+    let energyMost = mine?.energyMost ?? energy;
+    const bag = { koek: 2, limonade: 1, ...mine?.bag };
     let time = 0;
     let shaking = 0;
     const pops = []; // numbers and words that fly up
@@ -493,6 +501,12 @@ window.Gevecht = (function () {
       }
     }
     const feet = () => floor + 26;
+    // For a drawing of your own: what somebody does now
+    function stateOf(one) {
+      const hurt = time - (one.hurtAt ?? -9);
+      return one.hp <= 0 && hurt > 0.35 ? 'down' : hurt < 0.6 ? 'hurt' : one.acting ? 'hit' : 'idle';
+    }
+    const act = (one) => { one.acting = true; one.since = time; };
     function drawPerson(one) {
       ctx.save();
       ctx.fillStyle = '#1d133655';
@@ -504,9 +518,15 @@ window.Gevecht = (function () {
       ctx.globalAlpha *= one.alpha ?? 1;
       ctx.scale(one.dir * (one.wide ?? 1), one.tall ?? 1);
       ctx.rotate(((one.turn || 0) * Math.PI) / 180);
+      if (one.own) {
+        if (one.isDucked) ctx.scale(1.15, 0.6);
+        one.own(ctx, HIGH, time, one.state || 'idle', time - (one.since || 0));
+        return ctx.restore();
+      }
       ctx.scale(ZOOM, ZOOM);
       ctx.translate(-Avatar.WIDTH / 2, -Avatar.HEIGHT);
-      Avatar.paint(ctx, one.parts, one.pose || Avatar.move(one.avatar, 'idle', time / 2.6));
+      if (one.parts) Avatar.paint(ctx, one.parts, one.pose || Avatar.move(one.avatar, 'idle', time / 2.6));
+      else box(Avatar.WIDTH / 2 - 30, 40, 60, Avatar.HEIGHT - 40, '#c4cd26');
       ctx.restore();
     }
     function drawHim(him) {
@@ -524,7 +544,7 @@ window.Gevecht = (function () {
       const breath = Math.sin(time * 3.4) * 0.018;
       ctx.scale(him.dir * him.looks * him.wide, him.tall + breath);
       ctx.rotate((him.turn * Math.PI) / 180);
-      if (isOwn) foe.draw(ctx, him.high, time);
+      if (isOwn) foe.draw(ctx, him.high, time, him.state || 'idle', time - (him.since || 0));
       else if (image.complete && image.naturalWidth) ctx.drawImage(image, -wide / 2, -him.high, wide, him.high);
       ctx.restore();
     }
@@ -552,14 +572,15 @@ window.Gevecht = (function () {
         const wide = Math.min(150, width * (heroes.length > 1 ? 0.13 : 0.2));
         bar(x - wide / 2, under, wide, one.hp / one.most, one.hp / one.most > 0.35 ? '#7fd36a' : '#e0604a');
         letters(`❤ ${one.hp}`, x, under + 30, 20, '#fff');
-        if (!one.i) letters(isOwn ? `⚡ ${energy}` : `⚡ ${energy}   Lv ${level}`, x, under + 54, 17, '#ffe27a');
+        if (!one.i) letters(isOwn && !mine?.isGrown ? `⚡ ${energy}` : `⚡ ${energy}   Lv ${strong}`, x, under + 54, 17, '#ffe27a');
       });
       for (const one of foes) {
         if (one.hp <= 0 && foes.length > 1) continue;
         const x = seatX(one);
-        const wide = Math.min(190, width * (foes.length > 1 ? 0.18 : 0.26));
+        const wide = Math.min(190, width * [0.26, 0.18, 0.13][foes.length - 1]);
         bar(x - wide / 2, under, wide, one.hp / one.most, '#e0604a');
         letters(isOwn ? `❤ ${one.hp}` : t2(one.name), x, under + 30, foes.length > 1 ? 17 : 20, '#fff');
+        if (isOwn && type.name !== FOES.eigen.name) { const text = t2(one.name); letters(text.length > 18 ? `${text.slice(0, 17)}…` : text, x, under + 54, foes.length > 2 ? 14 : 17, '#fff'); }
       }
       if (isArena) letters(t2([`Golf ${wave}`, `Wave ${wave}`]), 16, 34, 26, '#ffe27a', 'left');
     }
@@ -595,11 +616,12 @@ window.Gevecht = (function () {
     function strike(much) {
       him.hp = Math.max(0, him.hp - much);
       him.flash = 0.45;
+      him.hurtAt = him.since = time;
       shaking = 0.35;
       pop(`-${much}`, him.x + 20, feet() - him.up - him.high - 10, '#ffe27a', 30 + Math.min(20, much * 2));
       SOUND.hit();
     }
-    const power = (much) => Math.max(1, Math.round(much * (1 + (level - 1) * 0.1) * boost));
+    const power = (much) => Math.max(1, Math.round(much * (1 + (strong - 1) * 0.1) * boost));
     // The ring that closes: press when it is as big as the other one
     function ring(x, y, part, isGood) {
       ctx.lineWidth = 6;
@@ -636,6 +658,7 @@ window.Gevecht = (function () {
             const show = () => ring(him.x, feet() - him.high, part, (1 - part) * long < window_);
             extras.add(show);
             pressed.act = false;
+            act(me);
             SOUND.jump();
             yield* arc(me, him.x, head(), count ? 90 : 120, long, (t) => {
               part = t;
@@ -711,6 +734,7 @@ window.Gevecht = (function () {
           extras.delete(meter);
           offer(null);
           const back = swing;
+          act(me);
           yield* during(0.16, (t) => { swing = mix(back, 40, t); me.pose = { rightArm: -70, leftArm: -50, body: 18 * t }; });
           strike(power(isGood ? 9 : isLong ? 2 : 2 + Math.round(charge * 4)));
           if (isGood) { SOUND.good(); pop(['KNAPPERIG!', 'CRUNCHY!'], him.x, feet() - him.high - 80, '#7fd36a', 32); } else pop(isLong ? ['Te lang. Nu is het beschuit.', 'Too long. Now it is toast.'] : ['Kruimels.', 'Crumbs.'], him.x, feet() - him.high - 80, '#fff', 22);
@@ -752,7 +776,7 @@ window.Gevecht = (function () {
             me.pose = { rightArm: -100 + Math.sin(time * 9) * 12, leftArm: 20 };
             if (pressed.act) {
               const one = all.find((other) => other.isHit === null && Math.abs(other.at - past) < 0.15);
-              if (one) { one.isHit = past; good += 1; me.pose = { rightArm: -60, body: 12 }; SOUND.good(); } else pop(['Mis!', 'Miss!'], x, y - 50, '#fff', 22);
+              if (one) { one.isHit = past; good += 1; act(me); me.pose = { rightArm: -60, body: 12 }; SOUND.good(); } else pop(['Mis!', 'Miss!'], x, y - 50, '#fff', 22);
             }
           }
           extras.delete(show);
@@ -835,6 +859,7 @@ window.Gevecht = (function () {
       const much = Math.round(base * bite());
       me.hp = Math.max(0, me.hp - much);
       me.flash = 0.6;
+      me.hurtAt = me.since = time;
       shaking = 0.5;
       pop(`-${much}`, me.x, feet() - HIGH - 30, '#ff8f7a', 34);
       if (words2) pop(words2, me.x, feet() - HIGH - 80, '#fff', 22);
@@ -1124,7 +1149,7 @@ window.Gevecht = (function () {
         if (one.hp > 0 || foes.length < 2) continue;
         him = one;
         tell(pick(one.type.lose));
-        yield* during(0.9, (t) => { one.turn = 84 * Math.min(1, t * 1.6) * (one.parts ? -1 : 1); one.up = Math.sin(Math.min(1, t * 1.6) * Math.PI) * 60; one.alpha = Math.min(1, (1 - t) * 3); });
+        yield* during(0.9, (t) => { if (one.hasDown) { one.alpha = Math.min(1, (1 - t) * 3); return; } one.turn = 84 * Math.min(1, t * 1.6) * (one.parts ? -1 : 1); one.up = Math.sin(Math.min(1, t * 1.6) * Math.PI) * 60; one.alpha = Math.min(1, (1 - t) * 3); });
         foes.splice(foes.indexOf(one), 1);
         gained += one.type.xp;
         yield* slide(0.4);
@@ -1140,7 +1165,7 @@ window.Gevecht = (function () {
           if (me.hp <= 0) continue;
           let isTurn = true;
           while (isTurn) {
-            tell(heroes.length > 1 ? [`${me.name}: wat doe je?`, `${me.name}: what will you do?`] : ['Wat doe je?', 'What will you do?']);
+            tell(heroes.length > 1 ? [`${safe(me.name)}: wat doe je?`, `${safe(me.name)}: what will you do?`] : ['Wat doe je?', 'What will you do?']);
             const list = Object.entries(MOVES).filter(([id]) => !(id === 'weg' && isOwn && foe.flee === 'no')).map(([id, { icon, name, cost }]) => ({ id, icon, name: id === 'weg' && isArena ? ['Stoppen', 'Stop'] : name, small: cost ? `⚡ ${cost}` : id === 'weg' && isOwn && foe.flee === 'hurt' ? '−1 ❤' : '', isOff: cost > energy || (id === 'eten' && !bag.koek && !bag.limonade) }));
             const id = yield* ask(list);
             if (id === 'weg') {
@@ -1154,7 +1179,7 @@ window.Gevecht = (function () {
               marked = 0;
               const show = () => { const one = foes[marked]; if (one) letters('▼', one.x, feet() - one.high - 24 + Math.sin(time * 7) * 5, 30, '#ffe27a'); };
               extras.add(show);
-              const who = yield* ask([...foes.map((one, i) => ({ id: i, icon: i ? '2️⃣' : '1️⃣', name: one.name, small: `❤ ${one.hp}` })), { id: null, icon: '↩️', name: ['Terug', 'Back'] }]);
+              const who = yield* ask([...foes.map((one, i) => ({ id: i, icon: ['1️⃣', '2️⃣', '3️⃣'][i], name: one.name.map(safe), small: `❤ ${one.hp}` })), { id: null, icon: '↩️', name: ['Terug', 'Back'] }]);
               extras.delete(show);
               marked = chosen;
               if (who === null) continue;
@@ -1162,6 +1187,7 @@ window.Gevecht = (function () {
             }
             const turn = MOVES[id].go(me);
             isTurn = (yield* turn) === false;
+            me.acting = false;
           }
           tell();
           if (yield* bury()) return 'won';
@@ -1200,7 +1226,9 @@ window.Gevecht = (function () {
           const arrow = () => letters('▼', me.x, feet() - me.up - HIGH - 22 + Math.sin(time * 7) * 5, 26, '#ffe27a');
           if (heroes.length > 1) extras.add(arrow);
           yield* during(0.45);
+          act(one);
           yield* ATTACKS[what](me);
+          one.acting = false;
           while (me.up > 0) yield;
           extras.delete(arrow);
           isDodging = null;
@@ -1307,10 +1335,14 @@ window.Gevecht = (function () {
       if (end === 'fled') return end;
       if (end === 'won') {
         tell(pick(type.lose));
-        yield* during(0.6, (t) => { him.turn = 84 * t * (him.parts ? -1 : 1); him.up = Math.sin(t * Math.PI) * 60; });
+        yield* during(him.hasDown ? 1 : 0.6, (t) => { if (him.hasDown) return; him.turn = 84 * t * (him.parts ? -1 : 1); him.up = Math.sin(t * Math.PI) * 60; });
         him.up = 0;
         SOUND.win();
-        if (isOwn) { yield* during(1.1); return end; }
+        if (isOwn) {
+          yield* during(foe.bye ? 1.7 : 1.1);
+          for (const line of foe.after || []) { tell(line); SOUND.good(); yield* during(1.7); }
+          return end;
+        }
         xp = saved.xp + gained + him.type.xp;
         write(KEY, { xp, won: saved.won + 1 });
         yield* during(1.8, () => { for (const one of alive()) { one.pose = { rightArm: 150 + Math.sin(time * 12) * 16, leftArm: -150 - Math.sin(time * 12) * 16 }; one.up = Math.abs(Math.sin(time * 8)) * 16; } });
@@ -1339,6 +1371,7 @@ window.Gevecht = (function () {
         window.removeEventListener('blur', lost);
         window.removeEventListener('resize', fit);
         el.remove();
+        if (mine) Object.assign(mine, { hp: heroes[0].hp, energy, bag: { ...bag } });
         isOn = false;
         if (isOwn) isQuiet = read('gevecht-stil', false) === true;
         else if (isArena) { if (pay) window.Miebux?.earn('straat', pay, document.querySelector('.player-panel') || undefined); }
@@ -1356,7 +1389,11 @@ window.Gevecht = (function () {
         time += dt;
         if (!isDecided) tune?.play();
         shaking = Math.max(0, shaking - dt * 1.6);
-        for (const one of [...foes, ...heroes]) one.flash = Math.max(0, one.flash - dt);
+        for (const one of [...foes, ...heroes]) {
+          one.flash = Math.max(0, one.flash - dt);
+          const state = stateOf(one);
+          if (state !== one.state) { one.state = state; if (state !== 'hurt') one.since = time; }
+        }
         for (const one of [...pops]) { one.time += dt; if (one.time > 1.1) pops.splice(pops.indexOf(one), 1); }
         dodge(dt);
         const { done: isDone, value } = run.next(dt);

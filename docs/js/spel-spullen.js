@@ -10,9 +10,7 @@
 //                                       pictures and sounds of the game with those of the thing. Throws 'pic' or 'song' when it is full
 //   SpelSpullen.size(thing), SpelSpullen.id(thing)
 window.SpelSpullen = (() => {
-  const { BLOCKS } = Blokken;
-  const keysOf = (b, kind) => Object.entries(BLOCKS[b.type].set).filter(([, one]) => one.kind === kind).map(([key]) => key);
-  const used = (blocks, kind) => new Set(blocks.flatMap((b) => keysOf(b, kind).map((key) => b[key])));
+  const used = (blocks, kind) => { const all = new Set(); for (const b of blocks) Blokken.mapKind(b, kind, (value) => { all.add(value); return value; }); return all; }; // also in the steps of a film
   const hasRoute = (b) => b.act === 'path' || b.type === 'racer';
   const size = ({ blocks }) => ({ w: Math.max(...blocks.map((b) => b.x + b.w)), h: Math.max(...blocks.map((b) => b.y + b.h)) });
 
@@ -21,6 +19,7 @@ window.SpelSpullen = (() => {
     for (let before = -1; before !== all.size;) {
       before = all.size;
       for (const [from, to] of game.wires) if (all.has(from) || all.has(to)) all.add(from).add(to);
+      for (const one of used(game.blocks.filter((b) => all.has(b.id)), 'who')) if (one > 0) all.add(one); // who plays in a film
     }
     return all;
   }
@@ -32,7 +31,7 @@ window.SpelSpullen = (() => {
     if (!blocks.length) return null;
     const [left, top] = [Math.min(...blocks.map((b) => b.x)), Math.min(...blocks.map((b) => b.y))];
     const [pics, songs] = [used(blocks, 'pic'), used(blocks, 'song')];
-    const moved = blocks.map((b) => ({ ...b, x: b.x - left, y: b.y - top }));
+    const moved = blocks.map((b) => Blokken.shift(b, -left, -top));
     return Blokken.clean({ name, control: game.control, ...size({ blocks: moved }), blocks: moved, wires: game.wires, pics: game.pics.filter((one) => pics.has(one.id)), songs: game.songs.filter((one) => songs.has(one.id)) });
   }
 
@@ -71,9 +70,8 @@ window.SpelSpullen = (() => {
     const routes = free('route', (b) => b.type === 'path');
     const pairs = free('pair', (b) => b.type === 'portal');
     const blocks = thing.blocks.map((b) => {
-      const next = { ...b };
-      for (const key of keysOf(b, 'pic')) if (b[key] > 0) next[key] = pics.names.get(b[key]) ?? 0;
-      for (const key of keysOf(b, 'song')) if (b[key] > 0) next[key] = songs.names.get(b[key]) ?? 0;
+      const rename = (names) => (value) => (value > 0 ? names.get(value) ?? 0 : value);
+      const next = Blokken.mapKind(Blokken.mapKind(b, 'pic', rename(pics.names)), 'song', rename(songs.names));
       if ('route' in b) next.route = routes.get(b.route) ?? b.route;
       if (b.type === 'portal') next.pair = pairs.get(b.pair);
       return next;

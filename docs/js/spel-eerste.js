@@ -48,7 +48,8 @@ window.Coach = ({ root, field, el, button, both, now, choices, world, redraw, on
   function setting(key) {
     const one = root.querySelector(`.maker-panel [data-key="${key}"]`);
     const rest = one?.closest('details');
-    return rest && !rest.open ? { text: ['Open "Meer instellingen".', 'Open "More settings".'], mark: '.maker-rest summary' } : { text: null, mark: `.maker-panel [data-key="${key}"]` };
+    if (rest?.matches('.maker-fight') && !rest.open) return { text: ['Open "Het gevecht".', 'Open "The fight".'], mark: '.maker-fight > summary' };
+    return rest && !rest.open ? { text: ['Open "Meer instellingen".', 'Open "More settings".'], mark: '.maker-rest:not(.maker-fight) > summary' } : { text: null, mark: `.maker-panel [data-key="${key}"]` };
   }
 
   // One thing at a time: what you have to do later is not in the text yet. why: a reason can stand in front of it, an instruction cannot
@@ -58,6 +59,7 @@ window.Coach = ({ root, field, el, button, both, now, choices, world, redraw, on
   }
   // In a window that is open
   function told(one, open) {
+    if (open.matches('.import-dialog')) return ['Druk op Toch niet.', 'Press Never mind.']; // opened by accident
     if (open.matches('.pic-dialog')) return hasDrawn ? ['Druk op Klaar.', 'Press Done.'] : ['Kies een emoji, of teken zelf iets.', 'Choose an emoji, or draw something.'];
     if (open.id !== 'maker-dialog' || one.kind !== 'then') return null;
     const found = inWindow(open, one);
@@ -126,6 +128,7 @@ window.Coach = ({ root, field, el, button, both, now, choices, world, redraw, on
   // A number that is right: the one in the text, or the first that will do
   function tipOf(one) {
     const setting = settingOf(one);
+    if (setting.kind === 'steps') return [Blokken.STEPS[one.does].icon];
     if (setting.kind === 'number') return ['✏️', String(one.tip ?? [...(one.text[0].match(/\d+/g) || []).map(Number), 3, 5, 2, 1, 10, 50, 0.5].find((n) => Blokken.cleanValue(setting, n) === n && one.ok(n)) ?? '')];
     return setting.kind === 'pic' ? ['🎨'] : setting.kind === 'choice' ? ['👉'] : setting.kind === 'yes' ? ['✅'] : ['⌨️'];
   }
@@ -157,12 +160,19 @@ window.Coach = ({ root, field, el, button, both, now, choices, world, redraw, on
   // In a list: which ones are good
   const POINT = '👉 ';
   function pointOut(one, field) {
-    const list = field?.querySelector('select');
+    const list = one.does ? null : field?.querySelector('select'); // not in the steps of a film
     if (list) for (const option of list.options) if (!option.text.startsWith(POINT) && (one.ok(option.value) || one.ok(Number(option.value)))) option.text = POINT + option.text;
   }
   // The thing in a setting that you click
   function inside(one, field) {
-    const { options } = settingOf(one);
+    const { options, kind } = settingOf(one);
+    if (kind === 'steps') { // the step that is open, or the button for a new one
+      const open = field.querySelector('.maker-step[open] :is(textarea, input)');
+      const steps = lastOf(now().game, one.type)?.steps || [];
+      if (steps.some(({ does }) => does === one.does)) return open || field.querySelector('.maker-step:last-of-type > summary') || field;
+      const more = field.querySelector('.maker-step-new');
+      return more.open ? more.querySelector(`[data-step="${one.does}"]`) : more.querySelector('summary');
+    }
     const icons = [...field.querySelectorAll('.maker-icons button')];
     if (icons.length) return icons[Object.keys(options).findIndex((value) => one.ok(value))];
     return field.querySelector('.maker-pics button:last-child') || (field.matches('input') ? field : field.querySelector('select, input, textarea')) || field;
@@ -170,6 +180,7 @@ window.Coach = ({ root, field, el, button, both, now, choices, world, redraw, on
   let hasDrawn = false; // did you do something in the window where you draw?
   root.addEventListener('click', ({ target }) => { if (target.closest('.pic-emoji .maker-icons button, .pic-board')) hasDrawn = true; queueMicrotask(() => look()); }, true);
   function inWindow(open, one) {
+    if (open.matches('.import-dialog')) return [...open.querySelectorAll('button')].at(-1);
     if (open.matches('.pic-dialog')) {
       if (hasDrawn) return open.querySelector('.pic-foot .pixel-button');
       const emoji = open.querySelector('.pic-emoji');

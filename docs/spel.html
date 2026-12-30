@@ -7,7 +7,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Mielesgames">
   <meta property="og:title" content="Maak je eigen game">
-  <meta property="og:description" content="Bouw zelf een platformer, race, doolhof, puzzel of tower defence, en speel hem met je eigen avatar. Zonder code.">
+  <meta property="og:description" content="Bouw zelf een platformer, race, doolhof, puzzel, tower defence of avontuur met gevechten, en speel hem met je eigen avatar. Zonder code.">
   <meta property="og:url" content="https://mielesgames.nl/spel">
   <meta property="og:image" content="https://mielesgames.nl/assets/Kaartjes/spel.jpg">
   <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
   <meta name="theme-color" content="#2e1f51">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="darkreader-lock">
-  <meta name="description" content="Make your own platformer, race, maze, puzzle or tower defence game, and play it as your own avatar. No code needed.">
+  <meta name="description" content="Make your own platformer, race, maze, puzzle, tower defence game or adventure with fights, and play it as your own avatar. No code needed.">
   <link rel="icon" href="favicon.ico">
   <script src="js/adres.js"></script>
   <script src="js/site.js"></script>
@@ -27,6 +27,7 @@
   <script src="js/avatar-bestand.js" defer></script>
   <script src="js/muziek.js" defer></script>
   <script src="js/spel-plaatjes.js" defer></script>
+  <script src="js/spel-importeren.js" defer></script>
   <script src="js/spel-blokken.js" defer></script>
   <script src="js/spel-bestand.js" defer></script>
   <script src="js/spel-herstel.js" defer></script>
@@ -59,7 +60,7 @@
   <main class="box-menu" id="menu">
     <a class="back" href="/games"><span lang="en">Back to the arcade</span><span lang="nl">Terug naar de arcade</span></a>
     <h1><span lang="en">Game box</span><span lang="nl">Spellendoos</span></h1>
-    <p><span lang="en">Make your own platformer, race, maze, puzzle or tower defence game, and play it as your own avatar. No code needed.</span><span lang="nl">Maak je eigen platformer, race, doolhof, puzzel of tower defence, en speel hem met je eigen avatar. Zonder code.</span></p>
+    <p><span lang="en">Make your own platformer, race, maze, puzzle, tower defence game or adventure with fights, and play it as your own avatar. No code needed.</span><span lang="nl">Maak je eigen platformer, race, doolhof, puzzel of tower defence, en speel hem met je eigen avatar. Zonder code.</span></p>
     <section id="post-part" hidden>
       <h2><span lang="en">From your friends</span><span lang="nl">Van je vrienden</span></h2>
       <ul class="box-games" id="post"></ul>
@@ -100,6 +101,13 @@
     <div class="box-towers" id="towers" role="dialog" aria-label="Toren / Tower" hidden></div>
     <div class="box-stick" id="stick" hidden><i></i></div>
     <div class="box-buttons" id="buttons" hidden></div>
+    <div class="box-film" id="film" role="group" aria-live="polite" hidden>
+      <canvas id="film-pic" width="64" height="64" hidden></canvas>
+      <b id="film-who"></b>
+      <p id="film-text"><span></span><i></i></p>
+      <button type="button" id="film-next"><span lang="en">Next</span><span lang="nl">Verder</span> ▸</button>
+    </div>
+    <button type="button" class="box-skip" id="film-skip" hidden><span lang="en">Skip</span><span lang="nl">Overslaan</span> ▸▸</button>
     <div class="box-read" id="read" role="dialog" aria-modal="true" aria-labelledby="read-text" tabindex="-1" hidden>
       <p id="read-text"></p>
       <footer><span id="read-page"></span><button type="button" id="read-next"></button></footer>

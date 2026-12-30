@@ -40,7 +40,7 @@
 // the street later sees it for the first time, and plays a scene with sees: 'stoel'. sees: '*' is for everything of things,
 // sees: 'krijt' for everything that Bart drew on the wall, 'krijt-deur' only for the door, 'bouwwerk' for what he built. {it} in a text is its name. The prop is
 // called 'it' in that scene, and he stands in front of it, near: 90 from it. What Bart made cannot be moved. isOld: true is
-// only for something that is still there from the last visit. rots: 'other' in things makes it that other thing after a minute.
+// only for something that is still there from the last visit. isWet: true in things: you can slip on it, see js/uitglijden.js. rots: 'other' in things makes it that other thing after a minute.
 // { sans: ['...', '...'] } lets Sans say something, { sans: 'blanket' } puts what you hold over him. After { prop: 'it', gone: true } nobody else will find it.
 // act: function* (w, trace) instead of play is for what a script cannot do, and rare is the chance that it is chosen: js/krijt-echt.js
 window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake, clamp, mix, width, pose: moveOf }) {
@@ -249,6 +249,7 @@ window.Toneel = function ({ walkers, walkTo, pick, say, put, size, during, shake
         const { size: wide, turn, scale, fade } = prop;
         for (const old of [...traces.list]) if (!old.isWall && !old.isBusy && Math.abs(old.x - prop.x) < 75) traces.drop(old);
         prop.trace = traces.leave({ tag, name: things[tag].name, x: prop.x, prop, remove: () => vanish(prop) }, walkers, { tag, art: prop.art.replace(/^\{(\w+)\}$/, (all, key) => words[key][2]), size: wide, turn, scale, fade, at: prop.x / width() });
+        prop.trace.by = actors[0].w; // whose fault it is: js/uitglijden.js
         rot(prop.trace);
       }
     }

@@ -2,19 +2,23 @@
 //
 //   { id, name, size, colors: ['#rrggbb', ...], frames: ['..00110..', ...], isBack: true }
 //
-// size: 16 or 32 pixels wide and high. A frame has one letter for every pixel, row after row: '.' is nothing, and the rest is the
+// size: 16, 32 or 64 pixels wide and high. A frame has one letter for every pixel, row after row: '.' is nothing, and the rest is the
 // place of the colour in LETTERS. More than one frame: it moves.
 // wide: true is a background (the sky of a game, or the arena of a fight): 96 or 192 pixels wide, and high() of them high.
-// isBack is only there when it goes there and back: 1 2 3 4 3 2, and again. Only this data is in a file, never a real image.
+// isBack is only there when it goes there and back: 1 2 3 4 3 2, and again. fps: how many frames in a second, only when it is not 5.
+// Only this data is in a file, never a real image: also what you open from your computer (js/spel-importeren.js) becomes this.
 //
 //   Plaatjes.clean(list)               safe and complete, whatever is in it
-//   Plaatjes.canvas(pic, time)         to draw it
+//   Plaatjes.canvas(pic, time, isOnce) to draw it. isOnce: it stops at the last frame
+//   Plaatjes.room(pics)                how many pixels there is still room for
 //   Plaatjes.gif(pic)                  downloads it as a .gif
 //   SpelTekenen({ el, pics, change })  .open(id, isWide, hasGround) the drawing board, gives back the id of the picture
 window.Plaatjes = (() => {
   const LETTERS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const MAX = { pics: 60, wide: 8, frames: 4, colors: LETTERS.length, name: 40 };
-  const SIZES = [16, 32];
+  const MAX = { pics: 60, wide: 8, frames: 12, colors: LETTERS.length, name: 40, dots: 1.3e6 }; // dots: of all pictures together, or a file gets too big
+  const SIZES = [16, 32, 64];
+  const SPEEDS = [3, 5, 8, 12];
+  const room = (pics) => MAX.dots - pics.reduce((sum, { frames }) => sum + frames.length * frames[0].length, 0);
   const WIDE = [96, 192];
   const high = ({ size, wide }) => (wide ? (size * 9) / 16 : size);
 
@@ -28,9 +32,9 @@ window.Plaatjes = (() => {
       const many = one.size * high({ size: one.size, wide: one.wide === true });
       const good = new Set(LETTERS.slice(0, colors.length));
       const frames = one.frames.slice(0, MAX.frames).filter((frame) => typeof frame === 'string').map((frame) => [...frame.slice(0, many).padEnd(many, '.')].map((letter) => (good.has(letter) ? letter : '.')).join(''));
-      if (!frames.length) continue;
+      if (!frames.length || room(list) < frames.length * many) continue;
       ids.add(one.id);
-      list.push({ id: one.id, name: typeof one.name === 'string' ? one.name.replace(/\p{Cc}/gu, ' ').slice(0, MAX.name) : '', size: one.size, colors, frames, ...(one.wide === true && { wide: true }), ...(one.isBack === true && { isBack: true }) });
+      list.push({ id: one.id, name: typeof one.name === 'string' ? one.name.replace(/\p{Cc}/gu, ' ').slice(0, MAX.name) : '', size: one.size, colors, frames, ...(one.wide === true && { wide: true }), ...(one.isBack === true && { isBack: true }), ...(one.fps !== 5 && SPEEDS.includes(one.fps) && { fps: one.fps }) });
     }
     return list;
   }
@@ -53,10 +57,12 @@ window.Plaatjes = (() => {
     }
     return made.get(pic);
   }
-  function canvas(pic, time = 0) {
+  function canvas(pic, time = 0, isOnce = false) {
     const all = canvases(pic);
     const last = all.length - 1;
-    const step = Math.floor(time * 5) % (pic.isBack && last ? last * 2 : all.length);
+    const at = Math.max(0, Math.floor(time * (pic.fps || 5) + 1e-6));
+    if (isOnce) return all[Math.min(last, at)];
+    const step = at % (pic.isBack && last ? last * 2 : all.length);
     return all[step > last ? last * 2 - step : step];
   }
 
@@ -67,11 +73,11 @@ window.Plaatjes = (() => {
     const by = size / pic.size;
     const all = pic.frames.map((frame) => Uint8Array.from({ length: size * high(pic) * by }, (_, i) => LETTERS.indexOf(frame[Math.floor(Math.floor(i / size) / by) * pic.size + Math.floor((i % size) / by)]) + 1));
     const colours = pic.colors.map((color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)));
-    const file = AvatarGif.small({ size, high: high(pic) * by, colours, frames: pic.isBack ? [...all, ...all.slice(1, -1).reverse()] : all, delay: 20 }); // as fast as canvas()
+    const file = AvatarGif.small({ size, high: high(pic) * by, colours, frames: pic.isBack ? [...all, ...all.slice(1, -1).reverse()] : all, delay: Math.round(100 / (pic.fps || 5)) }); // as fast as canvas()
     AvatarGif.save(file, `${pic.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'mielesgames'}.gif`);
   }
 
-  return { LETTERS, MAX, clean, canvas, gif, high };
+  return { LETTERS, MAX, SPEEDS, room, clean, canvas, gif, high };
 })();
 
 // ---------- the drawing board ----------
@@ -252,7 +258,7 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
     build();
   }
   function setSize(size) {
-    if (size === now.size) return;
+    if (size === now.size || !hasRoom({ size, count: now.frames.length })) return;
     keep();
     const by = now.size / size;
     now.frames = now.frames.map((frame) => Array.from({ length: size * Plaatjes.high({ ...now, size }) }, (_, i) => frame[Math.floor(Math.floor(i / size) * by) * now.size + Math.floor((i % size) * by)]));
@@ -260,6 +266,8 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
     build();
   }
 
+  // Is there room for so many pixels in this game?
+  const hasRoom = ({ size = now.size, count }) => Plaatjes.room(pics().filter((one) => one.id !== now.id)) >= count * size * Plaatjes.high({ ...now, size });
   const film = el('div', 'pic-row pic-film');
   const asGif = button(`⬇️ ${both('Download als gif', 'Download as a gif')}`, '', async () => {
     asGif.disabled = true;
@@ -290,7 +298,7 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
       one.append(Plaatjes.canvas(shut({ ...now, frames: [frame] })));
       return one;
     }));
-    if (now.frames.length < MAX.frames) film.append(button(both('+ Laat het bewegen', '+ Make it move'), '', () => { keep(); now.frames.splice(at + 1, 0, [...now.frames[at]]); at += 1; build(); }));
+    if (now.frames.length < MAX.frames && hasRoom({ count: now.frames.length + 1 })) film.append(button(both('+ Laat het bewegen', '+ Make it move'), '', () => { keep(); now.frames.splice(at + 1, 0, [...now.frames[at]]); at += 1; build(); }));
     if (now.frames.length > 1) film.append(button(both('Dit weg', 'Remove this'), '', () => { keep(); now.frames.splice(at, 1); at = Math.max(0, at - 1); build(); }));
     if (!moving) return;
     preview.width = now.size;
@@ -305,6 +313,12 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
         ways.append(one);
       }
     }
+    const { fps = 5 } = now;
+    const speed = el('select');
+    speed.setAttribute('aria-label', say(['Hoe snel', 'How fast']));
+    [['🐢 Langzaam', '🐢 Slow'], ['Gewoon', 'Normal'], ['🐇 Snel', '🐇 Fast'], ['🚀 Heel snel', '🚀 Very fast']].forEach((words, i) => speed.add(new Option(say(words), Plaatjes.SPEEDS[i], false, Plaatjes.SPEEDS[i] === fps)));
+    speed.addEventListener('change', () => { keep(); now.fps = Number(speed.value); build(); });
+    ways.append(speed);
     film.append(ways);
   }
   function build() {
@@ -353,9 +367,10 @@ window.SpelTekenen = ({ el, button, both, say, pics, change }) => {
       if (now.wide) put.setAttribute('aria-pressed', tool === 'sticker' && one === sticker);
       return put;
     })));
-    const sizes = row('pic-row', ...[[now.wide ? 96 : 16, 'Grote pixels', 'Big pixels'], [now.wide ? 192 : 32, 'Kleine pixels', 'Small pixels']].map(([size, nl, en]) => {
+    const sizes = row('pic-row', ...[[now.wide ? 96 : 16, 'Grote pixels', 'Big pixels'], [now.wide ? 192 : 32, 'Kleine pixels', 'Small pixels'], ...(now.wide ? [] : [[64, 'Heel kleine pixels', 'Very small pixels']])].map(([size, nl, en]) => {
       const one = button(both(nl, en), '', () => setSize(size));
       one.setAttribute('aria-pressed', size === now.size);
+      one.disabled = !hasRoom({ size, count: now.frames.length });
       return one;
     }));
     const side = row('pic-side', name, tools, ...(now.wide ? [brushes] : []), paints, ...(now.wide ? [skyBox] : []), emoji, film, sizes);

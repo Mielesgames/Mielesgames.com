@@ -87,6 +87,28 @@ window.Lessen = (() => {
     wire(add('empty', 22, 1), add('win', 24, 1));
     wire(ball, add('lose', 24, 3));
   });
+  // An adventure: a short film, a buddy, a fight in turns, and a boss at the end
+  const story = () => make({ control: 'walk', camera: 'follow', sky: 'grass', lives: 3, grow: true, w: 30, h: 13 }, ({ add, wire }) => {
+    border(add, 30, 13, HEDGE);
+    add('road', 1, 5, { w: 28, h: 3, color: '#c9a86a' });
+    add('start', 3, 6);
+    const pal = add('buddy', 7, 6);
+    add('film', 1, 1, { steps: [
+      { does: 'emote', who: -1, icon: 'e13', seconds: 1 },
+      { does: 'say', who: -1, text: ['Vandaag begint mijn avontuur!', 'My adventure begins today!'] },
+      { does: 'hop', who: pal, many: 2 },
+      { does: 'say', who: pal, text: ['Mag ik mee?', 'Can I come along?'] },
+    ] });
+    for (const x of [11, 21]) for (const y of [1, 8]) add('wall', x, y, { h: 4, ...HEDGE });
+    add('snack', 13, 3);
+    const first = add('enemy', 16, 6, { hits: 'fight', act: 'still', health: 2 });
+    wire(first, add('door', 21, 5, { h: 3, touch: false }), 'open');
+    add('check', 22, 5, { h: 3 });
+    const boss = add('enemy', 26, 6, { hits: 'fight', act: 'still', look: 'robot', size: 1.6, health: 5, xp: 15, color: '#c0392b', hello: ['Ik ben de eindbaas!', 'I am the boss!'] });
+    const end = add('film', 1, 11, { steps: [{ does: 'hop', who: -1, many: 3 }, { does: 'say', who: -1, text: ['Gelukt!', 'We did it!'] }] });
+    wire(boss, end);
+    wire(end, add('win', 3, 11));
+  });
   const fresh = [
     { kind: ['Platformer', 'Platformer'], make: jump },
     { kind: ['Van boven', 'From above'], make: walk },
@@ -94,6 +116,7 @@ window.Lessen = (() => {
     { kind: ['Race', 'Race'], make: car },
     { kind: ['Toren verdedigen', 'Tower defence'], make: () => mouse() },
     { kind: ['Slepen en slopen', 'Drag and wreck'], make: aim },
+    { kind: ['Avontuur met gevechten', 'Adventure with fights'], make: story }, // the first six are in the order of the controls, see showMine in spel-maker.js
   ];
 
   // For the first lesson of spel-cursus.js: only the ground, and a gap for a door before the flag
@@ -228,6 +251,22 @@ window.Lessen = (() => {
       wire(left, add('lose', 5, 0));
     }),
     friend: kit(3, 3, ['Vriend die praat', 'Friend who talks'], ['Hij loopt rond en doet niks. Zijn tekst loopt met hem mee.', 'He walks around and does no harm. His text walks along with him.'], ({ add, wire }) => wire(add('enemy', 1, 2, { hits: 'none', speed: 1, color: '#4fa3e0' }), add('note', 1, 0, { color: '#4fa3e0', text: ['Hoi! Wat leuk dat je er bent.', 'Hi! How nice that you are here.'] }), 'vast')),
+    meeting: kit(6, 4, ['Filmpje met een gesprek', 'Short film with a talk'], ['Kom je in het vak, dan loopt de speler naar iemand toe en praten ze. Klik op het vak om te veranderen wat er gebeurt.', 'When you enter the area, the player walks to somebody and they talk. Click the area to change what happens.'], ({ add }) => {
+      const friend = add('enemy', 5, 3, { hits: 'none', act: 'still', color: '#4fa3e0' });
+      add('film', 0, 0, { w: 2, h: 4, touch: true, steps: [
+        { does: 'walk', who: -1, x: 3, y: 3 }, { does: 'emote', who: friend, icon: 'e1', seconds: 0.8 },
+        { does: 'say', who: friend, text: ['Hé, jou ken ik!', 'Hey, I know you!'] }, { does: 'say', who: -1, text: ['Ik jou niet.', 'I do not know you.'] },
+      ] });
+    }),
+    battle: kit(8, 4, ['Eindbaas met een filmpje', 'Boss with a short film'], ['Eerst praten, dan vechten. En is hij verslagen, dan heb je gewonnen.', 'First they talk, then they fight. And when it is beaten, you win.'], ({ add, wire }) => {
+      const big = add('enemy', 6, 3, { hits: 'push', act: 'still', look: 'robot', size: 1.6, health: 5, xp: 15, color: '#c0392b', flee: 'no' });
+      const talk = add('film', 0, 0, { w: 2, h: 4, touch: true, steps: [
+        { does: 'look', x: 6, y: 3, zoom: 1.5, seconds: 0.8 }, { does: 'shake', seconds: 0.5 },
+        { does: 'say', who: big, text: ['Niemand komt langs mij!', 'Nobody gets past me!'] }, { does: 'back', seconds: 0.6 },
+      ] });
+      wire(talk, big, 'vecht');
+      wire(big, add('win', 7, 0));
+    }),
     boss: kit(3, 3, ['Vijand die schiet', 'Enemy that shoots'], ['Het kanon zit aan de vijand vast. Is de vijand weg, dan het kanon ook.', 'The cannon is attached to the enemy. When the enemy is gone, so is the cannon.'], ({ add, wire }) => wire(add('enemy', 1, 2, { look: 'robot', health: 5, speed: 1.5, color: '#c0392b' }), add('turret', 1, 1, { range: 8 }), 'vast')),
     ride: kit(4, 2, ['Lift met stekels', 'Lift with spikes'], ['Alles wat aan een lift vastzit, gaat mee.', 'Everything attached to a lift goes along.'], ({ add, wire }) => wire(add('lift', 0, 1, { w: 3 }), add('spikes', 1, 0), 'vast')),
     dash: kit(4, 1, ['Toets voor een sprintje', 'Key for a dash'], ['Druk op F, en je krijgt een duw naar rechts. Daarna moet je twee tellen wachten.', 'Press F, and you get a push to the right. Then you have to wait two seconds.'], ({ add, wire }) => wire(add('press', 0, 0, { key: 'F', icon: 'i3', text: ['Sprintje', 'Dash'], wait: 2 }), add('hero', 3, 0, { does: 'push', dx: 16, dy: -3 }))),

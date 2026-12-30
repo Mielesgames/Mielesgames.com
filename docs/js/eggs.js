@@ -278,6 +278,7 @@
     ['flimflam', "'lava'", 'MrFlimFlam krijgt admin', 'MrFlimFlam gets admin'],
     ['karakter', "'gekkie'", 'iemand met een karakter', 'somebody with a nature'],
     ['vlogger', "'ploeg'", 'iemand maakt een filmpje (of \'mobiel\')', 'somebody makes a video (or \'mobiel\')'],
+    ['uitglijden', '', 'iemand rent door een plas', 'somebody runs through a puddle'],
     ['wc', '', 'iemand moet heel nodig', 'somebody really has to go'],
     ['ufo', "'mee'", 'een hoed die opstijgt', 'a hat that takes off'],
     ['wielen', "'fiets'", 'iemand die niet loopt', 'somebody who does not walk'],
